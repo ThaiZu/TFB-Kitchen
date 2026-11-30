@@ -90,14 +90,14 @@ function lock(){const busy=sending||loading||navigating;root.querySelectorAll('b
 
 function readRetry(){const retry=btn(tr('retry'),async()=>{try{await refresh();message('');}catch(e){message(e.message,true);readRetry();lock();}});retry.id='pd-reload';retry.dataset.refreshRetry='1';notice.append(document.createTextNode(' '),retry);}
 function retryNotice(){notice.hidden=false;notice.className='pd-warning';const retry=btn(tr('retry'),sendPending);retry.dataset.retry='1';notice.replaceChildren(el('span',tr('retry_hint')+' '),retry);}
-function addSelector(excluded,onAdd,eligible=()=>true,{withQuantity=true}={}){
+function addSelector(excluded,onAdd,eligible=()=>true,{withQuantity=true,nativeQuantity=false}={}){
  const products=sheet.products.filter(p=>p.supported&&Number(p.is_active)&&Number(p.sale_enabled)&&!excluded.has(p.id_product)&&eligible(p));
- addProductAction=btn(tr('add_product_button'),()=>beginProductAdd(products,onAdd,withQuantity),!writable());
+ addProductAction=btn(tr('add_product_button'),()=>beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}),!writable());
  addProductAction.id='pd-add-toggle';
  addProductAction.setAttribute('aria-haspopup','dialog');
  addProductAction.setAttribute('aria-controls','pd-dialog');
 }
-function beginProductAdd(products,onAdd,withQuantity){
+function beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}){
  const categories=new Map();
  for(const p of products){
   const key=String(p.category_id??p.category_name??'');
@@ -150,7 +150,7 @@ function beginProductAdd(products,onAdd,withQuantity){
     save.dataset.baseDisabled=save.disabled?'1':'0';
    }
    qty.oninput=update;
-   card.append(el('strong',selection.name),productPhoto(selection),caption,stepper(qty,selection));
+   card.append(el('strong',selection.name),productPhoto(selection),caption,stepper(qty,selection,nativeQuantity));
    container.append(card);update();
   },()=>{
    if(stage!==2||save.disabled||!writable())return;
@@ -275,15 +275,11 @@ function overnightReviewView(){
   input.disabled=!writable()||!p.supported;
   input.dataset.openingProduct=String(id);input.dataset.openingField='overnight_quantity';
   label.htmlFor=input.id;
-  const controls=stepper(input,p),total=el('p',undefined,'pd-carry-before');
-  controls.classList.add('pd-night-stepper');total.setAttribute('aria-live','polite');
-  if(d.portion_details?.overnight_quantity)window.KitchenPortions?.restore(input,d.portion_details.overnight_quantity);
+  const controls=carryStepper(input,p),total=el('p',undefined,'pd-carry-before');
+  total.setAttribute('aria-live','polite');
   const updateTotal=()=>{total.textContent=tr('wizard_total')+': '+(valid(d.quantity,p)?d.quantity+' '+unit(p):tr('invalid'));};
   input.oninput=()=>{
    d.overnight_quantity=input.value;
-   const evidence=portionEvidence(input).portion;
-   if(evidence)(d.portion_details??={}).overnight_quantity=evidence;
-   else if(d.portion_details)delete d.portion_details.overnight_quantity;
    nightConfirmed.delete(id);
    openingReached=Math.min(openingReached,1);
    updateOpeningTotal(d);
@@ -300,7 +296,7 @@ function overnightReviewView(){
   openingReached=Math.min(openingReached,1);
   nightCursor=overnightEntries().findIndex(([id])=>id===p.id_product);
   render();wizardFocus();
- },isPdm);
+ },isPdm,{nativeQuantity:true});
 }
 function overnightReviewFooter(){
  const entries=overnightEntries(),entry=entries[nightCursor],actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');
