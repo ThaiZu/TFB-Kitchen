@@ -4,6 +4,11 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR,root=path.resolve(__dirname,'..'),
 try{for(const width of [1024,768,390]){
  const sheet=structuredClone(seed);Object.assign(sheet,{wizard_version:2,status:'OPEN',default_view:'stock',read_only:false,late_closing:false,scope_conflict:false,opening_blocker:null,stock_check:null,production_issue:null,overview_only:false});
  sheet.products=Array.from({length:8},(_,i)=>({...seed.products[0],id_product:101+i,name:'Product '+(i+1),category_id:i===7?2:1,category_name:i===7?'Breads':'Cakes',is_active:1,sale_enabled:1,supported:true,stock_quantity:'0',in_stock:'0',unit:'piece',is_piece_based:1,is_divisible:0,portions:i===0?[{id:901,label:'1/4',numerator:1,denominator:4}]:[],stock_portions:[]}));sheet.preparation_products=[];
+ for(const [index,product] of sheet.products.entries()){
+  product.shelf_life_category=index===2?'MSL':index===3?'LSL':'SSL';
+  product.has_active_availability_period=index!==4;
+ }
+ sheet.products.push({...sheet.products[0],id_product:109,name:'Off-season category',category_id:3,category_name:'Seasonal',has_active_availability_period:false});
  const errors=[],warnings=[],writes=[];const page=await browser.newPage({viewport:{width,height:1000},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='warning'||msg.type()==='error')warnings.push(msg.text());});
  await page.route('**/*',route=>{const req=route.request(),p=new URL(req.url()).pathname;
  if(p.includes('/assets/')){const f=path.join(root,'public',p.slice(p.indexOf('/assets/')+1));return route.fulfill({contentType:f.endsWith('.js')?'application/javascript':'text/css',body:fs.existsSync(f)?fs.readFileSync(f):''});}
@@ -13,10 +18,25 @@ try{for(const width of [1024,768,390]){
  return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="stock"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,'$1'+JSON.stringify(sheet)+'$2')});});
  await page.goto('http://kitchen.test/kitchen/production-day');
  await page.locator('#pd-add-toggle').click();
+ const shelfLife=code=>page.locator('[data-add-shelf-life="'+code+'"]');
+ assert.equal(await shelfLife('SSL').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-add-category="3"]').count(),0);
  assert.equal(await page.locator('[data-add-category]').count(),2);
  assert.equal(await page.locator('#pd-dialog-body input').count(),0);
+ await page.screenshot({path:path.join(dir,'stock-add-filter-'+width+'.png')});
+ await shelfLife('MSL').click();
  await page.locator('[data-add-category="1"]').click();
- assert.equal(await page.locator('[data-add-product]').count(),7);
+ assert.deepEqual(await page.locator('[data-add-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.addProduct)),['103']);
+ await page.locator('#pd-dialog-back').click();
+ assert.equal(await shelfLife('MSL').getAttribute('aria-pressed'),'true');
+ await shelfLife('LSL').click();
+ await page.locator('[data-add-category="1"]').click();
+ assert.deepEqual(await page.locator('[data-add-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.addProduct)),['104']);
+ await page.locator('#pd-dialog-cancel').click();
+ await page.locator('#pd-add-toggle').click();
+ assert.equal(await shelfLife('SSL').getAttribute('aria-pressed'),'true');checks+=6;
+ await page.locator('[data-add-category="1"]').click();
+ assert.deepEqual(await page.locator('[data-add-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.addProduct)),['101','102','106','107']);
  await page.locator('#pd-dialog-back').click();
  await page.locator('[data-add-category="2"]').click();
  assert.deepEqual(await page.locator('[data-add-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.addProduct)),['108']);
