@@ -5,10 +5,26 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
  sheet.products=[{...base,id_product:93,name:'Daily pastry',production_planning_enabled:1,in_stock:'4',stock_quantity:'4',unit:'piece',is_piece_based:1,is_divisible:0,supported:true}];
  sheet.stock_products=[{...sheet.products[0],id_product:92,name:'Canned drink',production_planning_enabled:0,in_stock:'12',stock_quantity:'12'},{...sheet.products[0],id_product:94,name:'Zero drink',production_planning_enabled:0,in_stock:'0',stock_quantity:'0'}];
  sheet.stock_products[0].webshop_image={url:'https://images.example/optional-drink.svg'};sheet.products.push({...sheet.stock_products[0],default_opening:true});
- const writes=[],errors=[],page=await browser.newPage({viewport:{width,height:950},isMobile:width<1000,hasTouch:width<1000});page.on('pageerror',e=>errors.push(e.message));
+ const writes=[],errors=[],applied=new Set();let loseResponse=null;const page=await browser.newPage({viewport:{width,height:950},isMobile:width<1000,hasTouch:width<1000});page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname;if(url.hostname==='images.example')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="#e9d6b3"/></svg>'});
  if(p.includes('/assets/')){const f=path.join(root,'public',p.slice(p.indexOf('/assets/')+1));return route.fulfill({contentType:f.endsWith('.js')?'application/javascript':'text/css',body:fs.existsSync(f)?fs.readFileSync(f):''});}
- if(req.method()==='POST'){assert.ok(p.endsWith('/stock_count'));const input=req.postDataJSON();writes.push(input);await new Promise(r=>setTimeout(r,250));sheet.stock_products.find(p=>p.id_product===input.lines[0].id_product).in_stock=input.lines[0].quantity;sheet.revision++;return route.fulfill({json:{success:true,data:sheet}});}
+ if(req.method()==='POST'){
+  assert.ok(p.endsWith('/stock_count'));
+  const input=req.postDataJSON();
+  writes.push(input);
+  await new Promise(r=>setTimeout(r,250));
+  const failure=loseResponse;
+  loseResponse=null;
+  if(failure==='before')return route.abort('failed');
+  if(!applied.has(input.request_id)){
+   const item=sheet.stock_products.find(p=>p.id_product===input.lines[0].id_product);
+   item.in_stock=item.stock_quantity=input.lines[0].quantity;
+   sheet.revision++;
+   applied.add(input.request_id);
+  }
+  if(failure==='after')return route.abort('failed');
+  return route.fulfill({json:{success:true,data:sheet}});
+ }
  if(p.endsWith('/data'))return route.fulfill({json:{success:true,data:sheet}});if(p.endsWith('/windows'))return route.fulfill({json:{success:true,data:{status:'not_configured',windows:[]}}});if(p.includes('/ajax/'))return route.fulfill({json:{success:true,total:0,count:0}});
  return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="'+(sheet.status==='NOT_OPEN'?'opening':'stock')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,'$1'+JSON.stringify(sheet)+'$2')});});
  await page.goto('http://kitchen.test/kitchen/production-day');assert.equal(await page.locator('[data-stock-product="93"]').count(),1);assert.equal(await page.locator('[data-stock-product="92"]').count(),0);checks+=2;
@@ -16,6 +32,32 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
  await page.locator('dialog .choices__inner').click();await page.locator('dialog .choices__input--cloned').fill('Canned');await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Canned drink'}).click();
  const input=page.locator('[data-optional-stock-product="92"]');assert.equal(await input.inputValue(),'12');await page.waitForFunction(()=>document.querySelector('dialog .pd-product-photo')?.naturalWidth>0);assert.equal(await page.locator('dialog .pd-product-photo').getAttribute('src'),'https://images.example/optional-drink.svg');checks++;await input.fill('8');const response=page.waitForResponse(r=>r.url().endsWith('/stock_count'));await page.locator('#pd-dialog-save').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);assert.equal(await page.locator('#pd-dialog-save').getAttribute('aria-busy'),'true');await response;await page.waitForSelector('dialog[open]',{state:'hidden'});checks+=3;
  assert.equal(writes.length,1);assert.deepEqual(writes[0].lines[0],{id_product:92,quantity:'8',expected_stock:'12',expected_initialized_at:sheet.stock_products[0].inventory_initialized_at,expected_movement_id:String(sheet.stock_products[0].last_movement_id)});assert.equal(sheet.products[0].in_stock,'4');assert.equal(await page.locator('[data-stock-product="92"]').count(),0);checks+=4;
+ for(const failure of ['before','after']){
+  const previous=sheet.stock_products[0].in_stock,quantity=failure==='before'?'9':'10';
+  loseResponse=failure;
+  await page.locator('#pd-optional-stock-count').click();
+  await page.locator('dialog .choices__inner').click();
+  await page.locator('dialog .choices__input--cloned').fill('Canned');
+  await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Canned drink'}).click();
+  await page.locator('[data-optional-stock-product="92"]').fill(quantity);
+  const requestCount=writes.length,appliedCount=applied.size,retry=page.locator('[data-retry]');
+  await page.locator('#pd-dialog-save').click();
+  await retry.waitFor();
+  assert.equal(sheet.stock_products[0].in_stock,failure==='before'?previous:quantity);
+  await page.reload();
+  await retry.waitFor();
+  assert.equal(await page.locator('#pd-optional-stock-count').isDisabled(),true);
+  const acknowledged=page.waitForResponse(r=>r.url().endsWith('/stock_count'));
+  await retry.click();
+  assert.equal((await acknowledged).status(),200);
+  await retry.waitFor({state:'hidden'});
+  assert.equal(writes.length,requestCount+2);
+  assert.deepEqual(writes[requestCount+1],writes[requestCount]);
+  assert.equal(applied.size,appliedCount+1);
+  assert.equal(sheet.stock_products[0].in_stock,quantity);
+  assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('kitchen-production-day:'))),false);
+  checks+=8;
+ }
  await page.locator('#pd-optional-stock-count').click();await page.locator('dialog .choices__inner').click();await page.locator('dialog .choices__input--cloned').fill('Zero');await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Zero drink'}).click();assert.equal(await page.locator('[data-optional-stock-product="94"]').inputValue(),'0');assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true);await page.locator('#pd-dialog-cancel').click();checks+=2;
  await page.locator('[data-wizard-step="4"]').click();assert.equal(await page.locator('[data-closing-product="92"],[data-closing-card="92"]').count(),0);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=3;
  sheet.status='NOT_OPEN';sheet.products[0].default_opening=true;await page.reload();assert.equal(await page.locator('[data-carry-card="93"]').count(),1);assert.equal(await page.locator('[data-opening-product="92"]').count(),0);assert.equal(await page.locator('#pd-optional-stock-count').count(),0);checks+=3;

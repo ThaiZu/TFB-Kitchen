@@ -14,6 +14,7 @@
   "lp_queued": "Added to the print queue.",
   "lp_failed": "The operation was not confirmed. Check history or retry without changing the data.",
   "lp_shift": "Select an employee before requesting labels.",
+  "lp_empty_catalog": "No products have both a label size and a positive shelf life. Complete the product settings in Admin.",
   "lp_no_printer": "No printing POS is selected in Panel. Requests will wait.",
   "lp_invalid": "Enter a valid count (max. 300 per line, 1000 total).",
   "lp_history": "Recent print jobs",

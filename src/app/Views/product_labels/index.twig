@@ -6,9 +6,10 @@
 <script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <p role="status" aria-live="polite" data-notice></p>
 <section class="labels-card"><form data-add><div class="labels-fields"><label>{{ translations.lp_search }}<input type="search" data-search></label><label>{{ translations.lp_product }}<select data-product required disabled></select></label><label>{{ translations.lp_portion }}<select data-portion disabled></select></label><label>{{ translations.lp_count }}<input type="number" data-count value="1" min="1" max="300" step="1" required></label><button type="submit" disabled data-add-button>{{ translations.lp_add }}</button></div></form>
+<p data-empty-catalog hidden>{{ translations.lp_empty_catalog }}</p>
 <div class="labels-scroll"><table><thead><tr><th>{{ translations.lp_product }}</th><th>{{ translations.lp_portion }}</th><th>{{ translations.lp_count }}</th><th></th></tr></thead><tbody data-lines></tbody></table></div>
 <form data-submit><div class="labels-fields" style="margin-top:16px"><label>{{ translations.lp_prepared }}<input type="datetime-local" data-prepared required step="1"></label><button type="submit" data-send disabled>{{ translations.lp_send }}</button></div></form></section>
 <section class="labels-card"><div class="labels-fields"><h2>{{ translations.lp_history }}</h2><button type="button" data-refresh>{{ translations.lp_refresh }}</button></div><div class="labels-scroll"><table><thead><tr><th>{{ translations.lp_product }}</th><th>{{ translations.lp_status }}</th><th>{{ translations.lp_created }}</th><th></th></tr></thead><tbody data-jobs></tbody></table></div></section>
 </div>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261116" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261130" defer></script>{% endblock %}

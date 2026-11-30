@@ -14,6 +14,7 @@
   "lp_queued": "Dodano do kolejki drukowania.",
   "lp_failed": "Operacja nie została potwierdzona. Sprawdź historię lub ponów bez zmiany danych.",
   "lp_shift": "Wybierz pracownika przed zleceniem wydruku.",
+  "lp_empty_catalog": "Brak produktów z ustawionym rozmiarem etykiety i dodatnim czasem przydatności. Uzupełnij dane produktu w Adminie.",
   "lp_no_printer": "W Panelu nie wybrano drukującego POS-a. Zlecenia będą czekały.",
   "lp_invalid": "Podaj poprawną liczbę etykiet (maks. 300 na pozycję, 1000 łącznie).",
   "lp_history": "Ostatnie wydruki",
