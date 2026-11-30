@@ -136,7 +136,7 @@ body.pd-modal-open{overflow:hidden}
 @media(max-width:600px){.pd-wizard-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.pd-wizard-actions>button{min-width:90px;font-size:.8rem!important}.pd-wizard-heading h2{font-size:1.1rem}.pd-wizard-absence button{padding:8px!important}}
 
 #production-day.pd-wizard .pd-header{margin-bottom:10px}#production-day.pd-wizard .pd-header h1{font-size:1.4rem;margin:0}#production-day.pd-wizard .pd-toolbar{padding:8px;margin-bottom:8px}#production-day.pd-wizard .pd-tabs{margin-bottom:8px}#production-day.pd-wizard #pd-notice:empty{display:none}#production-day.pd-wizard .pd-opening-filters{padding:10px;gap:6px;margin:8px 0 12px}.pd-wizard .pd-wizard-plan{margin-bottom:12px;padding:10px;background:#f8f1e8;border-radius:8px}.pd-wizard-plan summary{cursor:pointer;min-height:44px;padding:10px}.pd-wizard-plan p{margin-left:20px}
-@media(max-width:600px){#production-day[data-wizard-view=night] .pd-table th:first-child,#production-day[data-wizard-view=production] .pd-table th:first-child{width:30%}#production-day[data-wizard-view=night] .pd-table th:nth-child(2),#production-day[data-wizard-view=production] .pd-table th:nth-child(2){width:50%}#production-day[data-wizard-view=night] .pd-table th:nth-child(3),#production-day[data-wizard-view=production] .pd-table th:nth-child(3){width:20%}#production-day[data-wizard-view=prepare] .pd-table th:first-child{width:40%}#production-day[data-wizard-view=prepare] .pd-table th:nth-child(2){width:60%}}
+@media(max-width:600px){#production-day[data-wizard-view=production] .pd-table th:first-child{width:30%}#production-day[data-wizard-view=production] .pd-table th:nth-child(2){width:50%}#production-day[data-wizard-view=production] .pd-table th:nth-child(3){width:20%}#production-day[data-wizard-view=prepare] .pd-table th:first-child{width:40%}#production-day[data-wizard-view=prepare] .pd-table th:nth-child(2){width:60%}}
 
 #production-day.pd-wizard #pd-body{scroll-margin-top:100px}.pd-wizard-absence-receipt{font-size:.8rem;color:#8a6124;margin:6px 0}.pd-wizard .pd-wizard-heading h2:focus{outline:none}
 
@@ -179,6 +179,16 @@ body.pd-modal-open{overflow:hidden}
 
 .pd-module-nav{display:flex;gap:8px;margin:0 0 14px}.pd-module-nav a,.pp-days a,.pp-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:1px solid #b9a99b;border-radius:10px;background:#fff;color:#8d1d2c;text-decoration:none}.pd-module-nav a[aria-current=page],.pp-days a[aria-current=date]{background:#8d1d2c;color:#fff;border-color:#8d1d2c}.pp-days{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}:is(.pp-days a,.pp-retry)[aria-disabled=true]{pointer-events:none;opacity:.6}:is(.pp-days a,.pp-retry)[aria-busy=true]::after{content:"";width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:10px;animation:pd-spin .8s linear infinite}.pp-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.pp-heading h1{margin:0;font-size:1.8rem}.pp-heading time{margin-left:auto}.pp-plan-quantity{font-weight:700;white-space:nowrap}.pd-module-nav a:focus-visible,.pp-days a:focus-visible{outline:3px solid #a96d33;outline-offset:3px}
 
+@media (max-width: 400px) {
+    #production-day .pd-module-nav > a {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 8px;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+}
+
 .pp-plan-table{min-width:0}.pp-plan-table th:first-child{width:65%}.pp-plan-table td:last-child,.pp-plan-table th:last-child{text-align:right}
 @media(max-width:600px){.pp-plan-table th:first-child{width:55%}.pp-plan-table th:last-child{font-size:.85rem;overflow-wrap:normal}}
 
@@ -210,9 +220,90 @@ body.pd-modal-open{overflow:hidden}
 
 #production-day .pd-stepper button{scroll-margin-top:calc(var(--pd-topbar-height,80px) + 16px);scroll-margin-bottom:calc(var(--pd-dock-height,180px) + 16px)}
 
-/* Current-stock adjustments use the same native quantity/fraction layout as carry stock. */
+/* Current-stock adjustments and night production share the shortcut layout. */
+#production-day :is(.pd-adjust-native-stepper,.pd-night-stepper) .pd-stepper-buttons{display:grid;grid-template-columns:1fr;flex:1;gap:8px;min-width:0}
+#production-day :is(.pd-adjust-native-stepper,.pd-night-stepper) .pd-stepper-buttons button{width:100%!important;min-width:64px!important;min-height:52px;white-space:nowrap;border:1px solid #cfc0b6;border-radius:10px;background:#f3efed;color:var(--c-primary,#8d1d2c)}
 #production-day .pd-adjust-native-stepper{display:flex;width:100%;max-width:420px;min-width:0;gap:12px;margin:16px auto;align-items:center}
-#production-day .pd-adjust-native-stepper .pd-stepper-buttons{display:grid;grid-template-columns:1fr;flex:1;gap:8px;min-width:0}
-#production-day .pd-adjust-native-stepper button{width:100%!important;min-width:64px!important;min-height:52px;white-space:nowrap;border:1px solid #cfc0b6;border-radius:10px;background:#f3efed;color:var(--c-primary,#8d1d2c)}
 #production-day .pd-adjust-native-stepper input{width:90px!important;flex:0 0 90px;min-width:0;min-height:60px;padding:8px!important;text-align:center;border:1px solid #cfc0b6;border-radius:10px;background:#fff;font-size:1.4rem}
+#production-day[data-wizard-view=night] .pd-table{min-width:0;table-layout:fixed}
+#production-day[data-wizard-view=night] .pd-table :is(th,td){overflow-wrap:anywhere}
+#production-day[data-wizard-view=night] .pd-table thead th:first-child{width:30%}
+#production-day[data-wizard-view=night] .pd-table thead th:nth-child(2){width:55%}
+#production-day[data-wizard-view=night] .pd-table thead th:nth-child(3){width:15%}
+#production-day[data-wizard-view=night] .pd-product-photo{max-width:100%;height:auto;aspect-ratio:4/3}
+#production-day .pd-night-stepper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:12px;max-width:420px;margin:auto}
+#production-day .pd-night-stepper .pd-portion-holder{display:grid;justify-items:center;min-width:0}
+#production-day .pd-night-stepper input{width:90px!important;max-width:100%;min-height:60px;font-size:1.4rem}
+#production-day .pd-night-stepper .kp-portion-editor{width:100%}
+#production-day .pd-night-stepper .kp-portion-options button{min-width:0!important;padding:6px!important;font-size:.875rem!important;white-space:normal;overflow-wrap:anywhere}
+.pd-night-total-label{display:none}
+@media(max-width:680px){
+ #production-day .pd-night-stepper{grid-template-columns:minmax(0,1fr);gap:8px}
+ #production-day .pd-night-stepper .pd-stepper-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #production-day .pd-night-stepper .pd-stepper-buttons button{min-width:0!important;min-height:44px;font-size:1rem!important}
+ #production-day .pd-night-stepper input{min-height:48px}
+}
+@media (max-width: 480px) {
+    #production-day[data-wizard-view=night] .pd-table {
+        display: block;
+    }
+
+    #production-day[data-wizard-view=night] .pd-table thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    #production-day[data-wizard-view=night] .pd-table tbody,
+    #production-day[data-wizard-view=night] .pd-table tbody th {
+        display: block;
+    }
+
+    #production-day[data-wizard-view=night] .pd-table tbody th {
+        width: auto;
+    }
+
+    #production-day[data-wizard-view=night] .pd-table tbody tr {
+        display: grid;
+    }
+
+    #production-day .pd-night-product td:not(:last-child) {
+        border-bottom: 0;
+    }
+
+    .pd-night-total-label {
+        display: inline;
+        font-weight: 600;
+    }
+}
 #production-day .pd-add .choices__list--dropdown .choices__list{max-height:min(45dvh,360px);overflow-y:auto}
+
+#production-day dialog.pd-add-wizard {
+  width: min(760px, calc(100vw - 24px));
+  height: min(640px, 92dvh);
+  max-height: 92dvh;
+}
+
+.pd-add-wizard .pd-add-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+
+#production-day .pd-add-wizard .pd-add-tiles > button {
+  min-height: 54px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.pd-add-wizard .pc-card-panel {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.pd-add-wizard .pd-stepper {
+  width: min(100%, 420px);
+}
