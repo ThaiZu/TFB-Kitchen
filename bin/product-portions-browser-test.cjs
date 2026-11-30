@@ -47,16 +47,23 @@ try{for(const width of [1024,768,390]){
  await shortage.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'shortage.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  const confirm=shortage.locator('.pd-disposal-confirm');await page.waitForFunction(()=>!document.querySelector('.pd-disposal-confirm').disabled);await confirm.click();
  await page.locator('#pd-dialog-save').click();await page.locator('#pd-dialog-save').click();await page.waitForSelector('dialog[open]',{state:'hidden'});
- let stepEditor=page.locator('[data-opening-product="90"]').locator('..').locator('.kp-portion-options');await stepEditor.locator('[data-portion-id="901"]').click();await page.locator('[data-opening-product="90"]').locator('..').locator('input:not([hidden])').fill('1');await page.locator('#pd-wizard-next').click();
+ const night=page.locator('[data-night-card="90"]'),nightInput=night.locator('[data-opening-field="overnight_quantity"]');
+ assert.equal(await night.locator('.kp-portion-options').count(),0);
+ assert.deepEqual(await night.locator('.pd-carry-stepper [data-quantity-delta]').evaluateAll(buttons=>buttons.map(button=>Number(button.dataset.quantityDelta))),[-0.125,-10,-1,1,10,0.125]);
+ for(let i=0;i<4;i++)await night.locator('[data-quantity-delta="0.125"]').click();
+ assert.equal(await nightInput.inputValue(),'0.5');
+ await night.locator('[data-quantity-delta="-0.125"]').click();
+ assert.equal(await nightInput.inputValue(),'0.375');
+ await night.locator('[data-quantity-delta="0.125"]').click();
+ await page.locator('#pd-wizard-next').click();
  assert.equal(await page.locator('[data-night-card]').count(),0);
  await page.locator('[data-night-edit="90"]').click();
- assert.equal(await page.locator('[data-night-card] [data-portion-id="901"]').getAttribute('aria-pressed'),'true');
- assert.equal(await page.locator('[data-opening-product="90"]').locator('..').locator('input:not([hidden])').inputValue(),'1');
+ assert.equal(await nightInput.inputValue(),'0.5');
  await page.locator('#pd-wizard-next').click();await page.locator('#pd-wizard-next').click();
  const todayInput=page.locator('[data-opening-product="90"]'),todayControl=todayInput.locator('..');assert.equal(await todayControl.locator('.kp-portion-options').count(),0);await todayControl.locator('[data-quantity-delta="0.125"]').click();await todayControl.locator('[data-quantity-delta="0.125"]').click();assert.equal(await todayInput.inputValue(),'0.25');checks+=2;await page.locator('#pd-wizard-next').click();
  await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień otwarty');
- const opening=writes[2].lines[0];assert.equal(opening.quantity,'1.125');assert.deepEqual(opening.opening_details.portion_details,{overnight_quantity:{id_product_portion:901,source_quantity:'1'}});
- assert.deepEqual(opening.waste_allocations[0].portion,{id_product_portion:902,source_quantity:'8'});assert.equal(opening.waste_allocations[0].quantity,'2');checks+=4;
+ const opening=writes[2].lines[0];assert.equal(opening.quantity,'1.125');assert.equal(opening.opening_details.overnight_quantity,'0.5');assert.equal(opening.opening_details.portion_details,undefined);
+ assert.deepEqual(opening.waste_allocations[0].portion,{id_product_portion:902,source_quantity:'8'});assert.equal(opening.waste_allocations[0].quantity,'2');checks+=10;
  // Adding a zero-stock product asks for product first, then quantity exactly once.
  const abricot={...sheet.products[0],id_product:91,name:'Abricot',in_stock:'0',stock_quantity:'0',last_movement_id:'0',portions:sheet.products[0].portions.map(p=>({...p,id:p.id+10000}))};
  sheet.products.push(abricot,{...abricot,id_product:92,name:'Weighted addition',unit:'kg',is_piece_based:0,is_divisible:1,portions:[]});await page.reload();
