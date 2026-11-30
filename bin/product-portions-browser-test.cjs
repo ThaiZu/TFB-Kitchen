@@ -48,6 +48,11 @@ try{for(const width of [1024,768,390]){
  const confirm=shortage.locator('.pd-disposal-confirm');await page.waitForFunction(()=>!document.querySelector('.pd-disposal-confirm').disabled);await confirm.click();
  await page.locator('#pd-dialog-save').click();await page.locator('#pd-dialog-save').click();await page.waitForSelector('dialog[open]',{state:'hidden'});
  let stepEditor=page.locator('[data-opening-product="90"]').locator('..').locator('.kp-portion-options');await stepEditor.locator('[data-portion-id="901"]').click();await page.locator('[data-opening-product="90"]').locator('..').locator('input:not([hidden])').fill('1');await page.locator('#pd-wizard-next').click();
+ assert.equal(await page.locator('[data-night-card]').count(),0);
+ await page.locator('[data-night-edit="90"]').click();
+ assert.equal(await page.locator('[data-night-card] [data-portion-id="901"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-opening-product="90"]').locator('..').locator('input:not([hidden])').inputValue(),'1');
+ await page.locator('#pd-wizard-next').click();await page.locator('#pd-wizard-next').click();
  const todayInput=page.locator('[data-opening-product="90"]'),todayControl=todayInput.locator('..');assert.equal(await todayControl.locator('.kp-portion-options').count(),0);await todayControl.locator('[data-quantity-delta="0.125"]').click();await todayControl.locator('[data-quantity-delta="0.125"]').click();assert.equal(await todayInput.inputValue(),'0.25');checks+=2;await page.locator('#pd-wizard-next').click();
  await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień otwarty');
  const opening=writes[2].lines[0];assert.equal(opening.quantity,'1.125');assert.deepEqual(opening.opening_details.portion_details,{overnight_quantity:{id_product_portion:901,source_quantity:'1'}});
