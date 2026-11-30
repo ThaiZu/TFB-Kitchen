@@ -65,7 +65,7 @@ try{for(const width of [1024,768,390]){
  const opening=writes[2].lines[0];assert.equal(opening.quantity,'1.125');assert.equal(opening.opening_details.overnight_quantity,'0.5');assert.equal(opening.opening_details.portion_details,undefined);
  assert.deepEqual(opening.waste_allocations[0].portion,{id_product_portion:902,source_quantity:'8'});assert.equal(opening.waste_allocations[0].quantity,'2');checks+=10;
  // Adding a zero-stock product asks for product first, then quantity exactly once.
- const abricot={...sheet.products[0],id_product:91,name:'Abricot',in_stock:'0',stock_quantity:'0',last_movement_id:'0',portions:sheet.products[0].portions.map(p=>({...p,id:p.id+10000}))};
+ const abricot={...sheet.products[0],id_product:91,name:'Abricot',shelf_life_category:'SSL',in_stock:'0',stock_quantity:'0',last_movement_id:'0',portions:sheet.products[0].portions.map(p=>({...p,id:p.id+10000}))};
  sheet.products.push(abricot,{...abricot,id_product:92,name:'Weighted addition',unit:'kg',is_piece_based:0,is_divisible:1,portions:[]});await page.reload();
  const panel=page.locator('#pd-dialog');await page.locator('#pd-add-toggle').click();
  assert.equal(await panel.locator('input[type=number]').count(),0);assert.equal(await panel.locator('.kp-portion-editor').count(),0);assert.equal(await panel.locator('#pd-dialog-save').isVisible(),false);checks+=3;

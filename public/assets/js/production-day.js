@@ -114,20 +114,27 @@ function lock(){const busy=sending||loading||navigating;root.querySelectorAll('b
 function readRetry(){const retry=btn(tr('retry'),async()=>{try{await refresh();message('');}catch(e){message(e.message,true);readRetry();lock();}});retry.id='pd-reload';retry.dataset.refreshRetry='1';notice.append(document.createTextNode(' '),retry);}
 function retryNotice(){notice.hidden=false;notice.className='pd-warning';const retry=btn(tr('retry'),sendPending);retry.dataset.retry='1';notice.replaceChildren(el('span',tr('retry_hint')+' '),retry);}
 function addSelector(excluded,onAdd,eligible=()=>true,{withQuantity=true,nativeQuantity=false}={}){
- const products=sheet.products.filter(p=>p.supported&&Number(p.is_active)&&Number(p.sale_enabled)&&!excluded.has(p.id_product)&&eligible(p));
+ const products=sheet.products.filter(p=>p.supported&&Number(p.is_active)&&Number(p.sale_enabled)
+  &&p.has_active_availability_period!==false&&!excluded.has(p.id_product)&&eligible(p));
  addProductAction=btn(tr('add_product_button'),()=>beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}),!writable());
  addProductAction.id='pd-add-toggle';
  addProductAction.setAttribute('aria-haspopup','dialog');
  addProductAction.setAttribute('aria-controls','pd-dialog');
 }
 function beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}){
- const categories=new Map();
- for(const p of products){
-  const key=String(p.category_id??p.category_name??'');
-  if(!categories.has(key))categories.set(key,{name:p.category_name||tr('uncategorized'),products:[]});
-  categories.get(key).products.push(p);
- }
+ let shelfLife='SSL';
  let category=null,selection=null,amount='1',stage=0;
+ const categories=new Map();
+ const refreshCategories=()=>{
+  categories.clear();
+  for(const p of products){
+   if(p.shelf_life_category!==shelfLife)continue;
+   const key=String(p.category_id??p.category_name??'');
+   if(!categories.has(key))categories.set(key,{name:p.category_name||tr('uncategorized'),products:[]});
+   categories.get(key).products.push(p);
+  }
+ };
+ refreshCategories();
  const byName=(a,b)=>a.name.localeCompare(b.name,document.documentElement.lang||undefined,{numeric:true});
  const showStage=(next,focus)=>{
   stage=next;
@@ -138,7 +145,31 @@ function beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}){
    progress.setAttribute('role','status');
    const heading=el('h3',tr(['add_wizard_category','add_wizard_product','add_wizard_quantity'][stage]));
    heading.dataset.addStage=String(stage+1);heading.tabIndex=-1;
-   container.append(progress,heading);
+   container.append(progress);
+   if(stage===0){
+    const filters=el('div',undefined,'pd-filter-badges pd-add-life-filters');
+    filters.setAttribute('role','group');
+    filters.setAttribute('aria-label',tr('filter_shelf_life'));
+    for(const code of ['SSL','MSL','LSL']){
+     const label=tr(code.toLowerCase());
+     const filter=btn(code,()=>{
+      if(shelfLife===code)return;
+      shelfLife=code;
+      category=null;
+      selection=null;
+      amount='1';
+      refreshCategories();
+      showStage(0,'shelf-life');
+     });
+     filter.title=label;
+     filter.setAttribute('aria-label',label);
+     filter.setAttribute('aria-pressed',String(shelfLife===code));
+     filter.dataset.addShelfLife=code;
+     filters.append(filter);
+    }
+    container.append(filters);
+   }
+   container.append(heading);
    if(stage>0)container.append(el('p',categories.get(category).name,'pd-muted'));
    back.hidden=stage===0;back.textContent=tr('back');
    back.onclick=()=>{if(writable()&&!sending&&!loading&&!navigating)showStage(stage-1,stage===1?'category':'product');};
@@ -183,6 +214,7 @@ function beginProductAdd(products,onAdd,{withQuantity,nativeQuantity}){
   $('pd-dialog-body').scrollTop=0;
   const target=focus==='category'?[...dialog.querySelectorAll('[data-add-category]')].find(b=>b.dataset.addCategory===category)
    :focus==='product'?[...dialog.querySelectorAll('[data-add-product]')].find(b=>b.dataset.addProduct===String(selection?.id_product))
+   :focus==='shelf-life'?dialog.querySelector('[data-add-shelf-life][aria-pressed="true"]')
    :dialog.querySelector('[data-add-stage]');
   target?.focus({preventScroll:true});
  };
