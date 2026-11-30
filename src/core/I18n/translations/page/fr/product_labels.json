@@ -14,6 +14,7 @@
   "lp_queued": "Ajouté à la file d’impression.",
   "lp_failed": "L’opération n’a pas été confirmée. Vérifiez l’historique ou réessayez sans modifier les données.",
   "lp_shift": "Sélectionnez un employé avant de demander l’impression.",
+  "lp_empty_catalog": "Aucun produit ne dispose d’un format d’étiquette et d’une durée de conservation positive. Complétez les paramètres du produit dans Admin.",
   "lp_no_printer": "Aucun POS d’impression n’est sélectionné dans Panel. Les demandes attendront.",
   "lp_invalid": "Indiquez un nombre valide (300 par ligne, 1000 au total maximum).",
   "lp_history": "Impressions récentes",

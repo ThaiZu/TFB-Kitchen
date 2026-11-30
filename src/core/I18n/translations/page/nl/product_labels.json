@@ -14,6 +14,7 @@
   "lp_queued": "Toegevoegd aan de afdrukwachtrij.",
   "lp_failed": "De bewerking is niet bevestigd. Controleer de geschiedenis of probeer opnieuw zonder gegevens te wijzigen.",
   "lp_shift": "Selecteer een medewerker voordat u etiketten aanvraagt.",
+  "lp_empty_catalog": "Geen producten hebben een etiketformaat en een positieve houdbaarheid. Vul de productinstellingen aan in Admin.",
   "lp_no_printer": "Er is geen afdruk-POS geselecteerd in Panel. Aanvragen blijven wachten.",
   "lp_invalid": "Voer een geldig aantal in (max. 300 per regel, 1000 totaal).",
   "lp_history": "Recente afdruktaken",

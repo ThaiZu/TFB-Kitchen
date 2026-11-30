@@ -341,5 +341,5 @@ const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!he
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
 root.addEventListener('click',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly)input.select();});
-defaults();try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
+defaults();try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
 })();
