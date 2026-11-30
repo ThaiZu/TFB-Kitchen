@@ -234,6 +234,10 @@ body.pd-modal-open{overflow:hidden}
   max-height: 92dvh;
 }
 
+.pd-add-wizard .pd-add-life-filters {
+  margin-bottom: 12px;
+}
+
 .pd-add-wizard .pd-add-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
