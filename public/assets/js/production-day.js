@@ -701,7 +701,6 @@ modal(tr('adjust_title'),container=>{
  const photoSection=el('section',undefined,'pd-adjust-photo-section'),photoTitle=el('h3','4. '+tr('adjust_photo'));photoTitle.append(el('small',' • '+tr('adjust_required')));photoSection.append(photoTitle);const photos=wastePhotos(photoSection,p,evidence,()=>update?.());photos.querySelector('.pd-photo-controls').prepend(adjustIcon('camera'));
  const qlabel=el('section',undefined,'pd-modal-quantity'),caption=el('label','2. '+tr(existing?'add_wizard_increment':'adjust_quantity')+' ('+unit(p)+')'),limit=el('p',undefined,'pd-adjust-limit');
  qty=quantity(weighted(p)?'0.1':1,false,p);caption.htmlFor=qty.id;
- if(addOnly)qty.dataset.addQuantity=String(p.id_product);
  const control=el('div',undefined,'pd-stepper pd-carry-stepper pd-adjust-native-stepper');
  function refreshQuantity(){
   const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
