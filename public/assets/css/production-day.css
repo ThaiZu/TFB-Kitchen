@@ -250,6 +250,30 @@ body.pd-modal-open{overflow:hidden}
   overflow-wrap: anywhere;
 }
 
+#production-day .pd-add-search {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.pd-add-existing {
+  display: table;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f3e7d7;
+  color: #584231;
+  font-size: .8rem;
+}
+
+.pd-add-total {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
 .pd-batch-picker {
   margin-bottom: 16px;
 }
