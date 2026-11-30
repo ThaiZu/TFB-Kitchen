@@ -3,7 +3,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR,root=path.resolve(__dirname,'..'),
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;
 try{for(const width of [1024,768,390]){
  const sheet=structuredClone(seed);Object.assign(sheet,{wizard_version:2,status:'OPEN',default_view:'stock',read_only:false,late_closing:false,scope_conflict:false,opening_blocker:null,stock_check:null,production_issue:null,overview_only:false});
- sheet.products=Array.from({length:8},(_,i)=>({...seed.products[0],id_product:101+i,name:'Product '+(i+1),category_name:i===7?'Breads':'Cakes',is_active:1,sale_enabled:1,supported:true,stock_quantity:'0',in_stock:'0',unit:'piece',is_piece_based:1,is_divisible:0,portions:i===0?[{id:901,label:'1/4',numerator:1,denominator:4}]:[],stock_portions:[]}));sheet.preparation_products=[];
+ sheet.products=Array.from({length:8},(_,i)=>({...seed.products[0],id_product:101+i,name:'Product '+(i+1),category_id:i===7?2:1,category_name:i===7?'Breads':'Cakes',is_active:1,sale_enabled:1,supported:true,stock_quantity:'0',in_stock:'0',unit:'piece',is_piece_based:1,is_divisible:0,portions:i===0?[{id:901,label:'1/4',numerator:1,denominator:4}]:[],stock_portions:[]}));sheet.preparation_products=[];
  const errors=[],warnings=[],writes=[];const page=await browser.newPage({viewport:{width,height:1000},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='warning'||msg.type()==='error')warnings.push(msg.text());});
  await page.route('**/*',route=>{const req=route.request(),p=new URL(req.url()).pathname;
  if(p.includes('/assets/')){const f=path.join(root,'public',p.slice(p.indexOf('/assets/')+1));return route.fulfill({contentType:f.endsWith('.js')?'application/javascript':'text/css',body:fs.existsSync(f)?fs.readFileSync(f):''});}
@@ -11,10 +11,25 @@ try{for(const width of [1024,768,390]){
  if(p.endsWith('/production-day/data'))return route.fulfill({json:{success:true,data:sheet}});
  if(p.includes('/ajax/'))return route.fulfill({json:{success:true,items:[],count:0,total:0}});
  return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="stock"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,'$1'+JSON.stringify(sheet)+'$2')});});
- await page.goto('http://kitchen.test/kitchen/production-day');await page.locator('#pd-add-toggle').click();await page.locator('#pd-add-panel .choices__inner').click();
- const search=page.locator('#pd-add-panel .choices__input--cloned');await search.pressSequentially('Cakes');await page.waitForFunction(()=>document.querySelectorAll('#pd-add-panel .choices__list--dropdown [data-choice-selectable]').length===7);assert.equal(await page.locator('#pd-add-panel .choices__list--dropdown [data-choice-selectable]').count(),7);checks++;
- await page.locator('#pd-add-panel .choices__list--dropdown [data-value="101"]').click();assert.match(await page.locator('#pd-add-panel .choices__inner').innerText(),/Product 1 — Cakes/);checks++;
- await page.locator('#pd-add-panel>button').click();await page.locator('#pd-dialog[open]').waitFor();assert.equal(await page.locator('[data-adjust-mode=waste]').count(),0);assert.equal(await page.locator('.pd-adjust-native-stepper input').count(),1);assert.equal(await page.locator('.pd-adjust-native-stepper .kp-portion-editor').count(),0);checks+=3;
+ await page.goto('http://kitchen.test/kitchen/production-day');
+ await page.locator('#pd-add-toggle').click();
+ assert.equal(await page.locator('[data-add-category]').count(),2);
+ assert.equal(await page.locator('#pd-dialog-body input').count(),0);
+ await page.locator('[data-add-category="1"]').click();
+ assert.equal(await page.locator('[data-add-product]').count(),7);
+ await page.locator('#pd-dialog-back').click();
+ await page.locator('[data-add-category="2"]').click();
+ assert.deepEqual(await page.locator('[data-add-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.addProduct)),['108']);
+ await page.locator('#pd-dialog-back').click();
+ await page.locator('[data-add-category="1"]').click();
+ await page.locator('[data-add-product="102"]').click();
+ await page.locator('#pd-dialog-back').click();
+ assert.equal(await page.locator('[data-add-stage="2"]').count(),1);
+ await page.locator('[data-add-product="101"]').click();
+ assert.match(await page.locator('.pd-adjust-product').innerText(),/Product 1/);
+ assert.equal(await page.locator('[data-adjust-mode=waste]').count(),0);
+ assert.equal(await page.locator('.pd-adjust-native-stepper input').count(),1);
+ assert.equal(await page.locator('.pd-adjust-native-stepper .kp-portion-editor').count(),0);checks+=8;
  const control=page.locator('.pd-adjust-native-stepper');await control.locator('[data-quantity-delta="10"]').click();assert.equal(await control.locator('input').inputValue(),'11');assert.equal(await page.locator('#pd-modal-form').evaluate(form=>form.checkValidity()),true);checks+=2;
  const fits=await control.evaluate(node=>{const rects=[...node.querySelectorAll('button,input')].map(n=>n.getBoundingClientRect());return rects.every(a=>a.width>=44&&a.height>=48)&&rects.every((a,i)=>rects.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));});assert.equal(fits,true);await page.screenshot({path:path.join(dir,'stock-add-'+width+'.png')});checks++;
  await page.locator('#pd-dialog-save').click();await page.locator('#pd-dialog[open]').waitFor({state:'hidden'});assert.equal(writes.length,1);assert.equal(writes[0].lines[0].quantity,'11');assert.equal(sheet.products[0].in_stock,'11');checks+=3;
