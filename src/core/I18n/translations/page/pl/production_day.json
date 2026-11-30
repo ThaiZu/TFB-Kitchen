@@ -225,7 +225,7 @@
   "day_batch_title": "Przygotowanie w toku",
   "day_batch_hint": "Zgłoś ilości właśnie wstawione do przygotowania na jutro. Dodajemy je do wcześniejszych zgłoszeń, bez zwiększania magazynu sprzedaży.",
   "day_batch_running": "Produkty już w przygotowaniu",
-  "day_batch_empty": "Nie zgłoszono jeszcze przygotowania. Wybierz produkt z listy.",
+  "day_batch_empty": "Nie zgłoszono jeszcze przygotowania. Wybierz produkt powyżej.",
   "day_batch_no_products": "Brak dostępnych produktów oznaczonych ISP-DM.",
   "day_batch_add_quantity": "Dodaj kolejną partię",
   "day_batch_current": "Już zgłoszono",
