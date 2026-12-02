@@ -87,7 +87,7 @@
   "bk_empty": "Nie ustawiono parametrów wypieku dla tego produktu.",
   "bk_unavailable": "Nie udało się pobrać parametrów wypieku. Odśwież stronę, aby spróbować ponownie.",
   "bk_stage": "Etap",
-  "bk_duration_seconds": "Czas (s)",
+  "bk_duration_seconds": "Czas trwania",
   "bk_products_per_tray": "Produktów na blasze",
   "bk_trays_per_oven": "Blach na piec",
   "bk_batch_capacity": "Pojemność partii",

@@ -87,7 +87,7 @@
   "bk_empty": "Er zijn geen bakparameters ingesteld voor dit product.",
   "bk_unavailable": "Bakparameters konden niet worden geladen. Vernieuw de pagina om opnieuw te proberen.",
   "bk_stage": "Stap",
-  "bk_duration_seconds": "Duur (s)",
+  "bk_duration_seconds": "Duur",
   "bk_products_per_tray": "Producten per plaat",
   "bk_trays_per_oven": "Platen per oven",
   "bk_batch_capacity": "Batchcapaciteit",
