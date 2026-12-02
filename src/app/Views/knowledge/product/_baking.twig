@@ -1,3 +1,7 @@
+{% macro duration(seconds) %}
+    {{- '%02d:%02d:%02d'|format(seconds // 3600, (seconds // 60) % 60, seconds % 60) -}}
+{% endmacro %}
+{% import _self as time %}
 {% set baking = product.getBaking() %}
 {% if not product.isBakingAvailable() %}
     <p class="bk-note" role="alert">{{ translations.bk_unavailable }}</p>
@@ -24,7 +28,7 @@
         {% endif %}
         <dl class="bk-values">
         {% for key in ['duration_seconds','products_per_tray','trays_per_oven','batch_capacity'] %}
-            {% set value = attribute(stage,key)|default(null) %}{% if value is not null %}<div><dt>{{ attribute(translations,'bk_'~key) }}</dt><dd>{{ value }}</dd></div>{% endif %}
+            {% set value = attribute(stage,key)|default(null) %}{% if value is not null %}<div><dt>{{ attribute(translations,'bk_'~key) }}</dt><dd>{{ key == 'duration_seconds' ? time.duration(value) : value }}</dd></div>{% endif %}
         {% endfor %}
         {% for key in ['temperature_c','preheat_temperature_c','humidity_pct','steam_seconds','cooling_minutes','program','mode','fan_setting'] %}
             {% set value = key == 'program' and stage.baking_program is not empty ? null : (attribute(stage.baking_settings|default({}),key) ?? null) %}{% if value is not null and value is not same as('') %}<div><dt>{{ attribute(translations,'bk_'~key) }}</dt><dd>{{ value }}</dd></div>{% endif %}
@@ -84,7 +88,7 @@
         {% if local.steps is null %}<p>{{ translations.bk_inherited }}</p>{% else %}
         {% for step in local.steps %}<div class="bk-card">
             <strong>{{ step.name }}</strong><span class="bk-source"> · {{ attribute(translations,'bk_phase_'~step.phase) }}</span>
-            <dl class="bk-values"><div><dt>{{ translations.bk_duration_seconds }}</dt><dd>{{ step.duration_seconds }} · {{ attribute(translations,'bk_basis_'~step.duration_basis) }}</dd></div><div><dt>{{ translations.bk_operators }}</dt><dd>{% for operator in step.operators %}{{ operator.name }}{% if not loop.last %}, {% endif %}{% else %}{{ translations.bk_none }}{% endfor %}</dd></div></dl>
+            <dl class="bk-values"><div><dt>{{ translations.bk_duration_seconds }}</dt><dd>{{ time.duration(step.duration_seconds) }} · {{ attribute(translations,'bk_basis_'~step.duration_basis) }}</dd></div><div><dt>{{ translations.bk_operators }}</dt><dd>{% for operator in step.operators %}{{ operator.name }}{% if not loop.last %}, {% endif %}{% else %}{{ translations.bk_none }}{% endfor %}</dd></div></dl>
         </div>{% else %}<p>{{ translations.bk_none }}</p>{% endfor %}{% endif %}
     </section>
     {% endif %}{% endfor %}

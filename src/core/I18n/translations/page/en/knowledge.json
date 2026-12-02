@@ -87,7 +87,7 @@
   "bk_empty": "No baking parameters have been configured for this product.",
   "bk_unavailable": "Baking parameters could not be loaded. Refresh the page to try again.",
   "bk_stage": "Stage",
-  "bk_duration_seconds": "Duration (s)",
+  "bk_duration_seconds": "Duration",
   "bk_products_per_tray": "Products per tray",
   "bk_trays_per_oven": "Trays per oven",
   "bk_batch_capacity": "Batch capacity",

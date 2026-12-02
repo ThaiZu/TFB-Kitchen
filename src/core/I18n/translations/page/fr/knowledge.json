@@ -87,7 +87,7 @@
   "bk_empty": "Aucun paramètre de cuisson configuré pour ce produit.",
   "bk_unavailable": "Impossible de charger les paramètres de cuisson. Actualisez la page pour réessayer.",
   "bk_stage": "Étape",
-  "bk_duration_seconds": "Durée (s)",
+  "bk_duration_seconds": "Durée",
   "bk_products_per_tray": "Produits par plaque",
   "bk_trays_per_oven": "Plaques par four",
   "bk_batch_capacity": "Capacité du lot",

@@ -19,7 +19,7 @@ $baking=['shop_id'=>2,'product_id'=>101,'stages'=>[
 ]];
 $baking['stages'][0]['baking_program'] = ['id'=>1, 'oven_name'=>'Main oven', 'number'=>7, 'description'=>"Steam at start\nOpen flap at end", 'active'=>true];
 $baking['preparation_steps'] = [
-    ['id'=>5, 'uses_oven'=>false, 'description'=>'Defrost before baking', 'duration_seconds'=>3600],
+    ['id'=>5, 'uses_oven'=>false, 'description'=>'Defrost before baking', 'duration_seconds'=>12600],
     ...$baking['stages'],
 ];
 $baking['instructions'] = [
@@ -43,6 +43,9 @@ foreach(['pl','en','fr','nl','it'] as $lang){
  $check($xp->query('//*[@role="tab" and @aria-selected="true" and @id="ficheGeneralTab"]')->length===1,'General selected by default');
  $check($xp->query('//*[@id="ficheBakingPanel" and @hidden]')->length===1,'Baking starts hidden');
  $check($xp->query('//*[@data-baking-stage]')->length===3,'Ordered preparation and oven stages');
+ $check($xp->evaluate('string(//*[@data-baking-stage="5"]//dd[1])')==='03:30:00','Preparation duration shown as hours, minutes and seconds');
+ $check($xp->evaluate('string(//*[@data-baking-stage="11"]//dd[1])')==='00:15:00','Oven stage duration shown as hours, minutes and seconds');
+ $check(str_starts_with($xp->evaluate('string(//*[@data-baking-local="products"]//*[@class="bk-card"]//dd[1])'),'00:00:00 · '),'Zero local duration remains visible');
  $check($xp->query('//*[@data-baking-local]')->length===2,'Category and product settings separated');
  $check(str_contains($xp->evaluate('string(//*[@data-baking-stage="11"])'), '8'), 'Canonical tray count visible');
  $check($xp->query('//*[@data-baking-program]')->length===1,'Program resolved on its oven stage');

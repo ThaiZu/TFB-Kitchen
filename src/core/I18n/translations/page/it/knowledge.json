@@ -87,7 +87,7 @@
   "bk_empty": "Nessun parametro di cottura configurato per questo prodotto.",
   "bk_unavailable": "Impossibile caricare i parametri di cottura. Aggiorna la pagina per riprovare.",
   "bk_stage": "Fase",
-  "bk_duration_seconds": "Durata (s)",
+  "bk_duration_seconds": "Durata",
   "bk_products_per_tray": "Prodotti per teglia",
   "bk_trays_per_oven": "Teglie per forno",
   "bk_batch_capacity": "Capacità del lotto",
