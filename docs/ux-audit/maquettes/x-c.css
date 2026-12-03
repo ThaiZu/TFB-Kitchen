@@ -1,0 +1,144 @@
+/* Styles du groupe c : préfixer chaque classe par c- */
+/* Gotham en 400 et 600 seulement : les <b> de ces écrans ne passent pas en 700 */
+body[data-s="connexion"] b, body[data-s^="accueil-libre"] b, body[data-s^="profil"] b, body[data-s="erreur"] b { font-weight: 600 }
+.c-h1 { font: 400 32px/1.1 Vank; margin: 0; letter-spacing: .01em }
+.c-help { margin: 0; text-align: center; font-size: 14px; color: var(--muted) }
+
+/* ── Connexion de la tablette ── */
+.c-auth { min-height: 100vh; display: grid; place-items: center; padding: var(--s6) var(--s5); background: var(--bg) }
+.c-auth-in { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: var(--s5) }
+.c-auth-brand { display: flex; justify-content: center }
+.c-auth-brand .brand { margin: 0 }
+.c-auth-brand .brand img { height: 28px }
+.c-auth-brand .brand span { font-size: 24px }
+.c-auth-card { padding: var(--s6) }
+.c-auth-sub { margin: 6px 0 var(--s5) }
+.c-form { display: grid; gap: var(--s4) }
+.c-form .field svg { color: var(--muted) }
+.c-sel { width: 100%; text-align: left; cursor: pointer }
+.c-in { flex: 1; height: 100%; border: 0; outline: 0; background: none; padding: 0; font-size: 16px; font-weight: 600; color: var(--ink) }
+.c-in::placeholder { color: var(--muted); font-weight: 400 }
+.c-pass { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) }
+.c-focus { border: 2px solid var(--ruby); padding: 0 13px; box-shadow: 0 0 0 3px var(--ruby-soft) }
+.c-show { padding: 0 14px }
+.c-go { margin-top: var(--s1) }
+.c-note { display: flex; align-items: flex-start; gap: var(--s3); margin-top: var(--s5); padding: var(--s3) var(--s4); border-radius: var(--r1); background: var(--bg) }
+.c-note svg { color: var(--ruby); margin-top: 1px }
+.c-note p { margin: 0; font-size: 15px; line-height: 1.4 }
+
+/* ── Accueil sans personne au poste ── */
+.c-who-ctl .c-ini0 { background: #E9E2D9; color: var(--ink) }
+.c-who-ctl .c-ini0 svg.i { width: 18px; height: 18px }
+.c-who { padding: var(--s5); margin-bottom: var(--s6) }
+.c-who-h { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4) }
+.c-who-h .tile-ic { background: var(--ruby-soft); color: var(--ruby) }
+.c-who-h .h2 { font-size: 22px; line-height: 1.2; padding-top: 2px }
+.c-who-h .sub { margin: 4px 0 0 }
+.c-who-l { margin: 0 0 var(--s2) }
+.c-people { gap: var(--s3) }
+.c-person { width: 100%; cursor: pointer }
+.c-person > svg { color: var(--ruby) }
+.c-who-f { display: flex; align-items: flex-start; gap: var(--s2); margin: var(--s4) 0 0; font-size: 14px; line-height: 1.4; color: var(--muted) }
+.c-who-f svg { flex: none; margin-top: 1px }
+.c-mods { margin-bottom: var(--s6) }
+.c-mod { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); text-decoration: none; color: var(--ink) }
+.c-mod-b { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2) }
+.c-mod-t { font-size: 17px; line-height: 1.25 }
+.c-mod-x { flex: 1; font-size: 15px; line-height: 1.4; color: var(--muted) }
+.c-mod-f { align-self: stretch; display: flex; align-items: center; gap: 6px; min-height: 36px; margin-top: var(--s1); padding-top: var(--s2); border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--vert) }
+.c-mod-f.lk { color: var(--ink) }
+.c-mod-f.lk svg { color: var(--ruby) }
+.c-dr-f { margin: var(--s1) 0 0 }
+.c-dr-note { margin: var(--s2) 0 0; text-align: center }
+
+/* ── Mon profil ── */
+.c-secnav { margin: calc(-1 * var(--s2)) 0 var(--s3) }
+.c-prof { display: flex; flex-direction: column; gap: var(--s6) }
+.c-id { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) }
+.c-ini { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: var(--r2); background: var(--ruby); color: #fff; font-size: 22px; font-weight: 600 }
+.c-id-t b { display: block; font-size: 22px; line-height: 1.2 }
+.c-id-t small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted) }
+.c-cnote { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; background: var(--bg); font-size: 14px; line-height: 1.4; color: var(--muted) }
+.c-cnote svg { flex: none; margin-top: 1px }
+.c-plan { gap: var(--s4) }
+.c-today, .c-week { display: flex; flex-direction: column }
+.c-today-b { display: flex; flex-direction: column; gap: 4px; padding: var(--s4) }
+.c-today-b p { margin: 0 }
+.c-today-b .small { font-size: 15px }
+.c-big { font-size: 32px; line-height: 1.15; font-variant-numeric: tabular-nums }
+.c-cfoot { margin-top: auto; padding: var(--s4); border-top: 1px solid var(--line) }
+.c-day { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; padding: var(--s2) var(--s4); border-top: 1px solid var(--line); font-size: 15px }
+.sec-h + .c-day { border-top: 0 }
+.c-day b { white-space: nowrap; font-variant-numeric: tabular-nums }
+.c-day.off b { font-weight: 400; color: var(--muted) }
+.c-cl { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.c-cl-n { font-weight: 600 }
+.c-cl small { font-size: 14px; color: var(--muted) }
+.c-cl small.late { color: var(--ruby); font-weight: 600 }
+.c-week .c-cfoot { margin-top: auto }
+.c-sec { gap: var(--s4) }
+.c-scard { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) }
+.c-scard .h2 { display: flex; align-items: center; gap: var(--s2) }
+.c-scard .h2 svg, .c-sound .h2 svg { color: var(--ruby) }
+.c-scard p { margin: 0; font-size: 15px; line-height: 1.45 }
+.c-scard p.small { font-size: 14px }
+.c-scard .btn { margin-top: auto }
+.c-sound { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s4); padding: var(--s4) }
+.c-sound .h2 { display: flex; align-items: center; gap: var(--s2) }
+.c-sound-t .sub { margin: 4px 0 0 }
+.c-sound-c { display: grid; grid-template-columns: 220px 200px; align-items: center; gap: var(--s3) }
+.c-onoff a { cursor: pointer }
+.c-kv2 { gap: 0 }
+
+/* ── Page introuvable ── */
+.c-err { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg) }
+.c-err-top { height: 64px; flex: none; display: flex; align-items: center; padding: 0 var(--s5); background: var(--surface); border-bottom: 1px solid var(--line) }
+.c-err-top .brand { margin: 0 }
+.c-err-in { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: var(--s6) var(--s5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); text-align: center }
+.c-err-ic { width: 72px; height: 72px; display: grid; place-items: center; border-radius: var(--r3); background: var(--abricot-soft); color: var(--on-abricot) }
+.c-err-sub { margin: 0; max-width: 560px; font-size: 17px }
+.c-err-act { width: 100%; margin-top: var(--s3) }
+.c-err-act .btn { text-decoration: none }
+.c-err-go { width: 100%; margin-top: var(--s5); text-align: left }
+.c-err-go .h2 { margin: 0 0 var(--s3) }
+.c-err-in .c-help { margin-top: var(--s3) }
+
+@media (max-width: 600px) {
+  .c-auth { place-items: start center; padding: var(--s5) var(--s4) }
+  .c-auth-in { gap: var(--s4) }
+  .c-auth-card { padding: var(--s5) var(--s4) }
+  .c-h1 { font-size: 28px }
+  .c-note { margin-top: var(--s4); padding: var(--s3) }
+  .c-who { padding: var(--s4); margin-bottom: var(--s5) }
+  .c-who-h .h2 { font-size: 20px }
+  .c-people { gap: var(--s2) }
+  .c-mods { margin-bottom: var(--s5) }
+  .c-mods { gap: var(--s2) }
+  .c-mod { flex-direction: row; align-items: flex-start; padding: var(--s3) }
+  .c-mod-b { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "t t" "g f" "x x"; align-items: center; gap: 6px var(--s3) }
+  .c-mod-t { grid-area: t }.c-mod-g { grid-area: g }.c-mod-x { grid-area: x }
+  .c-mod-f { grid-area: f; min-height: 28px; margin: 0; padding: 0; border: 0; font-size: 14px }
+  .c-mod-t { font-size: 16px }
+  .c-mod-x { font-size: 15px }
+  .c-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2) }
+  .c-tools .tool { min-height: 72px; padding: var(--s2) var(--s1); font-size: 13px; gap: 6px }
+  .c-prof { gap: var(--s5) }
+  .c-id { gap: var(--s3); padding: var(--s3) }
+  .c-ini { width: 56px; height: 56px; font-size: 20px }
+  .c-id-t b { font-size: 20px }
+  .c-cnote { padding: var(--s3) }
+  .c-plan, .c-sec { gap: var(--s3) }
+  .c-today-b { padding: var(--s3) }
+  .c-big { font-size: 28px }
+  .c-cfoot { padding: var(--s3) }
+  .c-day { padding: var(--s2) var(--s3) }
+  .c-week .sec-h .sub { display: none }
+  .c-scard { padding: var(--s3) }
+  .c-sound { grid-template-columns: minmax(0, 1fr); padding: var(--s3) }
+  .c-sound-c { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .c-sound-c .btn { padding: 0 var(--s2) }
+  .c-err-top { height: 56px; padding: 0 var(--s4) }
+  .c-err-in { justify-content: flex-start; padding: var(--s5) var(--s4) var(--s6) }
+  .c-err-act .btn.p { order: -1 }
+  .c-err-go { margin-top: var(--s4) }
+}

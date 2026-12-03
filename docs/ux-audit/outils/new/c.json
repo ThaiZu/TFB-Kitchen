@@ -1,0 +1,146 @@
+[
+ {
+  "id": "connexion",
+  "nav": "Connexion",
+  "before": "login",
+  "after": "connexion",
+  "title": "Connexion : relier la tablette au magasin, avec des champs nommés",
+  "lede": "La page dit « Connectez-vous au système de cuisine » sans dire qu’on relie la tablette au magasin ni que chacun prendra ensuite son poste avec son code PIN. Les trois champs n’ont pour libellé qu’un texte d’exemple qui s’efface dès la saisie.",
+  "finds": [
+   [
+    "p",
+    "Pastille « Portail Cuisine » en pilule verte avec un point rond : elle répète « Cuisine », déjà écrit à côté du logo, et ressemble à un état « en ligne »."
+   ],
+   [
+    "i",
+    "« Connexion, connectez-vous au système de cuisine » : rien ne dit que ces accès sont ceux du magasin, ni qu’il faudra ensuite prendre son poste avec son code PIN."
+   ],
+   [
+    "i",
+    "Magasin, identifiant et mot de passe sans libellé visible : le texte d’exemple disparaît à la saisie, et l’on ne peut pas vérifier le mot de passe tapé."
+   ],
+   [
+    "p",
+    "Pied de page en 12,5 px, contraste 3,79:1, avec le nom anglais « Kitchen Manager » au lieu de L’Atelier."
+   ]
+  ],
+  "code": "« Kitchen Manager » vient de src/core/I18n/translations/page/fr/auth.json:5 (app_system_name) ; « Portail Cuisine » de auth.json:30.",
+  "changes": [
+   "Titre « Connexion de la tablette » et une phrase qui dit l’essentiel : « Reliez cette tablette à votre magasin. »",
+   "Trois libellés toujours visibles au-dessus des champs : Magasin, Identifiant, Mot de passe ; la liste des magasins reste celle d’aujourd’hui, avec leur nom complet. Un bouton « Afficher » de 48 px permet de relire le mot de passe.",
+   "Le bouton dit ce qu’il fait : « Connecter la tablette ». Dessous, une note annonce l’étape suivante : chacun prend son poste en touchant son nom et en tapant son code PIN.",
+   "La pastille « Portail Cuisine » et le pied de page « Kitchen Manager » disparaissent : le logo L’Atelier Cuisine les remplace. L’aide reste, en 14 px lisible : « Accès oubliés ? Demandez l’identifiant et le mot de passe à votre responsable. »"
+  ],
+  "api": "Données : GET /public/shops pour la liste des magasins (nom servi), puis le même envoi qu’aujourd’hui (magasin, identifiant, mot de passe). « Afficher » ne change que l’affichage du champ dans le navigateur ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "accueil-libre",
+  "nav": "Sans poste",
+  "before": "dashboard-anon",
+  "after": "accueil-libre",
+  "extra_before": "dashboard-anon-modal",
+  "extra_before_cap": "Aujourd’hui, mobile, après un toucher sur « Listes de contrôle »",
+  "extra_after": "accueil-libre-poste",
+  "extra_after_cap": "Proposition, mobile, après un toucher sur « Checklists »",
+  "title": "Accueil sans personne au poste : demander d’abord qui utilise la tablette",
+  "lede": "Quand personne n’a pris son poste, l’accueil ne le signale que par une pilule grise « Mode anonyme » de 32 px. Rien ne demande qui travaille, et la fenêtre qui s’ouvre sur les checklists propose d’abord de continuer anonymement, interrupteur déjà activé.",
+  "finds": [
+   [
+    "i",
+    "« Mode anonyme » en pilule gris foncé de 169 × 32 px : c’est pourtant là qu’on prend son poste depuis l’accueil, et le libellé ne le dit pas."
+   ],
+   [
+    "b",
+    "La page ne demande jamais qui utilise la tablette : quatre lignes sans aucun état (rien à ouvrir, rien en retard). « Mes commandes, commander des ingrédients auprès des fournisseurs » mène en fait aux commandes clients ; « Listes de contrôle » s’appelle « Checklists » dans les onglets."
+   ],
+   [
+    "p",
+    "L’onglet « Profil » affiche un « K » rond, celui du compte de la tablette, alors que personne n’est au poste."
+   ],
+   [
+    "b",
+    "Un toucher sur une checklist ouvre « Qui utilise la tablette ? » avec « Continuer anonymement » déjà activé (interrupteur en pilule de 32 × 19 px) : la liste des personnes reste cachée et le bouton vert « Continuer » poursuit sans nom. Boutons de 98 et 115 px de large, serrés à droite."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/dashboard.json:20-21 : « Mes commandes, commander des ingrédients auprès des fournisseurs » pour un lien vers les commandes clients.",
+  "changes": [
+   "En tête de page, une carte « Qui utilise la tablette ? » liste les personnes au planning du jour (initiales, nom, fonction) en trois vignettes égales de 64 px de haut, l’une sous l’autre sur mobile ; un toucher ouvre le pavé du code PIN.",
+   "Dans la barre du haut, « Mode anonyme » devient « Prendre mon poste », au même endroit et à la même taille que le bouton de l’employé quand quelqu’un est au poste.",
+   "Les quatre modules en vignettes égales avec leur état (« À ouvrir », « 1 en retard », « 4 en attente », « 12 produits ») et ce qu’ils demandent : « Avec votre poste » pour Journée, Checklists et Commandes, « Ouvert à tous » pour les fiches. « Mes commandes » devient « Commandes clients ».",
+   "Le tiroir « Qui utilise la tablette ? » montre d’abord la liste du jour ; « Continuer sans poste » devient un bouton secondaire, qui rappelle que, sans poste, chaque tâche cochée demande le nom et le code PIN.",
+   "Les autres outils du menu (Livraisons, Étiquettes, Plan de production, Inventaire) en une rangée de vignettes égales, aussi sur mobile. Les horaires des personnes ne sont pas affichés : l’app ne lit pas les heures du planning."
+  ],
+  "api": "Données : la liste du jour et la fonction déjà lues par le tableau de bord (GET /shops/{id}/schedule, GET /shops/{id}/employees?include=positions), POST /ajax/checklists/shift pour prendre son poste ; pour les tuiles, GET /shops/{id}/production-day (statut, produits), GET /consultant/shops/{id}/checklists (nom, heure prévue, tâches faites), la liste des commandes du jour derrière /ajax/orders/pending-count (heure de retrait, client), GET /shops/{id}/products/available, GET /public/shops (heure d’ouverture) et GET /devices/me (nom du magasin). « En retard », les nombres et la prochaine commande se calculent dans le contrôleur ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "profil",
+  "nav": "Profil",
+  "before": "profile",
+  "after": "profil",
+  "extra_after": "profil-securite",
+  "title": "Mon profil : qui est au poste, sa journée, et comment le quitter",
+  "lede": "La page s’appelle « Réglages », parle d’un « compte fournisseur » et ne dit rien de la personne au poste. Sur mobile, elle fait 1 541 px de haut pour un réglage de son et la fiche du magasin.",
+  "finds": [
+   [
+    "i",
+    "Titre « Réglages » alors que l’onglet dit « Profil » et le menu « Mon profil » ; rien sur Nathan Colin, au poste depuis 06:02, ni sur son poste en cours."
+   ],
+   [
+    "p",
+    "Interrupteur du son en pilule de 68 × 44 px avec un bouton rond."
+   ],
+   [
+    "i",
+    "Bandeau « Informations sur le compte fournisseur » : le magasin y est appelé fournisseur, sur un bleu hors charte."
+   ],
+   [
+    "p",
+    "« ID : 1 » et « Code pays BE » affichés tels quels ; la mention « vue informative (sans modification) » est perdue en bas de carte."
+   ],
+   [
+    "p",
+    "Deux colonnes de 317 et 635 px, cartes dans des cartes, téléphone et e-mail en liens de 16 px de haut. Sur mobile, « NC · Nathan Colin » passe sur deux lignes dans la barre du haut."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/me.json:5 : « Informations sur le compte fournisseur » sur la page d’une tablette de magasin.",
+  "changes": [
+   "Titre « Mon profil » et une barre de sections fixe à quatre entrées égales (Identité, Aujourd’hui, Sécurité, Tablette) : un toucher fait défiler jusqu’à la section et l’encadre.",
+   "Identité : nom, initiales et fonction, le magasin, le nom de la tablette et l’atelier affiché. Aujourd’hui : l’heure de prise de poste en grand (« Depuis 06:02 »), la fin au plus tard (18:02), et les checklists à son nom avec leur heure prévue et leur avancement.",
+   "Sécurité : trois cartes égales qui expliquent le poste (fermé après 8 h sans action enregistrée, au plus tard 12 h après la prise de poste), le code PIN et la connexion de la tablette, avec « Quitter mon poste » et « Déconnecter la tablette ».",
+   "Le son des nouvelles commandes en choix « Activé / Coupé » à parts égales, avec « Tester le son » ; la fiche du magasin en lecture seule, marquée comme telle.",
+   "« ID : 1 » disparaît (inutile en cuisine) ; « Code pays BE » devient « Pays : Belgique » ; le bandeau bleu devient une note dans la carte du magasin. Pas d’horaire ni de semaine à venir : l’app ne lit pas les heures du planning."
+  ],
+  "data": "GET /devices/me : magasin Bruxelles Centre (TVA, adresse, téléphone, e-mail fictifs), seulement les champs lus par DeviceModel, mêmes valeurs que la liste des magasins de la connexion.",
+  "api": "Données : le poste vient du cookie signé (nom, heure de prise de poste, limites de 8 h et 12 h), la fonction de GET /shops/{id}/employees?include=positions, les checklists à son nom de GET /employees/{id}/tasks croisé avec GET /consultant/shops/{id}/checklists et leur progression, comme sur l’écran Checklists ; le magasin de GET /devices/me, le nom de la tablette du jeton de connexion, le son en stockage local. « Quitter mon poste » appelle /ajax/tablet-worker/stop et « Déconnecter la tablette » /logout, déjà au menu ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "erreur",
+  "nav": "Erreur",
+  "before": "error-404",
+  "after": "erreur",
+  "title": "Page introuvable : rassurer et remettre au travail en un toucher",
+  "lede": "Un « 404 » de 88 px en gras 800, une phrase générique en gris à 3,71:1 de contraste et un seul bouton : la page ne dit pas que rien n’est perdu et n’offre qu’une issue.",
+  "finds": [
+   [
+    "p",
+    "« 404 » en 88 px, graisse 800 : un code technique qui ne parle pas aux équipes occupe la moitié de l’écran."
+   ],
+   [
+    "i",
+    "La même phrase « La page que vous recherchez n’existe pas ou a été déplacée » sert aussi pour une commande ou une fiche introuvable, ou quand le serveur ne répond pas ; texte gris #6c757d à 3,71:1."
+   ],
+   [
+    "i",
+    "Une seule issue, « Retour à l’accueil », en bouton contour avec une icône décalée vers le bas ; ni logo ni barre : on ne sait plus dans quelle application on est."
+   ]
+  ],
+  "code": "src/app/Http/Controllers/Order/OrderController.php:142 et :192 (« Zamówienie nie zostało znalezione. ») et TechnicalSheetController.php:24 : messages en polonais jamais affichés, la page générique les remplace. src/app/Views/layouts/error_mobile.twig:19-48 code en dur les couleurs Bootstrap #212529 et #6c757d et une graisse 800.",
+  "changes": [
+   "Le logo L’Atelier Cuisine en haut de page, pour savoir où l’on est.",
+   "Une icône à la place du « 404 », le titre « Page introuvable » et une phrase qui rassure : le lien est peut-être ancien ou mal tapé, rien n’a été modifié.",
+   "Deux boutons égaux de 48 px : « Page précédente » et « Retour à l’accueil » (en premier sur mobile).",
+   "Quatre raccourcis égaux vers Journée, Checklists, Commandes et Fiches (seulement ceux des onglets de la tablette), puis « Un bouton de l’application vous a mené ici ? Signalez-le à votre responsable. »"
+  ],
+  "api": "Données : aucune. Textes fixes, retour par l’historique du navigateur et liens vers les pages existantes (accueil de la tablette, onglets) ; aucun appel ni champ nouveau."
+ }
+]

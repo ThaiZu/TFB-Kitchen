@@ -1,0 +1,946 @@
+[
+ {
+  "id": "plan",
+  "nav": "Plan",
+  "before": "production-plan",
+  "after": "plan",
+  "extra_before": "production-plan-bas",
+  "extra_after": "plan-patisserie",
+  "title": "Plan de production : un bloc par atelier, trois moments de la journée",
+  "lede": "Le plan tient dans un tableau de 5 colonnes : sur mobile, les noms se coupent au milieu des mots (« Croissa nt ») et les quantités se collent (« 48 pièces30 pièces12 pièces »). Les colonnes s’appellent « Cycle 1, 2, 3 » au lieu de Matin, Midi, Après-midi, et « 0 pièces » revient 9 fois pour 8 produits.",
+  "finds": [
+   [
+    "p",
+    "La date du plan s’affiche « 2026-12-03 », au format informatique, dans un cadre qui ressemble à un bouton."
+   ],
+   [
+    "p",
+    "« Afficher aujourd’hui », « Afficher demain », « Afficher après-demain » : trois boutons de largeurs différentes (190, 161 et 211 px) qui ne remplissent que 62 % de la rangée, sans la date du jour choisi ; sur mobile, le troisième passe seul à la ligne."
+   ],
+   [
+    "p",
+    "En-têtes « Cycle 1 », « Cycle 2 », « Cycle 3 » en gras : le nom utile (Matin, Midi, Après-midi) et les heures sont en petit gris dessous. Chaque case vide répète « 0 pièces »."
+   ],
+   [
+    "i",
+    "Trois étiquettes sous chaque produit : « SSL », sigle interne de conservation, puis « Viennoiseries » et « Viennoiserie », deux mots presque identiques (catégorie et atelier)."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau garde ses 5 colonnes dans 366 px : noms coupés au milieu des mots (« Croissa nt », « À produir e »), quantités collées les unes aux autres, chaque étiquette sur deux lignes."
+   ],
+   [
+    "p",
+    "Cookie noisette n’affiche que trois « — » : la raison n’est que dans une info-bulle, que l’écran tactile ne montre jamais, et elle renvoie au « panneau »."
+   ]
+  ],
+  "code": "src/app/Views/production_plan/index.twig:13 : la raison des « — » n’existe que dans un attribut title (plan_cycles_unavailable) ; translations/page/fr/production_plan.json:13 : « Cycle {number} » à la place du nom du moment.",
+  "changes": [
+   "Le jour se choisit dans une barre de trois cases égales, Aujourd’hui, Demain, Après-demain, avec la date en toutes lettres (« jeudi 3 décembre ») ; plus de date informatique.",
+   "Quatre chiffres en tête : 190 pièces à produire (8 produits), puis Matin 74, Midi 80 et Après-midi 12, chacun avec ses heures.",
+   "Un bloc par atelier (Viennoiserie, Pâtisserie) avec la barre de sections ; les colonnes s’appellent Matin, Midi, Après-midi, le total « À produire » est mis en valeur et les zéros restent discrets.",
+   "Sous chaque nom, une seule ligne simple : « Viennoiseries, conservation courte » ; le sigle SSL et le doublon « Viennoiserie » disparaissent.",
+   "Sur mobile, chaque produit devient une carte : nom et total en haut, puis trois cases égales Matin, Midi, Après-midi ; rien ne déborde.",
+   "Cookie noisette affiche « Moment à définir » et une phrase visible : pas de répartition pour ce produit, prévenez votre responsable."
+  ],
+  "api": "Données : GET /shops/{id}/production-plan?offset=0, 1 ou 2 (date, moments avec nom et heures, produits avec nom, conservation, catégorie, atelier, quantité et répartition), déjà lu par production_plan/index.twig. Totaux, regroupement par atelier et dates en toutes lettres sont calculés dans la page ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "etiquettes",
+  "nav": "Étiquettes",
+  "before": "product-labels",
+  "after": "etiquettes",
+  "extra_after": "etiquettes-recentes",
+  "title": "Étiquettes produits : choisir à gauche, régler à droite, imprimer le bon nombre",
+  "lede": "Pour imprimer, il faut remplir quatre champs, toucher « Ajouter », relire un tableau, régler une date à la seconde puis « Envoyer à l’impression », sans jamais voir combien d’étiquettes partent. Sur mobile, l’historique déborde de 92 px : les boutons « Réimprimer » sortent de l’écran.",
+  "finds": [
+   [
+    "p",
+    "L’introduction parle de « Panel », le nom du logiciel du siège, et rien ne confirme que l’imprimante est bien configurée."
+   ],
+   [
+    "i",
+    "Quatre champs pour un seul ajout : une recherche et une liste « Produit » qui font le même travail, la portion, le nombre, puis « Ajouter » ; sur mobile, les libellés passent sur deux lignes et « Ajouter » reste seul sur sa rangée."
+   ],
+   [
+    "i",
+    "Dans la liste à imprimer, « Retirer » est un bouton bordeaux plein, aussi fort que l’action principale, et aucun total n’est donné ; sur mobile, la ligne déborde et le bouton est coupé (« Ret »)."
+   ],
+   [
+    "p",
+    "La date de préparation se règle à la seconde, et « Envoyer à l’impression » ne dit pas combien d’étiquettes partent."
+   ],
+   [
+    "i",
+    "Historique : dates informatiques avec secondes (« 2026-12-03 06:48:05 »), état « Non envoyé — réessayer », chaque « Réimprimer » en bordeaux plein et un titre dans la police d’affichage."
+   ]
+  ],
+  "code": "src/app/Views/product_labels/index.twig:3 : CSS en ligne, bordeaux #97182c codé en dur pour tous les boutons et :disabled{opacity:.5} ; index.twig:11 : datetime-local avec step=\"1\" (secondes) ; translations/page/fr/product_labels.json:3 et :18 citent « Panel », :30 « Non envoyé — réessayer ».",
+  "changes": [
+   "Deux colonnes sur tablette : à gauche les 6 produits du catalogue avec leurs formats et un bouton « Ajouter » (ou « Dans la liste ») ; à droite la liste à imprimer, avec « Imprimante configurée » en tête. La recherche et la liste « Produit » ne font plus qu’un.",
+   "Chaque ligne a son compteur − / + (« 24 étiquettes ») et, si le produit a plusieurs formats, un choix Produit entier, Boîte de 6, Boîte de 12 ; retirer devient une icône corbeille discrète.",
+   "La date de préparation se lit « Aujourd’hui, jeudi 3 décembre à 09:40 », sans secondes ; un total « 30 étiquettes » ferme la liste et le bouton du dock dit « Imprimer 30 étiquettes ».",
+   "L’historique devient une section à part (barre de sections « À imprimer », « Impressions récentes »), groupé par jour, avec l’heure seule, le nombre d’impressions et l’état en mots simples (En attente, Transmise, Pas envoyée, À vérifier) suivi d’une explication ; « Réimprimer » n’est mis en avant que si rien n’a été envoyé.",
+   "Sur mobile, la liste à imprimer passe en premier et l’historique se range en cartes : plus aucun tableau ne déborde. « Panel » disparaît ; deux notes disent quoi faire si un produit manque ou si une impression n’est pas sortie, et « Actualiser la liste » recharge l’historique."
+  ],
+  "api": "Données : GET /shops/{id}/product-label-printing/catalog (produits, formats, imprimante configurée) et GET /shops/{id}/product-label-printing/jobs (état, heure et produits de chaque impression), déjà lus par product-labels.js. « Imprimer » envoie POST /shops/{id}/product-label-printing/create avec les mêmes lignes (produit, format, nombre) et la date de préparation, « Réimprimer » POST /shops/{id}/product-label-printing/jobs/{id}/reprint ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "inventaire",
+  "nav": "Inventaire",
+  "before": "material-stocktaking",
+  "after": "inventaire",
+  "extra_before": "material-stocktaking-manual",
+  "extra_after": "inventaire-scan",
+  "title": "Inventaire des matières : toutes les lignes visibles, ce qui est compté se voit",
+  "lede": "L’écran s’ouvre sur un champ de scan vide et deux boutons de même poids ; les 13 matières sont cachées derrière l’onglet « Manuel », où chaque champ est déjà rempli avec le stock théorique : on ne sait pas ce qui a été compté. Sur mobile, les 26 boutons − et + font 42 px de large.",
+  "finds": [
+   [
+    "p",
+    "Onglets « Scanner » et « Manuel » : rien ne dit ce que l’enregistrement remplace ; l’avertissement « les matières non scannées seront mises à 0 » n’arrive qu’après « Vérifier les codes scannés »."
+   ],
+   [
+    "i",
+    "En mode scanner, un champ vide, « Ajouter le code » et « Vérifier les codes scannés » ont le même poids ; rien ne dit combien de matières compter, et la liste n’est visible que dans « Manuel »."
+   ],
+   [
+    "p",
+    "Aide en jargon : « Les valeurs sont dans les unités de base. Les filtres masquent seulement les lignes — l’enregistrement inclut toute la liste. »"
+   ],
+   [
+    "i",
+    "Chaque champ est prérempli avec le stock théorique (60, 85, 45…) : une ligne comptée ressemble à une ligne oubliée, et enregistrer sans rien toucher confirme le stock théorique."
+   ],
+   [
+    "p",
+    "Boutons − et + de 42 px de large qui changent la valeur d’une seule unité, y compris pour 2 000 étiquettes ou 125 kg de farine."
+   ],
+   [
+    "p",
+    "« Emballages · pcs » répété sous chaque ligne, avec l’abréviation « pcs » ; la catégorie ne sert qu’à un filtre dans une liste déroulante, au lieu de regrouper les lignes."
+   ]
+  ],
+  "code": "src/app/Views/material_stocktaking/index.twig:6 : CSS en ligne, codes en forme de pilule (border-radius:999px) et couleurs #98262a et #fff1f1 codées en dur ; index.twig:37 : − et + ajoutent ou retirent 1 ; translations/page/fr/material_stocktaking.json:1 : « unités de base » et « — » dans manual_help.",
+  "changes": [
+   "Les deux façons de compter deviennent « Compter à la main » et « Scanner les emballages » ; dès l’ouverture, une note dit que l’inventaire remplace le stock de toutes les matières.",
+   "Les 13 matières sont visibles tout de suite, rangées par catégorie (Emballages 6, Étiquettes 2, Ingrédients 5) avec la barre de sections, une recherche et « 4 sur 13 matières comptées ».",
+   "Une ligne pas encore comptée affiche « À compter » au lieu du stock théorique ; « Prévu : 85 pièces » reste lisible sous le nom, et « Comme prévu » recopie ce chiffre en un geste. Une ligne comptée passe en vert, un écart en ambre (« écart de −3 »).",
+   "Boutons − et + de 44 px et champ de 48 px ; chaque catégorie a une consigne simple (« Pesez ou mesurez ; une décimale suffit ») et les unités sont écrites en entier (pièces, kg, litres).",
+   "Au scanner, chaque code est vérifié dès sa lecture et rangé avec sa matière (« Emballage de 50 : 2 lus », 100 pièces) ; une note dit quoi faire si un emballage scanné n’apparaît pas, et les 10 matières pas encore scannées sont nommées avant d’enregistrer.",
+   "Dock « Matière suivante à compter » et « Enregistrer l’inventaire », qui mène à la première ligne encore « À compter » tant qu’il en reste ; sur tablette, un encadré « Avant d’enregistrer » reprend l’écart et ce qui reste à compter."
+  ],
+  "api": "Données : GET /shops/{id}/material-inventory (matière, catégorie, unité, stock actuel) et POST /shops/{id}/materials/stocktakings/verify-codes, appelé par /ajax/material-stocktaking/preview après chaque lecture (matière, taille et unité de l’emballage). L’enregistrement reste POST /shops/{id}/materials/stocktakings, type MANUAL avec une quantité par matière ou SCANNER avec les codes ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "journee-verrou",
+  "nav": "Ouverture",
+  "before": "production-day-noworker",
+  "after": "journee-verrou",
+  "title": "Journée sans personne au poste : dire qui peut l’ouvrir, montrer ce qui attend",
+  "lede": "Sans personne au poste, la journée s’affiche comme d’habitude mais pâlie : 5 étapes grisées, des boutons de quantité roses et « Confirmer et produit suivant » délavé dans le dock, sans dire pourquoi. Le seul geste utile, « Choisir un employé », ouvre une autre fenêtre, et « Mode anonyme » ne dit pas qu’il sert à prendre son poste.",
+  "finds": [
+   [
+    "i",
+    "« Mode anonyme » en gris foncé, 32 px de haut sur tablette : rien n’indique que c’est là qu’on prend son poste."
+   ],
+   [
+    "p",
+    "Le bandeau dit la bonne chose, mais « Choisir un employé » ouvre une fenêtre à part ; on ne voit pas qui est au planning aujourd’hui."
+   ],
+   [
+    "i",
+    "Étapes 2 à 6 désactivées à moitié transparentes, libellés sur deux lignes, numéros dans des ronds et soulignés de 3 px ; rien n’explique pourquoi elles sont bloquées."
+   ],
+   [
+    "p",
+    "« 0 produits confirmés sur 7 » avec une barre vide ; on ne voit qu’un produit à la fois (Cookie noisette), pas les 7 qui attendent."
+   ],
+   [
+    "b",
+    "Dock fixe « Confirmer et produit suivant » en rose pâle, comme cassé, sans raison écrite ; les boutons de quantité passent dessous (27 px cachés sur tablette) et, sur mobile, le dock recouvre la carte du produit."
+   ]
+  ],
+  "code": "public/assets/css/production-day.css:1 : #production-day button:disabled{opacity:.5} pâlit chaque bouton bloqué au lieu d’expliquer ; « Mode anonyme » vient de translations/page/fr/page_components.json:63 (shift_anonymous).",
+  "changes": [
+   "En haut, « Prendre mon poste » remplace « Mode anonyme », avec la même icône de personne que l’accueil sans poste.",
+   "La carte « Qui ouvre la journée ? » liste les personnes au planning d’aujourd’hui (Nathan Colin, Marek Kowalski, Ali) : on touche son nom puis on tape son code PIN, sans fenêtre de plus.",
+   "À côté, les 7 produits à confirmer s’affichent en lecture seule, par atelier comme dans la journée, avec leur conservation et leur stock avant ouverture ; une ligne rappelle qu’ils seront confirmés un à un après la prise de poste.",
+   "Les 6 étapes gardent leur place (étape 1 en bordeaux, les autres en cadre complet, sans soulignement ni rond) ; une phrase dit pourquoi rien ne peut encore être confirmé.",
+   "Plus de dock ni de boutons de quantité pâlis tant que personne n’est au poste : le seul geste possible est le seul à l’écran. « Votre nom n’apparaît pas ? » dit quoi faire."
+  ],
+  "api": "Données : GET /shops/{id}/production-day (produits d’ouverture avec stock, unité, atelier et conservation), déjà lu par production-day.js ; la liste des personnes vient de /ajax/tablet-worker/roster (GET /shops/{id}/schedule et GET /shops/{id}/employees), et le code PIN part par /ajax/tablet-worker/start, comme dans la fenêtre actuelle. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "livraisons",
+  "nav": "Livraisons",
+  "before": "deliveries",
+  "after": "livraisons",
+  "extra_before": "deliveries-receive",
+  "extra_before_cap": "Aujourd’hui, mobile, réception d’une livraison",
+  "extra_after": "livraisons-recep",
+  "extra_after_cap": "Proposition, mobile, réception ouverte sur « Quantités »",
+  "title": "Livraisons : ce qui arrive aujourd’hui d’abord, puis compter devant le livreur",
+  "lede": "La page met les 5 livraisons dans une seule liste, celles du jour et celles déjà reçues mêlées, toutes avec « Ouvrir ». Une fois la livraison ouverte, les lignes de colis sont justes, mais sur mobile la barre collante et les onglets cachent la ligne qu’on compte.",
+  "finds": [
+   [
+    "i",
+    "Une seule liste de 5 livraisons : celles du jour et celles déjà réceptionnées se suivent, toutes avec le même « Ouvrir », et l’état n’est qu’un mot en petit gris (« #5012 · En transit »). Rien ne dit laquelle arrive en premier."
+   ],
+   [
+    "p",
+    "« Date de livraison 03.12.2026 » au format informatique ; « environ 33 colis » alors que la commande en compte 33."
+   ],
+   [
+    "p",
+    "En tête de la réception, « #5012 · Date de livraison: 03.12.2026 » en gris à 4,44:1 et « En transit » coupé sur deux lignes ; les champs date et heure ont des largeurs différentes."
+   ],
+   [
+    "i",
+    "Chaque ligne aligne commandé, reçu et écart en petits libellés gris. Le produit qui « devra peut-être être exclu » n’est signalé qu’en bas de la liste."
+   ],
+   [
+    "b",
+    "Sur mobile, la barre collante « 33 colis · 0 lignes avec écart, Vérifier et réceptionner » (environ 115 px) s’ajoute aux onglets : la ligne qu’on compte passe dessous."
+   ]
+  ],
+  "code": "public/assets/css/deliveries.css : .dl-actions en position sticky à 78 px du bas (70 px sur mobile), par-dessus les lignes ; translations/page/fr/deliveries.json:9 : « environ » devant un nombre de colis exact.",
+  "changes": [
+   "Deux sections dans une barre fixe, À réceptionner 2 et Réceptionnées 3 ; la page s’ouvre sur les livraisons du jour, avec leur état (En transit, Nouvelle) et le nombre exact de produits et de colis. L’heure prévue, la température et le type de produits ne sont plus affichés : l’API ne les donne pas.",
+   "Les livraisons reçues gardent leur jour en toutes lettres, leurs produits et colis et l’étiquette Réceptionnée ; on les ouvre pour voir l’écart de chaque ligne. Le bloc des écarts à traiter et les mentions « Reçue par » ou « 2 réclamations envoyées » disparaissent : rien ne relie aujourd’hui une livraison à ses réclamations.",
+   "La réception suit les champs que l’enregistrement accepte : jour et heure réels, quantité reçue ligne par ligne avec l’écart en ambre, puis une section « À vérifier » (écarts, produit hors catalogue). Température, motif, note, photo, nom et signature du livreur sont retirés ; un texte renvoie vers Réclamations après l’enregistrement.",
+   "Ouverte sur une section, la page défile jusqu’à elle et y met le focus ; sur tablette, les quatre faits (arrivée, produits, colis reçus, écarts) restent visibles à gauche.",
+   "Un seul dock, « Vérifier et réceptionner », avec le résumé « 32 colis sur 33 · 1 ligne avec écart » ; plus rien ne cache la ligne en cours. Une carte « Un produit manquant ou abîmé ? » mène à la nouvelle réclamation."
+  ],
+  "api": "Données : GET /shops/{id}/kitchen-deliveries pour la liste (fournisseur, état, jour, produits, colis), GET /shops/{id}/kitchen-deliveries/{id} pour les lignes et la date proposée, POST /shops/{id}/kitchen-deliveries/{id}/receive pour la date réelle et les quantités reçues. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "commande-nouvelle",
+  "nav": "Nouvelle commande",
+  "before": "order-new",
+  "after": "commande-nouvelle",
+  "extra_before": "order-new-low",
+  "title": "Nouvelle commande : client, articles, retrait, dans l’ordre du comptoir",
+  "lede": "Le formulaire commence par l’ajout d’un nouveau client, avec un exemple de numéro polonais (« +48... ») ; la recherche d’un client existant vient après. Sur mobile, le tableau des produits déborde de 150 px : « Ajouter » sort de l’écran et « Enregistrer la commande » passe sur deux lignes.",
+  "finds": [
+   [
+    "i",
+    "Premier champ : le téléphone d’un nouveau client, avec l’exemple « +48... » (indicatif polonais). Chercher un client existant, le cas le plus courant au comptoir, se fait dans la carte suivante."
+   ],
+   [
+    "p",
+    "« Aucun client sélectionné » est écrit dans une pilule, qui ressemble à un bouton mais ne fait rien."
+   ],
+   [
+    "p",
+    "L’en-tête de carte « Détails de la commande » porte aussi « Retour aux commandes » ; l’heure de retrait est vide, sans jour proposé."
+   ],
+   [
+    "i",
+    "Le tableau des produits a des en-têtes en capitales de 10,5 px à 4,18:1, un bouton « Ajouter » vert hors charte et un total « 0.00 € » avec un point ; sur mobile, il déborde de 150 px et « Ajouter » sort de l’écran."
+   ],
+   [
+    "p",
+    "Sur mobile, « Enregistrer la commande » passe sur deux lignes, tout en bas, après le tableau."
+   ]
+  ],
+  "code": "src/app/Views/client/order/new.twig:182 : exemple de téléphone « +48... » (Pologne) ; new.twig:361 : le libellé du client ajoute « NIP », le numéro fiscal polonais.",
+  "changes": [
+   "Barre de sections Client, Articles, Retrait ; chaque section rappelle son choix dans son titre (« Sofia Marchetti », « Samedi 5 décembre à 10:30 »).",
+   "Client : on cherche d’abord un client existant par nom ou téléphone ; « Nouveau client » est la seconde case, avec un exemple belge en +32.",
+   "Articles : une recherche par nom et les quatre produits ajoutés récemment sur cette tablette (gardés dans le navigateur) ; chaque ligne a un compteur − + de 44 px, son sous-total et un bouton pour la retirer ; le total s’écrit 29,40 €.",
+   "Retrait : jour en quatre cases égales, heure de retrait et commentaire pour l’équipe ; le choix « Livraison » est retiré, la commande n’a pas de mode de remise.",
+   "Sur tablette, le récapitulatif reste visible à droite et le dock garde Annuler et Enregistrer la commande ; sur mobile, un seul bouton pleine largeur, sur une ligne."
+  ],
+  "api": "Données : GET /shops/{id}/clients?type=b2b et ?type=b2c pour la recherche de client, GET /shops/{id}/products/available pour les produits et leurs prix ; enregistrement par POST /client-orders (client, date et heure de retrait, commentaire, produits) et POST /clients (téléphone, e-mail) pour un nouveau client. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "commande",
+  "nav": "Commande",
+  "before": "order-detail",
+  "after": "commande",
+  "extra_before": "order-detail-low",
+  "title": "Commande : le client, l’heure de retrait et où en est la commande",
+  "lede": "La page s’ouvre sur « Détails de la commande » au lieu du nom du client, avec quatre tuiles en capitales où le statut s’écrit « Nouveau » au masculin. Sur mobile, le tableau de 6 colonnes coupe les prix (« 1,30 / € »).",
+  "finds": [
+   [
+    "p",
+    "Titre générique « Détails de la commande » ; le lien « Retour à la liste des commandes » est gris à 3,79:1 et tient sur trois lignes sur mobile."
+   ],
+   [
+    "i",
+    "« Modifier » et « Annuler la commande » (gris à 3,59:1) sont côte à côte, en petit, en haut de page : l’annulation a le même poids que la modification."
+   ],
+   [
+    "p",
+    "Quatre tuiles en capitales : « Nouveau » au masculin dans une pilule, « Date limite de retrait 03.12.2026 », et l’empreinte interne « 52ea516915 » présentée comme référence."
+   ],
+   [
+    "i",
+    "La note du client (« Joyeux anniversaire » sur la tarte) est en gris italique tout en bas de la colonne de gauche : sous les onglets sur tablette, vers 1 300 px sur mobile."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau des articles garde ses 6 colonnes : les noms passent sur trois lignes et les prix se coupent (« 1,30 / € »)."
+   ]
+  ],
+  "code": "src/app/Http/Controllers/Order/OrderController.php:142 et :192 : message d’erreur en polonais « Zamówienie nie zostało znalezione. » ; translations/page/fr/orders.json:22 : « status_new » vaut « Nouveau », au masculin pour une commande.",
+  "changes": [
+   "Le titre est le nom du client, avec le numéro et l’heure de retrait en dessous ; le statut « Nouvelle » s’accorde avec « commande ».",
+   "À gauche, quatre faits égaux (retrait à 09:30, 38,40 €, 4 articles et 15 pièces, statut) et le commentaire de la commande en aplat abricot, lisible dès l’ouverture.",
+   "Barre de sections Articles, Client, Suivi ; chaque article se lit sur une ligne, quantité, nom, prix à la pièce et total, puis le total TTC avec la TVA.",
+   "Le dock dit ce qu’il reste à préparer (« 4 articles, 15 pièces » pour 09:30) et propose « Modifier la commande » ; « Commencer la préparation » est retiré, l’app ne peut pas changer le statut.",
+   "Suivi montre les quatre statuts de la commande en cases égales, qui l’a prise et quand, si elle est terminée ou retirée, la référence interne, puis « Annuler la commande », bien lisible."
+  ],
+  "api": "Données : GET /client-orders/{id}?include=products pour le client, les articles, les montants, le statut et les heures de prise, de fin et de retrait ; Modifier ouvre /orders/{id}/edit (PATCH /client-orders/{id}) et Annuler appelle DELETE /client-orders/{id}. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "reclamations",
+  "nav": "Réclamations",
+  "before": "complaints",
+  "after": "reclamations",
+  "extra_after": "reclamations-detail",
+  "extra_after_cap": "Proposition, mobile, détail d’une réclamation",
+  "title": "Réclamations : ce qui attend une réponse, puis ce qui est clos",
+  "lede": "Les filtres sont des pilules de 23 px dont trois à 45 % d’opacité, et la réponse du fournisseur ne se voit qu’en ouvrant une fenêtre par une icône œil de 42 px. Sur mobile, le tableau est coupé : motif, quantité, statut et action sont hors de l’écran.",
+  "finds": [
+   [
+    "i",
+    "Filtres de statut en pilules de 23 px de haut ; les trois inactifs sont à 45 % d’opacité et semblent désactivés."
+   ],
+   [
+    "p",
+    "En-têtes en capitales sur trois ou quatre lignes, dates au format informatique, numéros « CMD-2026-5008 » en police machine et quantités en « pcs »."
+   ],
+   [
+    "i",
+    "Le détail s’ouvre par une icône œil de 42 px, à côté d’un compteur de pièces jointes ; la réponse du fournisseur, ce qu’on vient chercher, n’est visible que dans la fenêtre."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau garde ses colonnes : seuls la date et le fournisseur tiennent dans l’écran ; motif, quantité, statut et action sont coupés."
+   ]
+  ],
+  "code": "src/app/Views/complaints/overview.twig:7 : filtres inactifs à « opacity: .45 » ; overview.twig:178 : le bouton « Retour » mène à /orders, sans rapport avec les réclamations.",
+  "changes": [
+   "Titre court, « Réclamations », et le rôle de la page en dessous ; « Nouvelle réclamation » en haut à droite (en bas sur mobile) ; le bouton « Retour » vers les commandes disparaît.",
+   "Un bandeau explique où voir un écart de livraison (dans Livraisons, sur la livraison ouverte) et mène à la liste des livraisons ; il ne prétend pas savoir quels écarts sont sans réclamation.",
+   "Filtres en barre à parts égales avec leur nombre, Toutes 4, En attente 2, Acceptées 1, Refusées 1, et choix du fournisseur.",
+   "Deux groupes, En attente du fournisseur puis Clôturées ; chaque carte donne la date en toutes lettres, le fournisseur, le produit, le motif, la quantité, la commande, les photos, le statut en étiquette et la date de dernière mise à jour.",
+   "La réponse du fournisseur s’affiche dans la carte ; le détail complet, pièces jointes comprises, s’ouvre dans un tiroir à droite."
+  ],
+  "api": "Données : GET /shops/{id}/material-complaints pour la liste, les filtres, les groupes et le tiroir (statut, réponse du fournisseur, demande, pièces jointes), GET /material-complaints/attachments/{id}/presigned-url pour ouvrir une pièce jointe. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "reclamation-nouvelle",
+  "nav": "Nouvelle réclamation",
+  "before": "complaint-new",
+  "after": "reclamation-nouvelle",
+  "extra_before": "complaint-new-low",
+  "title": "Nouvelle réclamation : livraison, produit, problème, photos",
+  "lede": "Le formulaire s’ouvre sur un bloc « Scan du code QR » grisé et marqué « À développer ». La commande se choisit dans une liste « CMD-2026-5007 — 2026-11-30 07:35:00 », et les deux boutons du bas n’ont pas la même largeur (514 et 250 px).",
+  "finds": [
+   [
+    "i",
+    "Le premier bloc est un scan de code QR grisé, avec l’étiquette « À développer » en capitales ; un second bloc du même genre suit plus bas. Ils passent avant le vrai formulaire."
+   ],
+   [
+    "p",
+    "Numéros d’étape dans des ronds ; les sous-titres répètent les textes d’exemple des champs."
+   ],
+   [
+    "i",
+    "La commande se choisit par « CMD-2026-5007 — 2026-11-30 07:35:00 » : référence et date informatique ; la ligne est coupée sur mobile."
+   ],
+   [
+    "i",
+    "Deux grands boutons bordeaux « Prendre une photo », du même poids que l’envoi, des champs fichier en anglais (« Choose File », « No file chosen ») et « PIÈCE JOINTE 1 » en capitales."
+   ],
+   [
+    "p",
+    "« Soumettre » et « Retour » de largeurs inégales (514 et 250 px) ; sur mobile, le retour passe en partie sous les onglets."
+   ]
+  ],
+  "code": "src/app/Views/complaints/create.twig:198 et :281 : blocs « à développer » affichés mais inactifs ; src/app/Http/Controllers/Complaint/ComplaintController.php:73 et :101 : messages d’erreur en polonais (« Błąd zapisu reklamacji. », « Nie można pobrać URL załącznika. »).",
+  "changes": [
+   "Barre de sections Livraison, Produit, Problème, Photos ; les blocs « à développer » quittent l’écran (le scan reviendra quand il existera).",
+   "La commande livrée se choisit en cases, numéro en gras et « Livrée lundi 30 novembre à 07:35 » en toutes lettres, de la plus récente à la plus ancienne ; puis le produit livré, avec ses colis, sa référence et un compteur plafonné à la quantité livrée.",
+   "Les motifs de l’API en cases égales (Produit abîmé, Produit manquant…), puis ce qui a été constaté. Le nom du fournisseur n’apparaît plus dans le choix : la liste des commandes livrées ne le donne pas.",
+   "Deux cases photo « Prendre ou choisir », en français, à la place des deux boutons et des champs fichier.",
+   "Sur tablette, le récapitulatif « Votre réclamation » reste visible ; un dernier bloc dit ce qui se passe après l’envoi ; le dock dit « Envoyer la réclamation »."
+  ],
+  "api": "Données : GET /shops/{id}/orders?status=DELIVERED&include=products pour les commandes et leurs produits, GET /material-complaint-reasons pour les motifs ; envoi par POST /material-complaints (commande, produit, quantité, motif, description) puis POST /material-complaints/{id}/attachments pour les photos. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "connexion",
+  "nav": "Connexion",
+  "before": "login",
+  "after": "connexion",
+  "title": "Connexion : relier la tablette au magasin, avec des champs nommés",
+  "lede": "La page dit « Connectez-vous au système de cuisine » sans dire qu’on relie la tablette au magasin ni que chacun prendra ensuite son poste avec son code PIN. Les trois champs n’ont pour libellé qu’un texte d’exemple qui s’efface dès la saisie.",
+  "finds": [
+   [
+    "p",
+    "Pastille « Portail Cuisine » en pilule verte avec un point rond : elle répète « Cuisine », déjà écrit à côté du logo, et ressemble à un état « en ligne »."
+   ],
+   [
+    "i",
+    "« Connexion, connectez-vous au système de cuisine » : rien ne dit que ces accès sont ceux du magasin, ni qu’il faudra ensuite prendre son poste avec son code PIN."
+   ],
+   [
+    "i",
+    "Magasin, identifiant et mot de passe sans libellé visible : le texte d’exemple disparaît à la saisie, et l’on ne peut pas vérifier le mot de passe tapé."
+   ],
+   [
+    "p",
+    "Pied de page en 12,5 px, contraste 3,79:1, avec le nom anglais « Kitchen Manager » au lieu de L’Atelier."
+   ]
+  ],
+  "code": "« Kitchen Manager » vient de src/core/I18n/translations/page/fr/auth.json:5 (app_system_name) ; « Portail Cuisine » de auth.json:30.",
+  "changes": [
+   "Titre « Connexion de la tablette » et une phrase qui dit l’essentiel : « Reliez cette tablette à votre magasin. »",
+   "Trois libellés toujours visibles au-dessus des champs : Magasin, Identifiant, Mot de passe ; la liste des magasins reste celle d’aujourd’hui, avec leur nom complet. Un bouton « Afficher » de 48 px permet de relire le mot de passe.",
+   "Le bouton dit ce qu’il fait : « Connecter la tablette ». Dessous, une note annonce l’étape suivante : chacun prend son poste en touchant son nom et en tapant son code PIN.",
+   "La pastille « Portail Cuisine » et le pied de page « Kitchen Manager » disparaissent : le logo L’Atelier Cuisine les remplace. L’aide reste, en 14 px lisible : « Accès oubliés ? Demandez l’identifiant et le mot de passe à votre responsable. »"
+  ],
+  "api": "Données : GET /public/shops pour la liste des magasins (nom servi), puis le même envoi qu’aujourd’hui (magasin, identifiant, mot de passe). « Afficher » ne change que l’affichage du champ dans le navigateur ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "accueil-libre",
+  "nav": "Sans poste",
+  "before": "dashboard-anon",
+  "after": "accueil-libre",
+  "extra_before": "dashboard-anon-modal",
+  "extra_before_cap": "Aujourd’hui, mobile, après un toucher sur « Listes de contrôle »",
+  "extra_after": "accueil-libre-poste",
+  "extra_after_cap": "Proposition, mobile, après un toucher sur « Checklists »",
+  "title": "Accueil sans personne au poste : demander d’abord qui utilise la tablette",
+  "lede": "Quand personne n’a pris son poste, l’accueil ne le signale que par une pilule grise « Mode anonyme » de 32 px. Rien ne demande qui travaille, et la fenêtre qui s’ouvre sur les checklists propose d’abord de continuer anonymement, interrupteur déjà activé.",
+  "finds": [
+   [
+    "i",
+    "« Mode anonyme » en pilule gris foncé de 169 × 32 px : c’est pourtant là qu’on prend son poste depuis l’accueil, et le libellé ne le dit pas."
+   ],
+   [
+    "b",
+    "La page ne demande jamais qui utilise la tablette : quatre lignes sans aucun état (rien à ouvrir, rien en retard). « Mes commandes, commander des ingrédients auprès des fournisseurs » mène en fait aux commandes clients ; « Listes de contrôle » s’appelle « Checklists » dans les onglets."
+   ],
+   [
+    "p",
+    "L’onglet « Profil » affiche un « K » rond, celui du compte de la tablette, alors que personne n’est au poste."
+   ],
+   [
+    "b",
+    "Un toucher sur une checklist ouvre « Qui utilise la tablette ? » avec « Continuer anonymement » déjà activé (interrupteur en pilule de 32 × 19 px) : la liste des personnes reste cachée et le bouton vert « Continuer » poursuit sans nom. Boutons de 98 et 115 px de large, serrés à droite."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/dashboard.json:20-21 : « Mes commandes, commander des ingrédients auprès des fournisseurs » pour un lien vers les commandes clients.",
+  "changes": [
+   "En tête de page, une carte « Qui utilise la tablette ? » liste les personnes au planning du jour (initiales, nom, fonction) en trois vignettes égales de 64 px de haut, l’une sous l’autre sur mobile ; un toucher ouvre le pavé du code PIN.",
+   "Dans la barre du haut, « Mode anonyme » devient « Prendre mon poste », au même endroit et à la même taille que le bouton de l’employé quand quelqu’un est au poste.",
+   "Les quatre modules en vignettes égales avec leur état (« À ouvrir », « 1 en retard », « 4 en attente », « 12 produits ») et ce qu’ils demandent : « Avec votre poste » pour Journée, Checklists et Commandes, « Ouvert à tous » pour les fiches. « Mes commandes » devient « Commandes clients ».",
+   "Le tiroir « Qui utilise la tablette ? » montre d’abord la liste du jour ; « Continuer sans poste » devient un bouton secondaire, qui rappelle que, sans poste, chaque tâche cochée demande le nom et le code PIN.",
+   "Les autres outils du menu (Livraisons, Étiquettes, Plan de production, Inventaire) en une rangée de vignettes égales, aussi sur mobile. Les horaires des personnes ne sont pas affichés : l’app ne lit pas les heures du planning."
+  ],
+  "api": "Données : la liste du jour et la fonction déjà lues par le tableau de bord (GET /shops/{id}/schedule, GET /shops/{id}/employees?include=positions), POST /ajax/checklists/shift pour prendre son poste ; pour les tuiles, GET /shops/{id}/production-day (statut, produits), GET /consultant/shops/{id}/checklists (nom, heure prévue, tâches faites), la liste des commandes du jour derrière /ajax/orders/pending-count (heure de retrait, client), GET /shops/{id}/products/available, GET /public/shops (heure d’ouverture) et GET /devices/me (nom du magasin). « En retard », les nombres et la prochaine commande se calculent dans le contrôleur ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "profil",
+  "nav": "Profil",
+  "before": "profile",
+  "after": "profil",
+  "extra_after": "profil-securite",
+  "title": "Mon profil : qui est au poste, sa journée, et comment le quitter",
+  "lede": "La page s’appelle « Réglages », parle d’un « compte fournisseur » et ne dit rien de la personne au poste. Sur mobile, elle fait 1 541 px de haut pour un réglage de son et la fiche du magasin.",
+  "finds": [
+   [
+    "i",
+    "Titre « Réglages » alors que l’onglet dit « Profil » et le menu « Mon profil » ; rien sur Nathan Colin, au poste depuis 06:02, ni sur son poste en cours."
+   ],
+   [
+    "p",
+    "Interrupteur du son en pilule de 68 × 44 px avec un bouton rond."
+   ],
+   [
+    "i",
+    "Bandeau « Informations sur le compte fournisseur » : le magasin y est appelé fournisseur, sur un bleu hors charte."
+   ],
+   [
+    "p",
+    "« ID : 1 » et « Code pays BE » affichés tels quels ; la mention « vue informative (sans modification) » est perdue en bas de carte."
+   ],
+   [
+    "p",
+    "Deux colonnes de 317 et 635 px, cartes dans des cartes, téléphone et e-mail en liens de 16 px de haut. Sur mobile, « NC · Nathan Colin » passe sur deux lignes dans la barre du haut."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/me.json:5 : « Informations sur le compte fournisseur » sur la page d’une tablette de magasin.",
+  "changes": [
+   "Titre « Mon profil » et une barre de sections fixe à quatre entrées égales (Identité, Aujourd’hui, Sécurité, Tablette) : un toucher fait défiler jusqu’à la section et l’encadre.",
+   "Identité : nom, initiales et fonction, le magasin, le nom de la tablette et l’atelier affiché. Aujourd’hui : l’heure de prise de poste en grand (« Depuis 06:02 »), la fin au plus tard (18:02), et les checklists à son nom avec leur heure prévue et leur avancement.",
+   "Sécurité : trois cartes égales qui expliquent le poste (fermé après 8 h sans action enregistrée, au plus tard 12 h après la prise de poste), le code PIN et la connexion de la tablette, avec « Quitter mon poste » et « Déconnecter la tablette ».",
+   "Le son des nouvelles commandes en choix « Activé / Coupé » à parts égales, avec « Tester le son » ; la fiche du magasin en lecture seule, marquée comme telle.",
+   "« ID : 1 » disparaît (inutile en cuisine) ; « Code pays BE » devient « Pays : Belgique » ; le bandeau bleu devient une note dans la carte du magasin. Pas d’horaire ni de semaine à venir : l’app ne lit pas les heures du planning."
+  ],
+  "api": "Données : le poste vient du cookie signé (nom, heure de prise de poste, limites de 8 h et 12 h), la fonction de GET /shops/{id}/employees?include=positions, les checklists à son nom de GET /employees/{id}/tasks croisé avec GET /consultant/shops/{id}/checklists et leur progression, comme sur l’écran Checklists ; le magasin de GET /devices/me, le nom de la tablette du jeton de connexion, le son en stockage local. « Quitter mon poste » appelle /ajax/tablet-worker/stop et « Déconnecter la tablette » /logout, déjà au menu ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "erreur",
+  "nav": "Erreur",
+  "before": "error-404",
+  "after": "erreur",
+  "title": "Page introuvable : rassurer et remettre au travail en un toucher",
+  "lede": "Un « 404 » de 88 px en gras 800, une phrase générique en gris à 3,71:1 de contraste et un seul bouton : la page ne dit pas que rien n’est perdu et n’offre qu’une issue.",
+  "finds": [
+   [
+    "p",
+    "« 404 » en 88 px, graisse 800 : un code technique qui ne parle pas aux équipes occupe la moitié de l’écran."
+   ],
+   [
+    "i",
+    "La même phrase « La page que vous recherchez n’existe pas ou a été déplacée » sert aussi pour une commande ou une fiche introuvable, ou quand le serveur ne répond pas ; texte gris #6c757d à 3,71:1."
+   ],
+   [
+    "i",
+    "Une seule issue, « Retour à l’accueil », en bouton contour avec une icône décalée vers le bas ; ni logo ni barre : on ne sait plus dans quelle application on est."
+   ]
+  ],
+  "code": "src/app/Http/Controllers/Order/OrderController.php:142 et :192 (« Zamówienie nie zostało znalezione. ») et TechnicalSheetController.php:24 : messages en polonais jamais affichés, la page générique les remplace. src/app/Views/layouts/error_mobile.twig:19-48 code en dur les couleurs Bootstrap #212529 et #6c757d et une graisse 800.",
+  "changes": [
+   "Le logo L’Atelier Cuisine en haut de page, pour savoir où l’on est.",
+   "Une icône à la place du « 404 », le titre « Page introuvable » et une phrase qui rassure : le lien est peut-être ancien ou mal tapé, rien n’a été modifié.",
+   "Deux boutons égaux de 48 px : « Page précédente » et « Retour à l’accueil » (en premier sur mobile).",
+   "Quatre raccourcis égaux vers Journée, Checklists, Commandes et Fiches (seulement ceux des onglets de la tablette), puis « Un bouton de l’application vous a mené ici ? Signalez-le à votre responsable. »"
+  ],
+  "api": "Données : aucune. Textes fixes, retour par l’historique du navigateur et liens vers les pages existantes (accueil de la tablette, onglets) ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-ouvrir",
+  "nav": "Ouvrir",
+  "before": "pd-open",
+  "after": "jp-ouvrir",
+  "extra_before": "pd-night",
+  "extra_after": "jp-nuit",
+  "extra_before_cap": "Aujourd’hui, mobile, étape « Production de nuit »",
+  "extra_after_cap": "Proposition, mobile, étape « Nuit » avec la préparation de la veille",
+  "title": "Ouverture : un produit à la fois, avec le détail du total",
+  "lede": "À l’étape 3 sur 3, la liste passe sous trois rangées de filtres ; sur mobile, seul l’en-tête du tableau est visible, et un pied de page d’environ 160 px annonce « Des produits attendent une décision » sans montrer lequel.",
+  "finds": [
+   [
+    "i",
+    "Après chaque confirmation, la barre des étapes passe à moitié sous la barre du haut : on ne voit plus à quelle étape on est."
+   ],
+   [
+    "i",
+    "Trois rangées de filtres (durée de conservation par sigle, groupes de catégories, catégories) avant la liste ; sur mobile, elles remplissent l’écran."
+   ],
+   [
+    "p",
+    "La colonne « Quantité à l’ouverture » donne un total sans dire d’où il vient (reste d’hier, nuit, jour) ; sur mobile, son titre se coupe sur quatre lignes."
+   ],
+   [
+    "b",
+    "Le pied de page empile un bandeau jaune « Des produits attendent une décision ci-dessous (1) », trois boutons dont « Ouvrir la journée » grisé, et une consigne en petit gris. Le produit obligatoire à justifier reste hors de la vue."
+   ],
+   [
+    "i",
+    "À l’étape « Production de nuit », la quantité préparée la veille est cachée dans un bloc replié « Préparé la veille — vérifiez la quantité terminée »."
+   ],
+   [
+    "p",
+    "« Total à l’ouverture : 60 pièces » alors qu’on vient de saisir 24 : le total compte déjà les 36 pièces du plan du jour, préremplies, sans le dire."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : newOpeningDraft() préremplit production_quantity avec planned_production_quantity et updateOpeningTotal() additionne reste, nuit et jour dès l’étape « Nuit » ; src/core/I18n/translations/page/fr/production_day.json:193 : « Préparé la veille — vérifiez la quantité terminée ».",
+  "changes": [
+   "La journée reprend la maquette « journee » : étapes Veille, Nuit, Jour, Stock, Demain, Clôture en haut (les étapes faites portent une coche), liste des produits à gauche sur tablette, un produit à la fois à droite, dock « Produit précédent » et action principale.",
+   "Pour chaque produit, le reste d’hier et la nuit s’affichent dans deux cases, puis « Sorti du four ce matin » avec le champ de 72 px et les pas de 56 px ; « À l’ouverture » donne le total calculé.",
+   "Un produit obligatoire à zéro porte l’étiquette « Produit obligatoire » et demande son motif juste en dessous (Ingrédients manquants, Panne de matériel, Production non terminée, Autre motif) : plus de bandeau à chercher.",
+   "À l’étape « Nuit », la préparation de la veille est affichée en clair (24 pièces) et reprise dans le champ ; le plan du jour est une case à part, « à confirmer à l’étape 3 », pour que le total de 60 s’explique.",
+   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie."
+  ],
+  "api": "GET /shops/{id}/production-day (products : stock_quantity, planned_production_quantity, is_mandatory_assortment, is_pdm ; prepared_for_today ; absence_reasons), puis POST /shops/{id}/production-day/open avec lines et opening_details (carried_quantity, overnight_quantity, production_quantity, absence_reason), comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-manques",
+  "nav": "Manques",
+  "before": "pd-shortages",
+  "after": "jp-manques",
+  "extra_before": "pd-shortages-low",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, bas de la fenêtre : photo et deux confirmations",
+  "extra_after_cap": null,
+  "title": "Écart à l’ouverture : une question, une seule confirmation",
+  "lede": "Quand il manque des pièces de la veille (24 en stock, 20 confirmées), la fenêtre « Résoudre les écarts de stock » affiche « 4 » en lecture seule, cinq motifs qui reçoivent chacun leur pavé, puis demande deux confirmations successives.",
+  "finds": [
+   [
+    "i",
+    "« 0 produits confirmés sur 1 · Produits restants : 1 » et une barre de progression pour un seul écart."
+   ],
+   [
+    "b",
+    "« Quantité manquante (à jeter) 4 » dans une case grisée : rien ne rappelle le stock d’hier (24) ni ce qui reste (20)."
+   ],
+   [
+    "i",
+    "Cinq motifs empilés ; chaque motif choisi reçoit son propre pavé de −10 à +10 pour répartir les 4 pièces, même quand un seul motif suffit."
+   ],
+   [
+    "i",
+    "Les deux boutons photo sont pleins en bordeaux, comme des actions principales, au milieu de la saisie."
+   ],
+   [
+    "b",
+    "Deux confirmations : « Confirmer la mise au rebut » dans la carte, puis « Produit suivant » en pied, grisé sans explication tant que la première n’est pas faite."
+   ],
+   [
+    "p",
+    "« Conserver les produits — rétablir le stock » : le tiret et le jargon cachent le vrai choix, les pièces sont encore là."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:49 : « Conserver les produits — rétablir le stock ».",
+  "changes": [
+   "L’écart s’ouvre dans un tiroir à droite, au-dessus de l’étape « Veille » : « Hier soir : 24 pièces en stock. Vous en confirmez 20 ce matin. Que sont devenues les 4 pièces ? ».",
+   "Deux choix : « Elles sont jetées » (perte de 4 pièces) ou « Elles sont encore là » (le stock reste à 24).",
+   "Un seul motif à cocher par défaut ; « Répartir entre plusieurs motifs » ouvre la répartition quand il en faut plusieurs. La photo, exigée aujourd’hui, garde sa place avec une vignette et un bouton de suppression.",
+   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer »."
+  ],
+  "api": "GET /shops/{id}/production-day (stock_quantity, waste_reasons), POST /shops/{id}/production-day/photos, puis la ligne du produit envoyée avec POST …/open (quantity, reason, photo_ids, waste_allocations, discard_confirmed), comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-stock",
+  "nav": "Stock",
+  "before": "pd-stock",
+  "after": "jp-stock",
+  "extra_before": "pd-retry",
+  "extra_after": "jp-stock-erreur",
+  "extra_before_cap": "Aujourd’hui, mobile, après un enregistrement non confirmé",
+  "extra_after_cap": "Proposition, mobile, enregistrement non confirmé : le message et « Réessayer » dans le dock",
+  "title": "Stock actuel : « Retirer » et « Rajouter » sur chaque produit, la prévision en clair",
+  "lede": "La page « Stock actuel » commence par un bouton de comptage et trois rangées de filtres ; le tableau a 7 colonnes aux titres coupés, et un manque prévu n’est signalé que par une case jaune « −1 ».",
+  "finds": [
+   [
+    "i",
+    "« Compter les autres produits » et trois rangées de filtres passent avant le stock."
+   ],
+   [
+    "b",
+    "Sept colonnes (« Ventes moy. · 07:00–11:00 »…) aux titres sur trois ou quatre lignes ; sur mobile, « Modifier le stock actuel » s’écrit à la verticale, lettre par lettre."
+   ],
+   [
+    "i",
+    "Un manque prévu n’est qu’un « −1 » sur fond jaune dans la colonne du stock prévu ; un produit épuisé (Pain aux raisins, 0) disparaît de la liste."
+   ],
+   [
+    "p",
+    "Le dock aligne « Ajouter un produit », « Ajouter une préparation pour demain » et « Préparation pour demain / clôture » : trois boutons, une barre oblique."
+   ],
+   [
+    "b",
+    "Après un enregistrement non confirmé, tout est grisé et le message « Enregistrement non confirmé… Réessayer » est en haut de la page, hors de la vue."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : sendPending() garde la commande en attente et écrit le message de reprise dans #pd-feedback, en haut de page ; la page « Stock actuel » ne liste pas les produits à stock 0.",
+  "changes": [
+   "En tête, deux cases : le créneau en cours (11:00 à 14:00, prévision d’après les ventes moyennes) et « À surveiller : 2 manques prévus », avec les produits concernés.",
+   "Barre de sections Viennoiserie 5 / Pâtisserie 4. Chaque ligne donne le produit et sa conservation en toutes lettres, le stock en grand, la prévision en phrase (« Encore 10 vendus d’ici 14:00, en moyenne », « Il en restera 12 », « Il en manquera 3 à 14:00 ») et deux boutons de 48 px : « Retirer » en bordeaux, « Rajouter » en vert.",
+   "Le produit épuisé reste dans la liste, son stock en rouge, avec « Épuisé, il en manquera 3 à 14:00 » ; « Retirer » y est désactivé.",
+   "Le comptage des produits hors production descend dans « Autres produits du magasin » ; le dock garde « Ajouter un produit » et « Passer à la préparation pour demain » ; l’ajout de lots pour demain rejoint l’étape « Demain ».",
+   "Si un enregistrement n’est pas confirmé, le dock affiche le message et « Réessayer l’enregistrement » à la place des actions ; la ligne concernée porte « +5 pas encore enregistré », les autres actions attendent."
+  ],
+  "api": "GET /shops/{id}/production-day (products : stock_quantity, unit, shelf_life_category, category_name, sector_name) et GET /shops/{id}/production-day/windows (label, current, remaining_average, projected_stock) ; « Réessayer » renvoie la commande restée en attente. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-ajout",
+  "nav": "Rajouter",
+  "before": "pd-add-2",
+  "after": "jp-ajout",
+  "extra_before": "pd-add-3",
+  "extra_after": "jp-ajout-choix",
+  "extra_before_cap": "Aujourd’hui, mobile, dernière étape : « Correction du stock »",
+  "extra_after_cap": "Proposition, mobile, « Ajouter un produit » : une liste groupée par conservation",
+  "title": "Rajouter : le même tiroir que pour retirer, signe + en vert",
+  "lede": "« Ajouter un produit » demande trois étapes : la conservation par sigle et la catégorie, le produit, puis une seconde fenêtre « Correction du stock » qui ne propose qu’une opération.",
+  "finds": [
+   [
+    "i",
+    "« Étape 2 sur 3 » : il faut d’abord choisir une durée de conservation par sigle et une catégorie avant de voir les produits."
+   ],
+   [
+    "p",
+    "« Déjà en production » marque les produits en stock, sans dire combien."
+   ],
+   [
+    "i",
+    "Une autre fenêtre « Correction du stock » s’ouvre ensuite, avec une seule opération, « Ajouter la production », présentée comme un choix."
+   ],
+   [
+    "i",
+    "Le pavé tient sur deux colonnes de part et d’autre d’un champ étroit, loin du champ de 72 px de la maquette « journee »."
+   ],
+   [
+    "b",
+    "Sur mobile, trois boutons empilés en pied (Annuler, Retour, « Enregistrer la production · 12 pièces »), le principal en dernier."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : le bouton « Ajouter un produit » de la page « Stock actuel » ouvre le choix en trois étapes puis la fenêtre d’ajustement en mode « produce » (POST adjust), et non prepare_add.",
+  "changes": [
+   "« Rajouter », sur une ligne du stock, ouvre un tiroir à droite : sens « Rajouter » en vert (« Retirer » juste à côté, même tiroir), champ « + 10 pièces » de 72 px, pas de −10 à +10 de 56 px.",
+   "Le pied fixe montre « Stock maintenant 22 pièces » et « Stock après 32 pièces » au-dessus du bouton « Rajouter 10 pièces ».",
+   "« Ajouter un produit » devient une seule liste dans un tiroir : recherche, filtre de conservation en mots (Toutes, Courte, Moyenne, Longue), produits groupés avec leur catégorie et leur stock (« en stock : 22 », « épuisé ») ; toucher un produit ouvre le même tiroir « Rajouter ».",
+   "Pas de motif ni de photo pour un ajout : l’API ne les demande pas."
+  ],
+  "api": "POST /shops/{id}/production-day/adjust avec mode produce, quantity et les champs de contrôle du produit (expected_stock, expected_movement_id, expected_initialized_at), comme le fait « Ajouter un produit » aujourd’hui ; la liste vient de products (name, category_name, shelf_life_category, stock_quantity). Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-perte",
+  "nav": "Retirer",
+  "before": "pd-waste",
+  "after": "jp-perte",
+  "extra_before": "pd-waste-low",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, bas de la fenêtre : motifs, photo et bouton",
+  "extra_after_cap": null,
+  "title": "Retirer : même tiroir, signe − en bordeaux, motif et photo",
+  "lede": "« Modifier le stock » propose deux opérations en cartes ; pour une perte, il faut passer d’« Ajouter la production » à « Enregistrer une perte », et le message d’erreur réclame un commentaire qui n’existe pas.",
+  "finds": [
+   [
+    "i",
+    "Deux opérations en grandes cartes (« Ajouter la production », « Enregistrer une perte ») : pour retirer, on change d’abord d’opération, sous le surtitre « CORRECTION DU STOCK »."
+   ],
+   [
+    "p",
+    "« Stock actuel 12 pièces », une flèche, « Après modification 11 pièces » : sur mobile, les valeurs passent à la ligne."
+   ],
+   [
+    "i",
+    "« Choisissez un motif de perte et ajoutez le commentaire requis » alors qu’aucun champ de commentaire n’est proposé."
+   ],
+   [
+    "i",
+    "Cinq motifs en grandes tuiles à icône, empilés : sur mobile, ils occupent tout l’écran avant la photo obligatoire."
+   ],
+   [
+    "b",
+    "« Enregistrer la perte · 1 pièces » : accord faux, et ce bouton n’arrive qu’après les motifs et la photo, tout en bas."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:24 : « Choisissez un motif de perte et ajoutez le commentaire requis. » alors que la ligne envoyée met comment à null ; src/core/I18n/translations/page/fr/production_day.json:125 : « Enregistrer la perte » suivi du nombre sans accord.",
+  "changes": [
+   "« Retirer » ouvre le même tiroir que « Rajouter » : le sens est en bordeaux, le champ affiche « − 1 », le plafond est écrit (« 12 pièces au plus »).",
+   "Motif en liste à cocher (Date dépassée, Abîmé, Dégustation, Qualité, Autre) et photo obligatoire avec vignette, comme l’exige l’application aujourd’hui ; aucun commentaire n’est demandé.",
+   "Le pied fixe garde « Stock maintenant 12 pièces », « Stock après 11 pièces » en bordeaux et « Retirer 1 pièce », visibles pendant qu’on fait défiler les motifs."
+  ],
+  "api": "POST /shops/{id}/production-day/photos (upload_id, base64), puis POST …/adjust avec mode waste, quantity, reason, photo_ids et discard_confirmed ; motifs lus dans waste_reasons. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-comptage",
+  "nav": "Comptage",
+  "before": "pd-count-walk",
+  "after": "jp-comptage",
+  "extra_before": "pd-count",
+  "extra_after": "jp-compter",
+  "extra_before_cap": "Aujourd’hui, mobile, comptage facultatif d’un autre produit",
+  "extra_after_cap": "Proposition, mobile, « Compter un autre produit » dans le même tiroir",
+  "title": "Comptage : un produit à la fois, l’écart en grand",
+  "lede": "Avant l’ouverture, « Vérifiez le stock réel des produits » écrit le nom en petit, propose des pas de 1, 5 et 10 kg pour une pâte de 2,4 kg, et donne l’écart en petit gris.",
+  "finds": [
+   [
+    "p",
+    "Nom du produit en petit ; « Stock dans le système: 2.4 kg » avec un point décimal."
+   ],
+   [
+    "i",
+    "Pas de −10, −5, −1 kg pour compter 2,4 kg : impossible de saisir 2,2 sans le clavier."
+   ],
+   [
+    "p",
+    "« Correction du stock: -1 kg » en petit gris sous le pavé."
+   ],
+   [
+    "i",
+    "Bouton principal vert, seul de sa couleur dans la journée."
+   ],
+   [
+    "b",
+    "Le comptage facultatif passe par une liste déroulante « Choisir » (« Sablés au beurre, boîte — Épicerie fine ») et un pavé sur deux colonnes ; l’écart n’est pas affiché avant d’enregistrer."
+   ]
+  ],
+  "changes": [
+   "Un bandeau « Avant d’ouvrir : comptez 4 produits » explique qu’un comptage n’est ni une production ni une perte ; la liste des quatre produits reste à gauche.",
+   "Un produit à la fois, nom en grand, « Dans le système : 2,4 kg » ; pour un produit au poids, les pas deviennent −1, −0,5, −0,1, +0,1, +0,5 et +1 kg.",
+   "« Écart avec le système : 0,2 kg en moins » en grand ; le dock « Confirmer et compter le suivant » reprend le bordeaux.",
+   "Le comptage d’un autre produit (épicerie fine) se fait dans le même tiroir que rajouter et retirer : produit à cocher avec son stock, quantité comptée, pied fixe « Dans le système 9 pièces » et « Stock après 8 pièces »."
+  ],
+  "api": "GET /shops/{id}/production-day (stock_check : required, can_count, token, products ; stock_products), puis POST …/count (lignes, confirmed_count, expected_check_token) ou POST …/stock_count pour un autre produit. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-demain",
+  "nav": "Demain",
+  "before": "pd-prepare",
+  "after": "jp-demain",
+  "extra_before": "pd-batch",
+  "extra_after": "jp-demain-lot",
+  "extra_before_cap": "Aujourd’hui, mobile, fenêtre « Préparation en cours »",
+  "extra_after_cap": "Proposition, mobile, ajout d’un lot préparé dans le même tiroir",
+  "title": "Préparation pour demain : la date en clair, les lots sous le produit",
+  "lede": "« Préparation pour le : 2026-12-04 », un tableau de totaux et, à part, une fenêtre de lots : deux façons de dire la même chose, et quatre boutons dans le dock.",
+  "finds": [
+   [
+    "p",
+    "« Préparation pour le : 2026-12-04 » : date au format informatique."
+   ],
+   [
+    "i",
+    "Le tableau règle un total par produit, la fenêtre de lots en ajoute : deux chemins sans lien visible."
+   ],
+   [
+    "b",
+    "Quatre boutons dans le dock (Ajouter une préparation pour demain, Retour, Passer à la clôture, Enregistrer et passer à la clôture), coupés sur deux lignes."
+   ],
+   [
+    "i",
+    "Le bouton « Ajouter une préparation pour demain » ouvre « Préparation en cours » ; chaque produit y est une carte de plus de 300 px avec son pavé et deux lignes de total."
+   ],
+   [
+    "i",
+    "Bouton d’enregistrement vert."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:187 : « Préparation pour le : » suivi de preparation.target_date tel quel.",
+  "changes": [
+   "L’étape « Demain » garde la même mise en page : « Prêt pour vendredi 4 décembre », un produit à la fois, champ de 72 px et pas de 56 px.",
+   "Sous le produit, « Lots préparés aujourd’hui » donne l’heure, la personne et la quantité (10:12, Nathan Colin, 24 pièces), puis « Ajouter un lot préparé ».",
+   "Un lot s’ajoute dans le même tiroir que « Rajouter » : « + 12 pièces », pied fixe « Prêt pour demain 0 pièce » et « Après ce lot 12 pièces », bouton « Ajouter un lot de 12 pièces ».",
+   "Dock à deux boutons : « Passer sans rien changer » et « Enregistrer et passer à la clôture »."
+  ],
+  "api": "GET /shops/{id}/production-day (preparation : target_date, lines ; preparation_log : created_at_utc, employee_name, quantity, unit), POST …/prepare pour les totaux et POST …/prepare_add pour un lot. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-cloture",
+  "nav": "Clôture",
+  "before": "pd-closing",
+  "after": "jp-cloture",
+  "extra_before": "pd-closing-walk",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, clôture produit par produit",
+  "extra_after_cap": null,
+  "title": "Clôture : ce qui reste vendable demain, le reste au rebut",
+  "lede": "La clôture range les produits par sigle de conservation ; les pavés de courte conservation sont grisés sans explication, et sur mobile les titres de colonnes se coupent lettre par lettre.",
+  "finds": [
+   [
+    "i",
+    "Trois onglets « SSL · courte conservation », « MSL · moyenne conservation », « LSL · longue conservation » : il faut changer d’onglet pour voir tout le stock."
+   ],
+   [
+    "b",
+    "En courte conservation, tous les pavés « À jeter » sont grisés et bloqués sur le stock, sans dire pourquoi ; le cadenas devant le nom signifie « obligatoire », pas « bloqué »."
+   ],
+   [
+    "i",
+    "Sur mobile, les titres « Stock actuel », « À jeter », « Pour le lendemain » se coupent lettre par lettre."
+   ],
+   [
+    "p",
+    "« Pour le lendemain » affiche un nombre sans unité."
+   ],
+   [
+    "i",
+    "Dans la clôture produit par produit, on saisit « Pour le lendemain » ; la quantité jetée n’est affichée nulle part."
+   ],
+   [
+    "p",
+    "« Stock avant clôture » et « Après clôture » séparés par une flèche qui chevauche le texte ; « après clôture » ne dit pas si c’est gardé ou jeté."
+   ]
+  ],
+  "changes": [
+   "Liste groupée par conservation en toutes lettres (« Courte conservation : tout part au rebut », Moyenne, Longue), avec ce qui est déjà enregistré (« Jeté : 22 pièces », « Gardé : 12 pièces »).",
+   "Pour un produit de conservation moyenne ou longue : « Vendable demain » en grand, « Tout garder (2) » et « Tout jeter (0) », puis « À jeter : 1 pièce » en bordeaux.",
+   "Le motif et la photo n’apparaissent que s’il y a quelque chose à jeter ; en courte conservation, un encadré dit que rien n’est gardé et que les 22 pièces partent au rebut, motif « Date dépassée ».",
+   "Dock « Produit précédent » et « Enregistrer et produit suivant » : chaque produit est gardé comme brouillon, comme aujourd’hui."
+  ],
+  "api": "GET /shops/{id}/production-day (closing_wizard_version, closing_drafts, stock_quantity, shelf_life_category, waste_reasons), POST …/photos et POST …/close_draft (quantity, reason, photo_ids, draft_revision) pour chaque produit. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-dechets",
+  "nav": "Déchets",
+  "before": "pd-closing-confirm",
+  "after": "jp-dechets",
+  "extra_before": "pd-closing-final",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, résumé de la clôture produit par produit",
+  "extra_after_cap": null,
+  "title": "Avant de clôturer : un résumé à relire, à jeter et pour demain",
+  "lede": "« Confirmez les déchets » ajoute une fenêtre en accordéon après la saisie : compteurs répétés, motif et photo par carte, et « Clôturer la journée » grisé tant que chaque carte n’est pas confirmée.",
+  "finds": [
+   [
+    "p",
+    "Surtitre « CLÔTURE DE JOURNÉE » en capitales au-dessus du titre."
+   ],
+   [
+    "i",
+    "Trois compteurs (« Produits à confirmer 3 », « Confirmés 0 sur 3 », « Restants 3 ») qui disent la même chose."
+   ],
+   [
+    "i",
+    "Une carte en accordéon par produit, avec une pastille ronde comme case à cocher."
+   ],
+   [
+    "b",
+    "« Clôturer la journée » reste grisé jusqu’à la dernière carte confirmée ; seul « Produits restants : 3 », en petit à gauche, dit pourquoi."
+   ],
+   [
+    "p",
+    "Le résumé de la clôture produit par produit ne donne qu’un total, « 41 pièces · 0 kg »."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:127 : surtitre « CLÔTURE DE JOURNÉE » écrit en capitales dans la traduction.",
+  "changes": [
+   "Un résumé remplace la fenêtre : « À jeter 41 pièces » (4 produits, 4 photos) et « Gardé pour demain 47 pièces et 1,8 kg ».",
+   "Barre de sections « À jeter 4 » et « Pour demain 5 » ; chaque ligne donne le produit, la quantité avec son unité, le motif et le nombre de photos, ou sa conservation.",
+   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger."
+  ],
+  "api": "Totaux calculés à partir de closing_drafts (quantity, reason, photo_ids) et du stock des produits ; POST /shops/{id}/production-day/close avec closing_draft_version 1, comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-close",
+  "nav": "Clôturée",
+  "before": "pd-closed",
+  "after": "jp-close",
+  "extra_before": "pd-late",
+  "extra_after": "jp-retard",
+  "extra_before_cap": "Aujourd’hui, mobile, la journée d’hier n’est pas clôturée",
+  "extra_after_cap": "Proposition, mobile, clôture en retard de mercredi 2 décembre",
+  "title": "Journée clôturée, clôture en retard : l’état dit en clair",
+  "lede": "Une journée clôturée garde « Clôturer la journée » grisé dans le dock ; une clôture en retard n’est signalée que par une phrase rouge et une date « 2026-12-02 ».",
+  "finds": [
+   [
+    "b",
+    "« Clôturer la journée » reste dans le dock, grisé, alors que la journée est déjà clôturée."
+   ],
+   [
+    "p",
+    "« Journée clôturée — répartition enregistrée, en lecture seule. » : une phrase grise avec un tiret."
+   ],
+   [
+    "p",
+    "« À jeter » et « Pour le lendemain » sans unité ; « 1.2 » avec un point pour la pâte feuilletée."
+   ],
+   [
+    "i",
+    "En retard, l’avertissement est une phrase rouge glissée entre les étapes et les onglets, sans titre."
+   ],
+   [
+    "i",
+    "La date « 2026-12-02 », en haut à droite, est le seul indice que l’on clôture hier et non aujourd’hui."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:71 : « Journée clôturée — répartition enregistrée, en lecture seule. »",
+  "changes": [
+   "Journée clôturée : toutes les étapes cochées, encadré vert « Journée clôturée » qui dit ce que cela veut dire ; plus de dock ni de bouton grisé.",
+   "Deux cases « Jeté 10 pièces » et « Gardé pour demain 26 pièces et 1,2 kg », puis la liste par atelier avec les unités (« 1,2 kg », « 0 pièce »).",
+   "Clôture en retard : sous-titre « Mercredi 2 décembre, journée pas encore clôturée » et encadré « La journée d’hier n’est pas clôturée. Clôturez mercredi 2 décembre pour pouvoir ouvrir aujourd’hui, jeudi 3 décembre. »",
+   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut."
+  ],
+  "api": "GET /shops/{id}/production-day (status, read_only, closing.lines : waste_quantity, carryover_quantity ; late_closing ; opening_blocker.date, relu par ProductionDayService avec ?date=) ; la clôture d’hier envoie les mêmes close_draft et close. Aucun appel ni champ nouveau."
+ }
+]

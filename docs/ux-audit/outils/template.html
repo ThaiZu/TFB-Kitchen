@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit UX Kitchen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE    carnet de contrôle qualité de l'atelier : constats nets, chiffrés, sans ton commercial
+   IDEA     la fiche défaut du fournil : capture numérotée, défauts listés, version corrigée à côté
+   PICTURE  comparateur « aujourd'hui / proposition » de la journée de production, grand, dès le premier écran
+   COLOUR+TYPE bordeaux #8D1D2C en aplat, lin #F1ECE5, encre ; bleu #1658E0 réservé aux repères ; Oswald + Montserrat (substituts de Vank et Gotham)
+   LAYOUT   bandeau bordeaux plein cadre (titre, 4 chiffres égaux, comparateur), puis une fiche par écran, fonds blanc et lin alternés, 1180 px max */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161311);--lin:light-dark(#F1ECE5,#1F1A17);--ink:light-dark(#241F1C,#F1ECE5);--muted:light-dark(#675E56,#B9AEA3);
+--line:light-dark(#E2D9CF,#3A322D);--ruby:light-dark(#8D1D2C,#6E1622);--rubyt:light-dark(#8D1D2C,#F0A3AE);--blue:#1658E0;
+--sb:light-dark(#8D1D2C,#B0283B);--si:light-dark(#FBEBD3,#3D2B12);--sit:light-dark(#8A520F,#F2C38A);--sp:light-dark(#EFE9E2,#2C2522)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,"Gotham",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:Oswald,"Vank",Impact,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5.2vw,52px)}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:12px}
+h3{font-size:19px;line-height:1.3;margin:32px 0 8px}
+a{color:var(--rubyt)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.alt{background:var(--lin)}
+.wrap{max-width:1180px;margin:auto}
+pre,.scroll{overflow-x:auto}.two>*{min-width:0}p.code{overflow-wrap:anywhere}code{overflow-wrap:anywhere;font:14px/1.4 ui-monospace,Menlo,monospace}html{scroll-padding-top:68px}
+/* bandeau d'ouverture */
+.hero{background:var(--ruby);color:#fff;padding-bottom:clamp(28px,4vw,56px)}
+.hero p.sum{font-size:19px;line-height:1.5;max-width:62ch;margin:16px 0 28px;color:rgba(255,255,255,.88)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 28px;padding:0;list-style:none}
+.kpi li{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:16px}
+.kpi b{display:block;font:600 44px/1 Oswald,sans-serif}.kpi span{display:block;font-size:15px;margin-top:6px}.kpi small{display:block;font-size:14px;margin-top:8px;color:rgba(255,255,255,.8)}
+.cmp{position:relative;aspect-ratio:1180/820;border-radius:12px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(0,0,0,.6);background:#F1ECE5;--x:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cmp .b{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.cmp .rule{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);pointer-events:none}
+.cmp .knob{position:absolute;top:50%;left:var(--x);width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:10px;background:#fff;color:#241F1C;display:grid;place-items:center;font:600 20px/1 Montserrat,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.cmp input:focus-visible~.knob{outline:3px solid #fff;outline-offset:3px}
+.cmp .lab{position:absolute;top:12px;padding:6px 10px;border-radius:6px;background:rgba(36,31,28,.82);color:#fff;font-size:14px;font-weight:600;pointer-events:none}
+.cmp .lab.l{left:12px}.cmp .lab.r{right:12px}
+.cap{font-size:14px;color:rgba(255,255,255,.8);margin:10px 0 0}
+/* navigation */
+.nav{display:flex;gap:2px;padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+.nav a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
+.nav a:hover{background:var(--lin)}
+.nav a.on{background:var(--ruby);color:#fff}
+.nav{position:sticky;top:0;z-index:5;scrollbar-width:thin}
+.band:focus{outline:0}.band:focus-visible>.wrap>h2:first-child{outline:3px solid var(--rubyt);outline-offset:6px;border-radius:8px}
+/* priorités */
+.prios{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:p}
+.prios li{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg);counter-increment:p}
+.prios li::before{content:counter(p);display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--ruby);color:#fff;font:600 18px/1 Oswald,sans-serif}
+.prios h3{margin:14px 0 6px}.prios p{margin:0;color:var(--muted)}
+/* mesures */
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start;margin-top:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child{text-align:left;white-space:normal}thead th{font-size:14px;color:var(--muted);font-weight:600;vertical-align:bottom;white-space:normal}
+td .to{margin-left:6px;font-weight:700;color:light-dark(#2D7A3E,#8FD19E)}td .to::before{content:"→ ";font-weight:400;color:var(--muted)}
+.note{font-size:15px;color:var(--muted);max-width:75ch}
+/* fiches */
+.lede{font-size:19px;line-height:1.5;max-width:70ch;margin:0 0 24px}
+.pair{display:grid;grid-template-columns:var(--cols);gap:16px;align-items:start}
+figure{margin:0}figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.shot{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:none;cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+.shot:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hint{margin:-4px 0 12px;font-size:14px;color:var(--muted)}
+.finds{list-style:none;margin:0 0 8px;padding:0}
+.finds li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.finds p{margin:0;max-width:70ch}
+.num{width:32px;height:32px;border-radius:7px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
+.sev{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.sev.b{background:var(--sb);color:#fff}.sev.i{background:var(--si);color:var(--sit)}.sev.p{background:var(--sp);color:var(--ink)}
+.code{font-size:15px;max-width:80ch;margin:16px 0 32px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fiche .pair+h3{margin-top:28px}
+.changes{margin:0;padding:0;list-style:none;max-width:80ch}.changes li{position:relative;margin:6px 0;padding-left:22px}.changes li::before{content:'';position:absolute;left:2px;top:.5em;width:9px;height:9px;border-radius:2px;background:var(--rubyt)}
+/* autres écrans */
+.others{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px;margin-top:24px}
+.other h3{margin:12px 0 4px}.other p{margin:0;color:var(--muted);max-width:60ch}
+/* règles */
+.sws{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.sws li{display:flex;flex-direction:column;gap:4px;font-size:14px}.sws span{color:var(--muted)}
+.sw{height:64px;border-radius:10px;border:1px solid var(--line)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin-top:24px}
+.rules p{margin:0}.rules b{display:block}
+.shapes{display:flex;gap:12px;margin-top:8px}.shapes i{width:64px;height:40px;border:2px solid var(--rubyt);display:grid;place-items:center;font:600 13px/1 Montserrat,sans-serif;font-style:normal;color:var(--rubyt)}
+.codes{list-style:none;padding:0;margin:20px 0 0}.codes li{padding:12px 0;border-bottom:1px solid var(--line)}.codes p{margin:4px 0 0;color:var(--muted)}
+footer{font-size:14px;color:var(--muted)}
+dialog{border:0;padding:0;border-radius:12px;max-width:min(96vw,1400px);max-height:94vh;background:var(--bg);overflow:auto}
+dialog::backdrop{background:rgba(20,16,14,.75)}
+dialog img{display:block;max-width:100%;height:auto}
+dialog .x{position:sticky;top:8px;float:right;margin:8px 8px -52px 0;width:44px;height:44px;border-radius:8px;border:0;background:#241F1C;color:#fff;font-size:22px;cursor:pointer;z-index:1}
+@media(max-width:1000px){.prios{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.sws{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.finds{columns:2;column-gap:40px}}
+@media(max-width:700px){
+  .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:36px}
+  .pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair .t{grid-column:1/-1}
+  .pair.n2 .m{grid-column:1/-1;width:min(62%,260px);justify-self:center}
+  .others,.rules{grid-template-columns:minmax(0,1fr)}
+  .prios{grid-template-columns:minmax(0,1fr)}
+  .cmp .knob{width:44px;height:44px;margin:-22px 0 0 -22px}
+  table{font-size:13px}th,td{padding:8px 6px}
+}
+@media(prefers-reduced-motion:no-preference){.cmp .b,.cmp .rule,.cmp .knob{transition:none}}
+</style></head><body>
+<header class="band hero"><div class="wrap">
+<h1>Kitchen cache l’essentiel sous ses barres et dans le gris</h1>
+<p class="sum">Audit UX de l’app cuisine L’Atelier, tablette et mobile, 3 décembre 2026. Sur les {{NB}} écrans audités, les actions clés passent sous des barres fixes, 3 onglets sur 7 sortent de l’écran mobile et la navigation est trop pâle. La proposition corrige chaque point.</p>
+<ul class="kpi">
+<li><b>{{B_CONTRAST}}</b><span>textes sous le contraste minimum de 4,5:1</span><small>0 dans la proposition</small></li>
+<li><b>{{B_OVF}}</b><span>éléments coupés ou hors écran</span><small>0 dans la proposition</small></li>
+<li><b>{{B_SMALL}}</b><span>cibles tactiles de moins de 44 px</span><small>0 dans la proposition</small></li>
+<li><b>{{B_SHAPES}}</b><span>pilules et bandes de couleur sur un bord</span><small>0 dans la proposition</small></li>
+</ul>
+<div class="cmp" id="cmp">
+<img src="img/hero-apres.webp" alt="Journée de production proposée : liste des produits à gauche, saisie à droite" width="2360" height="1640">
+<img class="b" src="img/hero-avant.webp" alt="Journée de production aujourd’hui : un produit à la fois, boutons de 44 px" width="2360" height="1640">
+<span class="lab l">Aujourd’hui</span><span class="lab r">Proposition</span>
+<input type="range" id="cmpr" min="0" max="100" value="50" aria-label="Glisser pour comparer aujourd’hui et la proposition">
+<span class="rule"></span><span class="knob" aria-hidden="true">‹ ›</span>
+</div>
+<p class="cap">Journée de production sur tablette (1180 × 820). Glissez la poignée, ou utilisez les flèches du clavier.</p>
+</div></header>
+<nav class="nav" aria-label="Sections">{{NAV}}</nav>
+
+<section class="band" id="priorites"><div class="wrap">
+<h2>Six corrections, par ordre d’impact</h2>
+<ol class="prios">{{PRIOS}}</ol>
+</div></section>
+
+<section class="band alt" id="mesures"><div class="wrap">
+<h2>Le même contrôle, avant et après</h2>
+<p class="note">Chaque écran a été mesuré en tablette (1180 × 820) et en mobile (390 × 844), puis vérifié à l’œil. Totaux sur les {{NB}} écrans repensés, deux formats. Les rangées d’étiquettes de contenu (catégorie, conservation, heure prévue) ne sont pas des vignettes : elles ne comptent pas dans « Rangées ».</p>
+<div class="two">
+<div class="scroll"><table><thead><tr><th>Mesure</th><th>Aujourd’hui</th><th>Proposition</th></tr></thead><tbody>{{TOTROWS}}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Écran</th><th>Contraste</th><th>Hors écran</th><th>Cibles</th><th>Pilules</th><th>Bandes</th><th>Rangées</th><th>2 lignes</th></tr></thead><tbody>{{ROWS}}</tbody></table></div>
+</div>
+<p class="note">Chevauchements : l’outil cherche aussi les éléments qui se recouvrent. Sur les écrans actuels, ses détections restantes étaient des éléments invisibles (paragraphe vide, filtre replié, menus de filtre fermés) et ne sont pas comptées ; les vrais recouvrements viennent des barres fixes et sont décrits écran par écran. Dans la proposition, aucun recouvrement et rien ne reste sous la barre d’onglets ou le dock. Restent 3 rangées d’étiquettes de contenu, larges comme leur texte par choix.</p>
+</div></section>
+
+{{FICHES}}
+
+<section class="band" id="autres"><div class="wrap">
+<h2>Autres écrans</h2>
+<p class="note">Pas de maquette pour ces écrans : les mêmes règles s’y appliquent. Captures d’aujourd’hui, tablette et mobile.</p>
+<div class="others">{{OTHERS}}</div>
+</div></section>
+
+<section class="band alt" id="regles"><div class="wrap">
+<h2>Les règles de la proposition</h2>
+<p class="note">Elles reprennent les jetons existants d’atelier-theme.css et la charte L’Atelier ; rien de nouveau à acheter ni à inventer.</p>
+<ul class="sws">{{SWATCH}}</ul>
+<div class="rules">
+<p><b>Formes</b>Rectangles arrondis seulement : 8 px pour les contrôles et étiquettes, 12 px pour les cartes, 16 px pour les fenêtres et le tiroir. Aucune pilule ni forme ronde (cases à cocher, compteurs, points, puces de liste), aucune bande de couleur sur un bord : l’état se lit par l’aplat, la couleur du texte ou un cadre complet.<span class="shapes"><i style="border-radius:8px">8</i><i style="border-radius:12px">12</i><i style="border-radius:16px">16</i></span></p>
+<p><b>Vignettes</b>Toujours en grilles à colonnes égales (2, 3, 4 ou 6), qui remplissent la largeur avec des écarts identiques ; jamais de rangée en 2 + 1.</p>
+<p><b>Cibles</b>44 px minimum, 48 px pour les boutons, 56 px pour les onglets, le pavé numérique et les boutons de quantité.</p>
+<p><b>Barres fixes</b>Une barre du haut de 64 px (56 px sur mobile), une barre d’onglets, et au plus un dock d’action posé au-dessus d’elle ; la page réserve leur hauteur.</p>
+<p><b>Texte</b>Vank pour les titres de page seulement, Gotham pour tout le reste ; 13 px minimum (12 px dans la barre d’onglets mobile), gris de texte #675E56 à 6,3:1 sur blanc.</p>
+<p><b>Sections</b>Dès qu’une page a plusieurs sections, une barre fixe en parts égales les liste. Un toucher fait défiler jusqu’à la section, sous les barres, et y met le focus ; la section en cours reste surlignée, et un lien peut ouvrir la page directement sur une section.</p>
+<p><b>Données</b>Aucune nouvelle API : chaque écran proposé n’utilise que les appels que l’app fait déjà et les champs qu’ils renvoient. Ce qui manque se calcule dans la page (compte, total, écart, tri) ou renvoie vers l’écran qui existe. Chaque fiche cite ses appels sous « Données ».</p>
+<p><b>Mots</b>Un nom par chose, partout : Accueil, Journée, Fiches, Checklists, Commandes ; dates en toutes lettres, jamais en ISO.</p>
+</div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>Corrections rapides dans le code</h2>
+<p class="note">Sans attendre la refonte, ces points se corrigent en quelques lignes.</p>
+<ul class="codes">{{CODE}}</ul>
+</div></section>
+
+<section class="band alt" id="methode"><div class="wrap">
+<h2>Méthode et limites</h2>
+<p class="note">55 états de l’app ont été capturés dans les deux formats avec Playwright, sur l’API simulée du dépôt (tools/mock-api), complétée de routes de démonstration aux données fictives : journée de production à chaque étape (ouverture, manques, stock, ajout et perte, comptage, préparation du lendemain, clôture, journée clôturée ou en retard), commandes clients et leur détail, tâches, fiche du cougnou au sucre, plan de production, étiquettes, inventaire, livraisons et réception, réclamations, clients et poste de la tablette. Un script injecté mesure les recouvrements, le contenu sous les barres fixes, les débordements, les cibles de moins de 44 px, les pilules, les bandes de couleur, les rangées inégales, les libellés coupés et les contrastes ; chaque constat publié a ensuite été vérifié sur les captures.</p>
+<p class="note">Les maquettes sont des pages HTML statiques, rendues avec les polices Gotham et Vank du dépôt et les mêmes données, puis passées au même contrôle. Elles montrent l’intention, pas un développement fini. La fiche produit a été testée avec une fiche de démonstration (cougnou au sucre) ajoutée à l’API simulée. Cette page utilise Oswald et Montserrat à la place de Vank et Gotham.</p>
+<footer><p>Données de démonstration : noms, téléphones et montants sont fictifs.</p></footer>
+</div></section>
+
+<dialog id="lb" aria-label="Capture agrandie"><button class="x" type="button" aria-label="Fermer">×</button><img alt=""></dialog>
+<script>{
+const cmp=document.getElementById('cmp'),r=document.getElementById('cmpr');
+r.addEventListener('input',()=>cmp.style.setProperty('--x',r.value+'%'));
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.addEventListener('click',ev=>{const b=ev.target.closest('.shot');if(!b)return;li.src=b.dataset.full;li.alt=b.querySelector('img').alt;try{lb.showModal()}catch(e){lb.setAttribute('open','')}});
+lb.querySelector('.x').addEventListener('click',()=>lb.close());
+lb.addEventListener('click',ev=>{if(ev.target===lb)lb.close()});
+/* Menu des sections : défilement jusqu'à la section, focus, section en cours surlignée et gardée visible dans le menu */
+const nav=document.querySelector('.nav'),links=[...nav.querySelectorAll('a')];
+const mark=id=>links.forEach(l=>{const on=l.getAttribute('href')==='#'+id;l.classList.toggle('on',on);if(on){l.setAttribute('aria-current','true');const x=l.offsetLeft-(nav.clientWidth-l.offsetWidth)/2;nav.scrollTo({left:x,behavior:'instant'})}else l.removeAttribute('aria-current')});
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const go=(id,how)=>{const t=document.getElementById(id);if(!t)return;t.setAttribute('tabindex','-1');t.scrollIntoView({behavior:how,block:'start'});t.focus({preventScroll:true});mark(id);history.replaceState(null,'','#'+id)};
+links.forEach(l=>l.addEventListener('click',ev=>{ev.preventDefault();go(l.getAttribute('href').slice(1),calm.matches?'auto':'smooth')}));
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)mark(en.target.id)}),{rootMargin:'-20% 0px -75% 0px'});
+links.forEach(l=>{const t=document.getElementById(l.getAttribute('href').slice(1));if(t)io.observe(t)});
+if(location.hash.length>1)requestAnimationFrame(()=>go(decodeURIComponent(location.hash.slice(1)),'auto'));
+}</script>
+</body></html>

@@ -1,0 +1,768 @@
+{
+ "pd-open": {
+  "pd": "opening",
+  "route": "/production-day",
+  "steps": [
+   [
+    "times",
+    "#pd-wizard-next",
+    10
+   ]
+  ],
+  "m": [
+   [
+    1,
+    ".pd-tabs",
+    {
+     "pos": "tr",
+     "under": 1,
+     "only": "tablet"
+    }
+   ],
+   [
+    2,
+    ".pd-opening-filters",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pd-table thead th:nth-child(3)",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    "#pd-footer",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-night": {
+  "pd": "opening",
+  "only": "mobile",
+  "route": "/production-day",
+  "steps": [
+   [
+    "times",
+    "#pd-wizard-next",
+    6
+   ],
+   [
+    "times",
+    "[data-quantity-delta='10']",
+    2
+   ],
+   [
+    "times",
+    "[data-quantity-delta='1']",
+    4
+   ]
+  ],
+  "m": [
+   [
+    5,
+    ".pd-wizard-plan",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    6,
+    ".pd-night-card .pd-carry-before",
+    {
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "pd-shortages": {
+  "pd": "opening",
+  "route": "/production-day",
+  "steps": [
+   [
+    "times",
+    "#pd-wizard-next",
+    1
+   ],
+   [
+    "times",
+    "[data-quantity-delta='-1']",
+    4
+   ],
+   [
+    "times",
+    "#pd-wizard-next",
+    5
+   ]
+  ],
+  "m": [
+   [
+    1,
+    ".pd-shortage-progress",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-decision > label",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pd-allocation-row",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-shortages-low": {
+  "pd": "opening",
+  "only": "mobile",
+  "route": "/production-day",
+  "steps": [
+   [
+    "times",
+    "#pd-wizard-next",
+    1
+   ],
+   [
+    "times",
+    "[data-quantity-delta='-1']",
+    4
+   ],
+   [
+    "times",
+    "#pd-wizard-next",
+    5
+   ],
+   [
+    "click",
+    "[data-waste-reason='damage']"
+   ],
+   [
+    "photo",
+    "[data-waste-photo-input='gallery']"
+   ],
+   [
+    "scroll",
+    ".pd-waste-photos"
+   ]
+  ],
+  "m": [
+   [
+    4,
+    ".pd-waste-photos",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    ".pd-disposal-confirm",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    6,
+    ".pd-restore",
+    {
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "pd-stock": {
+  "pd": "open",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "wait",
+    800
+   ]
+  ],
+  "m": [
+   [
+    1,
+    "#pd-optional-stock-count, .pd-opening-filters",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-table thead",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    4,
+    ".pd-footer-actions",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-retry": {
+  "pd": "open-error",
+  "only": "mobile",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "[data-stock-product='4'] button"
+   ],
+   [
+    "times",
+    "#pd-dialog-body [data-quantity-delta='5']",
+    1
+   ],
+   [
+    "click",
+    "#pd-dialog-save",
+    {
+     "wait": 1500
+    }
+   ]
+  ],
+  "m": [
+   [
+    2,
+    "[data-stock-product='4'] td:last-child",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    3,
+    ".pd-window-shortage",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    5,
+    ".pd-footer-actions",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-add-2": {
+  "pd": "open",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "#pd-add-toggle"
+   ],
+   [
+    "click",
+    "[data-add-category='10']"
+   ]
+  ],
+  "m": [
+   [
+    1,
+    ".pc-progress",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-add-existing",
+    {
+     "all": 1,
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "pd-add-3": {
+  "pd": "open",
+  "only": "mobile",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "#pd-add-toggle"
+   ],
+   [
+    "click",
+    "[data-add-category='10']"
+   ],
+   [
+    "click",
+    "[data-add-product='1']"
+   ],
+   [
+    "times",
+    "#pd-dialog-body [data-quantity-delta='10']",
+    1
+   ],
+   [
+    "times",
+    "#pd-dialog-body [data-quantity-delta='1']",
+    1
+   ],
+   [
+    "eval",
+    "document.querySelectorAll('#pd-dialog, #pd-modal-form, #pd-dialog-body').forEach(e=>e.scrollTop=0)"
+   ]
+  ],
+  "m": [
+   [
+    3,
+    ".pd-operation-badges",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    ".pd-adjust-native-stepper",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#pd-modal-form > footer",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-waste": {
+  "pd": "open",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "[data-stock-product='6'] button"
+   ],
+   [
+    "click",
+    "[data-adjust-mode='waste']"
+   ],
+   [
+    "eval",
+    "document.querySelectorAll('#pd-dialog, #pd-modal-form, #pd-dialog-body').forEach(e=>e.scrollTop=0)"
+   ]
+  ],
+  "m": [
+   [
+    1,
+    ".pd-operation-badges",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-adjust-summary",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pd-adjust-validation",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-waste-low": {
+  "pd": "open",
+  "only": "mobile",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "[data-stock-product='6'] button"
+   ],
+   [
+    "click",
+    "[data-adjust-mode='waste']"
+   ],
+   [
+    "click",
+    "[data-adjust-reason='damage']"
+   ],
+   [
+    "photo",
+    "[data-waste-photo-input='gallery']"
+   ],
+   [
+    "scroll",
+    ".pd-stock-reasons"
+   ]
+  ],
+  "m": [
+   [
+    4,
+    ".pd-stock-reason-badges",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#pd-dialog-save",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-count-walk": {
+  "pd": "count",
+  "route": "/production-day",
+  "steps": [
+   [
+    "text",
+    "Compter les produits"
+   ],
+   [
+    "times",
+    "#pd-dialog [data-quantity-delta='-1']",
+    1
+   ]
+  ],
+  "m": [
+   [
+    1,
+    "[data-count-card] h3, [data-count-card] p.pd-muted",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    "[data-count-card] .pd-carry-stepper",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pd-count-difference",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    "#pd-dialog-save",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-count": {
+  "pd": "open",
+  "only": "mobile",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "#pd-optional-stock-count"
+   ],
+   [
+    "click",
+    "#pd-dialog .choices"
+   ],
+   [
+    "click",
+    "#pd-dialog .choices__item--choice[data-value='21']"
+   ],
+   [
+    "times",
+    "#pd-dialog [data-quantity-delta='-1']",
+    2
+   ]
+  ],
+  "m": [
+   [
+    5,
+    "#pd-dialog .choices, #pd-dialog .pd-count-product",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-prepare": {
+  "pd": "open",
+  "route": "/production-day?view=prepare",
+  "steps": [],
+  "m": [
+   [
+    1,
+    ".pd-wizard-target",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-table thead",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    3,
+    ".pd-footer-actions",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-batch": {
+  "pd": "open",
+  "only": "mobile",
+  "route": "/production-day?view=stock",
+  "steps": [
+   [
+    "click",
+    "#pd-preparation-batch"
+   ],
+   [
+    "click",
+    "[data-add-category='10']"
+   ],
+   [
+    "click",
+    "[data-add-product='3']"
+   ],
+   [
+    "times",
+    "[data-batch-product='3'] [data-quantity-delta='10']",
+    1
+   ],
+   [
+    "times",
+    "[data-batch-product='3'] [data-quantity-delta='1']",
+    2
+   ]
+  ],
+  "m": [
+   [
+    4,
+    "[data-batch-product='3']",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#pd-dialog-save",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "pd-closing": {
+  "pd": "open",
+  "route": "/production-day?view=closing",
+  "steps": [],
+  "m": [
+   [
+    1,
+    ".pd-filters",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pd-table tbody .pd-stepper",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    3,
+    ".pd-table thead",
+    {
+     "pos": "tr",
+     "only": "mobile"
+    }
+   ],
+   [
+    4,
+    ".pd-table tbody tr:not(.pd-sector-heading) td:last-child",
+    {
+     "pos": "br",
+     "only": "tablet"
+    }
+   ]
+  ]
+ },
+ "pd-closing-walk": {
+  "pd": "walk",
+  "only": "mobile",
+  "route": "/production-day?view=closing",
+  "steps": [
+   [
+    "click",
+    "#pd-close-start"
+   ]
+  ],
+  "m": [
+   [
+    5,
+    "[data-closing-card] label",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    6,
+    "[data-closing-card] .pc-stock-preview",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-closing-confirm": {
+  "pd": "open",
+  "route": "/production-day?view=closing",
+  "steps": [
+   [
+    "text",
+    "Clôturer la journée"
+   ]
+  ],
+  "m": [
+   [
+    1,
+    "#pd-dialog-kicker",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".pc-counts",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pc-card-heading",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    4,
+    "#pd-dialog-save",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-closing-final": {
+  "pd": "walk-done",
+  "only": "mobile",
+  "route": "/production-day?view=closing",
+  "steps": [
+   [
+    "click",
+    "#pd-close-start"
+   ]
+  ],
+  "m": [
+   [
+    5,
+    "#pd-dialog-body > h3, #pd-dialog-body > p",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-closed": {
+  "pd": "closed",
+  "route": "/production-day?view=closing",
+  "steps": [],
+  "m": [
+   [
+    1,
+    ".pd-footer-actions",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    2,
+    "#pd-body > p",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pd-table tbody tr:nth-child(4)",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ]
+  ]
+ },
+ "pd-late": {
+  "pd": "late",
+  "only": "mobile",
+  "route": "/production-day",
+  "steps": [],
+  "m": [
+   [
+    4,
+    ".pd-warning",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#pd-business-date",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ }
+}

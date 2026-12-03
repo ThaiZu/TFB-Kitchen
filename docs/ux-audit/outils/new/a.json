@@ -1,0 +1,176 @@
+[
+ {
+  "id": "plan",
+  "nav": "Plan",
+  "before": "production-plan",
+  "after": "plan",
+  "extra_before": "production-plan-bas",
+  "extra_after": "plan-patisserie",
+  "title": "Plan de production : un bloc par atelier, trois moments de la journée",
+  "lede": "Le plan tient dans un tableau de 5 colonnes : sur mobile, les noms se coupent au milieu des mots (« Croissa nt ») et les quantités se collent (« 48 pièces30 pièces12 pièces »). Les colonnes s’appellent « Cycle 1, 2, 3 » au lieu de Matin, Midi, Après-midi, et « 0 pièces » revient 9 fois pour 8 produits.",
+  "finds": [
+   [
+    "p",
+    "La date du plan s’affiche « 2026-12-03 », au format informatique, dans un cadre qui ressemble à un bouton."
+   ],
+   [
+    "p",
+    "« Afficher aujourd’hui », « Afficher demain », « Afficher après-demain » : trois boutons de largeurs différentes (190, 161 et 211 px) qui ne remplissent que 62 % de la rangée, sans la date du jour choisi ; sur mobile, le troisième passe seul à la ligne."
+   ],
+   [
+    "p",
+    "En-têtes « Cycle 1 », « Cycle 2 », « Cycle 3 » en gras : le nom utile (Matin, Midi, Après-midi) et les heures sont en petit gris dessous. Chaque case vide répète « 0 pièces »."
+   ],
+   [
+    "i",
+    "Trois étiquettes sous chaque produit : « SSL », sigle interne de conservation, puis « Viennoiseries » et « Viennoiserie », deux mots presque identiques (catégorie et atelier)."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau garde ses 5 colonnes dans 366 px : noms coupés au milieu des mots (« Croissa nt », « À produir e »), quantités collées les unes aux autres, chaque étiquette sur deux lignes."
+   ],
+   [
+    "p",
+    "Cookie noisette n’affiche que trois « — » : la raison n’est que dans une info-bulle, que l’écran tactile ne montre jamais, et elle renvoie au « panneau »."
+   ]
+  ],
+  "code": "src/app/Views/production_plan/index.twig:13 : la raison des « — » n’existe que dans un attribut title (plan_cycles_unavailable) ; translations/page/fr/production_plan.json:13 : « Cycle {number} » à la place du nom du moment.",
+  "changes": [
+   "Le jour se choisit dans une barre de trois cases égales, Aujourd’hui, Demain, Après-demain, avec la date en toutes lettres (« jeudi 3 décembre ») ; plus de date informatique.",
+   "Quatre chiffres en tête : 190 pièces à produire (8 produits), puis Matin 74, Midi 80 et Après-midi 12, chacun avec ses heures.",
+   "Un bloc par atelier (Viennoiserie, Pâtisserie) avec la barre de sections ; les colonnes s’appellent Matin, Midi, Après-midi, le total « À produire » est mis en valeur et les zéros restent discrets.",
+   "Sous chaque nom, une seule ligne simple : « Viennoiseries, conservation courte » ; le sigle SSL et le doublon « Viennoiserie » disparaissent.",
+   "Sur mobile, chaque produit devient une carte : nom et total en haut, puis trois cases égales Matin, Midi, Après-midi ; rien ne déborde.",
+   "Cookie noisette affiche « Moment à définir » et une phrase visible : pas de répartition pour ce produit, prévenez votre responsable."
+  ],
+  "data": "GET /shops/{id}/production-plan ajouté dans extmock-a.php : 3 moments et 8 produits avec nom, conservation, catégorie et atelier, dont un sans répartition.",
+  "api": "Données : GET /shops/{id}/production-plan?offset=0, 1 ou 2 (date, moments avec nom et heures, produits avec nom, conservation, catégorie, atelier, quantité et répartition), déjà lu par production_plan/index.twig. Totaux, regroupement par atelier et dates en toutes lettres sont calculés dans la page ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "etiquettes",
+  "nav": "Étiquettes",
+  "before": "product-labels",
+  "after": "etiquettes",
+  "extra_after": "etiquettes-recentes",
+  "title": "Étiquettes produits : choisir à gauche, régler à droite, imprimer le bon nombre",
+  "lede": "Pour imprimer, il faut remplir quatre champs, toucher « Ajouter », relire un tableau, régler une date à la seconde puis « Envoyer à l’impression », sans jamais voir combien d’étiquettes partent. Sur mobile, l’historique déborde de 92 px : les boutons « Réimprimer » sortent de l’écran.",
+  "finds": [
+   [
+    "p",
+    "L’introduction parle de « Panel », le nom du logiciel du siège, et rien ne confirme que l’imprimante est bien configurée."
+   ],
+   [
+    "i",
+    "Quatre champs pour un seul ajout : une recherche et une liste « Produit » qui font le même travail, la portion, le nombre, puis « Ajouter » ; sur mobile, les libellés passent sur deux lignes et « Ajouter » reste seul sur sa rangée."
+   ],
+   [
+    "i",
+    "Dans la liste à imprimer, « Retirer » est un bouton bordeaux plein, aussi fort que l’action principale, et aucun total n’est donné ; sur mobile, la ligne déborde et le bouton est coupé (« Ret »)."
+   ],
+   [
+    "p",
+    "La date de préparation se règle à la seconde, et « Envoyer à l’impression » ne dit pas combien d’étiquettes partent."
+   ],
+   [
+    "i",
+    "Historique : dates informatiques avec secondes (« 2026-12-03 06:48:05 »), état « Non envoyé — réessayer », chaque « Réimprimer » en bordeaux plein et un titre dans la police d’affichage."
+   ]
+  ],
+  "code": "src/app/Views/product_labels/index.twig:3 : CSS en ligne, bordeaux #97182c codé en dur pour tous les boutons et :disabled{opacity:.5} ; index.twig:11 : datetime-local avec step=\"1\" (secondes) ; translations/page/fr/product_labels.json:3 et :18 citent « Panel », :30 « Non envoyé — réessayer ».",
+  "changes": [
+   "Deux colonnes sur tablette : à gauche les 6 produits du catalogue avec leurs formats et un bouton « Ajouter » (ou « Dans la liste ») ; à droite la liste à imprimer, avec « Imprimante configurée » en tête. La recherche et la liste « Produit » ne font plus qu’un.",
+   "Chaque ligne a son compteur − / + (« 24 étiquettes ») et, si le produit a plusieurs formats, un choix Produit entier, Boîte de 6, Boîte de 12 ; retirer devient une icône corbeille discrète.",
+   "La date de préparation se lit « Aujourd’hui, jeudi 3 décembre à 09:40 », sans secondes ; un total « 30 étiquettes » ferme la liste et le bouton du dock dit « Imprimer 30 étiquettes ».",
+   "L’historique devient une section à part (barre de sections « À imprimer », « Impressions récentes »), groupé par jour, avec l’heure seule, le nombre d’impressions et l’état en mots simples (En attente, Transmise, Pas envoyée, À vérifier) suivi d’une explication ; « Réimprimer » n’est mis en avant que si rien n’a été envoyé.",
+   "Sur mobile, la liste à imprimer passe en premier et l’historique se range en cartes : plus aucun tableau ne déborde. « Panel » disparaît ; deux notes disent quoi faire si un produit manque ou si une impression n’est pas sortie, et « Actualiser la liste » recharge l’historique."
+  ],
+  "data": "GET /shops/{id}/product-label-printing/catalog (6 produits, imprimante configurée) et GET /shops/{id}/product-label-printing/jobs (5 impressions d’hier et d’aujourd’hui) ajoutés dans extmock-a.php ; la capture « avant » est prise après un premier « Ajouter ».",
+  "api": "Données : GET /shops/{id}/product-label-printing/catalog (produits, formats, imprimante configurée) et GET /shops/{id}/product-label-printing/jobs (état, heure et produits de chaque impression), déjà lus par product-labels.js. « Imprimer » envoie POST /shops/{id}/product-label-printing/create avec les mêmes lignes (produit, format, nombre) et la date de préparation, « Réimprimer » POST /shops/{id}/product-label-printing/jobs/{id}/reprint ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "inventaire",
+  "nav": "Inventaire",
+  "before": "material-stocktaking",
+  "after": "inventaire",
+  "extra_before": "material-stocktaking-manual",
+  "extra_after": "inventaire-scan",
+  "title": "Inventaire des matières : toutes les lignes visibles, ce qui est compté se voit",
+  "lede": "L’écran s’ouvre sur un champ de scan vide et deux boutons de même poids ; les 13 matières sont cachées derrière l’onglet « Manuel », où chaque champ est déjà rempli avec le stock théorique : on ne sait pas ce qui a été compté. Sur mobile, les 26 boutons − et + font 42 px de large.",
+  "finds": [
+   [
+    "p",
+    "Onglets « Scanner » et « Manuel » : rien ne dit ce que l’enregistrement remplace ; l’avertissement « les matières non scannées seront mises à 0 » n’arrive qu’après « Vérifier les codes scannés »."
+   ],
+   [
+    "i",
+    "En mode scanner, un champ vide, « Ajouter le code » et « Vérifier les codes scannés » ont le même poids ; rien ne dit combien de matières compter, et la liste n’est visible que dans « Manuel »."
+   ],
+   [
+    "p",
+    "Aide en jargon : « Les valeurs sont dans les unités de base. Les filtres masquent seulement les lignes — l’enregistrement inclut toute la liste. »"
+   ],
+   [
+    "i",
+    "Chaque champ est prérempli avec le stock théorique (60, 85, 45…) : une ligne comptée ressemble à une ligne oubliée, et enregistrer sans rien toucher confirme le stock théorique."
+   ],
+   [
+    "p",
+    "Boutons − et + de 42 px de large qui changent la valeur d’une seule unité, y compris pour 2 000 étiquettes ou 125 kg de farine."
+   ],
+   [
+    "p",
+    "« Emballages · pcs » répété sous chaque ligne, avec l’abréviation « pcs » ; la catégorie ne sert qu’à un filtre dans une liste déroulante, au lieu de regrouper les lignes."
+   ]
+  ],
+  "code": "src/app/Views/material_stocktaking/index.twig:6 : CSS en ligne, codes en forme de pilule (border-radius:999px) et couleurs #98262a et #fff1f1 codées en dur ; index.twig:37 : − et + ajoutent ou retirent 1 ; translations/page/fr/material_stocktaking.json:1 : « unités de base » et « — » dans manual_help.",
+  "changes": [
+   "Les deux façons de compter deviennent « Compter à la main » et « Scanner les emballages » ; dès l’ouverture, une note dit que l’inventaire remplace le stock de toutes les matières.",
+   "Les 13 matières sont visibles tout de suite, rangées par catégorie (Emballages 6, Étiquettes 2, Ingrédients 5) avec la barre de sections, une recherche et « 4 sur 13 matières comptées ».",
+   "Une ligne pas encore comptée affiche « À compter » au lieu du stock théorique ; « Prévu : 85 pièces » reste lisible sous le nom, et « Comme prévu » recopie ce chiffre en un geste. Une ligne comptée passe en vert, un écart en ambre (« écart de −3 »).",
+   "Boutons − et + de 44 px et champ de 48 px ; chaque catégorie a une consigne simple (« Pesez ou mesurez ; une décimale suffit ») et les unités sont écrites en entier (pièces, kg, litres).",
+   "Au scanner, chaque code est vérifié dès sa lecture et rangé avec sa matière (« Emballage de 50 : 2 lus », 100 pièces) ; une note dit quoi faire si un emballage scanné n’apparaît pas, et les 10 matières pas encore scannées sont nommées avant d’enregistrer.",
+   "Dock « Matière suivante à compter » et « Enregistrer l’inventaire », qui mène à la première ligne encore « À compter » tant qu’il en reste ; sur tablette, un encadré « Avant d’enregistrer » reprend l’écart et ce qui reste à compter."
+  ],
+  "data": "GET /shops/{id}/material-inventory (13 matières : emballages, étiquettes, ingrédients) et POST /shops/{id}/materials/stocktakings/verify-codes (3 codes connus) ajoutés dans extmock-a.php.",
+  "api": "Données : GET /shops/{id}/material-inventory (matière, catégorie, unité, stock actuel) et POST /shops/{id}/materials/stocktakings/verify-codes, appelé par /ajax/material-stocktaking/preview après chaque lecture (matière, taille et unité de l’emballage). L’enregistrement reste POST /shops/{id}/materials/stocktakings, type MANUAL avec une quantité par matière ou SCANNER avec les codes ; aucun appel ni champ nouveau."
+ },
+ {
+  "id": "journee-verrou",
+  "nav": "Ouverture",
+  "before": "production-day-noworker",
+  "after": "journee-verrou",
+  "title": "Journée sans personne au poste : dire qui peut l’ouvrir, montrer ce qui attend",
+  "lede": "Sans personne au poste, la journée s’affiche comme d’habitude mais pâlie : 5 étapes grisées, des boutons de quantité roses et « Confirmer et produit suivant » délavé dans le dock, sans dire pourquoi. Le seul geste utile, « Choisir un employé », ouvre une autre fenêtre, et « Mode anonyme » ne dit pas qu’il sert à prendre son poste.",
+  "finds": [
+   [
+    "i",
+    "« Mode anonyme » en gris foncé, 32 px de haut sur tablette : rien n’indique que c’est là qu’on prend son poste."
+   ],
+   [
+    "p",
+    "Le bandeau dit la bonne chose, mais « Choisir un employé » ouvre une fenêtre à part ; on ne voit pas qui est au planning aujourd’hui."
+   ],
+   [
+    "i",
+    "Étapes 2 à 6 désactivées à moitié transparentes, libellés sur deux lignes, numéros dans des ronds et soulignés de 3 px ; rien n’explique pourquoi elles sont bloquées."
+   ],
+   [
+    "p",
+    "« 0 produits confirmés sur 7 » avec une barre vide ; on ne voit qu’un produit à la fois (Cookie noisette), pas les 7 qui attendent."
+   ],
+   [
+    "b",
+    "Dock fixe « Confirmer et produit suivant » en rose pâle, comme cassé, sans raison écrite ; les boutons de quantité passent dessous (27 px cachés sur tablette) et, sur mobile, le dock recouvre la carte du produit."
+   ]
+  ],
+  "code": "public/assets/css/production-day.css:1 : #production-day button:disabled{opacity:.5} pâlit chaque bouton bloqué au lieu d’expliquer ; « Mode anonyme » vient de translations/page/fr/page_components.json:63 (shift_anonymous).",
+  "changes": [
+   "En haut, « Prendre mon poste » remplace « Mode anonyme », avec la même icône de personne que l’accueil sans poste.",
+   "La carte « Qui ouvre la journée ? » liste les personnes au planning d’aujourd’hui (Nathan Colin, Marek Kowalski, Ali) : on touche son nom puis on tape son code PIN, sans fenêtre de plus.",
+   "À côté, les 7 produits à confirmer s’affichent en lecture seule, par atelier comme dans la journée, avec leur conservation et leur stock avant ouverture ; une ligne rappelle qu’ils seront confirmés un à un après la prise de poste.",
+   "Les 6 étapes gardent leur place (étape 1 en bordeaux, les autres en cadre complet, sans soulignement ni rond) ; une phrase dit pourquoi rien ne peut encore être confirmé.",
+   "Plus de dock ni de boutons de quantité pâlis tant que personne n’est au poste : le seul geste possible est le seul à l’écran. « Votre nom n’apparaît pas ? » dit quoi faire."
+  ],
+  "api": "Données : GET /shops/{id}/production-day (produits d’ouverture avec stock, unité, atelier et conservation), déjà lu par production-day.js ; la liste des personnes vient de /ajax/tablet-worker/roster (GET /shops/{id}/schedule et GET /shops/{id}/employees), et le code PIN part par /ajax/tablet-worker/start, comme dans la fenêtre actuelle. Aucun appel ni champ nouveau."
+ }
+]
