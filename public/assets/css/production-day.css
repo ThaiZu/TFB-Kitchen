@@ -144,7 +144,7 @@ body.pd-modal-open{overflow:hidden}
 
 .pd-button-loading::before,.pd-busy-status::before,.pd-photo-loading>span::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pd-spin .8s linear infinite}.pd-busy-status{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:1200;padding:12px 20px;background:#fff8ed;color:#8d1d2c;border:1px solid #cbb5a2;border-radius:10px;box-shadow:0 4px 20px #0002;font-weight:600;max-width:90vw}.pd-busy-status[hidden]{display:none}.pd-count-product{padding:14px 0;border-bottom:1px solid #e5d7cc}.pd-count-product h3{font-size:1.05rem;margin-bottom:5px}.pd-count-difference{font-size:.8rem;margin-top:8px;color:#756154}.pd-photo-picker:has(input:disabled){opacity:.5;pointer-events:none}@keyframes pd-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.pd-button-loading::before,.pd-busy-status::before,.pd-photo-loading>span::before{animation:none;border-style:dashed}}
 
-#production-day dialog:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard){height:90dvh;max-height:90dvh;overflow:hidden;padding:0}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) #pd-modal-form{display:flex;flex-direction:column;height:100%;min-height:0}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) #pd-dialog-body{overflow:auto;min-height:0;flex:1;padding:0 20px 16px}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) header,:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) footer{flex:none;padding:16px 20px;margin:0!important}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) header{border-bottom:1px solid #e5d7cc}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) footer{border-top:1px solid #e5d7cc}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) #pd-dialog-error{flex:none;margin:0;padding:0 20px}:is(.pd-count-dialog,.pd-batch-dialog,.pd-shortage-wizard) .pd-muted{font-size:.8rem}
+#production-day dialog:is(.pd-batch-dialog,.pd-shortage-wizard){height:90dvh;max-height:90dvh;overflow:hidden;padding:0}:is(.pd-batch-dialog,.pd-shortage-wizard) #pd-modal-form{display:flex;flex-direction:column;height:100%;min-height:0}:is(.pd-batch-dialog,.pd-shortage-wizard) #pd-dialog-body{overflow:auto;min-height:0;flex:1;padding:0 20px 16px}:is(.pd-batch-dialog,.pd-shortage-wizard) header,:is(.pd-batch-dialog,.pd-shortage-wizard) footer{flex:none;padding:16px 20px;margin:0!important}:is(.pd-batch-dialog,.pd-shortage-wizard) header{border-bottom:1px solid #e5d7cc}:is(.pd-batch-dialog,.pd-shortage-wizard) footer{border-top:1px solid #e5d7cc}:is(.pd-batch-dialog,.pd-shortage-wizard) #pd-dialog-error{flex:none;margin:0;padding:0 20px}:is(.pd-batch-dialog,.pd-shortage-wizard) .pd-muted{font-size:.8rem}
 
 #production-day button.pd-disposal-confirm{background:#fff0bd;color:#654600;border:2px solid #b38000;min-height:48px}#production-day button.pd-disposal-confirm.pd-success{background:#2e7d32;color:#fff;border-color:#2e7d32}#production-day #pd-dialog-save:disabled{background:#aaa;border-color:#aaa;color:#fff;opacity:1;cursor:not-allowed}#production-day .pd-missing-guide{display:block;width:100%;min-height:48px;margin:0 0 12px;padding:12px;border:2px solid #b38000;background:#fff0bd;color:#654600;text-align:center;font-weight:700}#production-day .pd-missing-guide[hidden]{display:none}
 
@@ -259,12 +259,10 @@ body.pd-modal-open{overflow:hidden}
 .pd-carry-progress,.pd-carry-card{padding:20px;border:1px solid #e2d7cc;border-radius:12px;background:#fff;margin-bottom:16px}.pd-carry-progress{display:grid;gap:8px}.pd-carry-progress progress{width:100%;height:10px;accent-color:#8d1d2c}.pd-carry-card{max-width:760px;margin:0 auto 16px}.pd-carry-card h2{margin:0 0 8px}.pd-carry-badges{display:flex;gap:6px;flex-wrap:wrap}.pd-carry-before{padding:12px;background:#f5efe6;border-radius:8px}.pd-carry-card .pd-carry-stepper{margin:16px auto}.pd-carry-shortage{padding:12px;background:#fff0bd;border-radius:8px}.pd-carry-card [hidden]{display:none}
 @media(max-width:600px){.pd-carry-progress,.pd-carry-card{padding:14px}.pd-carry-card h2{font-size:1.3rem}}
 
-.pd-count-dialog .pd-carry-progress{padding:12px;margin-bottom:12px}.pd-count-dialog .pd-carry-stepper{margin:16px auto}.pd-count-summary>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e2d7cc}.pd-count-summary strong{flex:1;overflow-wrap:anywhere}.pd-count-dialog .pd-count-product{padding:0}.pd-count-dialog footer #pd-dialog-save{flex:1}
 
 #production-day #pd-optional-stock-count{margin-bottom:12px}
-#production-day .pd-product-photo{display:block;width:120px;height:90px;object-fit:contain;background:#faf7f3;border-radius:8px;margin:10px 0}#production-day .pd-product-photo[hidden]{display:none}#production-day .pd-table .pd-product-photo{width:88px;height:66px}.pd-count-dialog .pd-product-photo,.pd-carry-card .pd-product-photo{margin:10px auto!important}
+#production-day .pd-product-photo{display:block;width:120px;height:90px;object-fit:contain;background:#faf7f3;border-radius:8px;margin:10px 0}#production-day .pd-product-photo[hidden]{display:none}#production-day .pd-table .pd-product-photo{width:88px;height:66px}.pd-carry-card .pd-product-photo{margin:10px auto!important}
 
-.pd-count-summary-product{flex:1;min-width:0}#production-day .pd-count-summary .pd-product-photo{width:88px;height:66px;margin:8px 0!important}
 
 #production-day .pd-stepper button{scroll-margin-top:calc(var(--pd-topbar-height,80px) + 16px);scroll-margin-bottom:calc(var(--pd-dock-height,180px) + 16px)}
 
@@ -334,4 +332,212 @@ body.pd-modal-open{overflow:hidden}
 
 .pd-add-wizard .pd-stepper {
   width: min(100%, 420px);
+}
+
+/* Physical stock counts share the same quantity editor in the day and in the drawer. */
+#production-day {
+  --pd-count-accent: #8d1d2c;
+  --pd-count-border: #ded4ca;
+  --pd-count-selected: #f5e6e8;
+  --pd-count-neutral: #f4efe9;
+}
+.pd-count-intro, .pd-count-card, .pd-count-list {
+  border: 1px solid var(--pd-count-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.pd-count-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.pd-count-intro img { width: 40px; height: 40px; padding: 9px; border-radius: 8px; background: #f9eddc; }
+.pd-count-intro .pd-count-prepare { margin-inline-start: auto; }
+.pd-count-intro h2 { font-family: inherit; font-size: 1.08rem; font-weight: 700; margin: 0 0 4px; }
+.pd-count-intro p, .pd-count-card p { margin: 0; line-height: 1.45; }
+.pd-count-intro p, .pd-count-card-toolbar, .pd-count-labels > span, .pd-count-list small, .pd-count-option small {
+  color: #665c54;
+  font-size: .88rem;
+}
+.pd-inline-count.pd-independent-preparation .pd-tabs { display: none !important; }
+.pd-count-layout {
+  display: grid;
+  grid-template-areas: "list card";
+  grid-template-columns: minmax(230px, .75fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.pd-count-card { grid-area: card; padding: 18px; min-width: 0; }
+.pd-count-card h2 { margin: 0 0 4px; font-family: inherit; font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
+.pd-count-card-toolbar { display: none; }
+.pd-count-card .pd-muted { margin-bottom: 16px; }
+.pd-count-list { grid-area: list; min-width: 0; padding: 12px; }
+.pd-count-list progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 8px 0 12px;
+  accent-color: var(--pd-count-accent);
+}
+.pd-count-list progress::-webkit-progress-bar { background: #e7ddd4; border-radius: 6px; }
+.pd-count-list progress::-webkit-progress-value { background: var(--pd-count-accent); border-radius: 6px; }
+.pd-count-list-group h3 { font-family: inherit; font-weight: 700; margin: 12px 4px 5px; font-size: .83rem; color: #665c54; }
+#production-day .pd-count-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  border-color: transparent;
+  padding: 7px 10px;
+}
+#production-day .pd-count-list button:hover { border-color: var(--pd-count-border); }
+#production-day .pd-count-list button[aria-current="step"] { background: var(--pd-count-selected); color: var(--pd-count-accent); }
+.pd-count-list button strong, .pd-count-option strong,
+.pd-count-list button small, .pd-count-option small { display: block; overflow-wrap: anywhere; }
+.pd-count-list button > span:last-child { flex: 0 0 auto; font-size: .85rem; }
+.pd-count-verified { font-weight: 700; }
+.pd-count-labels { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.pd-count-labels label, .pd-count-editor label, .pd-count-options legend { font-weight: 700; }
+.pd-count-control { display: grid; gap: 10px; margin: 6px 0 0; }
+.pd-count-quantity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--pd-count-accent);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #665c54;
+}
+.pd-count-quantity:focus-within { outline: 2px solid var(--pd-count-accent); outline-offset: 2px; }
+#production-day .pd-count-quantity input {
+  font-size: 1.7rem;
+  font-weight: 700;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  padding: 5px 8px 5px 0;
+  outline: 0;
+  border: 0;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.pd-count-quantity input::-webkit-inner-spin-button { appearance: none; }
+.pd-count-steps { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; }
+#production-day .pd-count-steps button {
+  min-width: 0;
+  padding: 2px;
+  border-color: var(--pd-count-border);
+  border-radius: 8px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+#production-day .pd-count-steps button:hover { background: var(--pd-count-neutral); }
+.pd-count-difference {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--pd-count-neutral);
+}
+.pd-count-difference[data-changed="true"] { background: var(--pd-count-selected); }
+.pd-count-difference strong { color: var(--pd-count-accent); font-size: 1.14rem; }
+.pd-count-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+#production-day #pd-dialog.pd-count-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(440px,100vw);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--pd-count-border);
+  border-radius: 14px 0 0 14px;
+  background: #fff;
+}
+.pd-count-drawer::backdrop { background: #2a242080; }
+.pd-count-drawer #pd-modal-form { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#production-day .pd-count-drawer header { padding: 16px 16px 12px; border-bottom: 1px solid var(--pd-count-border); }
+#production-day .pd-count-drawer header h2 { font-family: inherit; font-size: 1.08rem; font-weight: 700; }
+.pd-count-drawer #pd-dialog-description { font-size: .88rem; color: #665c54; margin: 6px 0 0; }
+#production-day .pd-count-drawer #pd-dialog-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+.pd-count-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pd-count-options legend { font-size: .95rem; margin-bottom: 5px; }
+.pd-count-options-list { display: grid; gap: 5px; max-height: min(29dvh,240px); overflow-y: auto; }
+#production-day .pd-count-option {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  min-height: 44px;
+  border: 1px solid var(--pd-count-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#production-day .pd-count-option[hidden] { display: none; }
+.pd-count-option:has(input:checked) { background: var(--pd-count-selected); border-color: var(--pd-count-accent) !important; }
+#production-day .pd-count-option input[type="radio"] { flex: 0 0 auto; min-height: auto; accent-color: var(--pd-count-accent); }
+.pd-count-editor:empty, .pd-count-drawer #pd-dialog-error:empty { display: none; }
+#production-day .pd-count-drawer footer { flex: none; display: grid; gap: 8px; padding: 10px 16px max(10px,env(safe-area-inset-bottom)); }
+#production-day .pd-count-drawer #pd-dialog-save { width: 100%; background: var(--pd-count-accent); border-color: var(--pd-count-accent); }
+#production-day .pd-count-drawer #pd-dialog-save:disabled { background: #aaa; border-color: #aaa; }
+.pd-count-preview { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.pd-count-preview .pd-add-total {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--pd-count-neutral);
+  border-radius: 8px;
+}
+.pd-count-preview .pd-add-total span { color: #665c54; font-size: .82rem; }
+.pd-count-preview [data-add-total="after"] strong { color: var(--pd-count-accent); }
+
+.pd-count-short-label { display: none; }
+@media (min-width: 1000px) {
+  .pd-inline-count .pd-page-heading {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: end;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .pd-inline-count.pd-wizard .pd-header, .pd-inline-count .pd-module-nav { margin: 0; }
+  .pd-inline-count .pd-title-line { display: grid; justify-items: start; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .pd-inline-count .pd-business-date { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; background: transparent; }
+}
+@media (max-width: 600px) {
+  .pd-count-long-label { display: none; }
+  .pd-count-short-label { display: inline; }
+  .pd-inline-count .pd-module-nav { display: none; }
+  .pd-inline-count .pd-title-line { grid-template-columns: minmax(0,1fr) 44px; }
+  .pd-inline-count .pd-business-date { grid-column: 1 / -1; margin: 0; min-height: 0; padding: 0; border: 0; background: transparent; }
+  .pd-count-intro { flex-wrap: wrap; }
+  .pd-count-intro img { display: none; }
+  .pd-count-layout { grid-template-areas: "card" "list"; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .pd-count-card { padding: 12px; }
+  .pd-count-card-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pd-count-layout:not(.pd-count-list-open,.pd-count-review) .pd-count-list { display: none; }
+  .pd-count-steps { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #production-day #pd-dialog.pd-count-drawer { width: min(380px,calc(100vw - 16px)); }
 }
