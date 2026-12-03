@@ -19,7 +19,7 @@ Toutes les données montrées sont fictives. Chaque maquette se construit avec l
   - la journée clôturée ;
   - la clôture en retard ;
   - les erreurs ;
-  - le mode pilote (activé à Halle) : ouverture sans contrôle des manques, comptage final, résumé et journée clôturée.
+  - le mode pilote (activé à Halle) : ouverture sans contrôle des manques, clôture avec le même formulaire que d’habitude mais sans mouvement de stock, résumé du rebut et journée clôturée.
 
 ## Règles de design suivies
 

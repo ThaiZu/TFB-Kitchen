@@ -212,25 +212,42 @@ SCREENS['jp-demain-lot'] = () => demain() + drawer('Ajouter un lot préparé : P
   ${steppers()}
 </div>`, `${ba('Prêt pour demain', '0 pièce', 'Après ce lot', '12 pièces', 'up')}<button class="btn p w">Ajouter un lot de 12 pièces</button>`);
 
-/* ── Clôture produit par produit ─────────────────────────────────────── */
+/* ── Clôture produit par produit (formulaire commun au mode normal et au mode pilote) ── */
 const CLOSE_L = [['Courte conservation : tout part au rebut', [['Croissant au beurre', 'Jeté : 22 pièces', '22', 'ok'], ['Pain au chocolat', 'Jeté : 15 pièces', '15', 'ok'], ['Chausson aux pommes', 'Jeté : 3 pièces', '3', 'ok']]],
   ['Moyenne conservation', [['Éclair chocolat', 'Gardé : 12 pièces', '12', 'ok'], ['Tarte citron meringuée', 'En stock : 2 pièces', '2', 'cur'], ['Pâte feuilletée', 'En stock : 1,8 kg', '1,8 kg', '']]],
   ['Longue conservation', [['Macaron pistache', 'En stock : 20 pièces', '20', ''], ['Cookie noisette', 'En stock : 14 pièces', '14', '']]]];
 const LATE_L = CLOSE_L.map(([g, rows]) => [g, rows.map(([n, , q], i) => [n, g.startsWith('Courte') ? 'À jeter : ' + q + ' pièces' : 'En stock : ' + q, q, g.startsWith('Courte') && i === 0 ? 'cur' : ''])]);
-const cloture = (late = 0) => page('journee', `${head(late ? 'Mercredi 2 décembre, journée pas encore clôturée' : 'Jeudi 3 décembre, tous les ateliers')}
+// Mode pilote (pilot_closing_waste_supported) : 9 produits, le pain aux raisins compté à l'ouverture reste dans la liste même sans stock.
+const PCLOSE_L = [['Courte conservation : tout part au rebut', [['Croissant au beurre', 'Jeté : 22 pièces', '22', 'ok'], ['Pain au chocolat', 'Jeté : 15 pièces', '15', 'ok'], ['Pain aux raisins', 'Rien en stock', '0', 'ok'], ['Chausson aux pommes', 'Jeté : 3 pièces', '3', 'ok']]],
+  ['Moyenne conservation', [['Éclair chocolat', 'Gardé : 11 pièces', '11', 'ok'], ['Tarte citron meringuée', 'En stock : 2 pièces', '2', 'cur'], ['Pâte feuilletée', 'En stock : 1,8 kg', '1,8 kg', '']]],
+  ['Longue conservation', [['Macaron pistache', 'En stock : 20 pièces', '20', ''], ['Cookie noisette', 'En stock : 14 pièces', '14', '']]]];
+const PSSL_L = [['Courte conservation : tout part au rebut', [['Croissant au beurre', 'À jeter : 22 pièces', '22', 'cur'], ['Pain au chocolat', 'À jeter : 15 pièces', '15', ''], ['Pain aux raisins', 'Rien en stock', '0', ''], ['Chausson aux pommes', 'À jeter : 3 pièces', '3', '']]],
+  ['Moyenne conservation', [['Éclair chocolat', 'En stock : 12 pièces', '12', ''], ['Tarte citron meringuée', 'En stock : 2 pièces', '2', ''], ['Pâte feuilletée', 'En stock : 1,8 kg', '1,8 kg', '']]],
+  ['Longue conservation', [['Macaron pistache', 'En stock : 20 pièces', '20', ''], ['Cookie noisette', 'En stock : 14 pièces', '14', '']]]];
+// Pied fixe : stock avant / après au-dessus des deux boutons. En mode pilote, rien ne bouge ce soir : « Stock dans le système » et « Quantité comptée ».
+// Sur tablette, le pied s'aligne sur la fiche produit (colonne de droite) : la liste de gauche reste lisible.
+const lb = (t, m) => `<span class="tab-only">${t}</span><span class="mob">${m}</span>`;
+const closeDock = (pilot, v1, v2) => `<div class="dock p-dk p-dkba"><div class="dock-in"><div class="p-dkr">${pilot ? ba(lb('Stock dans le système', 'Dans le système'), v1, lb('Quantité comptée', 'Compté'), v2, 'n') : ba(lb('Stock avant clôture', 'Avant clôture'), v1, 'Après clôture', v2, 'down')}
+  ${bt('Produit précédent', 'Précédent', '', 'chevron-left')}${bt('Enregistrer et produit suivant', 'Enregistrer', 'p')}</div></div></div>`;
+const cloture = (o = {}) => {
+  const { late, pilot, ssl } = o, n = pilot ? 9 : 8, sslCard = late || ssl;
+  const list = pilot ? (ssl ? PSSL_L : PCLOSE_L) : late ? LATE_L : CLOSE_L, done = pilot ? (ssl ? 0 : 5) : late ? 0 : 4;
+  return page('journee', `${head(late ? 'Mercredi 2 décembre, journée pas encore clôturée' : 'Jeudi 3 décembre, tous les ateliers')}
 ${late ? `<section class="card pad p-note p-warn" role="alert"><span class="p-ic">${I('alert-triangle', 24)}</span><div><h2 class="h2">La journée d’hier n’est pas clôturée</h2>
   <p class="p-m0">Clôturez mercredi 2 décembre pour pouvoir ouvrir aujourd’hui, jeudi 3 décembre.</p></div></section>` : ''}
 ${steps(5)}
-${stxt(late ? 'Étape 6 sur 6 : clôture de mercredi 2 décembre.' : 'Étape 6 sur 6 : clôture.', 'Pour chaque produit, indiquez ce qui reste vendable demain ; le reste part au rebut.')}
+${pilot ? stxt('Étape 6 sur 6 : clôture, sans mouvement de stock.', 'Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel.')
+  : stxt(late ? 'Étape 6 sur 6 : clôture de mercredi 2 décembre.' : 'Étape 6 sur 6 : clôture.', 'Pour chaque produit, indiquez ce qui reste vendable demain ; le reste part au rebut.')}
 <div class="split p-split">
-  ${listPane(late ? '<b>0 sur 8</b> enregistrés' : '<b>4 sur 8</b> enregistrés', late ? 0 : 50, late ? LATE_L : CLOSE_L)}
-  <section class="card prod">${late ? `
-    ${prodHead('Produit 1 sur 8', 'Croissant au beurre', 'Viennoiserie, courte conservation')}
-    <div class="p-info">${I('clock', 24)}<span class="grow"><b>Courte conservation : rien n’est gardé pour demain.</b><small>Les 22 pièces en stock partent au rebut, motif « Date dépassée ».</small></span></div>
+  ${listPane(`<b>${done} sur ${n}</b> enregistrés`, Math.round(done * 100 / n), list)}
+  <section class="card prod">${sslCard ? `
+    ${prodHead(`Produit 1 sur ${n}`, 'Croissant au beurre', 'Viennoiserie, courte conservation')}
+    <div class="p-info">${I('clock', 24)}<span class="grow"><b>Courte conservation : rien n’est gardé pour demain.</b><small>${pilot
+      ? 'Les 22 pièces sont déclarées au rebut, motif « Date dépassée » ; le stock ne bouge pas ce soir.' : 'Les 22 pièces en stock partent au rebut, motif « Date dépassée ».'}</small></span></div>
     <div class="p-res p-down"><span>À jeter</span><b>22 pièces</b></div>
-    ${photo(0)}` : `
-    ${prodHead('Produit 5 sur 8', 'Tarte citron meringuée', 'Pâtisserie, tartes, moyenne conservation')}
-    <div class="qlbl"><label class="lbl" for="q">Vendable demain</label><span class="small">En stock ce soir : <b>2 pièces</b></span></div>
+    ${photo(pilot ? 1 : 0)}` : `
+    ${prodHead(`Produit ${pilot ? 6 : 5} sur ${n}`, 'Tarte citron meringuée', 'Pâtisserie, tartes, moyenne conservation')}
+    <div class="qlbl"><label class="lbl" for="q">${pilot ? 'Compté, vendable demain' : 'Vendable demain'}</label><span class="small">${pilot ? 'Dans le système' : 'En stock ce soir'} : <b>2 pièces</b></span></div>
     <div class="qty"><input id="q" value="1" inputmode="numeric"><span>pièces</span></div>
     ${steppers()}
     <div class="g2 quick"><button class="btn">Tout garder (2)</button><button class="btn">Tout jeter (0)</button></div>
@@ -238,22 +255,32 @@ ${stxt(late ? 'Étape 6 sur 6 : clôture de mercredi 2 décembre.' : 'Étape 6 s
     ${reasons('Abîmé', 'Motif du rebut')}
     ${photo(1)}`}
   </section>
-</div>${late ? '' : end('cloture')}`, dock(bt('Produit précédent', 'Précédent', '', 'chevron-left'), bt('Enregistrer et produit suivant', 'Enregistrer', 'p')));
+</div>${end(pilot ? (ssl ? 'pssl' : 'pkeep') : late ? 'retard' : 'cloture')}`, closeDock(pilot, sslCard ? '22 pièces' : '2 pièces', sslCard ? '0 pièce' : '1 pièce'));
+};
 SCREENS['jp-cloture'] = () => cloture();
-SCREENS['jp-retard'] = () => cloture(1);
+SCREENS['jp-retard'] = () => cloture({ late: 1 });
 
 /* ── Résumé avant de clôturer, puis journée clôturée ─────────────────── */
 const WASTE = [['Croissant au beurre', '22 pièces', 'Date dépassée'], ['Pain au chocolat', '15 pièces', 'Date dépassée'], ['Chausson aux pommes', '3 pièces', 'Date dépassée'], ['Tarte citron meringuée', '1 pièce', 'Abîmé']];
 const KEEP = [['Éclair chocolat', '12 pièces', 'Moyenne conservation'], ['Tarte citron meringuée', '1 pièce', 'Moyenne conservation'], ['Pâte feuilletée', '1,8 kg', 'Moyenne conservation'], ['Macaron pistache', '20 pièces', 'Longue conservation'], ['Cookie noisette', '14 pièces', 'Longue conservation']];
+const PWASTE = [['Croissant au beurre', '22 pièces', 'Date dépassée'], ['Pain au chocolat', '15 pièces', 'Date dépassée'], ['Chausson aux pommes', '3 pièces', 'Date dépassée'], ['Éclair chocolat', '1 pièce', 'Abîmé'],
+  ['Tarte citron meringuée', '1 pièce', 'Abîmé'], ['Cookie noisette', '1 pièce', 'Dégustation'], ['Pâte feuilletée', '0,2 kg', 'Qualité']];
+const PKEEP = [['Éclair chocolat', '11 pièces', 'Moyenne conservation'], ['Tarte citron meringuée', '1 pièce', 'Moyenne conservation'], ['Pâte feuilletée', '1,6 kg', 'Moyenne conservation'], ['Macaron pistache', '20 pièces', 'Longue conservation'], ['Cookie noisette', '13 pièces', 'Longue conservation']];
 const lrow = (n, q, d) => `<div class="p-lrow"><span class="p-sn"><b>${n}</b><small>${d}</small></span><b class="p-lq">${q}</b></div>`;
-SCREENS['jp-dechets'] = () => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
+const dechets = (pilot = 0) => {
+  const W = pilot ? PWASTE : WASTE, K2 = pilot ? PKEEP : KEEP, wt = pilot ? '43&nbsp;pièces et 0,2&nbsp;kg' : '41 pièces', kt = pilot ? '45&nbsp;pièces et 1,6&nbsp;kg' : '47&nbsp;pièces et 1,8&nbsp;kg';
+  return page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
 ${steps(5)}
 ${stxt('Résumé de la clôture.', 'Vérifiez avant de clôturer : ensuite, la journée ne se modifie plus.')}
-<section class="card facts p-sum" aria-label="Totaux"><div class="g2">${fact('trash', 'À jeter', '41 pièces', '4 produits, 4 photos')}${fact('calendar-days', 'Gardé pour demain', '47 pièces et 1,8 kg', '5 produits')}</div></section>
-${secnav('Résumé', [['p-jet', 'À jeter', 4], ['p-garde', 'Pour demain', 5]], 'p-jet')}
-${grp('p-jet', 'À jeter', `<div class="card p-list">${sh('À jeter', '41 pièces, motif et photo pour chaque produit')}${WASTE.map(([n, q, r]) => lrow(n, q, r + ', 1 photo')).join('')}</div>`)}
-${grp('p-garde', 'Pour demain', `<div class="card p-list">${sh('Pour demain', '47 pièces et 1,8 kg, vendables vendredi 4 décembre')}${KEEP.map(([n, q, l]) => lrow(n, q, l)).join('')}</div>`)}`,
-dock(bt('Revenir aux produits', 'Revenir', '', 'chevron-left'), bt('Clôturer la journée', '', 'p')));
+${pilot ? `<section class="card pad p-note"><span class="p-ic">${I('clipboard-check', 24)}</span><div><h2 class="h2">Aucun mouvement de stock ce soir</h2>
+  <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>` : ''}
+<section class="card facts p-sum" aria-label="Totaux"><div class="g2">${fact('trash', 'À jeter', wt, `${W.length} produits, ${W.length} photos`)}${fact('calendar-days', 'Gardé pour demain', kt, `${K2.length} produits`)}</div></section>
+${secnav('Résumé', [['p-jet', 'À jeter', W.length], ['p-garde', 'Pour demain', K2.length]], 'p-jet')}
+${grp('p-jet', 'À jeter', `<div class="card p-list">${sh('À jeter', `${wt}, motif et photo pour chaque produit`)}${W.map(([n, q, r]) => lrow(n, q, r + ', 1 photo')).join('')}</div>`)}
+${grp('p-garde', 'Pour demain', `<div class="card p-list">${sh('Pour demain', `${kt}, vendables vendredi 4 décembre`)}${K2.map(([n, q, l]) => lrow(n, q, l)).join('')}</div>`)}`,
+  dock(bt('Revenir aux produits', 'Revenir', '', 'chevron-left'), bt('Clôturer la journée', '', 'p')));
+};
+SCREENS['jp-dechets'] = () => dechets();
 
 const CLOSED = [['Viennoiserie', [['Croissant au beurre', '4 pièces', '0 pièce'], ['Pain au chocolat', '3 pièces', '0 pièce'], ['Chausson aux pommes', '1 pièce', '0 pièce'], ['Pâte feuilletée', '0 kg', '1,2 kg']]],
   ['Pâtisserie', [['Éclair chocolat', '1 pièce', '3 pièces'], ['Tarte citron meringuée', '1 pièce', '0 pièce'], ['Macaron pistache', '0 pièce', '14 pièces'], ['Cookie noisette', '0 pièce', '9 pièces']]]];
@@ -267,52 +294,20 @@ ${CLOSED.map(([s, l]) => grp('p-c-' + s.slice(0, 4).toLowerCase(), s, `<div clas
   <div class="p-crow p-chead" aria-hidden="true"><span>Produit</span><span>Jeté</span><span>Pour demain</span></div>
   ${l.map(([n, w, k]) => `<div class="p-crow"><b>${n}</b><span><small class="mob">Jeté : </small>${w}</span><span><small class="mob">Pour demain : </small>${k}</span></div>`).join('')}</div>`)).join('')}`);
 
-/* ── Mode pilote (reconciliation_pilot: true) : comptage final seul, sans rebut, motif ni photo ──
-   Textes repris tels quels de production_day.json (day_reconciliation_pilot_*). Envoi : close_draft puis close avec closing_count_only. */
+/* ── Mode pilote (reconciliation_pilot: true) avec le formulaire commun (pilot_closing_waste_supported: true, commit e578f7c) ──
+   Même pavé, même pied fixe, motif et photo dès qu'il y a un déchet ; seul le texte change : aucun mouvement de stock ce soir,
+   le stock est corrigé à la validation du rapprochement dans Panel. Envoi : close_draft puis close avec closing_count_only et reported_waste_quantity. */
+SCREENS['jp-pilote'] = () => cloture({ pilot: 1, ssl: 1 });
+SCREENS['jp-pilote-compter'] = () => cloture({ pilot: 1 });
+SCREENS['jp-pilote-resume'] = () => dechets(1);
+
+// Journée clôturée en mode pilote : la page lit closing.count_only et closing.lines[].counted_quantity, rien d'autre.
 const PIL = [6, 7, 8, 9, 1, 2, 3, 4, 5]; // ordre de l'assistant : Pâtisserie, puis Viennoiserie
-const CNT = { 6: 11, 7: 2, 8: 20, 9: 13, 1: 20, 2: 15, 3: 0, 4: 3, 5: 1.6 };
+const CNT = { 6: 11, 7: 1, 8: 20, 9: 13, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1.6 };
 const PSEC = [['p-q-pat', 'Pâtisserie'], ['p-q-vien', 'Viennoiserie']];
-const sgn = (d, un) => (d > 0 ? '+' : '−') + u(Math.round(Math.abs(d) * 10) / 10, un);
-const prow = (p, done) => { const [id, n, , , , st, un] = p;
-  return `<div class="p-lrow"><span class="p-sn"><b>${n}</b><small>Stock dans le système : ${u(st, un)}</small></span>${done
-    ? `<b class="p-lq p-cnt">${I('check-circle', 18)}${u(CNT[id], un)}</b>` : `<span class="p-lq p-todo">À compter</span>`}</div>`; };
-const pilote = (n = 0) => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
-${steps(5)}
-${stxt('Étape 6 sur 6 : comptage final.', 'Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel.')}
-<section class="card facts p-sum" aria-label="Comptage final"><div class="g2">${fact('hash', 'À compter', '9 produits', 'Pâtisserie, puis Viennoiserie')}${fact('check-circle', 'Comptés', `${n} sur 9`, 'Seule la quantité comptée est enregistrée')}</div></section>
-${secnav('Ateliers', PSEC.map(([id, s]) => [id, s, P.filter(p => p[2] === s).length]), 'p-q-pat')}
-${PSEC.map(([id, s]) => grp(id, s, `<div class="card p-list">${sh(s, `${P.filter(p => p[2] === s).length} produits, sans motif ni photo`)}${PIL.map(byId).filter(p => p[2] === s).map(p => prow(p, PIL.indexOf(p[0]) < n)).join('')}</div>`)).join('')}
-${end('pilote')}`, dock(bt(n ? 'Continuer le comptage final' : 'Démarrer le comptage final', '', 'p', 'clipboard-check')));
-SCREENS['jp-pilote'] = () => pilote(0);
-
-// Un produit à la fois, dans le même tiroir que rajouter, retirer et compter : champ en grand, pas de 56 px, pied fixe.
-SCREENS['jp-pilote-compter'] = () => pilote(4) + drawer('Comptage final : Croissant au beurre', 'Comptage final', `<div class="dr-b p-drb p-dr-pil">
-  <div class="p-prog"><span class="small">Produit 5 sur 9, 4 déjà comptés</span><div class="bar"><i style="width:44%"></i></div></div>
-  <div><h3 class="p-pn">Croissant au beurre</h3><p class="sub p-m0">Viennoiserie, courte conservation</p></div>
-  <div><div class="qlbl"><label class="lbl" for="p-q">Quantité comptée</label><span class="small">en pièces</span></div>
-  <div class="qty p-q-n"><input id="p-q" value="20" inputmode="numeric"><span>pièces</span></div></div>
-  ${steppers()}
-  <div class="p-info">${I('clipboard-check', 24)}<span class="grow"><b>Pas de motif ni de photo.</b><small>L’écart avec le système est repris à la validation du rapprochement dans Panel.</small></span></div>
-</div>`, `${ba('Stock dans le système', '22 pièces', 'Quantité comptée', '20 pièces', 'n')}<button class="btn p w">Enregistrer et produit suivant</button>`);
-
-// Résumé : chaque quantité comptée, à côté du stock du système, avant l'envoi définitif.
-const DIFF = PIL.map(byId).filter(p => CNT[p[0]] !== p[5]), SAME = PIL.map(byId).filter(p => CNT[p[0]] === p[5]);
-const rrow = p => { const [id, n, , , , st, un] = p, d = Math.round((CNT[id] - st) * 10) / 10;
-  return `<div class="p-lrow"><span class="p-sn"><b>${n}</b><small>Stock dans le système : ${u(st, un)}${d ? `, écart ${sgn(d, un)}` : ''}</small></span><b class="p-lq">${u(CNT[id], un)}</b></div>`; };
-SCREENS['jp-pilote-resume'] = () => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
-${steps(5)}
-${stxt('Résumé du comptage final.', 'Vérifiez les quantités avant d’enregistrer : ensuite, la journée ne se modifie plus.')}
-<section class="card pad p-note"><span class="p-ic">${I('clipboard-check', 24)}</span><div><h2 class="h2">9 produits comptés sur 9</h2>
-  <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>
-${secnav('Résumé', [['p-r-dif', 'Avec un écart', DIFF.length], ['p-r-eq', 'Sans écart', SAME.length]], 'p-r-dif')}
-${grp('p-r-dif', 'Avec un écart', `<div class="card p-list">${sh('Avec un écart', `${DIFF.length} produits différents du système : vérifiez-les avant d’enregistrer`)}${DIFF.map(rrow).join('')}</div>`)}
-${grp('p-r-eq', 'Sans écart', `<div class="card p-list">${sh('Sans écart', `${SAME.length} produits, comme le système`)}${SAME.map(rrow).join('')}</div>`)}
-${end('resume')}`, `<div class="dock p-dk p-dk2"><div class="dock-in">${bt('Revenir aux produits', '', '', 'chevron-left')}${bt('Enregistrer le comptage final', '', 'p')}</div></div>`);
-
-// Journée clôturée en mode pilote : seulement la quantité comptée (closing.count_only, lines[].counted_quantity).
 SCREENS['jp-pilote-close'] = () => page('journee', `${head('Jeudi 3 décembre, journée clôturée')}
 ${steps(6)}
-<section class="card pad p-note p-ok"><span class="p-ic">${I('check-circle', 24)}</span><div><h2 class="h2">Journée clôturée : comptage final enregistré</h2>
+<section class="card pad p-note p-ok"><span class="p-ic">${I('check-circle', 24)}</span><div><h2 class="h2">Journée clôturée, sans mouvement de stock</h2>
   <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>
 ${secnav('Ateliers', PSEC.map(([id, s]) => ['c' + id, s, P.filter(p => p[2] === s).length]), 'cp-q-pat')}
 ${PSEC.map(([id, s]) => grp('c' + id, s, `<div class="card p-list"><div class="sec-h"><h2 class="h2">${s}</h2><span class="sub">${P.filter(p => p[2] === s).length} produits</span></div>

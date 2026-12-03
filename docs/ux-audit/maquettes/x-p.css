@@ -108,20 +108,26 @@
 .p-crow b{font-weight:600}
 .p-chead{min-height:44px;font-size:14px;font-weight:600;color:var(--muted);background:var(--bg)}
 /* mode pilote : comptage final seul */
-.qty.p-q-n{border-color:var(--ink)}
-.p-todo{font-size:15px;font-weight:400;color:var(--muted)}
-.p-cnt{display:inline-flex;align-items:center;gap:6px}
-.p-cnt svg.i{color:var(--vert)}
 .p-crow2{grid-template-columns:minmax(0,1fr) 200px}
-.p-end-pilote{height:40px}.p-end-resume{height:40px}
+/* pied fixe de la clôture : stock avant / après au-dessus des deux boutons (mode normal et mode pilote) */
+.p-dkba .dock-in{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--s4)}
+.p-dkr{grid-column:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2) var(--s3)}
+.p-dkba .p-ba{grid-column:1/-1;margin:0}
+.p-dkba .p-ba>span{flex-direction:row;align-items:baseline;padding:6px var(--s3)}
+.p-dkba .p-ba b{font-size:18px}
+@media (min-width:601px){.app:has(.p-dkba) .p-split>.list{max-height:calc(100vh - 300px);overflow-y:auto}}
+.p-end-retard{height:40px}.p-end-pssl{height:40px}.p-end-pkeep{height:40px}
 @media (max-width:600px){
   .p-sum .fact b{font-size:18px}
   .p-sum .fact small{display:none}
   .p-sum.facts{padding:var(--s2)}
   .p-sum .fact{padding:var(--s2) var(--s3)}
-  .p-end-stock{height:124px}.p-end-err{height:40px}.p-end-demain{height:40px}.p-end-cloture{height:100px}
+  .p-end-stock{height:124px}.p-end-err{height:40px}.p-end-demain{height:40px}.p-end-cloture{height:100px}.p-end-pkeep{height:92px}.p-end-pssl{height:64px}
   .p-dk .btn{padding:0 var(--s2);font-size:15px}
   .p-dk .btn svg.i{display:none}
+  .p-dkba .dock-in{grid-template-columns:minmax(0,1fr)}
+  .p-dkr{grid-column:1}
+  .p-dkba .p-ba>span{flex-direction:column;align-items:stretch;padding:4px var(--s3)}
   .p-srow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n q" "f f" "b b";row-gap:var(--s2);padding:var(--s3)}
   .p-srow .p-sn{grid-area:n}.p-sq{grid-area:q}.p-sf{grid-area:f;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:var(--s2)}.p-sb{grid-area:b}
   .p-other{flex-direction:column;align-items:stretch;gap:var(--s3)}
@@ -141,7 +147,6 @@
   .p-crow>b{grid-area:n}
   .p-crow small{font-size:14px;color:var(--muted)}
   .p-chead{display:none}
-  .p-dk2 .dock-in{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
   .p-crow2{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none}
   .p-crow2>b{grid-area:auto}
 }
