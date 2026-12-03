@@ -1,0 +1,207 @@
+[
+ {
+  "id": "livraisons",
+  "nav": "Livraisons",
+  "before": "deliveries",
+  "after": "livraisons",
+  "extra_before": "deliveries-receive",
+  "extra_before_cap": "Aujourd’hui, mobile, réception d’une livraison",
+  "extra_after": "livraisons-recep",
+  "extra_after_cap": "Proposition, mobile, réception ouverte sur « Quantités »",
+  "title": "Livraisons : ce qui arrive aujourd’hui d’abord, puis compter devant le livreur",
+  "lede": "La page met les 5 livraisons dans une seule liste, celles du jour et celles déjà reçues mêlées, toutes avec « Ouvrir ». Une fois la livraison ouverte, les lignes de colis sont justes, mais sur mobile la barre collante et les onglets cachent la ligne qu’on compte.",
+  "finds": [
+   [
+    "i",
+    "Une seule liste de 5 livraisons : celles du jour et celles déjà réceptionnées se suivent, toutes avec le même « Ouvrir », et l’état n’est qu’un mot en petit gris (« #5012 · En transit »). Rien ne dit laquelle arrive en premier."
+   ],
+   [
+    "p",
+    "« Date de livraison 03.12.2026 » au format informatique ; « environ 33 colis » alors que la commande en compte 33."
+   ],
+   [
+    "p",
+    "En tête de la réception, « #5012 · Date de livraison: 03.12.2026 » en gris à 4,44:1 et « En transit » coupé sur deux lignes ; les champs date et heure ont des largeurs différentes."
+   ],
+   [
+    "i",
+    "Chaque ligne aligne commandé, reçu et écart en petits libellés gris. Le produit qui « devra peut-être être exclu » n’est signalé qu’en bas de la liste."
+   ],
+   [
+    "b",
+    "Sur mobile, la barre collante « 33 colis · 0 lignes avec écart, Vérifier et réceptionner » (environ 115 px) s’ajoute aux onglets : la ligne qu’on compte passe dessous."
+   ]
+  ],
+  "code": "public/assets/css/deliveries.css : .dl-actions en position sticky à 78 px du bas (70 px sur mobile), par-dessus les lignes ; translations/page/fr/deliveries.json:9 : « environ » devant un nombre de colis exact.",
+  "changes": [
+   "Deux sections dans une barre fixe, À réceptionner 2 et Réceptionnées 3 ; la page s’ouvre sur les livraisons du jour, avec leur état (En transit, Nouvelle) et le nombre exact de produits et de colis. L’heure prévue, la température et le type de produits ne sont plus affichés : l’API ne les donne pas.",
+   "Les livraisons reçues gardent leur jour en toutes lettres, leurs produits et colis et l’étiquette Réceptionnée ; on les ouvre pour voir l’écart de chaque ligne. Le bloc des écarts à traiter et les mentions « Reçue par » ou « 2 réclamations envoyées » disparaissent : rien ne relie aujourd’hui une livraison à ses réclamations.",
+   "La réception suit les champs que l’enregistrement accepte : jour et heure réels, quantité reçue ligne par ligne avec l’écart en ambre, puis une section « À vérifier » (écarts, produit hors catalogue). Température, motif, note, photo, nom et signature du livreur sont retirés ; un texte renvoie vers Réclamations après l’enregistrement.",
+   "Ouverte sur une section, la page défile jusqu’à elle et y met le focus ; sur tablette, les quatre faits (arrivée, produits, colis reçus, écarts) restent visibles à gauche.",
+   "Un seul dock, « Vérifier et réceptionner », avec le résumé « 32 colis sur 33 · 1 ligne avec écart » ; plus rien ne cache la ligne en cours. Une carte « Un produit manquant ou abîmé ? » mène à la nouvelle réclamation."
+  ],
+  "api": "Données : GET /shops/{id}/kitchen-deliveries pour la liste (fournisseur, état, jour, produits, colis), GET /shops/{id}/kitchen-deliveries/{id} pour les lignes et la date proposée, POST /shops/{id}/kitchen-deliveries/{id}/receive pour la date réelle et les quantités reçues. Aucun appel ni champ nouveau.",
+  "data": "GET /shops/{id}/kitchen-deliveries (5 livraisons : 2 attendues aujourd’hui, 3 réceptionnées) et GET /shops/{id}/kitchen-deliveries/{id} (Laiterie des Fagnes, 5 produits, 33 colis) ; la page affichait « Impossible de charger la livraison »."
+ },
+ {
+  "id": "commande-nouvelle",
+  "nav": "Nouvelle commande",
+  "before": "order-new",
+  "after": "commande-nouvelle",
+  "extra_before": "order-new-low",
+  "title": "Nouvelle commande : client, articles, retrait, dans l’ordre du comptoir",
+  "lede": "Le formulaire commence par l’ajout d’un nouveau client, avec un exemple de numéro polonais (« +48... ») ; la recherche d’un client existant vient après. Sur mobile, le tableau des produits déborde de 150 px : « Ajouter » sort de l’écran et « Enregistrer la commande » passe sur deux lignes.",
+  "finds": [
+   [
+    "i",
+    "Premier champ : le téléphone d’un nouveau client, avec l’exemple « +48... » (indicatif polonais). Chercher un client existant, le cas le plus courant au comptoir, se fait dans la carte suivante."
+   ],
+   [
+    "p",
+    "« Aucun client sélectionné » est écrit dans une pilule, qui ressemble à un bouton mais ne fait rien."
+   ],
+   [
+    "p",
+    "L’en-tête de carte « Détails de la commande » porte aussi « Retour aux commandes » ; l’heure de retrait est vide, sans jour proposé."
+   ],
+   [
+    "i",
+    "Le tableau des produits a des en-têtes en capitales de 10,5 px à 4,18:1, un bouton « Ajouter » vert hors charte et un total « 0.00 € » avec un point ; sur mobile, il déborde de 150 px et « Ajouter » sort de l’écran."
+   ],
+   [
+    "p",
+    "Sur mobile, « Enregistrer la commande » passe sur deux lignes, tout en bas, après le tableau."
+   ]
+  ],
+  "code": "src/app/Views/client/order/new.twig:182 : exemple de téléphone « +48... » (Pologne) ; new.twig:361 : le libellé du client ajoute « NIP », le numéro fiscal polonais.",
+  "changes": [
+   "Barre de sections Client, Articles, Retrait ; chaque section rappelle son choix dans son titre (« Sofia Marchetti », « Samedi 5 décembre à 10:30 »).",
+   "Client : on cherche d’abord un client existant par nom ou téléphone ; « Nouveau client » est la seconde case, avec un exemple belge en +32.",
+   "Articles : une recherche par nom et les quatre produits ajoutés récemment sur cette tablette (gardés dans le navigateur) ; chaque ligne a un compteur − + de 44 px, son sous-total et un bouton pour la retirer ; le total s’écrit 29,40 €.",
+   "Retrait : jour en quatre cases égales, heure de retrait et commentaire pour l’équipe ; le choix « Livraison » est retiré, la commande n’a pas de mode de remise.",
+   "Sur tablette, le récapitulatif reste visible à droite et le dock garde Annuler et Enregistrer la commande ; sur mobile, un seul bouton pleine largeur, sur une ligne."
+  ],
+  "api": "Données : GET /shops/{id}/clients?type=b2b et ?type=b2c pour la recherche de client, GET /shops/{id}/products/available pour les produits et leurs prix ; enregistrement par POST /client-orders (client, date et heure de retrait, commentaire, produits) et POST /clients (téléphone, e-mail) pour un nouveau client. Aucun appel ni champ nouveau.",
+  "data": "GET /shops/{id}/clients?type=b2b|b2c : Cabinet Lemaire, Claire Dubois, Youssef Amrani et Sofia Marchetti, pour la recherche de client."
+ },
+ {
+  "id": "commande",
+  "nav": "Commande",
+  "before": "order-detail",
+  "after": "commande",
+  "extra_before": "order-detail-low",
+  "title": "Commande : le client, l’heure de retrait et où en est la commande",
+  "lede": "La page s’ouvre sur « Détails de la commande » au lieu du nom du client, avec quatre tuiles en capitales où le statut s’écrit « Nouveau » au masculin. Sur mobile, le tableau de 6 colonnes coupe les prix (« 1,30 / € »).",
+  "finds": [
+   [
+    "p",
+    "Titre générique « Détails de la commande » ; le lien « Retour à la liste des commandes » est gris à 3,79:1 et tient sur trois lignes sur mobile."
+   ],
+   [
+    "i",
+    "« Modifier » et « Annuler la commande » (gris à 3,59:1) sont côte à côte, en petit, en haut de page : l’annulation a le même poids que la modification."
+   ],
+   [
+    "p",
+    "Quatre tuiles en capitales : « Nouveau » au masculin dans une pilule, « Date limite de retrait 03.12.2026 », et l’empreinte interne « 52ea516915 » présentée comme référence."
+   ],
+   [
+    "i",
+    "La note du client (« Joyeux anniversaire » sur la tarte) est en gris italique tout en bas de la colonne de gauche : sous les onglets sur tablette, vers 1 300 px sur mobile."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau des articles garde ses 6 colonnes : les noms passent sur trois lignes et les prix se coupent (« 1,30 / € »)."
+   ]
+  ],
+  "code": "src/app/Http/Controllers/Order/OrderController.php:142 et :192 : message d’erreur en polonais « Zamówienie nie zostało znalezione. » ; translations/page/fr/orders.json:22 : « status_new » vaut « Nouveau », au masculin pour une commande.",
+  "changes": [
+   "Le titre est le nom du client, avec le numéro et l’heure de retrait en dessous ; le statut « Nouvelle » s’accorde avec « commande ».",
+   "À gauche, quatre faits égaux (retrait à 09:30, 38,40 €, 4 articles et 15 pièces, statut) et le commentaire de la commande en aplat abricot, lisible dès l’ouverture.",
+   "Barre de sections Articles, Client, Suivi ; chaque article se lit sur une ligne, quantité, nom, prix à la pièce et total, puis le total TTC avec la TVA.",
+   "Le dock dit ce qu’il reste à préparer (« 4 articles, 15 pièces » pour 09:30) et propose « Modifier la commande » ; « Commencer la préparation » est retiré, l’app ne peut pas changer le statut.",
+   "Suivi montre les quatre statuts de la commande en cases égales, qui l’a prise et quand, si elle est terminée ou retirée, la référence interne, puis « Annuler la commande », bien lisible."
+  ],
+  "api": "Données : GET /client-orders/{id}?include=products pour le client, les articles, les montants, le statut et les heures de prise, de fin et de retrait ; Modifier ouvre /orders/{id}/edit (PATCH /client-orders/{id}) et Annuler appelle DELETE /client-orders/{id}. Aucun appel ni champ nouveau.",
+  "data": "GET /client-orders/1042 à 1045 : les quatre commandes du jour avec articles, client, note et statut ; la page affichait une erreur 404."
+ },
+ {
+  "id": "reclamations",
+  "nav": "Réclamations",
+  "before": "complaints",
+  "after": "reclamations",
+  "extra_after": "reclamations-detail",
+  "extra_after_cap": "Proposition, mobile, détail d’une réclamation",
+  "title": "Réclamations : ce qui attend une réponse, puis ce qui est clos",
+  "lede": "Les filtres sont des pilules de 23 px dont trois à 45 % d’opacité, et la réponse du fournisseur ne se voit qu’en ouvrant une fenêtre par une icône œil de 42 px. Sur mobile, le tableau est coupé : motif, quantité, statut et action sont hors de l’écran.",
+  "finds": [
+   [
+    "i",
+    "Filtres de statut en pilules de 23 px de haut ; les trois inactifs sont à 45 % d’opacité et semblent désactivés."
+   ],
+   [
+    "p",
+    "En-têtes en capitales sur trois ou quatre lignes, dates au format informatique, numéros « CMD-2026-5008 » en police machine et quantités en « pcs »."
+   ],
+   [
+    "i",
+    "Le détail s’ouvre par une icône œil de 42 px, à côté d’un compteur de pièces jointes ; la réponse du fournisseur, ce qu’on vient chercher, n’est visible que dans la fenêtre."
+   ],
+   [
+    "b",
+    "Sur mobile, le tableau garde ses colonnes : seuls la date et le fournisseur tiennent dans l’écran ; motif, quantité, statut et action sont coupés."
+   ]
+  ],
+  "code": "src/app/Views/complaints/overview.twig:7 : filtres inactifs à « opacity: .45 » ; overview.twig:178 : le bouton « Retour » mène à /orders, sans rapport avec les réclamations.",
+  "changes": [
+   "Titre court, « Réclamations », et le rôle de la page en dessous ; « Nouvelle réclamation » en haut à droite (en bas sur mobile) ; le bouton « Retour » vers les commandes disparaît.",
+   "Un bandeau explique où voir un écart de livraison (dans Livraisons, sur la livraison ouverte) et mène à la liste des livraisons ; il ne prétend pas savoir quels écarts sont sans réclamation.",
+   "Filtres en barre à parts égales avec leur nombre, Toutes 4, En attente 2, Acceptées 1, Refusées 1, et choix du fournisseur.",
+   "Deux groupes, En attente du fournisseur puis Clôturées ; chaque carte donne la date en toutes lettres, le fournisseur, le produit, le motif, la quantité, la commande, les photos, le statut en étiquette et la date de dernière mise à jour.",
+   "La réponse du fournisseur s’affiche dans la carte ; le détail complet, pièces jointes comprises, s’ouvre dans un tiroir à droite."
+  ],
+  "api": "Données : GET /shops/{id}/material-complaints pour la liste, les filtres, les groupes et le tiroir (statut, réponse du fournisseur, demande, pièces jointes), GET /material-complaints/attachments/{id}/presigned-url pour ouvrir une pièce jointe. Aucun appel ni champ nouveau.",
+  "data": "GET /shops/{id}/material-complaints (4 réclamations, R-0042 à R-0036) et GET /material-complaint-reasons (6 motifs) ; la liste était vide."
+ },
+ {
+  "id": "reclamation-nouvelle",
+  "nav": "Nouvelle réclamation",
+  "before": "complaint-new",
+  "after": "reclamation-nouvelle",
+  "extra_before": "complaint-new-low",
+  "title": "Nouvelle réclamation : livraison, produit, problème, photos",
+  "lede": "Le formulaire s’ouvre sur un bloc « Scan du code QR » grisé et marqué « À développer ». La commande se choisit dans une liste « CMD-2026-5007 — 2026-11-30 07:35:00 », et les deux boutons du bas n’ont pas la même largeur (514 et 250 px).",
+  "finds": [
+   [
+    "i",
+    "Le premier bloc est un scan de code QR grisé, avec l’étiquette « À développer » en capitales ; un second bloc du même genre suit plus bas. Ils passent avant le vrai formulaire."
+   ],
+   [
+    "p",
+    "Numéros d’étape dans des ronds ; les sous-titres répètent les textes d’exemple des champs."
+   ],
+   [
+    "i",
+    "La commande se choisit par « CMD-2026-5007 — 2026-11-30 07:35:00 » : référence et date informatique ; la ligne est coupée sur mobile."
+   ],
+   [
+    "i",
+    "Deux grands boutons bordeaux « Prendre une photo », du même poids que l’envoi, des champs fichier en anglais (« Choose File », « No file chosen ») et « PIÈCE JOINTE 1 » en capitales."
+   ],
+   [
+    "p",
+    "« Soumettre » et « Retour » de largeurs inégales (514 et 250 px) ; sur mobile, le retour passe en partie sous les onglets."
+   ]
+  ],
+  "code": "src/app/Views/complaints/create.twig:198 et :281 : blocs « à développer » affichés mais inactifs ; src/app/Http/Controllers/Complaint/ComplaintController.php:73 et :101 : messages d’erreur en polonais (« Błąd zapisu reklamacji. », « Nie można pobrać URL załącznika. »).",
+  "changes": [
+   "Barre de sections Livraison, Produit, Problème, Photos ; les blocs « à développer » quittent l’écran (le scan reviendra quand il existera).",
+   "La commande livrée se choisit en cases, numéro en gras et « Livrée lundi 30 novembre à 07:35 » en toutes lettres, de la plus récente à la plus ancienne ; puis le produit livré, avec ses colis, sa référence et un compteur plafonné à la quantité livrée.",
+   "Les motifs de l’API en cases égales (Produit abîmé, Produit manquant…), puis ce qui a été constaté. Le nom du fournisseur n’apparaît plus dans le choix : la liste des commandes livrées ne le donne pas.",
+   "Deux cases photo « Prendre ou choisir », en français, à la place des deux boutons et des champs fichier.",
+   "Sur tablette, le récapitulatif « Votre réclamation » reste visible ; un dernier bloc dit ce qui se passe après l’envoi ; le dock dit « Envoyer la réclamation »."
+  ],
+  "api": "Données : GET /shops/{id}/orders?status=DELIVERED&include=products pour les commandes et leurs produits, GET /material-complaint-reasons pour les motifs ; envoi par POST /material-complaints (commande, produit, quantité, motif, description) puis POST /material-complaints/{id}/attachments pour les photos. Aucun appel ni champ nouveau.",
+  "data": "GET /shops/{id}/orders?status=DELIVERED : les commandes livrées 5010, 5008 et 5007 avec leurs produits ; la liste proposait des commandes de production."
+ }
+]

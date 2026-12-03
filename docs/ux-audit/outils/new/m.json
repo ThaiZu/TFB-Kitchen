@@ -1,0 +1,133 @@
+[
+ {
+  "id": "accueil",
+  "changes": [
+   "Quatre vignettes égales en 2 × 2 : chacune donne l’état du module et l’action suivante (« Ouvrir la journée », « Reprendre la checklist »).",
+   "Les états viennent des données déjà servies : journée « À ouvrir » et 7 produits à confirmer avant l’ouverture de 06:30, checklist « 1 en retard » d’après son heure prévue et ses tâches faites, « 4 en attente » et la prochaine commande avec son heure de retrait et son client.",
+   "L’en-tête salue la personne connectée par son nom complet et rappelle la date et le nom du magasin, tels qu’ils sont servis.",
+   "Les outils secondaires passent dans une rangée de quatre vignettes égales, chacune un lien vers une page existante.",
+   "Barre d’onglets à parts égales : 6 onglets sur tablette, 5 sur mobile avec « Plus ». Libellés de 13 px (12 px sur mobile) à 6,3:1.",
+   "Atelier et employé en contrôles de 44 px, qui ouvrent chacun un tiroir à droite. Sur mobile, une seule rangée de 56 px avec les initiales ; l’atelier se change en tête du menu."
+  ],
+  "api": "Données : le nom de la session de poste, GET /devices/me (nom du magasin), GET /public/shops (heure d’ouverture), GET /shops/{id}/production-day (statut, produits), GET /consultant/shops/{id}/checklists (nom, heure prévue, tâches faites et total), GET /ajax/orders/pending-count et GET /shops/{id}/client-orders (heure de retrait, client), GET /shops/{id}/products/available pour le nombre de fiches ; « en retard », les nombres et la prochaine commande se calculent dans le contrôleur. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "journee",
+  "changes": [
+   "Six étapes à parts égales, libellé court sur une ligne (Veille, Nuit, Jour, Stock, Demain, Clôture), étape en cours en aplat bordeaux.",
+   "Sur tablette, deux volets : liste des produits par atelier avec quantité et état, fiche du produit en cours à droite avec son atelier, sa catégorie et sa conservation.",
+   "Champ de saisie de 72 px, six boutons égaux de 56 px, raccourcis « Tout vendable » et « Rien de vendable » qui remplissent le champ avec le stock de la veille ou zéro.",
+   "Quantités dans l’unité que l’app connaît déjà, « pièces » ou « kg » ; le compteur reprend « produits confirmés sur 7 ».",
+   "Un seul dock d’actions à parts égales au-dessus des onglets : le contenu défile au-dessus, rien ne passe dessous.",
+   "Sur mobile : étapes en chiffres, bouton « Liste » pour sauter à un produit, boutons en deux rangées de trois."
+  ],
+  "api": "Données : GET /shops/{id}/production-day?sector_id= (statut, produits avec atelier, catégorie, conservation, unité et stock de la veille), déjà lu par production-day.js, et POST /shops/{id}/production-day/{operation} pour confirmer, comme aujourd’hui ; la liste par atelier, les compteurs et les raccourcis se calculent dans la page. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "checklists",
+  "changes": [
+   "Sélecteur de date lisible (« Aujourd’hui, jeudi 3 déc. ») en contrôle de 44 px.",
+   "État en tête de carte, calculé d’après l’heure prévue : « En retard », « Dans 3 h », « Ce soir », en rectangles arrondis de couleur.",
+   "Compteur en mots (« 1 sur 5 tâches faites »), barre bordeaux, bouton pleine largeur « Reprendre » ou « Commencer ».",
+   "Trois vignettes égales sur tablette, une colonne sur mobile ; les checklists finies, que la page écarte déjà de la liste, restent accessibles dans un volet replié « Terminées aujourd’hui »."
+  ],
+  "api": "Données : GET /consultant/shops/{id}/checklists?date= (nom, heure prévue, tâches faites et total) et GET /consultant/shops/{id}/checklists/{id}/progress?date=, déjà lus par la page ; l’état et le volet des checklists terminées se calculent dans le contrôleur. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "tache",
+  "changes": [
+   "Sur tablette, la liste des cinq tâches à gauche (faite, non faite, en cours, par aplat et pictogramme, avec la note saisie), la tâche en cours à droite.",
+   "Deux grandes vignettes égales « Faite » et « Pas faite », neutres tant qu’on n’a pas choisi ; la note dit qu’elle devient obligatoire quand la tâche n’est pas faite, comme l’app l’exige.",
+   "Un seul bouton « Prendre une photo » pleine largeur, comme dans l’app qui ne propose pas la galerie, avec une ligne d’aide sur ce qu’il faut photographier.",
+   "Un seul dock « Tâche précédente » et « Enregistrer et continuer » au-dessus des onglets.",
+   "Le compteur distingue « 1 faite, 1 non faite sur 5 »."
+  ],
+  "api": "Données : GET /consultant/shops/{id}/checklists/{id}/progress?date= et GET /employees/{id}/tasks?date= (nom, heure prévue, photo demandée, état, note) ; « Enregistrer » envoie POST /employees/{id}/tasks/{id}/mark-as-done avec l’état, la note et la photo, comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "commandes",
+  "finds": [
+   [
+    "i",
+    "Filtre segmenté et compteurs en pilule ; le compteur de l’onglet actif est blanc sur blanc (1:1). Sur mobile, « Livraison » sort de l’écran et la page défile de 25 px en largeur."
+   ],
+   [
+    "p",
+    "Interrupteur « En attente uniquement » de 27 px de large, libellé sur deux lignes."
+   ],
+   [
+    "b",
+    "Nom du client sur deux lignes, téléphone sur trois ou quatre, montant coupé « 38,40 / € » ; en-têtes en capitales espacées."
+   ],
+   [
+    "p",
+    "Pastilles en pilule par ligne pour le type de client et le statut. Le mode de remise affiché sur la capture vient de nos données de démonstration : l’API ne le renvoie pas, et l’app prévient elle-même que ce filtre reste sans effet."
+   ],
+   [
+    "i",
+    "Deux actions empilées de 42 px de large par ligne, sans libellé."
+   ],
+   [
+    "p",
+    "« 4 commandes » répété trois fois (segment, pastille, onglet). Sur mobile, « Commandes — 03.12.2026 » se casse sur trois lignes et « Nouvelle commande » dépasse de la carte."
+   ]
+  ],
+  "changes": [
+   "Une carte par commande : heure de retrait en grand et numéro, client et téléphone, particulier ou entreprise et personne qui a accepté la commande, montant aligné à droite, statut en rectangle arrondi, toute la ligne cliquable.",
+   "Segmenté à parts égales par statut, « Toutes 4, Nouvelles 2, En production 2 », compté dans la page ; le mode de remise, que l’API ne renvoie pas, n’apparaît plus.",
+   "Filtres en trois champs égaux de 48 px : jour de retrait, nom du client, « En attente uniquement » en vraie case à cocher.",
+   "Sur mobile, la carte tient sur trois rangées et rien ne déborde ; le segmenté place le nombre sous le libellé."
+  ],
+  "api": "Données : GET /shops/{id}/client-orders avec la date de retrait, le nom du client et « en attente uniquement » (numéro, heure de retrait, client, téléphone, particulier ou entreprise, montant, statut, personne qui a accepté), déjà lu par la page ; les nombres par statut se calculent dans la page. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "fiches",
+  "changes": [
+   "Segmenté à parts égales en mots : « Tous 12, Courte 6, Moyenne 5, Longue 1 », nombres comptés dans la page.",
+   "Recherche pleine largeur, trois filtres égaux sur tablette (Atelier, Catégorie, Sous-catégorie), un seul champ « Filtres » sur mobile.",
+   "Cartes égales avec la photo en haut (4 colonnes sur tablette, 2 sur mobile), nom en 17 px, « Photo à ajouter » quand il n’y en a pas ; les 12 produits sont triés par atelier.",
+   "La conservation sur une ligne pleine largeur en bas de chaque carte, avec une horloge : « Conservation courte » sur tablette, « Courte » sur mobile pour tenir sur une ligne. Plus aucune pastille."
+  ],
+  "api": "Données : GET /shops/{id}/products/available?include=kitchen_cards (nom, photo, catégorie, atelier, conservation), déjà lu par la page ; « Tous », les nombres et le tri par atelier se calculent dans la page. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "produit",
+  "changes": [
+   "Une barre de sections fixe, Recette, Cuisson, Photos et Vente, en quatre parts égales. Un toucher fait défiler jusqu’à la section, la place sous les barres et y met le focus (cadre bordeaux) ; la section en cours reste surlignée pendant le défilement. Un lien vers une section ouvre la fiche directement dessus.",
+   "En tête, quatre valeurs en cases égales : conservation 24 h et stockage, poids 350 g par pièce, cuisson 170 °C et 22 minutes, prix conseillé 6,90 € et TVA. Sans photo, une ligne « Photo à ajouter » de 64 px sur mobile au lieu de 480 px de hachures.",
+   "Allergènes en tête, dans un encadré bordeaux clair, et rappelés sous chaque ingrédient concerné. Ingrédients une seule fois, quantité alignée à droite, la dorure regroupée comme préparation à part.",
+   "Un sélecteur du nombre de pièces recalcule les quantités à partir du rendement de la recette, 10 pièces, rappelé sous la liste.",
+   "Étapes dans l’ordre, numérotées dans des carrés arrondis, avec la consigne telle qu’elle est saisie ; au-dessus, les temps par type de préparation (pétrissage, pousse, cuisson) et leur total, à la place d’un titre et d’une durée par étape que l’API ne fournit pas.",
+   "La cuisson réunit four et programme, température, préchauffage, durée, refroidissement, pièces par plaque et consignes avant, pendant et après ; les photos reprennent les trois sources existantes (produit, cuisson, exemples) et la vente l’emplacement, l’emballage, le matériel et l’étiquette."
+  ],
+  "api": "Données : GET /products/{id}/technical-sheet/raw (produit, recette, ingrédients, étapes, types de préparation, compétence, emballage, photos), GET /products/{id}/webshop-image et GET /shops/{id}/products/{id}/baking-parameters (cuisson, programme, réglages, consignes, galeries), déjà lus par la fiche ; total des temps, conservation en heures et quantités selon le nombre de pièces se calculent dans la page. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "menu",
+  "changes": [
+   "Un tiroir qui glisse depuis la droite, du côté du bouton Menu et de l’onglet « Plus », sur toute la hauteur : la barre d’onglets passe dessous et ne cache plus rien. Sur mobile, il prend 88 % de la largeur ; la bande sombre qui reste à gauche le referme, et sa première ligne donne l’atelier.",
+   "Une liste d’entrées de 52 px en deux groupes, « Production » et « Magasin », une icône par module et les mêmes noms que les onglets ; l’écran ouvert est signalé par un aplat bordeaux clair.",
+   "L’état utile dans la liste (« À ouvrir », « 1 en retard », « 4 en attente ») en étiquettes rectangulaires ; « Mon profil » et « Déconnexion » fixés en bas, en deux boutons égaux."
+  ],
+  "api": "Données : les mêmes appels que l’accueil, GET /shops/{id}/production-day pour « À ouvrir », GET /consultant/shops/{id}/checklists pour « 1 en retard » et GET /ajax/orders/pending-count pour « 4 en attente » ; les entrées sont des liens vers les pages existantes et « Déconnexion » garde l’action actuelle. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "employe",
+  "changes": [
+   "Un tiroir qui s’ouvre à droite depuis le bouton de l’employé, comme le menu et l’atelier, avec la croix de fermeture de 44 px à la place du bouton.",
+   "Une ligne de 64 px par personne au planning du jour, avec initiales, nom complet et fonction : les noms longs restent sur une ligne. La personne choisie est encadrée en bordeaux et cochée.",
+   "Code en 4 cases et pavé numérique de 12 touches égales de 56 px (52 px sur mobile), dans le même tiroir : « Effacer » vide le code, « Corriger » retire le dernier chiffre, et on choisit et tape sans changer d’écran.",
+   "« Commencer le service » en bouton pleine largeur au pied du tiroir, comme dans la fenêtre actuelle."
+  ],
+  "api": "Données : GET /ajax/tablet-worker/roster (nom et fonction des personnes au planning du jour) et POST /ajax/tablet-worker/start avec la personne et le code, comme la fenêtre actuelle. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "atelier",
+  "changes": [
+   "Un tiroir qui s’ouvre à droite depuis le bouton « Atelier » de la barre du haut ; sur mobile, depuis la première ligne du menu.",
+   "Trois lignes égales pleine largeur, chacune avec le nombre de produits de l’atelier, compté sur le catalogue ; l’atelier choisi est encadré en bordeaux et coché.",
+   "La phrase d’explication de l’app reste en tête ; le choix s’applique d’un geste, comme aujourd’hui, et referme le tiroir."
+  ],
+  "api": "Données : GET /ajax/production-sector pour la liste des ateliers et POST /ajax/production-sector pour le choix, comme la fenêtre actuelle ; le nombre de produits se compte sur GET /shops/{id}/products/available (atelier de chaque produit). Aucun appel ni champ nouveau."
+ }
+]

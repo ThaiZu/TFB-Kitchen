@@ -1,0 +1,224 @@
+{
+ "production-plan": {
+  "route": "/production-plan",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    "#production-day .pd-business-date",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    2,
+    "nav.pp-days",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".pp-cycle-heading",
+    {
+     "all": 1,
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ],
+   [
+    4,
+    "tr[data-plan-product='1'] td:first-child div",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    5,
+    ".pp-plan-table tbody tr:first-child",
+    {
+     "pos": "tl",
+     "only": "mobile"
+    }
+   ]
+  ]
+ },
+ "production-plan-bas": {
+  "route": "/production-plan",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": "tr[data-plan-product='8']",
+  "only": "mobile",
+  "m": [
+   [
+    6,
+    "tr[data-plan-product='9']",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "product-labels": {
+  "route": "/product-labels",
+  "auth": true,
+  "shift": true,
+  "click": "[data-add-button]",
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    "#product-labels > h1 + p",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    "form[data-add] .labels-fields",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    "tbody[data-lines] tr:first-child",
+    {
+     "pos": "br"
+    }
+   ],
+   [
+    4,
+    "form[data-submit] .labels-fields",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    5,
+    "tbody[data-jobs] tr",
+    {
+     "nth": 1,
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ]
+  ]
+ },
+ "material-stocktaking": {
+  "route": "/material-stocktaking",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".ms-tabs",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    "#msScanner .ms-stack",
+    {
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "material-stocktaking-manual": {
+  "route": "/material-stocktaking",
+  "auth": true,
+  "shift": true,
+  "click": ".ms-tab[data-pane=manual]",
+  "scroll": null,
+  "only": "mobile",
+  "m": [
+   [
+    3,
+    "#msManual > .ms-help",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    "#msManualLines .ms-row:nth-child(1) .ms-quantity input",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#msManualLines .ms-row:nth-child(2) .ms-quantity",
+    {
+     "pos": "br"
+    }
+   ],
+   [
+    6,
+    "#msManualLines .ms-row:nth-child(2) .ms-meta",
+    {
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "production-day-noworker": {
+  "route": "/production-day",
+  "auth": true,
+  "shift": false,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    "button.app-shift-status--anonymous",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    2,
+    "#pd-worker-required",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    "nav.pd-tabs button:not(:first-child)",
+    {
+     "all": 1,
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    ".pd-carry-progress",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#pd-footer",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ }
+}

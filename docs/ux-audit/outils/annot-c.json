@@ -1,0 +1,208 @@
+{
+ "login": {
+  "route": "/auth",
+  "auth": false,
+  "shift": false,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".context-badge",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".auth-title, .auth-subtitle",
+    {
+     "all": 1,
+     "pos": "tl"
+    }
+   ],
+   [
+    3,
+    "form .input-wrap",
+    {
+     "all": 1,
+     "pos": "tl"
+    }
+   ],
+   [
+    4,
+    ".auth-panel > .auth-footer-note",
+    {
+     "pos": "bl"
+    }
+   ]
+  ]
+ },
+ "dashboard-anon": {
+  "route": "/dashboard",
+  "auth": true,
+  "shift": false,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".app-shift-status--anonymous",
+    {
+     "pos": "bl",
+     "only": "tablet"
+    }
+   ],
+   [
+    1,
+    ".app-shift-status--anonymous",
+    {
+     "pos": "tl",
+     "only": "mobile"
+    }
+   ],
+   [
+    2,
+    ".dash-grid",
+    {
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ],
+   [
+    2,
+    ".dash-grid",
+    {
+     "pos": "bl",
+     "only": "mobile"
+    }
+   ],
+   [
+    3,
+    ".app-tab-profile",
+    {
+     "pos": "tl",
+     "only": "tablet",
+     "under": 1
+    }
+   ]
+  ]
+ },
+ "dashboard-anon-modal": {
+  "route": "/dashboard",
+  "auth": true,
+  "shift": false,
+  "click": "a.dash-action[href$=\"/checklists\"]",
+  "scroll": null,
+  "only": "mobile",
+  "m": [
+   [
+    4,
+    "#dashboardShiftEntryModal .modal-content",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "profile": {
+  "route": "/me",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".page-heading",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    "#soundOrderToggle",
+    {
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ],
+   [
+    2,
+    "#soundOrderToggle",
+    {
+     "pos": "br",
+     "only": "mobile"
+    }
+   ],
+   [
+    3,
+    ".alert-light-primary",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    ".col-lg-4 .card",
+    {
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ],
+   [
+    5,
+    ".col-lg-8 .card",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ]
+  ]
+ },
+ "error-404": {
+  "route": "/page-inexistante",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".merr-code",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".merr-title, .merr-subtitle",
+    {
+     "all": 1,
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    3,
+    ".merr-actions .btn",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    3,
+    ".merr-actions .btn",
+    {
+     "pos": "br",
+     "only": "mobile"
+    }
+   ]
+  ]
+ }
+}

@@ -1,0 +1,268 @@
+{
+ "deliveries": {
+  "route": "/deliveries",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".dl-list",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    2,
+    ".dl-order:first-child > span:nth-child(2), .dl-order:first-child > span:nth-child(3)",
+    {
+     "all": 1,
+     "pos": "bl"
+    }
+   ]
+  ]
+ },
+ "deliveries-receive": {
+  "route": "/deliveries/5012",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": "mobile",
+  "m": [
+   [
+    3,
+    ".dl-heading",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    ".dl-line:first-child",
+    {
+     "pos": "tr",
+     "under": 1
+    }
+   ],
+   [
+    5,
+    ".dl-actions",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "order-new": {
+  "route": "/orders/new",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    "#clientPhone",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    "#selectedClientLabel",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".col-xl-8 .card-header",
+    {
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ]
+  ]
+ },
+ "order-new-low": {
+  "route": "/orders/new",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": "#productsTable",
+  "only": "mobile",
+  "m": [
+   [
+    4,
+    ".products-panel",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    5,
+    "#submitOrderBtn",
+    {
+     "pos": "br"
+    }
+   ]
+  ]
+ },
+ "order-detail": {
+  "route": "/orders/1042",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".page-heading > .d-flex:first-child",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".page-heading > .d-flex.flex-wrap",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    ".row.g-3.mb-4",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "order-detail-low": {
+  "route": "/orders/1042",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": ".card.section-card:has(.bi-chat-left-text)",
+  "only": "mobile",
+  "m": [
+   [
+    4,
+    ".card.section-card:has(.bi-chat-left-text)",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    ".products-table",
+    {
+     "pos": "tl"
+    }
+   ]
+  ]
+ },
+ "complaints": {
+  "route": "/complaints",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "m": [
+   [
+    1,
+    ".card.mb-3",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    2,
+    "#complaintsTable thead",
+    {
+     "pos": "tl",
+     "only": "tablet"
+    }
+   ],
+   [
+    3,
+    "#complaintsTable tbody tr:first-child td:last-child",
+    {
+     "pos": "tr",
+     "only": "tablet"
+    }
+   ],
+   [
+    4,
+    "#complaintsTable tbody",
+    {
+     "pos": "tr",
+     "only": "mobile"
+    }
+   ]
+  ]
+ },
+ "complaint-new": {
+  "route": "/complaints/new",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": null,
+  "only": null,
+  "js": "(()=>{const s=document.querySelector('#order_select');s.value='5007';s.dispatchEvent(new Event('change'));const m=document.querySelector('#material_select');m.value='202';m.dispatchEvent(new Event('change'));})()",
+  "m": [
+   [
+    1,
+    ".cp-step.is-wip",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    2,
+    ".cp-step:not(.is-wip) .cp-step-head",
+    {
+     "pos": "tl"
+    }
+   ],
+   [
+    3,
+    "#order_select",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "complaint-new-low": {
+  "route": "/complaints/new",
+  "auth": true,
+  "shift": true,
+  "click": null,
+  "scroll": "#attachmentSection",
+  "only": "mobile",
+  "js": "(()=>{const s=document.querySelector('#order_select');s.value='5007';s.dispatchEvent(new Event('change'));const m=document.querySelector('#material_select');m.value='202';m.dispatchEvent(new Event('change'));})()",
+  "m": [
+   [
+    4,
+    "#attachmentSection .att-slot",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    5,
+    "#submitSection",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ }
+}
