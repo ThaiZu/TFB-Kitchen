@@ -1,19 +1,26 @@
 {% extends "layouts/error_mobile.twig" %}
 
-{% block title %}404{% endblock %}
-
-{# Le SVG Mazer référencé ici n'a jamais été déployé : la page
-   d'erreur affichait une image cassée. Le code suffit, et il ne
-   dépend d'aucun fichier. #}
+{% block title %}{{ translations.not_found }}{% endblock %}
 {% block illustration %}
-    <div class="merr-code" aria-hidden="true">404</div>
+    <img src="{{ ROOT }}/assets/brand/logo.png" height="44" alt="L'Atelier">
+    <div class="merr-icon" aria-hidden="true"><i class="bi bi-signpost-split"></i></div>
 {% endblock %}
-
-{% block error_title %}
-    {{ translations.not_found }}
+{% block error_title %}{{ translations.not_found }}{% endblock %}
+{% block error_subtitle %}{{ translations.kux_link_expired }}{% endblock %}
+{% block actions %}
+    <a class="btn btn-primary merr-home" href="{{ ROOT }}{{ mode_home|default('/dashboard') }}">{{ translations.go_home }}</a>
+    <a class="btn btn-outline-secondary" id="errorPrevious" href="{{ ROOT }}{{ mode_home|default('/dashboard') }}">{{ translations.kux_back_previous }}</a>
 {% endblock %}
-
-{% block error_subtitle %}
-    {{ translations.not_found_subtitle }}
+{% block footer %}
+    <nav class="merr-links" aria-label="{{ translations.kux_sections }}">
+        <a href="{{ ROOT }}/production-day">{{ translations.nav_production_day }}</a>
+        <a href="{{ ROOT }}/checklists">{{ translations.nav_checklists }}</a>
+        <a href="{{ ROOT }}/orders">{{ translations.nav_orders }}</a>
+        <a href="{{ ROOT }}/knowledge/products">{{ translations.nav_production_cards }}</a>
+    </nav>
+    <script>
+    document.getElementById('errorPrevious')?.addEventListener('click',event=>{
+        if(document.referrer&&new URL(document.referrer).origin===location.origin){event.preventDefault();history.back();}
+    });
+    </script>
 {% endblock %}
-

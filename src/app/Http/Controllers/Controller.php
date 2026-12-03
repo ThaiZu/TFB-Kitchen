@@ -87,6 +87,7 @@ class Controller
         $moduleTranslations = loadTranslations('page', $langCode, $moduleName);
 
         $data['translations'] = array_merge($globalTranslations, $moduleTranslations);
+        $data['lang_code'] = $langCode;
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
@@ -135,6 +136,8 @@ class Controller
             // cudzym nazwiskiem po przejściu między modułami.
             'checklist_identity' => $shift ? [
                 'name' => (string)$shift['name'],
+                'opened_at' => (int)$shift['opened_at'],
+                'max_end_at' => (int)$shift['opened_at'] + \App\Kitchen\app\Services\Checklist\ShiftService::MAX_S,
                 'initials' => ShiftSession::rules()->initials((string)$shift['name']),
             ] : null,
             // La vue courante d'un module à onglets internes : la barre du bas

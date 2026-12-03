@@ -6,15 +6,27 @@
 {% if not available %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p>
 {% elseif orders is empty %}<p class="dl-notice">{{ translations.no_orders }}</p>
 {% else %}
-<div class="dl-list" role="list" aria-label="{{ translations.deliveries_title }}">
-{% for item in orders %}
-<a class="dl-order" role="listitem" href="{{ ROOT }}/deliveries/{{ item.id }}">
+{% set incoming = orders|filter(item => item.status != 'DELIVERED') %}
+{% set received = orders|filter(item => item.status == 'DELIVERED') %}
+<nav class="kux-section-nav" aria-label="{{ translations.deliveries_title }}">
+ <a href="#kux-section-incoming">{{ translations.kux_to_receive }} · {{ incoming|length }}</a>
+ <a href="#kux-section-received">{{ translations.kux_received }} · {{ received|length }}</a>
+</nav>
+{% for id,group in {'incoming':incoming,'received':received} %}
+<section id="kux-section-{{ id }}" tabindex="-1">
+<h2 class="kux-subheading">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
+<div class="dl-list">
+{% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
+<a class="dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
     <span><strong>{{ item.supplier_name }}</strong><small>#{{ item.id }} · {{ attribute(translations, 'status_' ~ item.status)|default(item.status) }}</small></span>
-    <span><small>{{ translations.delivery_date }}</small><strong>{{ item.delivery_date ? item.delivery_date|date('d.m.Y') : '—' }}</strong></span>
-    <span><strong>{{ item.product_count }} {{ translations.products_count }}</strong><small>{{ translations.approximately }} {{ item.pack_count|number_format(0, ',', ' ') }} {{ translations.packs }}</small></span>
+    <span><small>{{ translations.delivery_date }}</small>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}" data-kux-date>{{ item.delivery_date|date('d.m.Y') }}</time>{% else %}<strong>—</strong>{% endif %}</span>
+    <span><strong>{{ item.product_count }} {{ translations.products_count }}</strong><small>{{ item.pack_count|number_format(0, ',', ' ') }} {{ translations.packs }}</small></span>
     <span class="dl-open">{{ translations.open_delivery }} →</span>
 </a>
+{% else %}<p class="text-muted">{{ translations.no_orders }}</p>
 {% endfor %}
 </div>
+</section>
+{% endfor %}
 {% endif %}
 {% endblock %}

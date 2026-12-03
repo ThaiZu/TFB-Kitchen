@@ -47,6 +47,9 @@
 <dialog id="dlConfirm" aria-labelledby="dlConfirmTitle"><h2 id="dlConfirmTitle">{{ translations.confirm_title }}</h2><p id="dlConfirmText"></p><ul id="dlIssues"></ul><div class="dl-dialog-actions"><button id="dlCancel" class="dl-button" type="button">{{ translations.cancel_receipt }}</button><button id="dlConfirmSave" class="dl-button dl-primary" type="button">{{ translations.confirm_receipt }}</button></div></dialog>
 <script type="application/json" id="dlData">{{ {root: ROOT, order: order, messages: translations}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 {% endif %}
+{% if not order.can_receive %}
+<aside class="dl-notice"><strong>{{ translations.kux_help_claim }}</strong> <a href="{{ ROOT }}/complaints/new">{{ translations.complaints }}</a></aside>
+{% endif %}
 {% endif %}
 {% endblock %}
 {% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=4"></script>{% endif %}{% endblock %}

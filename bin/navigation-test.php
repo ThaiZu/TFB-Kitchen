@@ -196,7 +196,7 @@ foreach(['pl','en','fr','it','nl'] as $language){
  $expect($xp->query('//*[@id="knowledgeProducts" and string-length(@data-all)>0]')->length===1&&$xp->query('//*[@data-card-options and string-length(@aria-label)>0]')->length===3,'Filter controls have translated labels');
  $expect($xp->query('//a[contains(@class,"kp-card")]//img')->length===2,'Product list uses real image URLs only where present');
  $expect($xp->query('//*[contains(@class,"kp-chip")]')->length===0,'Time and storage badges removed from list');
- $expect($xp->query('//*[@data-product-id and not(@hidden)]')->length===4,'Only SSL visible before JavaScript starts');
+ $expect($xp->query('//*[@data-product-id and not(@hidden)]')->length===6,'Full product catalogue visible before JavaScript starts');
  if($language==='pl')file_put_contents($fixtureDir.'/kitchen-product-cards.html',$html);
 }
 GlobalRegistry::set('lang_code','pl');

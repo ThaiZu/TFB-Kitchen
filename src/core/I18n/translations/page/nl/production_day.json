@@ -299,5 +299,10 @@
   "day_optional_count_actual": "Hoeveel heb je geteld?",
   "day_optional_count_after": "Voorraad na telling",
   "day_optional_count_save": "Telling opslaan",
-  "day_count_invalid": "Voer een geldige hoeveelheid in."
+  "day_count_invalid": "Voer een geldige hoeveelheid in.",
+  "day_carry_all_available": "Alles verkoopbaar",
+  "day_carry_none_available": "Niets verkoopbaar",
+  "day_windows_current": "Huidig tijdvak",
+  "day_windows_watch": "Verwacht tekort",
+  "day_stock_other_products": "Andere winkelproducten"
 }

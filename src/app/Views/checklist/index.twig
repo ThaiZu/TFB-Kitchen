@@ -315,7 +315,7 @@
             <span class="cl-filters-txt">
                 <b>{{ translations.filter_date }}</b>
                 <small>
-                    {{ selected_date }}{% if focused_name %} · {{ focused_name }}{% endif %}
+                    <time datetime="{{ selected_date }}" data-kux-date>{{ selected_date }}</time>{% if focused_name %} · {{ focused_name }}{% endif %}
                     {%- if auto_focus %} · {{ translations.filter_auto }}{% endif -%}
                 </small>
             </span>
@@ -371,7 +371,7 @@
                tuile : ce qu'il y a à faire en tête, l'état sur le côté, les
                horaires en dessous, et le bouton d'exécution à portée du pouce. #}
             <section id="checklist-wizard" class="cw-active" data-back-url="{{ ROOT }}/checklists?date={{ selected_date }}" data-checklist-id="{{ selected_checklist_id }}" data-date="{{ selected_date }}"
-                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-pending="{{ translations.wizard_pending }}">
+                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-task-list="{{ translations.tasks_done_of }}" data-work-done="{{ translations.status_done }}" data-work-failed="{{ translations.btn_not_done }}" data-pending="{{ translations.wizard_pending }}">
                 <div class="cw-toolbar"><h2>{{ progress.checklist.name }}</h2></div>
                 <div id="cw-progress" hidden><p id="cw-progress-text" role="status" aria-live="polite"></p><progress id="cw-progress-bar"></progress></div>
                 <div id="cw-summary" hidden></div>
@@ -483,39 +483,30 @@
 
     {% elseif checklists is not empty and selected_checklist_id is empty %}
 
-        {# Widok listy checklist bez szczegółów #}
-        <div class="row g-3">
-            {% for cl in checklists %}
-                {% set pct = cl.tasks_total > 0 ? (cl.tasks_done / cl.tasks_total * 100)|round : 0 %}
-                <div class="col-12 col-md-6 col-lg-4">
-                    <a href="{{ ROOT }}/checklists?date={{ selected_date }}&checklist_id={{ cl.id }}"
-                       class="card h-100 shadow-sm border-0 text-decoration-none text-dark">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h5 class="card-title fw-bold mb-0">{{ cl.name }}</h5>
-                                {% if cl.execution_time %}
-                                    <span class="text-muted small ms-2 text-nowrap">
-                                        <i class="bi bi-clock me-1"></i>{{ cl.execution_time|slice(0,5) }}
-                                    </span>
-                                {% endif %}
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
-                                <span>{{ cl.tasks_done }} / {{ cl.tasks_total }} {{ translations.tasks_done_of }}</span>
-                                <span class="fw-semibold {% if pct == 100 %}text-success{% elseif pct > 0 %}text-warning{% else %}text-secondary{% endif %}">
-                                    {{ pct }}%
-                                </span>
-                            </div>
-
-                            <div class="progress progress-bar-thin">
-                                <div class="progress-bar {% if pct == 100 %}bg-success{% elseif pct > 0 %}bg-warning{% else %}bg-secondary{% endif %}"
-                                     style="width:{{ pct }}%"></div>
-                            </div>
+        {% set done = checklists|filter(item => item.tasks_total > 0 and item.tasks_done >= item.tasks_total) %}
+        {% set active = checklists|filter(item => item.tasks_total == 0 or item.tasks_done < item.tasks_total) %}
+        {% for group,items in {'active':active, 'done':done} %}
+            {% if items is not empty %}
+                {% if group == 'done' %}<details class="kux-panel mt-3"><summary class="kux-subheading">{{ translations.kux_checklist_completed }} · {{ items|length }}</summary>{% endif %}
+                <div class="row g-3">
+                    {% for cl in items %}
+                        {% set overdue = group == 'active' and cl.execution_time and (selected_date < 'now'|date('Y-m-d') or selected_date == 'now'|date('Y-m-d') and cl.execution_time|slice(0,5) < 'now'|date('H:i')) %}
+                        <div class="col-12 col-md-4">
+                            <a href="{{ ROOT }}/checklists?date={{ selected_date }}&checklist_id={{ cl.id }}" class="card h-100 kux-checklist-card">
+                                <div class="card-body">
+                                    <small class="{{ overdue ? 'kux-overdue' : 'kux-check-state' }}">{{ overdue ? translations.kux_checklist_overdue : (group == 'done' ? translations.kux_checklist_completed : translations.kux_checklist_due) }}{% if cl.execution_time %} · {{ cl.execution_time|slice(0,5) }}{% endif %}</small>
+                                    <h2 class="kux-subheading">{{ cl.name }}</h2>
+                                    <p class="text-muted">{{ cl.tasks_done }} / {{ cl.tasks_total }} {{ translations.tasks_done_of }}</p>
+                                    <progress value="{{ cl.tasks_done }}" max="{{ max(1,cl.tasks_total) }}" aria-label="{{ translations.tasks_done_of }}"></progress>
+                                    <span class="btn btn-primary">{{ cl.tasks_done > 0 or group == 'done' ? translations.kux_resume : translations.kux_start }}</span>
+                                </div>
+                            </a>
                         </div>
-                    </a>
+                    {% endfor %}
                 </div>
-            {% endfor %}
-        </div>
+                {% if group == 'done' %}</details>{% endif %}
+            {% endif %}
+        {% endfor %}
 
     {% elseif selected_date and checklists is empty %}
         <div class="text-center text-muted py-5">
@@ -533,7 +524,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=3"></script>
+<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=4"></script>
 
 {# ── Modal potwierdzenia wykonania zadania ── #}
 {# ── La prise de poste ──
@@ -792,6 +783,12 @@
     const inlineForm = !!wizardRoot;
     const bsModal = inlineForm ? {show() { modal.hidden=false; }} : (modal ? new bootstrap.Modal(modal) : null);
     if (inlineForm) { modal.className='cw-task-form'; modal.removeAttribute('aria-hidden'); modal.removeAttribute('tabindex'); modal.querySelectorAll('[data-bs-dismiss]').forEach(button=>button.hidden=true); }
+    const wizardConfirm=document.getElementById('modalConfirmBtn');
+    if(inlineForm){
+        const nav=document.getElementById('cw-navigation');
+        nav.insertBefore(wizardConfirm,document.getElementById('cw-exit'));
+        wizardConfirm.hidden=true;
+    }
     const taskNameEl     = document.getElementById('modalTaskName');
     const titleEl        = document.getElementById('completeTaskModalLabel');
     const noteLabel      = document.getElementById('modalNoteLabel');
@@ -1153,12 +1150,13 @@
         let displayedTask = null;
         const showTask = card => {
             const button = card?.querySelector('.btn-complete-task');
-            if (!button) { displayedTask=null; modal.hidden=true; stopCamera(); return; }
+            if (!button) { displayedTask=null; modal.hidden=true; wizardConfirm.hidden=true; stopCamera(); return; }
             if (displayedTask === card) return;
             displayedTask = card;
             card.append(modal);
             modal.hidden=false;
             openModal(button, 'done');
+            wizardConfirm.hidden=false;
         };
         wizardRoot.addEventListener('checklist:task', event=>showTask(event.detail.card));
         showTask([...wizardRoot.querySelectorAll('[data-cw-task-id]')].find(card=>!card.hidden));

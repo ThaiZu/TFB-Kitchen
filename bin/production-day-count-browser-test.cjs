@@ -40,7 +40,7 @@ if(width===390){
  await readStarted;
  assert.equal(await page.locator('.pd-count-review').isVisible(),true,'The inline count remains visible until refreshed');
  assert.equal(await page.locator('#pd-count-next').isDisabled(),true);
- await page.waitForSelector('.pd-count-layout',{state:'hidden'});
+ await page.waitForSelector('.pd-inline-count',{state:'hidden'});
 }
 assert.equal(counted,true);assert.equal(applied.size,1);assert.equal(writes.filter(w=>w.op==='count').length,width===390?2:1);assert.equal(Number(sheet.products.find(p=>p.id_product===2).stock_quantity),3);checks+=7;
 await reviewCarry(page);await page.locator('#pd-wizard-next').click();const openResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/production-day/open'));await page.locator('#pd-wizard-next').click();assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);assert.equal(await page.locator('#pd-wizard-next').getAttribute('aria-busy'),'true');await page.locator('#pd-wizard-next').evaluate(n=>n.dispatchEvent(new Event('click',{bubbles:true})));await openResponse;
@@ -48,5 +48,5 @@ if(width===768){await page.waitForSelector('#pd-reload');assert.equal(await page
 await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień otwarty');assert.equal(writes.filter(w=>w.op==='open').length,1);checks+=4;
 // Normal close also retains its modal through POST and the following read.
 for(const product of sheet.products){product.stock_quantity=product.in_stock='0.0000';}await page.reload();await page.locator('[data-wizard-step="5"]').click();await page.getByRole('button',{name:'Pomiń i przejdź do zamknięcia',exact:true}).click();await page.locator('#pd-footer').getByRole('button',{name:'Zamknij dzień',exact:true}).click();readStarted=page.waitForRequest(r=>new URL(r.url()).pathname==='/kitchen/production-day/data');await page.locator('#pd-dialog-save').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);assert.equal(await page.locator('#pd-dialog-save').getAttribute('aria-busy'),'true');await readStarted;assert.equal(await page.locator('dialog[open]').count(),1);await page.waitForSelector('dialog[open]',{state:'hidden'});assert.equal(writes.filter(w=>w.op==='close').length,1);checks+=3;
-assert.equal(await page.locator('input[type=date], .pd-date-form').count(),0);assert.equal(await page.locator('#pd-business-date').textContent(),today);checks+=2;await page.close();}
+assert.equal(await page.locator('input[type=date], .pd-date-form').count(),0);assert.equal(await page.locator('#pd-business-date').getAttribute('datetime'),today);checks+=2;await page.close();}
 console.log('Kitchen stock count/feedback: '+checks+' checks PASS (3 layouts, count, double submit, delayed reads, retries, fixed business date and retries).');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

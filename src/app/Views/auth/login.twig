@@ -188,6 +188,9 @@
         @media (max-width: 767.98px) {
             .auth-form-col { background: #fff; padding: 24px 18px; }
         }
+        .auth-field-label { display: block; font-weight: 700; margin-bottom: 5px; }
+        .input-wrap label + .bi { top: 50px; }
+        .auth-password-toggle { min-height: 48px; margin-top: 6px; border: 1px solid #d5c7ba; border-radius: 8px; background: white; }
     </style>
 </head>
 <body>
@@ -205,15 +208,10 @@
                 <div class="d-flex align-items-center justify-content-between gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div>
-                            <h2 class="auth-title">{{ translations.login }}</h2>
-                            <p class="auth-subtitle">{{ translations.login_to_kitchen }}</p>
+                            <h2 class="auth-title">{{ translations.kux_tablet_login }}</h2>
+                            <p class="auth-subtitle">{{ translations.kux_store_login }}</p>
                         </div>
                     </div>
-                    {# Chip identyfikujący kontekst — jasno pokazuje gdzie user się loguje #}
-                    <span class="context-badge">
-                        <span class="dot"></span>
-                        {{ translations.kitchen_portal_label }}
-                    </span>
                 </div>
             </div>
             <div class="auth-panel-body">
@@ -227,7 +225,7 @@
                 <form method="POST" autocomplete="on">
                     {# Sklep #}
                     <div class="input-wrap">
-                        <i class="bi bi-shop-window"></i>
+                        <label class="auth-field-label" for="shop">{{ translations.shop_label }}</label><i class="bi bi-shop-window" aria-hidden="true"></i>
                         <select
                             class="form-select {{ errors.shop is not empty ? 'is-invalid' : '' }}"
                             name="shop_id"
@@ -248,11 +246,11 @@
 
                     {# Login #}
                     <div class="input-wrap">
-                        <i class="bi bi-person"></i>
+                        <label class="auth-field-label" for="login">{{ translations.login_placeholder }}</label><i class="bi bi-person" aria-hidden="true"></i>
                         <input
                             type="text"
                             class="form-control {{ errors.login is not empty ? 'is-invalid' : '' }}"
-                            name="login"
+                            name="login" id="login"
                             placeholder="{{ translations.login_placeholder }}"
                             inputmode="text"
                             autocomplete="username"
@@ -266,31 +264,41 @@
                     </div>
                     {# Hasło #}
                     <div class="input-wrap">
-                        <i class="bi bi-lock"></i>
+                        <label class="auth-field-label" for="password">{{ translations.password_placeholder }}</label><i class="bi bi-lock" aria-hidden="true"></i>
                         <input
                             type="password"
                             class="form-control {{ errors.password is not empty ? 'is-invalid' : '' }}"
-                            name="password"
+                            name="password" id="password"
                             placeholder="{{ translations.password_placeholder }}"
                         autocomplete="current-password"
                     >
+                    <button class="auth-password-toggle" type="button" aria-controls="password" data-show="{{ translations.kux_show_password }}" data-hide="{{ translations.kux_hide_password }}">{{ translations.kux_show_password }}</button>
                     {% if errors.password is not empty %}
                         <div class="invalid-msg">{{ translations[errors.password] ?? errors.password }}</div>
                     {% endif %}
                 </div>
                     <button type="submit" class="btn-login">
-                        <i class="bi bi-box-arrow-in-right me-2"></i>{{ translations.login_button }}
+                        <i class="bi bi-box-arrow-in-right me-2"></i>{{ translations.kux_tablet_connect }}
                     </button>
                 </form>
+                <p class="auth-footer-note mt-3">{{ translations.kux_pin_next }}</p>
                 <p class="auth-footer-note mb-0 mt-3">
                     {{ translations.login_help_hint }}
                 </p>
             </div>{# /auth-panel-body #}
-            <p class="auth-footer-note">
-                © {{ "now"|date("Y") }} • {{ translations.franchise_ecosystem }} • {{ translations.app_system_name }}
-            </p>
         </div>{# /auth-panel #}
     </div>
 </div>
+<script>
+(() => {
+    const button=document.querySelector('.auth-password-toggle'),field=document.getElementById('password');
+    if(!button||!field)return;
+    button.addEventListener('click',()=>{
+        const visible=field.type==='password';
+        field.type=visible?'text':'password';
+        button.textContent=visible?button.dataset.hide:button.dataset.show;
+    });
+})();
+</script>
 </body>
 </html>

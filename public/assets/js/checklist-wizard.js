@@ -3,6 +3,10 @@
  const root=document.getElementById('checklist-wizard');if(!root)return;
  const cards=[...root.querySelectorAll('[data-cw-task-id]')];if(!cards.length)return;
  const navigation=document.getElementById('cw-navigation'),previous=document.getElementById('cw-previous'),next=document.getElementById('cw-next'),exit=document.getElementById('cw-exit'),progress=document.getElementById('cw-progress'),bar=document.getElementById('cw-progress-bar'),text=document.getElementById('cw-progress-text'),summary=document.getElementById('cw-summary');
+ const tasks=document.getElementById('cw-task-list'),layout=document.createElement('div'),sidebar=document.createElement('details'),list=document.createElement('div'),label=document.createElement('summary');
+ layout.className='kux-check-execution';sidebar.className='kux-check-sidebar';
+ label.textContent=root.dataset.taskList;const wide=matchMedia('(min-width:760px)');sidebar.open=wide.matches;wide.addEventListener('change',()=>{sidebar.open=wide.matches;});
+ sidebar.append(label,list);tasks.before(layout);layout.append(sidebar,tasks);
  const answered=card=>['DONE','FAILED','SKIPPED'].includes(card.dataset.cwStatus),done=cards.filter(answered).length;
  let busy=false,index=cards.findIndex(card=>!answered(card));
  if(index<0&&new URL(location.href).searchParams.get('wizard')!=='1')index=cards.findIndex(card=>card.dataset.cwStatus==='FAILED');
@@ -11,10 +15,22 @@
  function focusCurrent(){const target=index===cards.length?summary:cards[index];target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center',behavior:'instant'});}
  function render(){
   navigation.hidden=false;progress.hidden=false;summary.hidden=index!==cards.length;
-  cards.forEach((card,i)=>card.hidden=i!==index);document.getElementById('cw-task-list').hidden=false;
+  cards.forEach((card,i)=>card.hidden=i!==index);tasks.hidden=false;
+  sidebar.hidden=index===cards.length;list.replaceChildren();
+  for(const [position,card] of cards.entries()){
+   const button=document.createElement('button'),name=card.querySelector('.tk-title')?.textContent.trim()||'';
+   const status=card.querySelector('.task-badge')?.textContent.trim()||root.dataset.pending;
+   button.type='button';button.className='cw-summary-task is-'+card.dataset.cwStatus.toLowerCase();button.disabled=busy;
+   button.textContent=name+' · '+status;
+   if(position===index)button.setAttribute('aria-current','step');
+   button.onclick=()=>{if(!busy){index=position;render();focusCurrent();}};
+   list.append(button);
+  }
   root.dispatchEvent(new CustomEvent('checklist:task',{detail:{card:cards[index]||null}}));
   previous.hidden=index===0;previous.disabled=busy;next.hidden=index===cards.length;next.disabled=busy||!answered(cards[index]||document.createElement('div'));exit.disabled=busy;
-  text.textContent=root.dataset.progress.replace('{done}',String(done)).replace('{total}',String(cards.length));bar.max=cards.length;bar.value=done;
+  const completed=cards.filter(card=>card.dataset.cwStatus==='DONE').length,failed=cards.filter(card=>card.dataset.cwStatus==='FAILED').length;
+  text.textContent=root.dataset.progress.replace('{done}',String(done)).replace('{total}',String(cards.length));
+  if(failed&&root.dataset.workFailed)text.textContent+=' · '+root.dataset.workDone+': '+completed+' · '+root.dataset.workFailed+': '+failed;bar.max=cards.length;bar.value=done;
   if(index===cards.length){summary.replaceChildren();const heading=document.createElement('h3');heading.textContent=root.dataset.summary;summary.append(heading);for(const [i,card]of cards.entries()){const button=document.createElement('button');button.type='button';button.className='cw-summary-task is-'+card.dataset.cwStatus.toLowerCase();button.dataset.cwReview=card.dataset.cwTaskId;const name=card.querySelector('.tk-title')?.textContent.trim()||'',status=card.querySelector('.task-badge')?.textContent.trim()||root.dataset.pending;button.textContent=name+' — '+status;button.disabled=busy;button.onclick=()=>{if(busy)return;index=i;render();focusCurrent();};summary.append(button);}}
  }
  previous.onclick=()=>{if(!busy&&index>0){index--;render();focusCurrent();}};

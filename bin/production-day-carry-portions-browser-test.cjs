@@ -18,54 +18,71 @@ try{for(const width of [1024,768,390]){
   return route.fulfill({contentType:'text/html',body:fixture.replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,'$1'+JSON.stringify(sheet)+'$2')});
  });
  await page.goto('http://kitchen.test/kitchen/production-day');
- const firstInput=page.locator('[data-carry-card] input');const firstId=await firstInput.getAttribute('data-opening-product');await firstInput.fill('6');assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);await firstInput.fill('1.25');await page.locator('#pd-wizard-next').click();assert.equal(await page.locator('[data-carry-card]').count(),1);await page.locator('#pd-carry-back').click();assert.equal(await page.locator('[data-opening-product="'+firstId+'"]').inputValue(),'1.25');await page.locator('[data-opening-product="'+firstId+'"]').fill('5.75');assert.equal(writes.length,0);checks+=4;
- assert.equal(await page.locator('.pd-carry-stepper').count(),1);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
+ const firstInput=page.locator('[data-carry-card] input');
+ const firstId=await firstInput.getAttribute('data-opening-product');
+ await firstInput.fill('6');
+ assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);
+ await firstInput.fill('1.25');
+ await page.locator('#pd-wizard-next').click();
+ assert.equal(await page.locator('[data-carry-card]').count(),1);
+ await page.locator('#pd-carry-back').click();
+ const restoredInput=page.locator('[data-opening-product="'+firstId+'"]');
+ assert.equal((await restoredInput.inputValue()).replace(',','.'),'1.25');
+ await restoredInput.fill('5.75');assert.equal(writes.length,0);checks+=4;
+ assert.equal(await page.locator('.pd-count-steps').count(),1);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
  while(await page.locator('[data-carry-card]').count()){
  const id=Number(await page.locator('[data-carry-card]').getAttribute('data-carry-card')),step=({302:'0.5',303:'0.25',304:'0.125'})[id]||null;
-  const input=page.locator('[data-opening-product="'+id+'"]'),control=input.locator('..');
-  if(id===303){await page.waitForFunction(()=>document.querySelector('.pd-carry-card img')?.naturalWidth>0);assert.equal(await page.locator('.pd-carry-card img').getAttribute('src'),'https://images.example/product-303.svg');checks++;}if(id===303)await page.locator('.pd-carry-card').screenshot({path:path.join(dir,'carry-review-card-'+width+'.png')});
-  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="5"]').count(),step?0:1);checks+=2;
+  const input=page.locator('[data-opening-product="'+id+'"]'),control=page.locator('.pd-count-steps');
+  if(id===303){await page.waitForFunction(()=>document.querySelector('[data-carry-card] img')?.naturalWidth>0);assert.equal(await page.locator('[data-carry-card] img').getAttribute('src'),'https://images.example/product-303.svg');checks++;}if(id===303)await page.locator('[data-carry-card]').screenshot({path:path.join(dir,'carry-review-card-'+width+'.png')});
+  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="'+(id===305?'0.5':'5')+'"]').count(),step?0:1);checks+=2;
   if(!step){await page.locator('#pd-wizard-next').click();continue;}
-  assert.equal(await control.locator('button').first().innerText(),'−'+({'0.5':'1/2','0.25':'1/4','0.125':'1/8'})[step]);assert.equal(await control.locator('button').last().innerText(),'+'+({'0.5':'1/2','0.25':'1/4','0.125':'1/8'})[step]);checks+=2;
-  await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal(await input.inputValue(),String(5.75-Number(step)));checks++;
-  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),'5.75');checks++;
-  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),'5.75','Cannot exceed previous stock');checks++;
-  await control.locator('[data-quantity-delta="-10"]').click();await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal(await input.inputValue(),'0','Cannot go negative');checks++;
-  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),step);checks++;
+  assert.equal(await control.locator('[data-quantity-delta="-'+step+'"]').innerText(),'−'+({'0.5':'1/2','0.25':'1/4','0.125':'1/8'})[step]);assert.equal(await control.locator('[data-quantity-delta="'+step+'"]').innerText(),'+'+({'0.5':'1/2','0.25':'1/4','0.125':'1/8'})[step]);checks+=2;
+  await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),String(5.75-Number(step)));checks++;
+  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),'5.75');checks++;
+  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),'5.75','Cannot exceed previous stock');checks++;
+  await control.locator('[data-quantity-delta="-10"]').click();await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),'0','Cannot go negative');checks++;
+  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),step);checks++;
   const layout=await control.evaluate(node=>{const buttons=[...node.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());const bounds=node.getBoundingClientRect();return {inside:rects.every(r=>r.left>=bounds.left&&r.right<=bounds.right),fits:buttons.every(b=>{const range=document.createRange();range.selectNodeContents(b);return b.scrollWidth<=b.clientWidth&&range.getClientRects().length===1;}),separate:rects.every((a,i)=>rects.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top)),touch:rects.every(r=>r.height>=44&&r.width>=44)};});
   assert.deepEqual(layout,{inside:true,fits:true,separate:true,touch:true});checks++;await input.fill('5.75');await page.locator('#pd-wizard-next').click();
  }
  // Advance with unchanged carry; today's production uses the same compact controls.
  assert.equal(await page.locator('[data-carry-edit]').count(),5);assert.ok((await page.locator('.pd-carry-progress').innerText()).includes('5 z 5'));assert.equal(writes.length,0);checks+=3;
- await page.locator('[data-carry-edit="303"]').click();assert.equal(await page.locator('[data-carry-card]').getAttribute('data-carry-card'),'303');assert.equal(await page.locator('[data-opening-product="303"]').inputValue(),'5.75');checks+=2;
+ await page.locator('[data-carry-edit="303"]').click();assert.equal(await page.locator('[data-carry-card]').getAttribute('data-carry-card'),'303');assert.equal((await page.locator('[data-opening-product="303"]').inputValue()).replace(',','.'),'5.75');checks+=2;
  while(await page.locator('[data-carry-card]').count())await page.locator('#pd-wizard-next').click();
  await page.locator('#pd-wizard-next').click();await page.locator('#pd-wizard-next').click();
- assert.equal(await page.locator('[data-opening-field="production_quantity"]').count(),5);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
+ assert.equal(await page.locator('[data-production-jump]').count(),5);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
+ async function edit(stage,id){
+  const button=page.locator('[data-'+stage+'-jump="'+id+'"]');
+  if(!await button.isVisible())await page.getByRole('button',{name:'Lista',exact:true}).click();
+  await button.click();
+ }
  for(const [id,step]of [[301,null],[302,'0.5'],[303,'0.25'],[304,'0.125'],[305,null]]){
-  const input=page.locator('[data-opening-product="'+id+'"]'),control=input.locator('..');
-  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="5"]').count(),step?0:1);checks+=2;
+  await edit('production',id);
+  const input=page.locator('[data-opening-product="'+id+'"]'),control=page.locator('.pd-count-steps');
+  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="'+(id===305?'0.5':'5')+'"]').count(),step?0:1);checks+=2;
   if(!step)continue;
-  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),step);await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal(await input.inputValue(),'0');checks+=2;
-  await input.fill('7');await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),String(7+Number(step)),'Production can exceed yesterday stock');checks++;
+  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),step);await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),'0');checks+=2;
+  await input.fill('7');await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),String(7+Number(step)),'Production can exceed yesterday stock');checks++;
   const layout=await control.evaluate(node=>{const bounds=node.getBoundingClientRect(),buttons=[...node.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());return rects.every(r=>r.left>=bounds.left&&r.right<=bounds.right&&r.width>=44&&r.height>=44)&&buttons.every(b=>{const range=document.createRange();range.selectNodeContents(b);return range.getClientRects().length===1;});});assert.equal(layout,true);checks++;
  }
- assert.equal(await page.locator('tr').filter({has:page.locator('[data-opening-product="303"]')}).locator('img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-opening-product="303"]').locator('..').screenshot({path:path.join(dir,'carry-fractions-'+width+'.png')});assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=2;// Step 6 reuses native controls and persists only preparation quantities.
+ await edit('production',303);assert.equal(await page.locator('.pd-count-card img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-opening-product="303"]').locator('..').screenshot({path:path.join(dir,'carry-fractions-'+width+'.png')});assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=2;// Step 6 reuses native controls and persists only preparation quantities.
  Object.assign(sheet,{status:'OPEN',default_view:'stock',can_prepare:true,preparation_revision:0,preparation:{target_date:'2026-11-10',lines:[]}});
  sheet.products.forEach(p=>{p.is_pdm=true;p.is_active=1;p.sale_enabled=1;});sheet.preparation_products=sheet.products;
  const beforeStock=sheet.products.map(p=>p.in_stock);await page.reload();await page.locator('[data-wizard-step="5"]').click();
- assert.equal(await page.locator('[data-preparation-product]').count(),5);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
+ assert.equal(await page.locator('[data-prepare-jump]').count(),5);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
  for(const [id,step]of [[301,null],[302,'0.5'],[303,'0.25'],[304,'0.125'],[305,null]]){
-  const input=page.locator('[data-preparation-product="'+id+'"]'),control=input.locator('..');
-  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="5"]').count(),step?0:1);checks+=2;
+  await edit('prepare',id);
+  const input=page.locator('[data-preparation-product="'+id+'"]'),control=page.locator('.pd-count-steps');
+  assert.equal(await control.locator('.pd-fraction-delta').count(),step?2:0);assert.equal(await control.locator('[data-quantity-delta="'+(id===305?'0.5':'5')+'"]').count(),step?0:1);checks+=2;
   if(!step)continue;
-  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),step);await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal(await input.inputValue(),'0');checks+=2;
-  await input.fill('7');await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal(await input.inputValue(),String(7+Number(step)),'Tomorrow preparation is independent of current stock');checks++;
+  await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),step);await control.locator('[data-quantity-delta="-'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),'0');checks+=2;
+  await input.fill('7');await control.locator('[data-quantity-delta="'+step+'"]').click();assert.equal((await input.inputValue()).replace(',','.'),String(7+Number(step)),'Tomorrow preparation is independent of current stock');checks++;
   const layout=await control.evaluate(node=>{const bounds=node.getBoundingClientRect(),buttons=[...node.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());return rects.every(r=>r.left>=bounds.left&&r.right<=bounds.right&&r.width>=44&&r.height>=44)&&rects.every((a,i)=>rects.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))&&buttons.every(b=>{const range=document.createRange();range.selectNodeContents(b);return range.getClientRects().length===1;});});assert.equal(layout,true);checks++;
  }
- assert.equal(await page.locator('tr').filter({has:page.locator('[data-preparation-product="303"]')}).locator('img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-preparation-product="303"]').locator('..').screenshot({path:path.join(dir,'tomorrow-fractions-'+width+'.png')});
+ await edit('prepare',303);assert.equal(await page.locator('.pd-count-card img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-preparation-product="303"]').locator('..').screenshot({path:path.join(dir,'tomorrow-fractions-'+width+'.png')});
  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/prepare')&&r.request().method()==='POST'),page.locator('#pd-wizard-next').click()]);
  assert.equal(writes.length,1);assert.equal(writes[0].lines.find(l=>l.id_product===303).quantity,'7.25');assert.deepEqual(sheet.products.map(p=>p.in_stock),beforeStock);checks+=3;
- await page.reload();await page.locator('[data-wizard-step="5"]').click();assert.equal(await page.locator('[data-preparation-product="303"]').inputValue(),'7.25');assert.deepEqual(errors,[]);checks+=2;
+ await page.reload();await page.locator('[data-wizard-step="5"]').click();await edit('prepare',303);assert.equal((await page.locator('[data-preparation-product="303"]').inputValue()).replace(',','.'),'7.25');assert.deepEqual(errors,[]);checks+=2;
  Object.assign(sheet,{status:'NOT_OPEN',opening:null});sheet.products.forEach(p=>p.in_stock=p.stock_quantity='0');await page.reload();assert.equal(await page.locator('[data-carry-card]').count(),0);assert.equal(await page.locator('#pd-wizard-next').isEnabled(),true);await page.locator('#pd-wizard-next').click();assert.equal(await page.locator('[data-wizard-step="1"]').getAttribute('aria-current'),'step');checks+=3;
  await page.close();
 }

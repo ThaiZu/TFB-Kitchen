@@ -541,3 +541,61 @@ body.pd-modal-open{overflow:hidden}
   .pd-count-steps { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #production-day #pd-dialog.pd-count-drawer { width: min(380px,calc(100vw - 16px)); }
 }
+
+.pd-product-walk .pd-count-list { max-height: min(60dvh, 550px); overflow: auto; }
+.pd-product-walk .pd-count-card { align-self: start; }
+.pd-product-walk .pd-count-quantity input { min-height: 64px; }
+.pd-product-walk .pd-count-steps button { min-height: 52px; }
+.pd-carry-quick, .pd-opening-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.pd-product-walk .pd-carry-shortage { margin-block-start: 10px; }
+.pd-product-walk .pd-add-total { gap: 8px; border-radius: 8px; padding: 10px; }
+.pd-product-walk .pd-count-control + [data-add-total] { margin-top: 12px; }
+@media (min-width: 601px) {
+  .pd-product-walk .pd-count-card { position: sticky; top: calc(var(--pd-topbar-height,80px) + 10px); }
+}
+
+.pd-stock-sections { display: grid; gap: 12px; }
+.pd-stock-section { background: white; border: 1px solid #ded4ca; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.pd-stock-section h2, .pd-stock-row h3 { font-family: inherit; margin: 0 0 6px; font-size: 1.03rem; font-weight: 700; }
+.pd-stock-section > h2 { margin-bottom: 12px; }
+.pd-stock-row { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(72px,.45fr) minmax(0,1fr) max-content; align-items: center; gap: 8px; border-top: 1px solid #eee6de; padding: 10px 0; }
+.pd-stock-row > div { min-width: 0; overflow-wrap: anywhere; }
+.pd-stock-row p { color: #665c54; font-size: .85rem; margin: 0; }
+.pd-stock-row > strong { font-size: 1.18rem; white-space: nowrap; }
+.pd-stock-empty > strong { color: #8d1d2c; }
+.pd-stock-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+#production-day .pd-stock-remove, #production-day .pd-stock-increase { min-height: 48px; padding: 6px 10px; }
+#production-day .pd-stock-remove { color: #8d1d2c; border-color: #b56672; }
+#production-day .pd-stock-increase { color: #245c34; border-color: #6a9274; }
+.pd-stock-forecast strong { font-size: .84rem; }
+#production-day #pd-dialog.pd-action-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; width: min(520px,96vw);
+  max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden; border-radius: 12px 0 0 12px;
+}
+.pd-action-drawer #pd-modal-form { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+#production-day .pd-action-drawer header, #production-day .pd-action-drawer footer { flex: none; padding: 12px 16px; }
+#production-day .pd-action-drawer #pd-dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; }
+#production-day .pd-action-drawer footer .pd-adjust-summary { grid-column: 1 / -1; width: 100%; order: -1; margin: 0 0 6px; }
+#production-day .pd-adjust-dialog.pd-action-drawer footer { display: grid; grid-template-columns: 1fr; }
+#production-day .pd-action-drawer .pd-adjust-native-stepper { flex-wrap: wrap; }
+.pd-close-review { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.pd-close-review-row { display: grid; gap: 3px; border-top: 1px solid #e8dfd7; padding: 6px 0; overflow-wrap: anywhere; }
+@media (max-width: 740px) {
+  .pd-stock-row { grid-template-columns: minmax(0,1fr) auto; }
+  .pd-stock-forecast, .pd-stock-actions { grid-column: 1 / -1; }
+  .pd-stock-row > strong { justify-self: end; }
+}
+
+.pd-close-waste { color: #8d1d2c; background: #f5e6e8; }
+.pd-bottom-dock .pd-opening-facts { margin: 0 0 7px; }
+.pd-bottom-dock .pd-opening-facts .pd-add-total { padding: 6px 10px; }
+.pd-product-walk .pd-quantity-control { max-width: 100%; }
+.pd-product-walk .pd-quantity-control button { min-height: 48px; }
+.pd-wizard-nav > button { border-bottom-color: #ded4ca; }
+.pd-wizard-nav > button[aria-current="step"] { border-color: #8d1d2c; background: #8d1d2c; color: white; }
+.pd-stock-pending { color: #8d1d2c; display: block; margin-top: 6px; }
+.pd-footer #pd-feedback { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pd-stock-picker { display: grid; gap: 6px; margin-block: 12px; }
+#production-day .pd-stock-picker .pd-stock-picker-item { display: grid; justify-items: start; gap: 4px; min-height: 52px; text-align: left; }
+#production-day .pd-product-walk .pd-product-photo { width: 76px; height: 56px; margin: 0 0 8px; }
+#production-day .pd-product-walk .pd-product-photo[hidden] { display: none; }

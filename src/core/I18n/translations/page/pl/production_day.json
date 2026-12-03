@@ -299,5 +299,10 @@
   "day_optional_count_actual": "Ile sztuk lub kilogramów policzono?",
   "day_optional_count_after": "Stan po spisie",
   "day_optional_count_save": "Zapisz spis",
-  "day_count_invalid": "Wpisz prawidłową ilość."
+  "day_count_invalid": "Wpisz prawidłową ilość.",
+  "day_carry_all_available": "Całość do sprzedaży",
+  "day_carry_none_available": "Nic do sprzedaży",
+  "day_windows_current": "Bieżące okno",
+  "day_windows_watch": "Prognozowany brak",
+  "day_stock_other_products": "Inne produkty w sklepie"
 }

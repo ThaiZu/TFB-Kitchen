@@ -299,5 +299,10 @@
   "day_optional_count_actual": "How much did you count?",
   "day_optional_count_after": "Stock after count",
   "day_optional_count_save": "Save count",
-  "day_count_invalid": "Enter a valid quantity."
+  "day_count_invalid": "Enter a valid quantity.",
+  "day_carry_all_available": "Keep all for sale",
+  "day_carry_none_available": "Keep none for sale",
+  "day_windows_current": "Current window",
+  "day_windows_watch": "Expected shortage",
+  "day_stock_other_products": "Other store products"
 }

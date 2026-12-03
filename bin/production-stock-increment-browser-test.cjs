@@ -80,12 +80,11 @@ async function endpoint(route) {
 async function chooseExisting(page) {
     await page.locator('#pd-add-toggle').click();
     const dialog = page.locator('#pd-dialog');
-    await dialog.locator('[data-add-category="1"]').click();
     const search = dialog.locator('input[type="search"]');
     await search.fill('cytrynowa');
     assert.equal(await dialog.locator('[data-add-product]').count(), 1);
     const tile = dialog.locator('[data-add-product="150"]');
-    assert.match(await tile.innerText(), /Już w produkcji/);
+    assert.match(await tile.innerText(), /szt\./);
     await tile.click();
     return page.locator('.pd-adjust-native-stepper input');
 }
@@ -129,7 +128,7 @@ async function chooseExisting(page) {
         await first.reload();
         const row = first.locator('[data-stock-product="150"]');
         assert.equal(await row.count(), 1);
-        assert.match(await row.locator('td').nth(1).innerText(), /17\s*szt/);
+        assert.match(await row.locator('[data-stock-quantity]').innerText(), /17\s*szt/);
 
         await second.locator('#pd-dialog-save').click();
         await second.waitForFunction(() => /17\s*szt/.test(document.querySelector('.pd-adjust-summary')?.textContent || ''));

@@ -299,5 +299,10 @@
   "day_optional_count_actual": "Quale quantità hai contato?",
   "day_optional_count_after": "Giacenza dopo il conteggio",
   "day_optional_count_save": "Salva il conteggio",
-  "day_count_invalid": "Inserisci una quantità valida."
+  "day_count_invalid": "Inserisci una quantità valida.",
+  "day_carry_all_available": "Tutto vendibile",
+  "day_carry_none_available": "Niente di vendibile",
+  "day_windows_current": "Fascia attuale",
+  "day_windows_watch": "Carenza prevista",
+  "day_stock_other_products": "Altri prodotti del negozio"
 }

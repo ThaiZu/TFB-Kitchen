@@ -15,17 +15,17 @@ else if(op==='prepare'||op==='prepare_add'){assert.equal(input.expected_preparat
 else throw Error('Unexpected '+op);const result={success:true,data:{status:sheet.status,revision:sheet.revision}};replays.set(input.request_id,result);if(op==='close_draft'&&loseDraft){loseDraft=false;return route.abort('failed');}return route.fulfill({json:result});}
 return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="'+(sheet.status==='CLOSED'?'closing':'stock')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(sheet)+b)});
 });
-await page.goto('http://kitchen.test/kitchen/production-day');assert.equal(await page.locator('.app-tabbar-bar a[href$="/knowledge"]').count(),0);assert.ok((await page.locator('[data-wizard-step="4"]').innerText()).includes('Zamknięcie'));assert.ok((await page.locator('[data-wizard-step="5"]').innerText()).includes('Przygotowanie'));await page.waitForSelector('[data-bake-window="first"]');assert.equal(await page.locator('[data-stock-product="101"] [data-bake-window="first"]').innerText(),'8\nOd teraz: 4');assert.ok((await page.locator('.pd-table thead').innerText()).includes('10:00–13:00'));checks+=5;
-await page.locator('[data-wizard-step="4"]').click();assert.equal(await page.locator('#pd-body>div button').count(),1);assert.equal(await page.locator('#pd-body table').count(),0);await page.locator('#pd-close-start').click();assert.equal(await page.locator('[data-closing-card]').count(),1);assert.equal(await page.locator('[data-walk-quantity="101"]').isEditable(),false);assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);checks+=5;
-const stockSummary=page.locator('.pc-stock-preview');
+await page.goto('http://kitchen.test/kitchen/production-day');assert.equal(await page.locator('.app-tabbar-bar a[href$="/knowledge"]').count(),0);assert.ok((await page.locator('[data-wizard-step="4"]').innerText()).includes('Zamknięcie'));assert.ok((await page.locator('[data-wizard-step="5"]').innerText()).includes('Przygotowanie'));await page.waitForSelector('[data-bake-window="first"]');assert.match(await page.locator('[data-stock-product="101"] [data-bake-window="first"]').innerText(),/Od teraz.*4/);await page.locator('[data-stock-product="101"] .pd-stock-forecast summary').click();assert.ok((await page.locator('[data-stock-product="101"] [data-bake-window="second"]').innerText()).includes('10:00–13:00'));checks+=5;
+await page.locator('[data-wizard-step="4"]').click();assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#pd-body table').count(),0);assert.equal(await page.locator('[data-closing-card]').count(),1);assert.equal(await page.locator('[data-walk-quantity="101"]').isEditable(),false);assert.equal(await page.locator('#pd-close-save').isDisabled(),true);checks+=5;
+const stockSummary=page.locator('#pd-footer .pd-opening-facts');
 const standardStockLabels=await stockSummary.locator('span').allTextContents();
-const standardQuantityLabel=await page.locator('.pc-close-quantity label').textContent();
+const standardQuantityLabel=await page.locator('[data-closing-card] .pd-count-labels label').textContent();
 const standardQuantityBounds=await page.locator('[data-walk-quantity="101"]').boundingBox();
 await page.screenshot({path:path.join(dir,'walk-close-standard-'+width+'.png')});
-const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=4;return c.toDataURL('image/png').split(',')[1];});await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>document.querySelector('.pd-photo-item')?.textContent.includes('Zdjęcie zapisane'));await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);if(width>=768)assert.equal(await page.locator('#pd-dialog-body').evaluate(n=>n.scrollHeight<=n.clientHeight+2),true,'One tablet product fits without vertical scroll');await page.screenshot({path:path.join(dir,'walk-close-'+width+'.png')});await page.locator('#pd-dialog-save').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);await page.waitForSelector('#pd-feedback button');await page.reload();await page.locator('#pd-feedback button').click();await page.waitForSelector('[data-walk-quantity="102"]');assert.equal(sheet.closing_drafts.length,1);assert.equal(writes.filter(w=>w.op==='close_draft').length,2);assert.deepEqual(sheet.products.map(p=>p.in_stock),originalStock);checks+=4;
-await page.locator('#pd-dialog-cancel').click();await page.reload();await page.locator('[data-wizard-step="4"]').click();await page.locator('#pd-close-start').click();await page.waitForSelector('[data-walk-quantity="102"]');assert.equal(await page.locator('[data-walk-quantity="102"]').inputValue(),'4');await page.locator('#pd-dialog-save').click();await page.waitForSelector('[data-walk-quantity="103"]');assert.equal(await page.locator('[data-walk-quantity="103"]').inputValue(),'5','LSL carries all current stock by default');assert.equal(await page.locator('.pd-stock-reason-badges').isVisible(),false);await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-dialog-save').textContent==='Zamknij dzień');checks+=3;
-await page.locator('#pd-dialog-back').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-dialog-back').click();await page.waitForSelector('[data-walk-quantity="102"]');await page.locator('[data-walk-quantity="102"]').fill('3');await page.locator('[data-closing-reason="damage"]').click();await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);await page.locator('#pd-dialog-save').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-dialog-save').textContent==='Zamknij dzień');assert.equal(sheet.closing_drafts.length,3,'Editing does not create another draft row');await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień zamknięty');assert.deepEqual(sheet.products.map(p=>p.in_stock),['0.0000','3.0000','5.0000']);checks+=2;
-assert.equal(await page.locator('[data-wizard-step="5"]').isEnabled(),true);await page.locator('[data-wizard-step="5"]').click();await page.locator('[data-preparation-product="101"]').fill('20');await page.locator('#pd-wizard-next').click();await page.waitForFunction(()=>document.querySelector('.pd-preparation-log')?.textContent.includes('Ada'));assert.equal(sheet.status,'CLOSED');assert.equal(await page.locator('[data-wizard-step="5"]').getAttribute('aria-current'),'step');assert.equal(await page.locator('#pd-body h3').count(),0);assert.ok((await page.locator('.pd-preparation-log').innerText()).includes('20'));assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=6;
+const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=4;return c.toDataURL('image/png').split(',')[1];});await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>document.querySelector('.pd-photo-item')?.textContent.includes('Zdjęcie zapisane'));await page.waitForFunction(()=>!document.getElementById('pd-close-save').disabled);await page.screenshot({path:path.join(dir,'walk-close-'+width+'.png')});await page.locator('#pd-close-save').click();assert.equal(await page.locator('#pd-close-save').isDisabled(),true);await page.waitForSelector('#pd-feedback button');await page.reload();await page.locator('#pd-feedback button').click();await page.waitForSelector('[data-walk-quantity="102"]');assert.equal(sheet.closing_drafts.length,1);assert.equal(writes.filter(w=>w.op==='close_draft').length,2);assert.deepEqual(sheet.products.map(p=>p.in_stock),originalStock);checks+=4;
+await page.reload();await page.locator('[data-wizard-step="4"]').click();await page.waitForSelector('[data-walk-quantity="102"]');assert.equal(await page.locator('[data-walk-quantity="102"]').inputValue(),'4');await page.locator('#pd-close-save').click();await page.waitForSelector('[data-walk-quantity="103"]');assert.equal(await page.locator('[data-walk-quantity="103"]').inputValue(),'5','LSL carries all current stock by default');assert.equal(await page.locator('.pd-stock-reason-badges').isVisible(),false);await page.locator('#pd-close-save').click();await page.waitForFunction(()=>document.getElementById('pd-close-save').textContent==='Zamknij dzień');checks+=3;
+await page.locator('#pd-close-back').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-close-back').click();await page.waitForSelector('[data-walk-quantity="102"]');await page.locator('[data-walk-quantity="102"]').fill('3');await page.locator('[data-closing-reason="damage"]').click();await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>!document.getElementById('pd-close-save').disabled);await page.locator('#pd-close-save').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-close-save').click();await page.waitForFunction(()=>document.getElementById('pd-close-save').textContent==='Zamknij dzień');assert.equal(sheet.closing_drafts.length,3,'Editing does not create another draft row');await page.locator('#pd-close-save').click();await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień zamknięty');assert.deepEqual(sheet.products.map(p=>p.in_stock),['0.0000','3.0000','5.0000']);checks+=2;
+assert.equal(await page.locator('[data-wizard-step="5"]').isEnabled(),true);await page.locator('[data-wizard-step="5"]').click();await page.locator('[data-preparation-product="101"]').fill('20');await page.locator('#pd-wizard-next').click();await page.waitForFunction(()=>document.querySelector('.pd-preparation-log')?.textContent.includes('Ada'));assert.equal(sheet.status,'CLOSED');assert.equal(await page.locator('[data-wizard-step="5"]').getAttribute('aria-current'),'step');assert.ok((await page.locator('.pd-preparation-log').innerText()).includes('20'));assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=6;
 
 const ssl={...sheet.products[0],in_stock:'10.0000',stock_quantity:'10.0000'};
 const medium={...sheet.products[1],in_stock:'4.0000',stock_quantity:'4.0000',
@@ -39,18 +39,18 @@ Object.assign(sheet,{status:'OPEN',default_view:'stock',read_only:false,reconcil
         legacyDraft(medium,'1')],products:[ssl,medium]});
 await page.reload();
 await page.locator('[data-wizard-step="4"]').click();
-await page.locator('#pd-close-start').click();
+
 const sslInput=page.locator('[data-walk-quantity="101"]');
 assert.deepEqual(await stockSummary.locator('span').allTextContents(),standardStockLabels);
-assert.equal(await page.locator('.pc-close-quantity label').textContent(),standardQuantityLabel);
+assert.equal(await page.locator('[data-closing-card] .pd-count-labels label').textContent(),standardQuantityLabel);
 assert.equal(await sslInput.inputValue(),'10');
 assert.equal(await sslInput.isEditable(),false);
 const sslBounds=await sslInput.boundingBox();
 assert.ok(Math.abs(sslBounds.x-standardQuantityBounds.x)<=1);
 assert.equal(sslBounds.width,standardQuantityBounds.width);
 assert.equal(await page.locator('.pd-photo-item').count(),1,'Explicit legacy waste evidence is reused after confirmation');
-assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true);
-await page.locator('#pd-dialog-save').click();
+assert.equal(await page.locator('#pd-close-save').isEnabled(),true);
+await page.locator('#pd-close-save').click();
 const mediumInput=page.locator('[data-walk-quantity="102"]');
 await mediumInput.waitFor();
 const sslDraft=writes.at(-1);
@@ -62,18 +62,18 @@ assert.equal(await mediumInput.inputValue(),'4','A historic count alone is never
 assert.equal(await mediumInput.getAttribute('max'),'4');
 await mediumInput.fill('3');
 assert.equal(await page.locator('.pd-photo-controls').isVisible(),true);
-assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);
+assert.equal(await page.locator('#pd-close-save').isDisabled(),true);
 await page.locator('[data-portion-id="7"]').click();
 await page.locator('.kp-portion-editor input:visible').fill('7');
 assert.equal(await mediumInput.inputValue(),'3.5');
 await page.locator('[data-closing-reason="damage"]').click();
 await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);
-await page.locator('#pd-dialog-save').click();
-await page.waitForFunction(()=>document.getElementById('pd-dialog-save').textContent==='Zamknij dzień');
+await page.waitForFunction(()=>!document.getElementById('pd-close-save').disabled);
+await page.locator('#pd-close-save').click();
+await page.waitForFunction(()=>document.getElementById('pd-close-save').textContent==='Zamknij dzień');
 assert.equal(writes.at(-1).input.lines[0].quantity,'0.5');
 assert.equal(ssl.in_stock,'10.0000','Drafts do not change stock');
-await page.locator('#pd-dialog-save').click();
+await page.locator('#pd-close-save').click();
 await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień zamknięty');
 assert.equal(writes.at(-1).input.closing_count_only,undefined);
 assert.equal(ssl.in_stock,'0.0000');
