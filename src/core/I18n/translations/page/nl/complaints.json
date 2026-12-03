@@ -54,5 +54,20 @@
   "home": "Home",
   "file_load_error": "Fout bij downloaden van bestand",
   "connection_error": "Verbindingsfout",
-  "camera_access_error": "Geen toegang tot de camera"
+  "camera_access_error": "Geen toegang tot de camera",
+  "scan_code": "Code scannen",
+  "scan_code_hint": "Barcode of QR op het etiket: bestelling en product worden vanzelf ingevuld",
+  "scan_again": "Een andere code scannen",
+  "scan_frame_hint": "Plaats de barcode of QR-code in het kader",
+  "scan_reading": "Code gelezen: {code}. Product wordt opgezocht…",
+  "scan_found": "Product herkend: {name}. Bestelling {order} geselecteerd.",
+  "scan_found_several": "Dit product staat in {count} geleverde bestellingen: de meest recente is geselecteerd, u kunt een andere kiezen.",
+  "scan_not_delivered": "Product herkend: {name}, maar het staat in geen enkele geleverde bestelling. Kies de bestelling en het product in de lijsten.",
+  "scan_unknown": "Code {code} wordt niet herkend. Scan een andere code, of kies de bestelling en het product in de lijsten.",
+  "scan_failed": "Code {code} kon niet worden gecontroleerd. Probeer opnieuw, of kies de bestelling en het product in de lijsten.",
+  "scan_invalid": "De gelezen code is leeg of te lang. Probeer opnieuw.",
+  "scan_insecure": "De camera is alleen beschikbaar op een beveiligd adres (https).",
+  "scan_no_camera": "Er is geen camera beschikbaar op dit toestel.",
+  "scan_camera_denied": "Toegang tot de camera is geweigerd. Sta de camera toe voor deze site in de browserinstellingen.",
+  "scan_decoder_error": "De codelezer kon niet laden. Controleer de verbinding en probeer opnieuw."
 }

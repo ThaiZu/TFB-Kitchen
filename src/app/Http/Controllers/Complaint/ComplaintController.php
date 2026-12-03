@@ -51,6 +51,17 @@ class ComplaintController extends Controller
             null,
             []
         );
+        // Retour du scanner caméra : /complaints/new?code=… Le code est
+        // reconnu côté serveur, la vue présélectionne commande et produit.
+        $scan = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['code'])) {
+            $scan = $this->safeFetch(
+                fn() => $this->complaintService->identifyScannedCode($_GET['code'], $deliveredOrders),
+                $this->warnings,
+                null,
+                null
+            );
+        }
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $post  = $_POST  ?? [];
             $files = $_FILES ?? [];
@@ -80,6 +91,7 @@ class ComplaintController extends Controller
         $this->view('complaints/create', [
             'complaint_reasons' => $reasons,
             'delivered_orders'  => $deliveredOrders,
+            'scan'              => $scan,
         ]);
     }
     /**

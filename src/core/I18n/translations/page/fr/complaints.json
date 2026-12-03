@@ -54,5 +54,20 @@
   "home": "Accueil",
   "file_load_error": "Erreur de téléchargement du fichier",
   "connection_error": "Erreur de connexion",
-  "camera_access_error": "Accès à la caméra indisponible"
+  "camera_access_error": "Accès à la caméra indisponible",
+  "scan_code": "Scanner le code",
+  "scan_code_hint": "Code-barres ou QR de l'étiquette : la commande et le produit se remplissent seuls",
+  "scan_again": "Scanner un autre code",
+  "scan_frame_hint": "Placez le code-barres ou le QR dans le cadre",
+  "scan_reading": "Code lu : {code}. Recherche du produit…",
+  "scan_found": "Produit reconnu : {name}. Commande {order} sélectionnée.",
+  "scan_found_several": "Ce produit figure dans {count} commandes livrées : la plus récente est sélectionnée, vous pouvez en choisir une autre.",
+  "scan_not_delivered": "Produit reconnu : {name}, mais il ne figure dans aucune commande livrée. Choisissez la commande et le produit dans les listes.",
+  "scan_unknown": "Le code {code} n'est pas reconnu. Scannez un autre code, ou choisissez la commande et le produit dans les listes.",
+  "scan_failed": "Le code {code} n'a pas pu être vérifié. Réessayez, ou choisissez la commande et le produit dans les listes.",
+  "scan_invalid": "Le code lu est vide ou trop long. Réessayez.",
+  "scan_insecure": "La caméra n'est accessible que sur une adresse sécurisée (https).",
+  "scan_no_camera": "Aucune caméra n'est disponible sur cet appareil.",
+  "scan_camera_denied": "L'accès à la caméra est refusé. Autorisez la caméra pour ce site dans les réglages du navigateur.",
+  "scan_decoder_error": "Le lecteur de codes n'a pas pu se charger. Vérifiez la connexion et réessayez."
 }
