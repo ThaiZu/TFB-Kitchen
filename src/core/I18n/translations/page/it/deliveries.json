@@ -1,4 +1,10 @@
 {
+  "pallet_preview": "Visualizza pallet",
+  "pallet": "Pallet",
+  "all_lines": "Tutte le righe",
+  "unassigned_pallet": "Senza pallet",
+  "no_pallets": "Nessuna informazione sui pallet per questa consegna.",
+  "whole_delivery": "La ricezione comprende tutta la consegna.",
   "deliveries_title": "Consegne",
   "receive_title": "Ricevi consegna",
   "refresh_list": "Aggiorna",

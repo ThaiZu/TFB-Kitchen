@@ -11,8 +11,8 @@ use App\Kitchen\core\Support\ShiftSession;
 
 $checks=0;$expect=function($value,$message)use(&$checks){++$checks;if(!$value)throw new RuntimeException($message);};
 $order=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','can_receive'=>true,'shipment_revision'=>3,'now'=>'2026-11-04T11:00','lines'=>[
-    ['key'=>str_repeat('a',64),'name'=>'Croissant <script>alert(1)</script>','sku'=>'CR','ordered'=>3,'declared'=>2,'quantity'=>2,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
-    ['key'=>str_repeat('b',64),'name'=>'Gift','sku'=>'CR','ordered'=>0,'declared'=>1,'quantity'=>1,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
+    ['key'=>str_repeat('a',64),'name'=>'Croissant <script>alert(1)</script>','sku'=>'CR','pallet_id'=>'123','ordered'=>3,'declared'=>2,'quantity'=>2,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
+    ['key'=>str_repeat('b',64),'name'=>'Gift','sku'=>'CR','pallet_id'=>'456','ordered'=>0,'declared'=>1,'quantity'=>1,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
 ]];
 $repository=new class($order) extends DeliveryRepository {
     public array $writes=[];public bool $fail=false;public bool $networkFailure=false;
@@ -49,7 +49,7 @@ foreach(['pl','en','fr','nl','it'] as $lang){
         if($view==='receive') {
             $expect($xpath->query('//*[contains(@class,"dl-ordered")]')->length===2,'Ordered quantities have their own column');
             $expect($xpath->query('//input[starts-with(@id,"qty-") and @step="1"]')->length===2,'Whole packages only');
-            $expect($xpath->query('//input[@id="qty-1" and @value="3"]')->length===1,'Receipt defaults to ordered quantity, not shipment declaration');
+            $expect($xpath->query('//input[@id="qty-1" and @value="2"]')->length===1,'Receipt defaults to quantity declared on the WDT line');
             $expect(!str_contains($html,'1 opakowanie ='),'Pack contents removed');
         }
         if($view==='receive')$expect($xpath->query('//input[@id="dlDate" and @type="date"] | //input[@id="dlTime" and @type="time"]')->length===2,'Separate editable date and time controls');
@@ -57,7 +57,12 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     }
 }
 GlobalRegistry::set('lang_code','pl');
-foreach(['empty'=>['available'=>true,'orders'=>[],'has_shift'=>true], 'unavailable'=>['available'=>false,'orders'=>[],'has_shift'=>true], 'closed'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'DELIVERED','delivered_on'=>'2026-11-03 09:45:00']),'has_shift'=>true], 'archived'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'ARCHIVED','delivered_on'=>null]),'has_shift'=>true], 'anonymous'=>['available'=>true,'order'=>$order,'has_shift'=>false]] as $name=>$data){
+$legacy = $order;
+$legacy['shipment_revision'] = 0;
+foreach (array_keys($legacy['lines']) as $index) unset($legacy['lines'][$index]['pallet_id']);
+$mixed = $order;
+$mixed['lines'][1]['pallet_id'] = null;
+foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mixed'=>['available'=>true,'order'=>$mixed,'has_shift'=>false], 'empty'=>['available'=>true,'orders'=>[],'has_shift'=>true], 'unavailable'=>['available'=>false,'orders'=>[],'has_shift'=>true], 'closed'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'DELIVERED','delivered_on'=>'2026-11-03 09:45:00']),'has_shift'=>true], 'archived'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'ARCHIVED','delivered_on'=>null]),'has_shift'=>true], 'anonymous'=>['available'=>true,'order'=>$order,'has_shift'=>false]] as $name=>$data){
     ob_start();$container->get(Controller::class)->view('deliveries/'.(isset($data['order'])?'receive':'index'),$base+$data);$html=ob_get_clean();
     file_put_contents($dir.'/'.$name.'.html',$html);
     if(isset($data['order']))$expect(!str_contains($html,'id="dlSave"'),'Read-only delivery has no save button');

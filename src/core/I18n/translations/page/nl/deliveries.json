@@ -1,4 +1,10 @@
 {
+  "pallet_preview": "Pallet bekijken",
+  "pallet": "Pallet",
+  "all_lines": "Alle regels",
+  "unassigned_pallet": "Geen pallet toegewezen",
+  "no_pallets": "Geen palletinformatie voor deze levering.",
+  "whole_delivery": "De ontvangst omvat de hele levering.",
   "deliveries_title": "Leveringen",
   "receive_title": "Levering ontvangen",
   "refresh_list": "Vernieuwen",

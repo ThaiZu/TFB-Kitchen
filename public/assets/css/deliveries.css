@@ -10,3 +10,8 @@
 
 .dl-ordered strong,.dl-diff-cell .dl-difference{display:flex;min-height:52px;align-items:center;justify-content:center}
 @media(max-width:650px){.dl-quantity-label{min-height:4em}.dl-line{align-items:start}}
+
+.dl-pallet-picker { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-block: 1rem; }
+.dl-pallet-picker select { min-height: 48px; max-width: 100%; padding: 0 .75rem; font: inherit; }
+.dl-line[hidden], .dl-pallet-picker[hidden], .dl-line small[hidden] { display: none; }
+.dl-product [data-pallet-label] { overflow-wrap: anywhere; }
