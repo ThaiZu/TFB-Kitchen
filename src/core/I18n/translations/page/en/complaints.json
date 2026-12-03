@@ -54,5 +54,20 @@
   "home": "Home",
   "file_load_error": "File download error",
   "connection_error": "Connection error",
-  "camera_access_error": "Camera access is unavailable"
+  "camera_access_error": "Camera access is unavailable",
+  "scan_code": "Scan the code",
+  "scan_code_hint": "Barcode or QR on the label: the order and product fill in by themselves",
+  "scan_again": "Scan another code",
+  "scan_frame_hint": "Place the barcode or QR code inside the frame",
+  "scan_reading": "Code read: {code}. Looking up the product…",
+  "scan_found": "Product recognised: {name}. Order {order} selected.",
+  "scan_found_several": "This product appears in {count} delivered orders: the most recent one is selected, you can choose another.",
+  "scan_not_delivered": "Product recognised: {name}, but it is not in any delivered order. Choose the order and product from the lists.",
+  "scan_unknown": "Code {code} is not recognised. Scan another code, or choose the order and product from the lists.",
+  "scan_failed": "Code {code} could not be checked. Try again, or choose the order and product from the lists.",
+  "scan_invalid": "The code read is empty or too long. Try again.",
+  "scan_insecure": "The camera is only available on a secure address (https).",
+  "scan_no_camera": "No camera is available on this device.",
+  "scan_camera_denied": "Camera access is denied. Allow the camera for this site in the browser settings.",
+  "scan_decoder_error": "The code reader could not load. Check the connection and try again."
 }

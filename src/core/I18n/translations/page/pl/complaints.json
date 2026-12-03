@@ -54,5 +54,20 @@
   "home": "Strona główna",
   "file_load_error": "Błąd pobierania pliku",
   "connection_error": "Błąd połączenia",
-  "camera_access_error": "Brak dostępu do kamery"
+  "camera_access_error": "Brak dostępu do kamery",
+  "scan_code": "Zeskanuj kod",
+  "scan_code_hint": "Kod kreskowy lub QR z etykiety: zamówienie i produkt uzupełnią się same",
+  "scan_again": "Zeskanuj inny kod",
+  "scan_frame_hint": "Umieść kod kreskowy lub QR w ramce",
+  "scan_reading": "Odczytano kod: {code}. Wyszukiwanie produktu…",
+  "scan_found": "Rozpoznano produkt: {name}. Wybrano zamówienie {order}.",
+  "scan_found_several": "Ten produkt występuje w {count} dostarczonych zamówieniach: wybrano najnowsze, możesz wybrać inne.",
+  "scan_not_delivered": "Rozpoznano produkt: {name}, ale nie ma go w żadnym dostarczonym zamówieniu. Wybierz zamówienie i produkt z list.",
+  "scan_unknown": "Kod {code} nie został rozpoznany. Zeskanuj inny kod lub wybierz zamówienie i produkt z list.",
+  "scan_failed": "Nie udało się sprawdzić kodu {code}. Spróbuj ponownie lub wybierz zamówienie i produkt z list.",
+  "scan_invalid": "Odczytany kod jest pusty lub zbyt długi. Spróbuj ponownie.",
+  "scan_insecure": "Kamera jest dostępna tylko pod bezpiecznym adresem (https).",
+  "scan_no_camera": "Na tym urządzeniu nie ma dostępnej kamery.",
+  "scan_camera_denied": "Odmówiono dostępu do kamery. Zezwól na kamerę dla tej strony w ustawieniach przeglądarki.",
+  "scan_decoder_error": "Nie udało się załadować czytnika kodów. Sprawdź połączenie i spróbuj ponownie."
 }

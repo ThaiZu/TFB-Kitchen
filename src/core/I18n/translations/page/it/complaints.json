@@ -54,5 +54,20 @@
   "home": "Home",
   "file_load_error": "Errore di download del file",
   "connection_error": "Errore di connessione",
-  "camera_access_error": "Accesso alla fotocamera non disponibile"
+  "camera_access_error": "Accesso alla fotocamera non disponibile",
+  "scan_code": "Scansiona il codice",
+  "scan_code_hint": "Codice a barre o QR dell'etichetta: ordine e prodotto si compilano da soli",
+  "scan_again": "Scansiona un altro codice",
+  "scan_frame_hint": "Inquadra il codice a barre o il QR nella cornice",
+  "scan_reading": "Codice letto: {code}. Ricerca del prodotto…",
+  "scan_found": "Prodotto riconosciuto: {name}. Ordine {order} selezionato.",
+  "scan_found_several": "Questo prodotto compare in {count} ordini consegnati: è selezionato il più recente, puoi sceglierne un altro.",
+  "scan_not_delivered": "Prodotto riconosciuto: {name}, ma non compare in nessun ordine consegnato. Scegli l'ordine e il prodotto dagli elenchi.",
+  "scan_unknown": "Il codice {code} non è riconosciuto. Scansiona un altro codice, oppure scegli l'ordine e il prodotto dagli elenchi.",
+  "scan_failed": "Non è stato possibile verificare il codice {code}. Riprova, oppure scegli l'ordine e il prodotto dagli elenchi.",
+  "scan_invalid": "Il codice letto è vuoto o troppo lungo. Riprova.",
+  "scan_insecure": "La fotocamera è disponibile solo su un indirizzo sicuro (https).",
+  "scan_no_camera": "Nessuna fotocamera disponibile su questo dispositivo.",
+  "scan_camera_denied": "L'accesso alla fotocamera è negato. Consenti la fotocamera per questo sito nelle impostazioni del browser.",
+  "scan_decoder_error": "Il lettore di codici non si è caricato. Controlla la connessione e riprova."
 }

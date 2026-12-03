@@ -92,7 +92,7 @@
         border-bottom: 1px solid var(--c-line, rgba(36,26,22,.09));
     }
     .cp-step-num {
-        width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+        width: 30px; height: 30px; border-radius: var(--r-sm, 9px); flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
         background: var(--c-primary, #8D1D2C); color: #fff;
         font-family: var(--font-display); font-size: .9rem; line-height: 1;
@@ -102,6 +102,8 @@
     .cp-step-title { font-size: .98rem; font-weight: 700; color: var(--c-ink, #241f1c); line-height: 1.25; }
     .cp-step-sub { font-size: .78rem; color: var(--c-muted, #7a7168); margin-top: 2px; line-height: 1.4; }
     .cp-step-body { padding: 16px 18px; }
+    /* Sous la barre du haut quand on y revient après un scan. */
+    #scanSection { scroll-margin-top: 76px; }
 
     /* Marqueur « à développer » — le bloc est visible pour situer le
        parcours à venir, mais rien n'y est saisissable. */
@@ -109,21 +111,66 @@
         display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
         font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
         color: #8a5a12; background: rgba(193,122,42,.16);
-        border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+        border-radius: 7px; padding: 4px 10px; white-space: nowrap;
     }
     .cp-step.is-wip { opacity: .72; }
     .cp-step.is-wip .cp-step-body { pointer-events: none; }
 
-    /* Scan du code QR — la voie rapide vers le produit, donc la plus visible. */
+    /* Scan du code — la voie rapide vers le produit, donc la plus visible :
+       un code lu remplit la commande et le produit, les listes restent
+       en dessous pour tout ce que la caméra ne reconnaît pas. */
     .cp-scan {
         display: flex; align-items: center; justify-content: center; gap: 11px;
         width: 100%; min-height: 58px; padding: 0 18px;
-        border: 1px dashed rgba(141,29,44,.4); border-radius: var(--r-md, 13px);
-        background: rgba(141,29,44,.05); color: var(--c-primary, #8D1D2C);
-        font-family: inherit; font-size: 1rem; font-weight: 600;
+        border: 1px solid rgba(141,29,44,.32); border-radius: var(--r-md, 13px);
+        background: var(--c-primary-soft, #f4dfe2); color: var(--c-primary, #8D1D2C);
+        font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
+        transition: background .15s ease, transform .1s ease;
+        -webkit-tap-highlight-color: transparent;
     }
+    .cp-scan:hover { background: #efd2d6; }
+    .cp-scan:active { transform: scale(.985); }
     .cp-scan i { font-size: 1.5rem; line-height: 1; }
-    .cp-scan-hint { font-size: .78rem; color: var(--c-muted, #7a7168); text-align: center; margin-top: 8px; }
+
+    /* Résultat du scan : texte coloré et icône, dans un rectangle teinté. */
+    .cp-scan-result {
+        display: flex; align-items: flex-start; gap: 10px;
+        margin-bottom: 12px; padding: 12px 14px;
+        border-radius: var(--r-md, 13px);
+        font-size: .9rem; line-height: 1.45;
+    }
+    .cp-scan-result i { font-size: 1.15rem; line-height: 1.25; flex-shrink: 0; }
+    .cp-scan-result p { margin: 0; }
+    .cp-scan-result p + p { margin-top: 4px; }
+    .cp-scan-result.is-ok    { background: rgba(45,122,62,.10);  color: #1f5a2c; }
+    .cp-scan-result.is-warn  { background: rgba(193,122,42,.14); color: #7a4a12; }
+    .cp-scan-result.is-error { background: rgba(141,29,44,.08);  color: #6e1622; }
+
+    /* Fenêtre de scan : l'image prend la place, un cadre dit où viser. */
+    .scan-view {
+        position: relative; overflow: hidden;
+        aspect-ratio: 4 / 3; max-height: 62vh; margin: 0 auto;
+        border-radius: var(--r-md, 13px); background: #000;
+    }
+    .scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scan-frame {
+        position: absolute; left: 10%; right: 10%; top: 24%; bottom: 24%;
+        border: 2px solid rgba(255,255,255,.9); border-radius: 12px;
+        box-shadow: 0 0 0 9999px rgba(0,0,0,.35);
+        pointer-events: none;
+    }
+    .scan-status {
+        margin-top: 12px; min-height: 1.4em;
+        font-size: .92rem; text-align: center; color: var(--c-muted, #7a7168);
+    }
+    .scan-status.is-error { color: #6e1622; }
+    .scan-status.is-ok { color: #1f5a2c; font-weight: 600; }
+    /* Boutons du bas : même taille, toute la largeur. */
+    .scan-actions {
+        display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px;
+        width: 100%; margin: 0;
+    }
+    .scan-actions .btn { min-height: 50px; border-radius: var(--r-md, 13px); font-weight: 600; }
 
     /* Barre d'action — la soumission ne doit pas se perdre en bas de page. */
     .cp-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
@@ -181,29 +228,84 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                les emboîtait les unes dans les autres, deux bordures et deux
                ombres pour une seule idée. Le formulaire porte directement les
                étapes. #}
-            <form method="POST" enctype="multipart/form-data" id="complaintForm">
-                            {# ── Scan du code QR — à développer ──
-                               Placé avant le choix de la commande : à terme,
-                               scanner l'étiquette identifiera le produit
-                               directement, sans dérouler deux listes. Le bloc
-                               est visible pour situer ce parcours, mais rien
-                               n'y est saisissable tant qu'il n'existe pas. #}
-                            <div class="cp-step is-wip">
+            {# action explicite : un retour de scan (?code=…) ne doit pas
+               repartir avec l'envoi du formulaire. #}
+            <form method="POST" action="{{ ROOT }}/complaints/new" enctype="multipart/form-data" id="complaintForm">
+                            {# ── Scan du code ──
+                               Placé avant le choix de la commande : scanner
+                               l'étiquette (code-barres ou QR) identifie le
+                               produit sans dérouler deux listes. La caméra lit
+                               le code, le serveur dit quelle matière il désigne
+                               (même vérification que l'inventaire par
+                               douchette), la page présélectionne la commande
+                               livrée la plus récente qui la contient. #}
+                            <div class="cp-step" id="scanSection">
                                 <div class="cp-step-head">
                                     <span class="cp-step-num">{{ icons.svg('qr-code', 16) }}</span>
                                     <div class="cp-step-titles">
-                                        <div class="cp-step-title">{{ translations.scan_qr }}</div>
-                                        <div class="cp-step-sub">{{ translations.scan_qr_hint }}</div>
+                                        <div class="cp-step-title">{{ translations.scan_code }}</div>
+                                        <div class="cp-step-sub">{{ translations.scan_code_hint }}</div>
                                     </div>
-                                    <span class="cp-wip-tag">
-                                        <i class="bi bi-tools"></i>{{ translations.to_be_developed }}
-                                    </span>
                                 </div>
                                 <div class="cp-step-body">
-                                    <button type="button" class="cp-scan" disabled>
-                                        {{ icons.svg('qr-code', 26) }}
-                                        <span>{{ translations.scan_qr }}</span>
+                                    {% if scan %}
+                                        {% set scan_order = (delivered_orders|filter(o => o.id == (scan.order_ids|first))|first) %}
+                                        {% set scan_tone = scan.status == 'found' ? 'is-ok' : (scan.status == 'failed' ? 'is-error' : 'is-warn') %}
+                                        <div class="cp-scan-result {{ scan_tone }}" id="scanResult" role="status" tabindex="-1">
+                                            <i class="bi {{ scan.status == 'found' ? 'bi-check-circle' : 'bi-exclamation-triangle' }}" aria-hidden="true"></i>
+                                            <div>
+                                                {% if scan.status == 'found' %}
+                                                    <p>{{ translations.scan_found|replace({'{name}': scan.material_name, '{order}': scan_order.order_key|default('')}) }}</p>
+                                                    {% if scan.order_ids|length > 1 %}
+                                                        <p>{{ translations.scan_found_several|replace({'{count}': scan.order_ids|length}) }}</p>
+                                                    {% endif %}
+                                                {% elseif scan.status == 'not_delivered' %}
+                                                    <p>{{ translations.scan_not_delivered|replace({'{name}': scan.material_name}) }}</p>
+                                                {% elseif scan.status == 'unknown' %}
+                                                    <p>{{ translations.scan_unknown|replace({'{code}': scan.code}) }}</p>
+                                                {% elseif scan.status == 'failed' %}
+                                                    <p>{{ translations.scan_failed|replace({'{code}': scan.code}) }}</p>
+                                                {% else %}
+                                                    <p>{{ translations.scan_invalid }}</p>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    <button type="button" class="cp-scan" id="scanCodeBtn">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                        <span>{{ scan ? translations.scan_again : translations.scan_code }}</span>
                                     </button>
+                                </div>
+                            </div>
+
+                            {# Fenêtre de scan #}
+                            <div class="modal fade" id="scanModal" tabindex="-1" aria-labelledby="scanModalLabel" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="scanModalLabel">
+                                                <i class="bi bi-upc-scan me-2"></i>{{ translations.scan_code }}
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                                        </div>
+                                        <div class="modal-body p-3">
+                                            <div class="scan-view">
+                                                <video id="scanVideo" autoplay muted playsinline></video>
+                                                <div class="scan-frame" aria-hidden="true"></div>
+                                            </div>
+                                            <div class="scan-status" id="scanStatus" role="status" aria-live="polite"></div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <div class="scan-actions">
+                                                <button type="button" class="btn btn-outline-secondary" id="scanSwitchBtn" hidden>
+                                                    <i class="bi bi-arrow-repeat me-1"></i>{{ translations.switch_camera }}
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                                    {{ translations.close }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -421,6 +523,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="{{ ROOT }}/assets/js/code-scanner.js?v=1"></script>
 <script>
 (function () {
     const orderSelect   = document.getElementById('order_select');
@@ -437,6 +540,8 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
     const attachmentSection = document.getElementById('attachmentSection');
     const submitSection     = document.getElementById('submitSection');
     const lotSection        = document.getElementById('lotSection');
+    const scan = {{ scan|json_encode|raw }};
+    let scannedMaterialId = scan && scan.id_material ? Number(scan.id_material) : null;
     function showProductSections() {
         productSection.style.display    = '';
         reasonSection.style.display     = '';
@@ -485,10 +590,18 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
             materialSelect.appendChild(opt);
         });
         showProductSections();
+        // Produit scanné : on le garde en changeant de commande, s'il y figure.
+        if (scannedMaterialId !== null
+            && materialSelect.querySelector('option[value="' + scannedMaterialId + '"]')) {
+            materialSelect.value = String(scannedMaterialId);
+            materialSelect.dispatchEvent(new Event('change'));
+        }
     });
     // Zmiana produktu – uzupełnij pola ukryte i max ilości
-    materialSelect.addEventListener('change', function () {
+    materialSelect.addEventListener('change', function (event) {
         const opt = this.options[this.selectedIndex];
+        // Un autre produit choisi à la main : on oublie celui du scan.
+        if (event.isTrusted && String(this.value) !== String(scannedMaterialId)) scannedMaterialId = null;
         hideProductDetail();
         if (!this.value) return;
         idMaterialInput.value  = this.value;
@@ -503,6 +616,81 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
         }
         qtySection.style.display = '';
     });
+    // ===================== SCAN DU CODE =====================
+    (function () {
+        const button    = document.getElementById('scanCodeBtn');
+        const modalEl   = document.getElementById('scanModal');
+        const video     = document.getElementById('scanVideo');
+        const status    = document.getElementById('scanStatus');
+        const switchBtn = document.getElementById('scanSwitchBtn');
+        if (!button || !modalEl || !window.KitchenCodeScanner) return;
+        const modal = new bootstrap.Modal(modalEl);
+        const messages = {
+            aim:       '{{ translations.scan_frame_hint|escape("js") }}',
+            reading:   '{{ translations.scan_reading|escape("js") }}',
+            insecure:  '{{ translations.scan_insecure|escape("js") }}',
+            unsupported: '{{ translations.scan_no_camera|escape("js") }}',
+            no_camera: '{{ translations.scan_no_camera|escape("js") }}',
+            denied:    '{{ translations.scan_camera_denied|escape("js") }}',
+            decoder:   '{{ translations.scan_decoder_error|escape("js") }}',
+            camera:    '{{ translations.camera_access_error|escape("js") }}',
+        };
+        function say(text, tone) {
+            status.textContent = text;
+            status.className = 'scan-status' + (tone ? ' is-' + tone : '');
+        }
+        const scanner = KitchenCodeScanner.create({
+            video: video,
+            zxingSrc: '{{ ROOT }}/assets/vendors/zxing/zxing-library.min.js?v=0.23.0',
+            onCode: function (code) {
+                switchBtn.hidden = true;
+                say(messages.reading.replace('{code}', code), 'ok');
+                if (navigator.vibrate) navigator.vibrate(60);
+                // Le serveur dit quelle matière ce code désigne ; la page
+                // revient avec la commande et le produit présélectionnés.
+                window.location.assign('{{ ROOT }}/complaints/new?code=' + encodeURIComponent(code));
+            },
+        });
+        async function open() {
+            say(messages.aim);
+            switchBtn.hidden = true;
+            try {
+                await scanner.start();
+                switchBtn.hidden = scanner.cameraCount() < 2;
+            } catch (err) {
+                const text = messages[err.reason] || messages.camera;
+                say(err.reason === 'camera' ? text + ' : ' + err.message : text, 'error');
+            }
+        }
+        button.addEventListener('click', function () { modal.show(); });
+        modalEl.addEventListener('shown.bs.modal', open);
+        modalEl.addEventListener('hidden.bs.modal', function () { scanner.stop(); });
+        switchBtn.addEventListener('click', async function () {
+            switchBtn.disabled = true;
+            say(messages.aim);
+            try { await scanner.switchCamera(); }
+            catch (err) { say(messages[err.reason] || messages.camera, 'error'); }
+            finally { switchBtn.disabled = false; }
+        });
+    })();
+
+    // Retour de scan : commande la plus récente et produit présélectionnés.
+    // L'écran montre le message du scan, la commande et le produit ensemble,
+    // et le curseur attend dans la quantité, la prochaine chose à saisir.
+    if (scan) {
+        // L'adresse redevient /complaints/new : recharger ne relance pas la recherche.
+        if (window.history && history.replaceState) history.replaceState(null, '', '{{ ROOT }}/complaints/new');
+        if (scan.status === 'found' && scan.order_ids.length) {
+            orderSelect.value = String(scan.order_ids[0]);
+            orderSelect.dispatchEvent(new Event('change'));
+            document.getElementById('scanSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (idMaterialInput.value) qtyInput.focus({ preventScroll: true });
+        } else {
+            const result = document.getElementById('scanResult');
+            if (result) result.focus({ preventScroll: true });
+        }
+    }
+
     // ===================== KAMERA =====================
     (function () {
         let currentStream  = null;
