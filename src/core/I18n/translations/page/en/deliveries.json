@@ -1,4 +1,10 @@
 {
+  "pallet_preview": "Pallet preview",
+  "pallet": "Pallet",
+  "all_lines": "All lines",
+  "unassigned_pallet": "Unassigned",
+  "no_pallets": "No pallet information for this delivery.",
+  "whole_delivery": "Receipt covers the entire delivery.",
   "deliveries_title": "Deliveries",
   "receive_title": "Receive delivery",
   "refresh_list": "Refresh",

@@ -1,12 +1,55 @@
 (() => {
     'use strict';
+    const rows = [...document.querySelectorAll('.dl-line')];
+    const picker = document.getElementById('dlPallet');
+    function applyPalletFilter() {
+        for (const row of rows) {
+            const pallet = row.dataset.pallet || 'unassigned';
+            row.hidden = picker.value !== 'all' && picker.value !== pallet;
+        }
+    }
+
+    function refreshPallets() {
+        const present = rows.filter(row => row.isConnected);
+        const labels = new Map();
+        for (const row of present) {
+            if (row.dataset.pallet) labels.set(row.dataset.pallet, row.querySelector('[data-pallet-label]').textContent);
+        }
+        const selected = picker.value;
+        const unassigned = picker.querySelector('[value="unassigned"]');
+        for (const option of picker.querySelectorAll('[data-pallet-option]')) option.remove();
+        unassigned.hidden = present.every(row => row.dataset.pallet);
+        const ids = [...labels.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
+        for (const id of ids) {
+            const option = new Option(labels.get(id), id);
+            option.dataset.palletOption = '';
+            picker.add(option, unassigned);
+        }
+        picker.value = labels.has(selected) || (labels.size && selected === 'unassigned' && !unassigned.hidden) ? selected : 'all';
+        picker.parentElement.hidden = labels.size === 0;
+        document.getElementById('dlNoPallets').hidden = labels.size > 0;
+        for (const row of present) row.querySelector('[data-pallet-label]').hidden = labels.size === 0;
+        applyPalletFilter();
+    }
+
+    if (picker) {
+        refreshPallets();
+        picker.addEventListener('change', applyPalletFilter);
+        // Browser validation needs to focus the invalid quantity, including on another pallet.
+        document.getElementById('dlForm').addEventListener('invalid', event => {
+            if (event.target.closest('.dl-line[hidden]')) {
+                picker.value = 'all';
+                applyPalletFilter();
+            }
+        }, true);
+    }
     const dataNode=document.getElementById('dlData');
     if (!dataNode) return;
     const {root,order,messages:m}=JSON.parse(dataNode.textContent);
     const form=document.getElementById('dlForm'), fieldset=form.querySelector('fieldset'), save=document.getElementById('dlSave');
     if (!save) return;
     const notice=document.getElementById('dlNotice'), check=document.getElementById('dlCheck'), dialog=document.getElementById('dlConfirm'), issues=document.getElementById('dlIssues'), confirmText=document.getElementById('dlConfirmText'), confirmSave=document.getElementById('dlConfirmSave');
-    const rows=[...document.querySelectorAll('.dl-line')], format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
+    const format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
     let pending=null, busy=false, confirmedExclusion=false, uncertain=false, dirty=false;
     const show=(text,success=false)=>{notice.hidden=false;notice.textContent=text;notice.classList.toggle('is-success',success);notice.scrollIntoView({block:'nearest'});};
     function summary(){let packs=0,different=0;rows.forEach(row=>{const qty=Number(row.querySelector('input').value),diff=qty-Number(row.dataset.ordered);packs+=Number.isFinite(qty)?qty:0;if(diff!==0)different++;const output=row.querySelector('output');output.textContent=`${diff>0?'+':''}${format(diff)}`;output.classList.toggle('is-different',diff!==0);});document.getElementById('dlSummary').textContent=`${format(packs)} ${m.packs} · ${different} ${m.differing_lines}`;return {packs,different};}
@@ -25,6 +68,7 @@
             row.querySelector('.dl-stepper').replaceWith(value);
             const caption=document.createElement('span');caption.className=label.className;caption.textContent=m.received;label.replaceWith(caption);
         });
+        if (excludedIndexes.size && picker) refreshPallets();
         const date=document.createElement('div');date.className='dl-date';
         const label=document.createElement('span');label.textContent=m.actual_delivery_date;
         const value=document.createElement('strong');const [day,time]=pending.delivered_on.split('T');value.textContent=day.split('-').reverse().join('.')+' '+time;

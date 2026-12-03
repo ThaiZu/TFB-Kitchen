@@ -1,4 +1,10 @@
 {
+  "pallet_preview": "Voir une palette",
+  "pallet": "Palette",
+  "all_lines": "Toutes les lignes",
+  "unassigned_pallet": "Sans palette",
+  "no_pallets": "Aucune information de palette pour cette livraison.",
+  "whole_delivery": "La réception concerne toute la livraison.",
   "deliveries_title": "Livraisons",
   "receive_title": "Réceptionner la livraison",
   "refresh_list": "Actualiser",

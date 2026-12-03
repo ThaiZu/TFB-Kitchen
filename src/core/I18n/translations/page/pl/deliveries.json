@@ -1,4 +1,10 @@
 {
+  "pallet_preview": "Podgląd palety",
+  "pallet": "Paleta",
+  "all_lines": "Wszystkie pozycje",
+  "unassigned_pallet": "Bez przypisanej palety",
+  "no_pallets": "Brak informacji o paletach dla tej dostawy.",
+  "whole_delivery": "Przyjęcie obejmuje całą dostawę.",
   "deliveries_title": "Dostawy",
   "receive_title": "Przyjęcie dostawy",
   "refresh_list": "Odśwież",
