@@ -12,9 +12,36 @@ else if(op==='open'){sheet.status='OPEN';sheet.revision=1;sheet.default_view='st
 else if(op==='close'){sheet.status='CLOSED';sheet.read_only=true;sheet.default_view='closing';sheet.closing={lines:[]};}else throw Error(op);const result={success:true,data:{status:sheet.status,revision:sheet.revision}};applied.set(input.request_id,result);return route.fulfill({json:result});}
 if(date!==today)await delay(500);const data=date===today?sheet:{...sheet,date,status:'CLOSED',read_only:true,default_view:'closing',closing:{lines:[]}};return route.fulfill({contentType:'text/html',body:fixture.replace(/(name="date" type="date" value=")[^"]*/,(_,prefix)=>prefix+data.date).replace('data-view="opening"','data-view="'+(data.default_view||'opening')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(data).replace(/</g,'\\u003c')+b)});
 });
-await page.goto('http://kitchen.test/kitchen/production-day?date='+today);await page.getByRole('button',{name:'Przelicz produkty',exact:true}).click();assert.equal(await page.locator('[data-count-product]').count(),1);assert.equal(await page.locator('#pd-dialog-body .kp-portion-editor').count(),0);while(await page.locator('[data-count-product]').count()){const input=page.locator('[data-count-product]'),id=await input.getAttribute('data-count-product');await input.fill(id==='2'?'3':'1.125');await page.locator('#pd-dialog-save').click();}assert.equal(writes.length,0,'Per-product confirmations do not write inventory');await page.screenshot({path:path.join(dir,'stock-count-'+width+'.png')});
-let readStarted=page.waitForRequest(r=>new URL(r.url()).pathname==='/kitchen/production-day/data');await page.locator('#pd-dialog-save').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);assert.equal(await page.locator('#pd-dialog-save').getAttribute('aria-busy'),'true');assert.match(await page.locator('#pd-dialog-save').getAttribute('class'),/pd-button-loading/);await page.locator('#pd-modal-form').evaluate(f=>f.requestSubmit());
-if(width===390){await page.waitForSelector('#pd-feedback button');assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#pd-busy-status').isVisible(),false);const requestId=writes.at(-1).input.request_id;await page.locator('#pd-feedback button').click();await readStarted;await page.waitForSelector('[data-carry-card]');assert.equal(writes.at(-1).input.request_id,requestId);}else{await readStarted;assert.equal(await page.locator('dialog[open]').count(),1,'Count modal stays visible while refreshing after successful POST');assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);await page.waitForSelector('dialog[open]',{state:'hidden'});}
+await page.goto('http://kitchen.test/kitchen/production-day?date='+today);
+assert.equal(await page.locator('[data-count-product]').count(),1);
+assert.equal(await page.locator('dialog[open], .pd-count-card .kp-portion-editor').count(),0);
+while(await page.locator('[data-count-product]').count()){
+ const input=page.locator('[data-count-product]'),id=await input.getAttribute('data-count-product');
+ await input.fill(id==='2'?'3':'1.125');
+ await page.locator('#pd-count-next').click();
+}
+assert.equal(writes.length,0,'Per-product confirmations do not write inventory');
+await page.screenshot({path:path.join(dir,'stock-count-'+width+'.png')});
+let readStarted=page.waitForRequest(r=>new URL(r.url()).pathname==='/kitchen/production-day/data');
+await page.locator('#pd-count-next').click();
+assert.equal(await page.locator('#pd-count-next').isDisabled(),true);
+assert.equal(await page.locator('#pd-count-next').getAttribute('aria-busy'),'true');
+await page.locator('#pd-count-next').evaluate(button=>button.dispatchEvent(new Event('click')));
+if(width===390){
+ await page.waitForSelector('#pd-feedback button');
+ assert.equal(await page.locator('#pd-count-next').isDisabled(),true);
+ assert.equal(await page.locator('#pd-busy-status').isVisible(),false);
+ const requestId=writes.at(-1).input.request_id;
+ await page.locator('#pd-feedback button').click();
+ await readStarted;
+ await page.waitForSelector('[data-carry-card]');
+ assert.equal(writes.at(-1).input.request_id,requestId);
+}else{
+ await readStarted;
+ assert.equal(await page.locator('.pd-count-review').isVisible(),true,'The inline count remains visible until refreshed');
+ assert.equal(await page.locator('#pd-count-next').isDisabled(),true);
+ await page.waitForSelector('.pd-count-layout',{state:'hidden'});
+}
 assert.equal(counted,true);assert.equal(applied.size,1);assert.equal(writes.filter(w=>w.op==='count').length,width===390?2:1);assert.equal(Number(sheet.products.find(p=>p.id_product===2).stock_quantity),3);checks+=7;
 await reviewCarry(page);await page.locator('#pd-wizard-next').click();const openResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/production-day/open'));await page.locator('#pd-wizard-next').click();assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);assert.equal(await page.locator('#pd-wizard-next').getAttribute('aria-busy'),'true');await page.locator('#pd-wizard-next').evaluate(n=>n.dispatchEvent(new Event('click',{bubbles:true})));await openResponse;
 if(width===768){await page.waitForSelector('#pd-reload');assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);assert.equal(writes.filter(w=>w.op==='open').length,1);await page.locator('#pd-reload').click();assert.equal(await page.locator('#pd-reload').getAttribute('aria-busy'),'true');}

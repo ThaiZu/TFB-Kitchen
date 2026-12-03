@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(dir,'kitchen-runtime-day.html'),'utf8'),seed=JSON.parse(fixture.match(/<script id="pd-seed"[^>]*>([\s\S]*?)<\/script>/)[1]);
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;try{for(const width of [1024,768,390]){
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;try{for(const width of [1180,768,390]){
  const sheet=structuredClone(seed),base=sheet.products[0];Object.assign(sheet,{status:'OPEN',wizard_version:2,preparation_revision:0,default_view:'stock',read_only:false,opening_blocker:null,stock_check:null,production_issue:null,late_closing:false,scope_conflict:false,overview_only:false});
  sheet.products=[{...base,id_product:93,name:'Daily pastry',production_planning_enabled:1,in_stock:'4',stock_quantity:'4',unit:'piece',is_piece_based:1,is_divisible:0,supported:true}];
  sheet.stock_products=[{...sheet.products[0],id_product:92,name:'Canned drink',production_planning_enabled:0,in_stock:'12',stock_quantity:'12'},{...sheet.products[0],id_product:94,name:'Zero drink',production_planning_enabled:0,in_stock:'0',stock_quantity:'0'}];
@@ -29,16 +29,33 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
  return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="'+(sheet.status==='NOT_OPEN'?'opening':'stock')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,'$1'+JSON.stringify(sheet)+'$2')});});
  await page.goto('http://kitchen.test/kitchen/production-day');assert.equal(await page.locator('[data-stock-product="93"]').count(),1);assert.equal(await page.locator('[data-stock-product="92"]').count(),0);checks+=2;
  await page.locator('#pd-optional-stock-count').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);assert.equal(await page.locator('[data-adjust-mode], [data-waste-photo-input]').count(),0);checks+=2;
- await page.locator('dialog .choices__inner').click();await page.locator('dialog .choices__input--cloned').fill('Canned');await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Canned drink'}).click();
- const input=page.locator('[data-optional-stock-product="92"]');assert.equal(await input.inputValue(),'12');await page.waitForFunction(()=>document.querySelector('dialog .pd-product-photo')?.naturalWidth>0);assert.equal(await page.locator('dialog .pd-product-photo').getAttribute('src'),'https://images.example/optional-drink.svg');checks++;await input.fill('8');const response=page.waitForResponse(r=>r.url().endsWith('/stock_count'));await page.locator('#pd-dialog-save').click();assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);assert.equal(await page.locator('#pd-dialog-save').getAttribute('aria-busy'),'true');await response;await page.waitForSelector('dialog[open]',{state:'hidden'});checks+=3;
+ const drawer=page.locator('dialog.pd-count-drawer'),search=drawer.getByRole('searchbox');
+ await search.fill('x-no-product');
+ assert.equal(await drawer.getByRole('radio').count(),0);
+ await search.fill('Canned');
+ assert.equal(await drawer.getByRole('radio').count(),1);
+ await drawer.getByRole('radio',{name:/Canned drink/}).check();
+ const input=page.locator('[data-optional-stock-product="92"]');
+ assert.equal(await input.inputValue(),'12');
+ await input.fill('8');
+ assert.match(await drawer.locator('[data-add-total="current"]').innerText(),/12/);
+ assert.match(await drawer.locator('[data-add-total="after"]').innerText(),/8/);
+ const bounds=await drawer.boundingBox();
+ assert.ok(Math.abs(width-bounds.x-bounds.width)<2);
+ await drawer.screenshot({path:path.join(dir,'optional-count-drawer-'+width+'.png')});
+ const response=page.waitForResponse(r=>r.url().endsWith('/stock_count'));
+ await page.locator('#pd-dialog-save').click();
+ assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);
+ assert.equal(await page.locator('#pd-dialog-save').getAttribute('aria-busy'),'true');
+ await response;
+ await page.waitForSelector('dialog[open]',{state:'hidden'});
+ checks+=8;
  assert.equal(writes.length,1);assert.deepEqual(writes[0].lines[0],{id_product:92,quantity:'8',expected_stock:'12',expected_initialized_at:sheet.stock_products[0].inventory_initialized_at,expected_movement_id:String(sheet.stock_products[0].last_movement_id)});assert.equal(sheet.products[0].in_stock,'4');assert.equal(await page.locator('[data-stock-product="92"]').count(),0);checks+=4;
  for(const failure of ['before','after']){
   const previous=sheet.stock_products[0].in_stock,quantity=failure==='before'?'9':'10';
   loseResponse=failure;
   await page.locator('#pd-optional-stock-count').click();
-  await page.locator('dialog .choices__inner').click();
-  await page.locator('dialog .choices__input--cloned').fill('Canned');
-  await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Canned drink'}).click();
+  await drawer.getByRole('radio',{name:/Canned drink/}).check();
   await page.locator('[data-optional-stock-product="92"]').fill(quantity);
   const requestCount=writes.length,appliedCount=applied.size,retry=page.locator('[data-retry]');
   await page.locator('#pd-dialog-save').click();
@@ -58,8 +75,8 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('kitchen-production-day:'))),false);
   checks+=8;
  }
- await page.locator('#pd-optional-stock-count').click();await page.locator('dialog .choices__inner').click();await page.locator('dialog .choices__input--cloned').fill('Zero');await page.locator('dialog .choices__list--dropdown [data-choice-selectable]').filter({hasText:'Zero drink'}).click();assert.equal(await page.locator('[data-optional-stock-product="94"]').inputValue(),'0');assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true);await page.locator('#pd-dialog-cancel').click();checks+=2;
+ await page.locator('#pd-optional-stock-count').click();await drawer.getByRole('radio',{name:/Zero drink/}).check();assert.equal(await page.locator('[data-optional-stock-product="94"]').inputValue(),'0');assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true);await page.locator('#pd-dialog-cancel').click();checks+=2;
  await page.locator('[data-wizard-step="4"]').click();assert.equal(await page.locator('[data-closing-product="92"],[data-closing-card="92"]').count(),0);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=3;
  sheet.status='NOT_OPEN';sheet.products[0].default_opening=true;await page.reload();assert.equal(await page.locator('[data-carry-card="93"]').count(),1);assert.equal(await page.locator('[data-opening-product="92"]').count(),0);assert.equal(await page.locator('#pd-optional-stock-count').count(),0);checks+=3;
- sheet.stock_check={required:true,can_count:true,token:'b'.repeat(64),products:[sheet.stock_products[0]]};sheet.read_only=true;await page.reload();await page.getByRole('button',{name:'Przelicz produkty',exact:true}).click();assert.equal(await page.locator('[data-count-product="92"]').count(),1,'An explicitly required reconciliation product is not suppressed by its planning flag');await page.locator('#pd-dialog-cancel').click();checks++;await page.close();
+ sheet.stock_check={required:true,can_count:true,token:'b'.repeat(64),products:[sheet.stock_products[0]]};sheet.read_only=true;await page.reload();assert.equal(await page.locator('[data-count-product="92"]').count(),1,'An explicitly required reconciliation product is not suppressed by its planning flag');checks++;await page.close();
 }console.log('Optional non-production stock: '+checks+' checks PASS (separate catalogue, searchable count, zero stock, native audit payload, busy state, no production/waste).');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
