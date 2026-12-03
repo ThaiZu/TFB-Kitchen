@@ -5,9 +5,9 @@ Toutes les données montrées sont fictives. Chaque maquette se construit avec l
 
 ## Ouvrir
 
-- `rapport/index.html` : le rapport complet, 35 fiches, dont 12 sur la journée de production action par action, mode pilote compris. Il s'ouvre dans un navigateur et s'appuie sur les images de `rapport/img/`.
+- `rapport/index.html` : le rapport complet, 33 fiches, dont 10 sur la journée de production action par action. Il s'ouvre dans un navigateur et s'appuie sur les images de `rapport/img/`.
 - `maquettes/after.html` : les maquettes « après », en HTML et CSS. Le logo et les polices viennent de `public/assets/`. Les photos de produits viennent de `public/assets/webshop-product-images/`, absent du dépôt : là, la maquette affiche « Photo à ajouter ».
-- `production/` : 16 planches avant / après de la journée de production :
+- `production/` : 13 planches avant / après de la journée de production :
   - ouvrir la journée ;
   - la nuit ;
   - les manques ;
@@ -18,8 +18,9 @@ Toutes les données montrées sont fictives. Chaque maquette se construit avec l
   - clôturer, avec la confirmation des déchets ;
   - la journée clôturée ;
   - la clôture en retard ;
-  - les erreurs ;
-  - le mode pilote (activé à Halle) : ouverture sans contrôle des manques, clôture avec le même formulaire que d’habitude mais sans mouvement de stock, résumé du rebut et journée clôturée.
+  - les erreurs.
+
+Depuis la PR #93, l’ouverture et la clôture utilisent le même formulaire standard dans tous les ateliers : le mode pilote n’existe plus et n’est plus décrit ici.
 
 ## Règles de design suivies
 

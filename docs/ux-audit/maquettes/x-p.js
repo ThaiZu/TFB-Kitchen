@@ -293,24 +293,4 @@ ${secnav('Ateliers', CLOSED.map(([s, l]) => ['p-c-' + s.slice(0, 4).toLowerCase(
 ${CLOSED.map(([s, l]) => grp('p-c-' + s.slice(0, 4).toLowerCase(), s, `<div class="card p-list"><div class="sec-h"><h2 class="h2">${s}</h2><span class="sub">${l.length} produits</span></div>
   <div class="p-crow p-chead" aria-hidden="true"><span>Produit</span><span>Jeté</span><span>Pour demain</span></div>
   ${l.map(([n, w, k]) => `<div class="p-crow"><b>${n}</b><span><small class="mob">Jeté : </small>${w}</span><span><small class="mob">Pour demain : </small>${k}</span></div>`).join('')}</div>`)).join('')}`);
-
-/* ── Mode pilote (reconciliation_pilot: true) avec le formulaire commun (pilot_closing_waste_supported: true, commit e578f7c) ──
-   Même pavé, même pied fixe, motif et photo dès qu'il y a un déchet ; seul le texte change : aucun mouvement de stock ce soir,
-   le stock est corrigé à la validation du rapprochement dans Panel. Envoi : close_draft puis close avec closing_count_only et reported_waste_quantity. */
-SCREENS['jp-pilote'] = () => cloture({ pilot: 1, ssl: 1 });
-SCREENS['jp-pilote-compter'] = () => cloture({ pilot: 1 });
-SCREENS['jp-pilote-resume'] = () => dechets(1);
-
-// Journée clôturée en mode pilote : la page lit closing.count_only et closing.lines[].counted_quantity, rien d'autre.
-const PIL = [6, 7, 8, 9, 1, 2, 3, 4, 5]; // ordre de l'assistant : Pâtisserie, puis Viennoiserie
-const CNT = { 6: 11, 7: 1, 8: 20, 9: 13, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1.6 };
-const PSEC = [['p-q-pat', 'Pâtisserie'], ['p-q-vien', 'Viennoiserie']];
-SCREENS['jp-pilote-close'] = () => page('journee', `${head('Jeudi 3 décembre, journée clôturée')}
-${steps(6)}
-<section class="card pad p-note p-ok"><span class="p-ic">${I('check-circle', 24)}</span><div><h2 class="h2">Journée clôturée, sans mouvement de stock</h2>
-  <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>
-${secnav('Ateliers', PSEC.map(([id, s]) => ['c' + id, s, P.filter(p => p[2] === s).length]), 'cp-q-pat')}
-${PSEC.map(([id, s]) => grp('c' + id, s, `<div class="card p-list"><div class="sec-h"><h2 class="h2">${s}</h2><span class="sub">${P.filter(p => p[2] === s).length} produits</span></div>
-  <div class="p-crow p-crow2 p-chead" aria-hidden="true"><span>Produit</span><span>Quantité comptée</span></div>
-  ${PIL.map(byId).filter(p => p[2] === s).map(([id, n, , , , , un]) => `<div class="p-crow p-crow2"><b>${n}</b><span><small class="mob">Compté : </small>${u(CNT[id], un)}</span></div>`).join('')}</div>`)).join('')}`);
 }

@@ -9,6 +9,8 @@ Appels : GET /shops/{id}/production-day (?date=, ?sector_id=), GET /shops/{id}/p
 Enveloppe commune envoyée par JS (write) : workflow_version, sector_id, date, expected_revision, request_id, lines ; ligne pre(p) : id_product,
 expected_stock, expected_initialized_at, expected_movement_id.
 
+Le mode pilote (reconciliation_pilot) a été retiré de l’application par la PR #93 : l’ouverture et la clôture utilisent le formulaire standard dans tous les ateliers. Ses écrans ont été retirés de cet audit.
+
 ## 1. États et actions réels (base des captures « avant »)
 
 | État ou action | Champs lus | Charge envoyée |
@@ -24,10 +26,6 @@ expected_stock, expected_initialized_at, expected_movement_id.
 | Clôture produit par produit (closing_wizard_version 1) | closing_drafts (line, draft_revision) | close_draft : ligne + draft_revision ; puis close avec closing_draft_version 1 |
 | Journée clôturée | status CLOSED, read_only, closing.lines (waste_quantity, carryover_quantity) | aucune |
 | Clôture en retard | opening_blocker (reason previous_open, date) ; SVC recharge la veille avec ?date= ; late_closing | close (pied « Clôturer et revenir à aujourd'hui ») |
-| Mode pilote (reconciliation_pilot: true, commit 601e138) : ouverture | reconciliation_pilot ; carried_quantity peut dépasser stock_quantity (pas de max, pas d'avertissement), beginOpen() ne cherche pas les manques | open, sans lignes d'écart (pas de waste_allocations ni photo pour l'écart) |
-| Mode pilote avec rebut déclaré (pilot_closing_waste_supported: true, TFB-Api #218, commit e578f7c ; seulement si closing_wizard_version 1 et sans can_confirm_empty_close) : même formulaire que la clôture | reconciliation_pilot, pilot_closing_waste_supported, opening.lines (produits comptés même à stock 0), closing_drafts[].line (count_only, quantity, reason, photo_ids, reported_waste_quantity), stock_quantity, shelf_life_category, waste_reasons ; défauts : courte conservation 0 restant et motif expiration, autres = stock ; rebut = stock − restant compté (closingWaste, pas de max) | photos ; close_draft avec closing_count_only: true, ligne pre(p) + quantity (restant compté), reason et photo_ids si rebut, discard_confirmed true, reported_waste_quantity si rebut, draft_revision ; puis close avec closing_count_only: true, closing_draft_version 1. Aucun mouvement de stock : correction à la validation du rapprochement dans Panel |
-| Mode pilote sans pilot_closing_waste_supported : ancien comptage seul (previousPilotForm, JS ligne 783) | reconciliation_pilot, closing_drafts[].line.count_only | close_draft et close avec closing_count_only: true, reason null, photo_ids [] ; bouton reconciliation_pilot_save |
-| Mode pilote : journée clôturée | closing.count_only, closing.lines[].counted_quantity (à défaut carryover_quantity) ; history() ne relit pas le rebut déclaré | aucune |
 | Erreurs | réponses 409 / 400 / 403 / 422 (attente effacée, rechargement) et autres (attente gardée) | même commande renvoyée par « Réessayer » |
 
 ## 2. Maquettes « après »
@@ -130,38 +128,9 @@ expected_stock, expected_initialized_at, expected_movement_id.
 | Totaux « 10 pièces », « 26 pièces et 1,2 kg » | C | somme des lignes |
 | « Demain, vendredi 4 décembre, commence par l'étape « Veille » » | C / D | date + 1 jour, texte fixe |
 
-### jp-pilote et jp-pilote-compter (mode pilote : même formulaire que la clôture)
-| élément | classe | preuve |
-|---|---|---|
-| Écran en mode pilote, formulaire commun | B | reconciliation_pilot et pilot_closing_waste_supported (JS pilotMode() ligne 13, pilotClosingWaste() ligne 14) |
-| « Étape 6 sur 6 : clôture, sans mouvement de stock. » | D | texte fixe, vrai d'après le JS : close_draft et close portent closing_count_only, sans mouvement de stock |
-| Consigne « Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel. » | A | FR day_reconciliation_pilot_help (ligne 246), aujourd'hui dans l'aide « i » |
-| Liste par conservation, 9 produits, « Jeté : 22 pièces », « Gardé : 11 pièces », « Rien en stock » | B / C | products (shelf_life_category, stock_quantity) et opening.lines, comme la Map closing de defaults() ; closing_drafts[].line.quantity |
-| Courte conservation : « Les 22 pièces sont déclarées au rebut, motif « Date dépassée » », « À jeter : 22 pièces » | A / C | defaults() : quantity '0' et reason expiration si SSL (lignes 109 à 111) ; rebut = stock − restant (closingWaste, ligne 775) |
-| « Compté, vendable demain », « Dans le système : 2 pièces », pavé, « Tout garder (2) », « Tout jeter (0) » | A / D | FR day_keep ; stock_quantity ; saisie locale, pas de max en mode pilote |
-| « À jeter : 1 pièce », motif et photo dès qu'il y a un rebut | A / C | JS update() (ligne 807) et wastePhotos() (ligne 809) quand wasteFor() > 0 ; waste_reasons ; POST photos |
-| Pied fixe « Stock dans le système » / « Quantité comptée » | A / B | FR day_reconciliation_pilot_system et day_reconciliation_pilot_count ; stock_quantity et restant saisi (les cases de pc-stock-preview disent aujourd'hui « Stock avant clôture » / « Après clôture ») |
-| « Enregistrer et produit suivant » | A | POST close_draft avec closing_count_only: true et reported_waste_quantity si rebut (ligne 818) |
-
-### jp-pilote-resume et jp-pilote-close
-| élément | classe | preuve |
-|---|---|---|
-| Encadré « Aucun mouvement de stock ce soir » | D | titre fixe, vrai d'après closing_count_only |
-| « Le comptage final sert au rapprochement. Validez le rapprochement dans Panel. » | A | FR day_reconciliation_pilot_saved (ligne 251), affiché aujourd'hui au résumé et sur la journée clôturée |
-| « À jeter : 43 pièces et 0,2 kg, 7 produits, 7 photos » ; « Gardé pour demain : 45 pièces et 1,6 kg, 5 produits » | A / C | wasteTotal(pilot) (ligne 780) ; somme des restants comptés ; photo_ids |
-| Lignes : produit, quantité et unité, motif, nombre de photos | B / C | closing_drafts[].line (quantity, reason, photo_ids), stock_quantity, unit, waste_reasons |
-| « Revenir aux produits », « Clôturer la journée » | A | « Produit précédent » de l'assistant ; FR day_close (ligne 793), POST close avec closing_count_only: true, closing_draft_version 1 |
-| « Journée clôturée, sans mouvement de stock » | B / D | status CLOSED et closing.count_only ; titre fixe |
-| Quantité comptée par atelier, avec unité (« 1,6 kg ») | B | closing.lines[].counted_quantity (JS history(), repli sur carryover_quantity), unit et sector_name des products |
-| Plus de bouton « Clôturer la journée » grisé | D | simple retrait |
-
 ## 3. X rencontrés et ce qui en a été fait
 - « Enregistré mercredi 2 décembre par Nathan Colin » sous la préparation de la veille : prepared_for_today.lines ne porte que id_product et quantity. Retiré, remplacé par un texte fixe.
 - Noms « Matin, Midi, Après-midi » pour les créneaux : il faudrait deviner les valeurs de windows.key. Écarté : la maquette n'affiche que le libellé (heures).
 - previous_date, servi par SP/extmock-p.php pour la commodité, n'est lu ni par JS ni par SVC : non affiché ; la veille vient de opening_blocker.date et sheet.date.
 - Heure de cuisson, auteur d'un mouvement de stock, historique des pertes par produit : aucun appel ne les renvoie à cette page. Non proposés.
 - Correction de la consigne : « Ajouter un produit » de la page Stock envoie adjust en mode produce (fenêtre addOnly), pas prepare_add ; prepare_add sert aux lots « pour demain ».
-- Mode pilote : aucune donnée ne dit si le rapprochement a été validé dans Panel, ni quand ni par qui la clôture a été enregistrée. Pas d'état « en attente » ni « validé » : la maquette garde la phrase de FR day_reconciliation_pilot_saved comme consigne.
-- Mode pilote, journée clôturée : l'écart avec le système n'est pas recalculé, car rien ne dit si stock_quantity est déjà corrigé après close ; seule la quantité comptée est affichée.
-- Mode pilote, journée clôturée : le rebut déclaré (reported_waste_quantity) n'est pas relu par history() pour une clôture count_only, et rien ne prouve que closing.lines le renvoie. Non affiché ; la maquette ne montre que la quantité comptée.
-- Mode pilote : si l'API n'envoie pas pilot_closing_waste_supported (TFB-Api #218 non déployé), l'application garde l'ancien comptage seul ; les maquettes jp-pilote et jp-pilote-resume supposent le champ présent.

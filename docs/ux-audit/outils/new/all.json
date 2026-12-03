@@ -556,8 +556,7 @@
    "Pour chaque produit, le reste d’hier et la nuit s’affichent dans deux cases, puis « Sorti du four ce matin » avec le champ de 72 px et les pas de 56 px ; « À l’ouverture » donne le total calculé.",
    "Un produit obligatoire à zéro porte l’étiquette « Produit obligatoire » et demande son motif juste en dessous (Ingrédients manquants, Panne de matériel, Production non terminée, Autre motif) : plus de bandeau à chercher.",
    "À l’étape « Nuit », la préparation de la veille est affichée en clair (24 pièces) et reprise dans le champ ; le plan du jour est une case à part, « à confirmer à l’étape 3 », pour que le total de 60 s’explique.",
-   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie.",
-   "En mode pilote (atelier où reconciliation_pilot est activé), l’étape « Veille » accepte un reste plus grand que le stock du système, sans limite ni avertissement ; la proposition garde le même écran, sans la phrase « Justifiez les écarts », puisque rien n’est demandé à l’ouverture (captures pd-pilot-open et pd-pilot-review)."
+   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie."
   ],
   "api": "GET /shops/{id}/production-day (products : stock_quantity, planned_production_quantity, is_mandatory_assortment, is_pdm ; prepared_for_today ; absence_reasons), puis POST /shops/{id}/production-day/open avec lines et opening_details (carried_quantity, overnight_quantity, production_quantity, absence_reason), comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -603,8 +602,7 @@
    "L’écart s’ouvre dans un tiroir à droite, au-dessus de l’étape « Veille » : « Hier soir : 24 pièces en stock. Vous en confirmez 20 ce matin. Que sont devenues les 4 pièces ? ».",
    "Deux choix : « Elles sont jetées » (perte de 4 pièces) ou « Elles sont encore là » (le stock reste à 24).",
    "Un seul motif à cocher par défaut ; « Répartir entre plusieurs motifs » ouvre la répartition quand il en faut plusieurs. La photo, exigée aujourd’hui, garde sa place avec une vignette et un bouton de suppression.",
-   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer ».",
-   "En mode pilote, cet écran n’apparaît pas à l’ouverture : beginOpen() ne cherche pas les manques, l’écart entre le reste d’hier et le stock du système n’est ni jeté ni justifié dans l’application, et « Confirmer le stock et continuer » mène droit à la production de nuit (capture pd-pilot-review). Le rebut du mode pilote se déclare le soir, à la clôture."
+   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer »."
   ],
   "api": "GET /shops/{id}/production-day (stock_quantity, waste_reasons), POST /shops/{id}/production-day/photos, puis la ligne du produit envoyée avec POST …/open (quantity, reason, photo_ids, waste_allocations, discard_confirmed), comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -858,8 +856,7 @@
    "Liste groupée par conservation en toutes lettres (« Courte conservation : tout part au rebut », Moyenne, Longue), avec ce qui est déjà enregistré (« Jeté : 22 pièces », « Gardé : 12 pièces »).",
    "Pour un produit de conservation moyenne ou longue : « Vendable demain » en grand, « Tout garder (2) » et « Tout jeter (0) », puis « À jeter : 1 pièce » en bordeaux.",
    "Le motif et la photo n’apparaissent que s’il y a quelque chose à jeter ; en courte conservation, un encadré dit que rien n’est gardé et que les 22 pièces partent au rebut, motif « Date dépassée ».",
-   "Pied fixe : « Stock avant clôture » et « Après clôture » au-dessus de « Produit précédent » et « Enregistrer et produit suivant », sans flèche ; sur tablette, il s’aligne sur la fiche produit. Chaque produit est gardé comme brouillon, comme aujourd’hui.",
-   "En mode pilote, la clôture utilise le même formulaire (fiche « Pilote ») : seul le texte change pour dire qu’aucun mouvement de stock n’est fait ce soir ; l’envoi porte closing_count_only et reported_waste_quantity. Tant que l’API n’envoie pas pilot_closing_waste_supported, l’ancien comptage seul reste affiché."
+   "Pied fixe : « Stock avant clôture » et « Après clôture » au-dessus de « Produit précédent » et « Enregistrer et produit suivant », sans flèche ; sur tablette, il s’aligne sur la fiche produit. Chaque produit est gardé comme brouillon, comme aujourd’hui."
   ],
   "api": "GET /shops/{id}/production-day (closing_wizard_version, closing_drafts, stock_quantity, shelf_life_category, waste_reasons), POST …/photos et POST …/close_draft (quantity, reason, photo_ids, draft_revision) pour chaque produit. Aucun appel ni champ nouveau."
  },
@@ -900,8 +897,7 @@
   "changes": [
    "Un résumé remplace la fenêtre : « À jeter 41 pièces » (4 produits, 4 photos) et « Gardé pour demain 47 pièces et 1,8 kg ».",
    "Barre de sections « À jeter 4 » et « Pour demain 5 » ; chaque ligne donne le produit, la quantité avec son unité, le motif et le nombre de photos, ou sa conservation.",
-   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger.",
-   "En mode pilote, le même résumé s’affiche (fiche « Résumé pilote ») avec les mêmes totaux, motifs et photos, et un encadré « Aucun mouvement de stock ce soir » : le rebut est déclaré, le stock sera corrigé à la validation du rapprochement dans Panel."
+   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger."
   ],
   "api": "Totaux calculés à partir de closing_drafts (quantity, reason, photo_ids) et du stock des produits ; POST /shops/{id}/production-day/close avec closing_draft_version 1, comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -943,112 +939,8 @@
    "Journée clôturée : toutes les étapes cochées, encadré vert « Journée clôturée » qui dit ce que cela veut dire ; plus de dock ni de bouton grisé.",
    "Deux cases « Jeté 10 pièces » et « Gardé pour demain 26 pièces et 1,2 kg », puis la liste par atelier avec les unités (« 1,2 kg », « 0 pièce »).",
    "Clôture en retard : sous-titre « Mercredi 2 décembre, journée pas encore clôturée » et encadré « La journée d’hier n’est pas clôturée. Clôturez mercredi 2 décembre pour pouvoir ouvrir aujourd’hui, jeudi 3 décembre. »",
-   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut.",
-   "En mode pilote, la journée clôturée montre seulement la quantité comptée par produit (closing.count_only), avec la phrase sur Panel (fiche « Résumé pilote ») ; le rebut déclaré n’y apparaît pas."
+   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut."
   ],
   "api": "GET /shops/{id}/production-day (status, read_only, closing.lines : waste_quantity, carryover_quantity ; late_closing ; opening_blocker.date, relu par ProductionDayService avec ?date=) ; la clôture d’hier envoie les mêmes close_draft et close. Aucun appel ni champ nouveau."
- },
- {
-  "id": "jp-pilote",
-  "nav": "Pilote",
-  "before": "pd-pilot-ssl",
-  "after": "jp-pilote",
-  "extra_before": "pd-pilot-keep",
-  "extra_after": "jp-pilote-compter",
-  "extra_before_cap": "Aujourd’hui, mobile, mode pilote : éclair chocolat, 11 pièces gardées sur 12",
-  "extra_after_cap": "Proposition, mobile, mode pilote : tarte citron, même pavé que la clôture habituelle",
-  "title": "Mode pilote : la clôture habituelle, sans mouvement de stock ce soir",
-  "lede": "Le mode pilote reprend maintenant le formulaire de clôture : rebut, motif et photo comme en mode normal. Mais rien à l’écran ne dit que le stock ne bouge pas ce soir, et le haut de la carte annonce « Après clôture : 0 pièces » comme si le stock était corrigé.",
-  "finds": [
-   [
-    "p",
-    "Le dialogue s’appelle « Clôture », comme en mode normal : rien ne dit qu’aucun mouvement de stock n’est fait ce soir."
-   ],
-   [
-    "b",
-    "« Stock avant clôture : 22 pièces » puis « Après clôture : 0 pièces » : en mode pilote, le stock ne bouge pas ce soir, il sera corrigé à la validation du rapprochement dans Panel. Le pluriel « 0 pièces » est aussi fautif."
-   ],
-   [
-    "i",
-    "En courte conservation, « À jeter (pièces) 22 » est grisé et bloqué sans explication ; sur mobile, « Enregistrer et produit suivant » tient sur trois lignes."
-   ],
-   [
-    "p",
-    "« Ajoutez au moins une photo avant de confirmer. » reste affiché alors que la photo est enregistrée."
-   ],
-   [
-    "i",
-    "Éclair chocolat : on saisit « Pour le lendemain : 11 » ; la pièce jetée n’est affichée nulle part, alors que le motif et la photo sont demandés."
-   ],
-   [
-    "p",
-    "Le même message sur la photo s’affiche deux fois, en gris puis en rouge."
-   ],
-   [
-    "i",
-    "Page de départ (planche « pilote ») : la consigne du mode pilote, « Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel. », est cachée derrière le bouton « i »."
-   ],
-   [
-    "p",
-    "Page de départ : « Commencer la clôture » est le même bouton qu’en mode normal, sans dire que rien ne bouge ce soir ; un pied de page vide reste affiché au-dessus de la barre de navigation."
-   ]
-  ],
-  "code": "public/assets/js/production-day.js : pilotClosingWaste() (ligne 14) vaut vrai si reconciliation_pilot et pilot_closing_waste_supported valent true ; defaults() (lignes 109 à 111) met 0 restant et le motif « expiration » en courte conservation, le stock pour les autres ; closingWaste() (ligne 775) calcule le rebut comme stock moins restant compté ; dans beginClose(), previousPilotForm (ligne 783) ne garde l’ancien comptage seul que sans le nouveau champ, la carte (ligne 794) affiche closing_before et closing_after, le motif et wastePhotos() (ligne 809) dès qu’il y a un rebut, et payload() (ligne 818) ajoute reported_waste_quantity ; closingView() (ligne 781) laisse reconciliation_pilot_help dans l’aide repliée et le bouton devient close_walk_start. Commits a8dad20 (#90) et e578f7c (#91).",
-  "changes": [
-   "Même écran que la clôture habituelle (fiche « Clôture ») : liste groupée par conservation, même pavé, motif et photo dès qu’un produit part au rebut, même pied fixe avec les deux boutons.",
-   "Seul le texte change : « Étape 6 sur 6 : clôture, sans mouvement de stock. » puis la consigne du mode pilote mot pour mot, visible au lieu d’être cachée derrière « i ».",
-   "Le pied fixe montre « Stock dans le système » et « Quantité comptée » au lieu de « Stock avant clôture » et « Après clôture » : ce soir, le stock affiché ne change pas.",
-   "En courte conservation, l’encadré dit que les 22 pièces sont déclarées au rebut, motif « Date dépassée », et que le stock ne bouge pas ce soir ; « À jeter : 22 pièces » remplace le champ grisé.",
-   "Pour les autres produits, « Compté, vendable demain » se saisit avec le pavé habituel ; « À jeter : 1 pièce » s’affiche en bordeaux, puis le motif et la photo, sans message d’erreur avant la saisie.",
-   "Tant que l’API n’envoie pas pilot_closing_waste_supported, l’application garde l’ancien formulaire de comptage seul, sans rebut, motif ni photo."
-  ],
-  "api": "GET /shops/{id}/production-day (reconciliation_pilot, pilot_closing_waste_supported, closing_wizard_version, closing_drafts[].line : count_only, quantity, reason, photo_ids, reported_waste_quantity ; products : stock_quantity, unit, shelf_life_category ; waste_reasons), POST …/photos pour chaque photo, puis POST …/close_draft avec closing_count_only: true et une ligne quantity (restant compté), reason, photo_ids, discard_confirmed, reported_waste_quantity (stock moins restant, seulement s’il y a un rebut) et draft_revision. Aucun appel ni champ nouveau."
- },
- {
-  "id": "jp-pilote-resume",
-  "nav": "Résumé pilote",
-  "before": "pd-pilot-total",
-  "after": "jp-pilote-resume",
-  "extra_before": "pd-pilot-closed",
-  "extra_after": "jp-pilote-close",
-  "extra_before_cap": "Aujourd’hui, mobile, journée clôturée en mode pilote",
-  "extra_after_cap": "Proposition, mobile, journée clôturée : quantités comptées",
-  "title": "Mode pilote : le résumé du rebut déclaré, puis la journée clôturée",
-  "lede": "Le résumé du mode pilote donne maintenant le total à jeter, mais sur une seule ligne, sans le détail par produit, et sans dire que les 43 pièces sont seulement déclarées. Une fois la journée clôturée, le tableau donne des nombres sans unité et n’affiche plus le rebut.",
-  "finds": [
-   [
-    "i",
-    "« Total à jeter: 43 pièces · 0.2 kg » sur une seule ligne, avec un point au lieu d’une virgule : ni le détail par produit, ni le motif, ni ce qui est gardé pour demain."
-   ],
-   [
-    "b",
-    "La note « Le comptage final sert au rapprochement. Validez le rapprochement dans Panel. » ne dit pas que, ce soir, aucun stock ne bouge et que les 43 pièces sont seulement déclarées."
-   ],
-   [
-    "i",
-    "« Clôturer la journée » est définitif alors que rien n’est à vérifier à l’écran ; sur mobile, il tient sur deux lignes."
-   ],
-   [
-    "p",
-    "Journée clôturée : la même phrase en texte courant, sans titre ; rien à l’écran ne dit que la journée est clôturée."
-   ],
-   [
-    "i",
-    "« Quantité comptée » sans unité (« 1 » pour la tarte, « 1.6 » pour la pâte feuilletée en kilos) ; le rebut déclaré n’apparaît plus."
-   ],
-   [
-    "i",
-    "« Clôturer la journée » reste affiché, grisé, sur une journée déjà clôturée."
-   ]
-  ],
-  "code": "public/assets/js/production-day.js : beginClose(), branche at===entries.length : wasteTotal(pilot) (lignes 780 et 791) écrit « Total à jeter » sur une ligne, puis reconciliation_pilot_saved (ligne 792) et le bouton close (ligne 793) ; write('close') (ligne 824) envoie closing_count_only, closing_draft_version 1 et les 9 lignes ; history() (ligne 861) écrit Number(counted_quantity ?? carryover_quantity) sans unité et ne lit pas le rebut déclaré ; footerActions() (ligne 364) ajoute « Clôturer la journée » même quand status vaut CLOSED.",
-  "changes": [
-   "Le résumé reprend celui de la clôture habituelle (fiche « Déchets ») : « À jeter : 43 pièces et 0,2 kg » et « Gardé pour demain : 45 pièces et 1,6 kg », puis les deux listes par produit avec motif et photo.",
-   "Un encadré « Aucun mouvement de stock ce soir » reprend la phrase du mode pilote mot pour mot, au-dessus des totaux.",
-   "Dock « Revenir aux produits » et « Clôturer la journée », comme en mode normal ; sur mobile, « Revenir » garde le libellé sur une ligne.",
-   "Journée clôturée : bandeau « Journée clôturée, sans mouvement de stock » avec la phrase sur Panel, puis la quantité comptée par atelier, avec son unité (« 1,6 kg »), sans bouton grisé.",
-   "Le rebut déclaré n’est pas affiché sur la journée clôturée : l’application ne le lit pas pour une clôture count_only, et aucune donnée ne dit si le rapprochement a été validé dans Panel."
-  ],
-  "api": "GET /shops/{id}/production-day (closing_drafts[].line : quantity, reason, photo_ids, reported_waste_quantity ; products : stock_quantity et unit ; une fois clôturée : closing.count_only et closing.lines[].counted_quantity), puis POST /shops/{id}/production-day/close avec closing_count_only: true, closing_draft_version: 1 et les 9 lignes (reported_waste_quantity seulement s’il y a un rebut). Aucun appel ni champ nouveau."
  }
 ]
