@@ -62,7 +62,8 @@
     function showReceipt(excluded){
         const excludedIndexes=new Set(excluded.map(line=>line.line_index));
         rows.forEach((row,index)=>{
-            if(excludedIndexes.has(index)){row.remove();return;}
+            // Lines may be grouped by category: match the API position, not the screen order.
+            if(excludedIndexes.has(row.dataset.index===undefined?index:Number(row.dataset.index))){row.remove();return;}
             const input=row.querySelector('input'),label=row.querySelector('.dl-count .dl-quantity-label');
             const value=document.createElement('strong');value.className='dl-received';value.textContent=format(input.value);
             row.querySelector('.dl-stepper').replaceWith(value);

@@ -4,20 +4,20 @@
 
 /* Quantities: three equal, wide tiles per line (ordered, received or
    declared, difference), labels and values aligned from tile to tile. */
-.dl-line{grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;padding:16px 0}
+.dl-line{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,190px));gap:10px;align-items:stretch;padding:12px 0}
 .dl-product{align-self:center;min-width:0}
-.dl-ordered,.dl-count,.dl-diff-cell{display:grid;grid-template-rows:auto 1fr;align-content:start;justify-items:center;min-width:0;max-width:none;width:auto;padding:10px 12px;text-align:center;background:#faf7f3;border:1px solid #eee5db;border-radius:10px}
+.dl-ordered,.dl-count,.dl-diff-cell{display:grid;grid-template-rows:auto 1fr;align-content:start;justify-items:center;min-width:0;max-width:none;width:auto;padding:8px 10px;text-align:center;background:#faf7f3;border:1px solid #eee5db;border-radius:10px}
 .dl-count{justify-self:stretch}
 .dl-count:has(.dl-stepper){justify-items:stretch}
-.dl-quantity-label{display:flex;align-items:center;justify-content:center;min-height:2.4em;margin:0 0 4px;font-size:.82rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
-.dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{display:flex;align-items:center;justify-content:center;min-height:52px;margin:0;font-size:1.6rem;font-weight:800;line-height:1;color:#302923}
-.dl-stepper input{font-size:1.3rem}
+.dl-quantity-label{display:flex;align-items:center;justify-content:center;min-height:2em;margin:0 0 2px;font-size:.78rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;font-size:1.4rem;font-weight:800;line-height:1;color:#302923}
+.dl-stepper{grid-template-columns:44px minmax(44px,1fr) 44px;gap:6px}.dl-stepper button,.dl-stepper input{min-height:48px}.dl-stepper input{font-size:1.2rem}
 .dl-diff-cell:has(.dl-difference:not(.is-different)){background:#edf6ef;border-color:#cfe5d4}
 .dl-diff-cell:has(.dl-difference:not(.is-different)) .dl-difference{color:#245c31}
 .dl-diff-cell:has(.is-different){background:#fff1dd;border-color:#f0d3a8}
 .dl-diff-cell .dl-difference.is-different{color:#9a4e00}
 @media(max-width:850px){
-  .dl-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .dl-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .dl-product{grid-column:1/-1}
   .dl-stepper{grid-template-columns:44px minmax(44px,1fr) 44px;gap:6px}
 }
@@ -26,7 +26,7 @@
   .dl-ordered,.dl-count,.dl-diff-cell{padding:8px 6px}
   .dl-count{max-width:none;justify-self:stretch}
   .dl-quantity-label{font-size:.76rem}
-  .dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{font-size:1.35rem;min-height:48px}
+  .dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{font-size:1.25rem;min-height:40px}
   /* The stepper needs a full row: ordered and difference share the row above. */
   .dl-line:has(.dl-stepper){grid-template-columns:repeat(2,minmax(0,1fr))}
   .dl-line:has(.dl-stepper) .dl-count{grid-column:1/-1;order:1}
@@ -38,3 +38,9 @@
 .dl-line[hidden], .dl-pallet-picker[hidden], .dl-line small[hidden] { display: none; }
 .dl-product [data-pallet-label] { overflow-wrap: anywhere; }
 .dl-status{border-radius:8px}
+
+/* Lines grouped by material category. */
+.dl-group-title{margin:14px 0 0;padding:8px 12px;border-radius:8px;background:#f4efe9;color:#5f544a;font-family:var(--font-body,inherit);font-size:.95rem;font-weight:700}
+.dl-group .dl-line:last-child{border-bottom:0}
+.dl-group:not(:has(.dl-line:not([hidden]))){display:none}
+.dl-lines{padding-bottom:4px}

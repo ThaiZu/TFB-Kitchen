@@ -52,5 +52,6 @@
   "status_ARCHIVED": "Archived",
   "date_label": "Date",
   "time_label": "Time",
-  "declared": "Declared"
+  "declared": "Declared",
+  "uncategorized": "Uncategorized"
 }
