@@ -418,8 +418,55 @@ if ($method === 'GET' && $m('/consultant/shops/\d+/checklists$')) {
 }
 
 if ($method === 'GET' && $m('/consultant/shops/\d+/checklists/\d+/progress')) {
-    preg_match('#/checklists/(\d+)/progress#', $path, $mm);
-    ok(mock_checklist_progress((int) ($mm[1] ?? 1)));
+    preg_match('#/shops/(\d+)/checklists/(\d+)/progress#', $path, $mm);
+    ok(mock_checklist_progress((int) ($mm[2] ?? 1), (int) ($mm[1] ?? 0)));
+}
+
+// Le modèle du viseur photo (docs/photo-viseur.md) : la photo, l'angle de la tablette, le plan. MOCK_PHOTO_GUIDE_OFF=1
+// rejoue l'état actuel de TF Buddy (route absente : la tablette garde alors le modèle pour elle).
+if ($method === 'POST' && $m('/shops/(\d+)/tasks/(\d+)/photo-guide', $vars)) {
+    if (getenv('MOCK_PHOTO_GUIDE_OFF')) {
+        ko('not_found', 404);
+    }
+    [, $shopId, $taskId] = $vars;
+    $base = PHOTO_GUIDE_DIR . "/{$shopId}-{$taskId}";
+    @mkdir(PHOTO_GUIDE_DIR, 0777, true);
+    $planOnly = ($_POST['plan_only'] ?? '') === '1';
+    $plan = json_decode((string) ($_POST['plan'] ?? ''), true);
+    if (!is_array($plan) || !is_array($plan['traits'] ?? null)) {
+        ko('invalid_plan', 422);
+    }
+    if ($planOnly) {
+        // Retoucher le plan d'un modèle qui n'existe pas n'a pas de sens : TF Buddy devra le refuser aussi.
+        if (!is_file($base . '.json')) {
+            ko('no_model', 409);
+        }
+        $meta = json_decode((string) file_get_contents($base . '.json'), true) ?: [];
+    } else {
+        $f = $_FILES['photo'] ?? null;
+        if (!is_array($f) || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            ko('photo_required', 422);
+        }
+        move_uploaded_file($f['tmp_name'], $base . '.jpg');
+        $num = fn($v) => is_numeric($v) ? (float) $v : null;
+        $meta = ['tilt' => $num($_POST['tilt'] ?? null), 'roll' => $num($_POST['roll'] ?? null)];
+    }
+    $meta['plan'] = $plan;
+    $meta['updated_at'] = date('c');
+    $meta['employee_id'] = (int) ($_POST['employee_id'] ?? 0) ?: null;
+    file_put_contents($base . '.json', json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    ok(mock_photo_guide((int) $shopId, (int) $taskId));
+}
+
+if ($method === 'GET' && $m('/photo-guides/(\d+-\d+)\.jpg', $vars)) {
+    $file = PHOTO_GUIDE_DIR . '/' . $vars[1] . '.jpg';
+    if (!is_file($file)) {
+        ko('not_found', 404);
+    }
+    header('Content-Type: image/jpeg');
+    header('Access-Control-Allow-Origin: *');   // l'éditeur du plan relit la photo pixel à pixel
+    readfile($file);
+    exit;
 }
 
 // ── Cuisson ───────────────────────────────────────────────────────────────

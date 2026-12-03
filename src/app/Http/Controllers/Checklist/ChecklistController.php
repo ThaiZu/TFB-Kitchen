@@ -4,13 +4,15 @@ namespace App\Kitchen\app\Http\Controllers\Checklist;
 
 use App\Kitchen\app\Http\Controllers\Controller;
 use App\Kitchen\app\Services\Checklist\ChecklistService;
+use App\Kitchen\app\Services\Checklist\PhotoGuideService;
 use App\Kitchen\core\Support\ShiftSession;
 use App\Kitchen\core\Support\ShopClock;
 
 class ChecklistController extends Controller
 {
     public function __construct(
-        private ChecklistService $checklistService
+        private ChecklistService $checklistService,
+        private PhotoGuideService $photoGuides = new PhotoGuideService()
     ) {}
 
     /**
@@ -139,6 +141,10 @@ class ChecklistController extends Controller
             'shift_entry_required'  => $date === $today && $activeWorker === null,
             'employee_mode'         => $employeeMode,
             'employee_no_tasks'     => $employeeNoTasks,
+            // Le viseur des photos de contrôle qualité, par tâche (vide hors checklist qualité) — voir
+            // PhotoGuideService. La boutique sert de clé au modèle que la tablette garde en attendant TF Buddy.
+            'photo_guides'          => $this->photoGuides->guides(is_array($progress) ? $progress : null),
+            'shop_id'               => $shopId,
         ]);
     }
 
@@ -268,6 +274,67 @@ class ChecklistController extends Controller
 
         $status = ($result['success'] ?? false) ? 200 : (($result['message'] ?? '') === 'verification_unavailable' ? 503 : (($result['message'] ?? '') === 'pin_locked' ? 429 : 422));
         return $this->json($result, $status);
+    }
+
+    /**
+     * POST /ajax/checklists/tasks/{taskId}/photo-guide — le modèle du viseur photo.
+     *
+     * La photo modèle, l'angle de la tablette au moment de la prise et le plan tracé dans l'éditeur (lignes et
+     * zones). Tout vient du navigateur : l'angle et le plan sont bornés par PhotoGuideService, la photo est une
+     * image vérifiée par son contenu. Réponses : 200 enregistré ; 501 `not_served` tant que TF Buddy n'a pas la
+     * route (la tablette garde alors le modèle pour elle) ; 4xx entrée refusée ; 502 échec côté TF Buddy.
+     */
+    public function savePhotoGuide(string $taskId): \Symfony\Component\HttpFoundation\JsonResponse
+    {
+        $taskId = (int) $taskId;
+        if ($taskId <= 0) {
+            return $this->json(['success' => false, 'message' => 'invalid_task'], 400);
+        }
+
+        // « plan_only » : on retouche le plan d'un modèle déjà pris, sans renvoyer la photo (TF Buddy garde la sienne).
+        $planOnly = ($_POST['plan_only'] ?? '') === '1';
+        $photo = $_FILES['photo'] ?? null;
+        $hasPhoto = is_array($photo) && ($photo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_file($photo['tmp_name'] ?? '');
+        if (!$hasPhoto && !$planOnly) {
+            return $this->json(['success' => false, 'message' => 'photo_required'], 400);
+        }
+        if ($hasPhoto) {
+            if ((int) ($photo['size'] ?? 0) > 8 * 1024 * 1024) {
+                return $this->json(['success' => false, 'message' => 'photo_too_large'], 413);
+            }
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($photo['tmp_name']);
+            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                return $this->json(['success' => false, 'message' => 'photo_invalid'], 415);
+            }
+            $photo['type'] = $mime;
+        }
+
+        $plan = PhotoGuideService::plan($_POST['plan'] ?? null) ?? ['v' => 1, 'traits' => []];
+        $tilt = PhotoGuideService::angle($_POST['tilt'] ?? null);
+        $roll = PhotoGuideService::angle($_POST['roll'] ?? null);
+
+        $shopId = $this->checklistService->shopId();
+        $today = ShopClock::today($shopId);
+        $shift = $today !== null && $shopId > 0 ? ShiftSession::current($shopId, $today) : null;
+
+        $fields = [
+            'plan'        => json_encode($plan, JSON_UNESCAPED_UNICODE),
+            'employee_id' => $shift ? (string) (int) $shift['id'] : '',
+        ];
+        if ($hasPhoto) {
+            // L'angle n'a de sens qu'avec la photo prise sous cet angle.
+            $fields['tilt'] = $tilt === null ? '' : (string) $tilt;
+            $fields['roll'] = $roll === null ? '' : (string) $roll;
+        } else {
+            $fields['plan_only'] = '1';
+        }
+        $result = $this->checklistService->savePhotoGuide($taskId, $fields, $hasPhoto ? $photo : null);
+
+        if ($result['success']) {
+            return $this->json(['success' => true, 'plan' => $plan]);
+        }
+
+        return $this->json($result, $result['message'] === 'not_served' ? 501 : 502);
     }
 
     /**

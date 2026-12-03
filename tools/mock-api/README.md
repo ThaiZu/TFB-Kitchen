@@ -40,6 +40,7 @@ chaque jour. Les enchaînements suivants fonctionnent bout en bout :
 | **MEP après-midi** → saisir les quantités de demain | remplace le brouillon de J+1, relisible à la réouverture |
 | **Stock** → valider une recuisson | le stock augmente, la proposition disparaît au sondage suivant |
 | **Cuisson** → « Enfourner », « Sortir du four », « Finition terminée » | la fournée avance d'une étape et change de colonne |
+| **Checklists** 1.1.02 / 2.2.02 → viseur photo → « Prendre le modèle » | le modèle (photo, angle, plan) est gardé dans `.photo-guides/` (pas remis à zéro chaque jour) et revient sur la tâche (`photo_guide`) ; `MOCK_PHOTO_GUIDE_OFF=1` rejoue TF Buddy sans la route — voir `docs/photo-viseur.md` |
 
 Remettre à zéro pour rejouer un scénario :
 

@@ -386,10 +386,13 @@ function mock_checklists(): array
         ['id' => 1, 'name' => 'Ouverture du magasin', 'execution_time' => '06:00:00', 'tasks_done' => 1, 'tasks_total' => 5],
         ['id' => 2, 'name' => 'Contrôles HACCP',      'execution_time' => '11:00:00', 'tasks_done' => 0, 'tasks_total' => 3],
         ['id' => 3, 'name' => 'Fermeture',            'execution_time' => '19:00:00', 'tasks_done' => 0, 'tasks_total' => 4],
+        // Les contrôles qualité, reconnus à leur code : leurs photos passent par le viseur (docs/photo-viseur.md).
+        ['id' => 4, 'name' => '1.1.02 · Photos des comptoirs',            'execution_time' => '07:30:00', 'tasks_done' => 0, 'tasks_total' => 3],
+        ['id' => 5, 'name' => '2.2.02 · Contrôle qualité pâtisserie',     'execution_time' => '10:00:00', 'tasks_done' => 0, 'tasks_total' => 1],
     ];
 }
 
-function mock_checklist_progress(int $id): array
+function mock_checklist_progress(int $id, int $shopId = 0): array
 {
     // Le bouchon renvoyait « Ouverture du magasin » quelle que soit la
     // checklist demandée. Une vérification d'écran y lisait alors un titre qui
@@ -413,6 +416,14 @@ function mock_checklist_progress(int $id): array
             ['Nettoyage du four',             'PENDING', '19:30:00', false, false],
             ['Fermeture de caisse',           'PENDING', '19:45:00', true,  false],
         ]],
+        4 => ['1.1.02 · Photos des comptoirs', '07:30:00', [
+            ['Comptoir viennoiseries', 'PENDING', '07:30:00', true, true],
+            ['Comptoir pains',         'PENDING', '07:35:00', true, true],
+            ['Comptoir traiteur',      'PENDING', '07:40:00', true, true],
+        ]],
+        5 => ['2.2.02 · Contrôle qualité pâtisserie', '10:00:00', [
+            ['Pâtisserie du jour, vue de dessus', 'PENDING', '10:00:00', true, true],
+        ]],
     ];
 
     [$nom, $heure, $lignes] = $par_liste[$id] ?? $par_liste[1];
@@ -427,6 +438,10 @@ function mock_checklist_progress(int $id): array
             'requires_photo' => $photo,
             'execution_time' => $time,
         ];
+        // Le modèle du viseur, tel que TF Buddy devra le servir sur la tâche (docs/photo-viseur.md).
+        if ($photo && ($guide = mock_photo_guide($shopId, $t['task_id'])) !== null) {
+            $t['photo_guide'] = $guide;
+        }
         if ($status === 'DONE') {
             $t['completed_by'] = 'Nathan Colin';
             $t['completed_at'] = date('Y-m-d') . ' 06:12:00';
@@ -517,4 +532,28 @@ function mock_device_config(): array
     // Le servir ici ferait croire qu'il agit — voir §8.6 du document de
     // passation.
     return ['modes' => $modes];
+}
+
+/**
+ * Les modèles du viseur photo : un dossier à part, qui ne se remet pas à zéro chaque jour (un modèle de comptoir
+ * sert des mois). La photo est servie par le bouchon lui-même (GET /photo-guides/…), comme TF Buddy servira une URL.
+ */
+const PHOTO_GUIDE_DIR = __DIR__ . '/.photo-guides';
+
+function mock_photo_guide(int $shopId, int $taskId): ?array
+{
+    $base = PHOTO_GUIDE_DIR . "/{$shopId}-{$taskId}";
+    if (!is_file($base . '.json') || !is_file($base . '.jpg')) {
+        return null;
+    }
+    $meta = json_decode((string) file_get_contents($base . '.json'), true) ?: [];
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8081';
+
+    return [
+        'photo_url'  => "http://{$host}/photo-guides/{$shopId}-{$taskId}.jpg?v=" . filemtime($base . '.jpg'),
+        'tilt'       => $meta['tilt'] ?? null,
+        'roll'       => $meta['roll'] ?? null,
+        'plan'       => $meta['plan'] ?? ['v' => 1, 'traits' => []],
+        'updated_at' => $meta['updated_at'] ?? null,
+    ];
 }

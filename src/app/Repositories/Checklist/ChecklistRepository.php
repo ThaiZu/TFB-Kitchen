@@ -91,4 +91,14 @@ class ChecklistRepository
         );
         return $res;
     }
+
+    /**
+     * Enregistre le modèle du viseur photo d'une tâche pour ce magasin : la photo, l'angle de la tablette à la
+     * prise, le plan tracé dans l'éditeur. Contrat demandé à TF Buddy : docs/photo-viseur.md. Tant que la route
+     * n'existe pas, TF Buddy répond 404 et la tablette garde le modèle pour elle (`code` le dit à l'appelant).
+     */
+    public function savePhotoGuide(int $shopId, int $taskId, array $fields, ?array $photo): array
+    {
+        return $this->apiClient->postMultipart("/shops/{$shopId}/tasks/{$taskId}/photo-guide", $fields, $photo ? ['photo' => $photo] : []);
+    }
 }

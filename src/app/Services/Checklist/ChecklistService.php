@@ -168,6 +168,29 @@ class ChecklistService
         return $this->checklistRepository->verifyEmployeePin($employeeId, $pin);
     }
 
+    /**
+     * Le modèle du viseur photo d'une tâche (photo, angle, plan), pour le magasin de la tablette.
+     *
+     * @return array{success:bool, message:string}
+     */
+    public function savePhotoGuide(int $taskId, array $fields, ?array $photo): array
+    {
+        $shopId = $this->getShopId();
+        if ($shopId <= 0) {
+            return ['success' => false, 'message' => 'shop_not_found'];
+        }
+
+        $res = $this->checklistRepository->savePhotoGuide($shopId, $taskId, $fields, $photo);
+        if ($res['success'] ?? false) {
+            return ['success' => true, 'message' => 'saved'];
+        }
+        // 404 / 405 / 501 : la route n'existe pas encore chez TF Buddy. Ce n'est pas une panne, c'est l'état
+        // attendu tant que le contrat de docs/photo-viseur.md n'est pas servi.
+        $code = (int) ($res['code'] ?? 0);
+
+        return ['success' => false, 'message' => in_array($code, [404, 405, 501], true) ? 'not_served' : 'save_failed'];
+    }
+
     private function getShopId(): int
     {
         return (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);

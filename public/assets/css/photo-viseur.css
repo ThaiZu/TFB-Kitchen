@@ -1,0 +1,132 @@
+/*
+ * Le viseur des photos de contrôle qualité et l'éditeur du plan du modèle (03/12/2026).
+ * Écran sobre : l'image d'abord, un voyant, une consigne en une ligne. La couleur dit l'état (--etat).
+ */
+html.pv-ouvert, html.pp-ouvert { overflow: hidden; }
+
+.pv, .pp {
+    --vert: #5fd47f; --rouge: #ff5a4a; --gris: #a7adb7; --primaire: #8D1D2C;
+    position: fixed; inset: 0; z-index: 2000; display: grid; grid-template-rows: auto 1fr auto;
+    background: #0b0b0c; color: #fff; font-family: inherit; -webkit-user-select: none; user-select: none;
+    touch-action: none;
+}
+.pv [hidden], .pp [hidden] { display: none !important; }
+.pv { --etat: var(--gris); }
+.pv[data-etat="ok"] { --etat: var(--vert); }
+.pv[data-etat="ko"] { --etat: var(--rouge); }
+.pv button, .pp button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* ── Le haut ─────────────────────────────────────────────────────────────────────────────────────────── */
+.pv-haut, .pp-haut {
+    display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+}
+.pv-rond { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+.pv-titre, .pp-titre { flex: 1; min-width: 0; }
+.pv-titre b, .pp-titre b { display: block; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-titre span, .pp-titre span { display: block; font-size: 13px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Le voyant : un rond plein et un mot, de la couleur de l'état. */
+.pv-voyant { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; color: var(--etat); white-space: nowrap; }
+.pv-voyant i { width: 26px; height: 26px; border-radius: 50%; background: var(--etat); box-shadow: 0 0 0 4px rgba(255,255,255,.08), 0 0 18px var(--etat); transition: background .2s, box-shadow .2s; }
+
+/* ── La scène : l'image entière, jamais coupée, et le bord de la couleur de l'état ─────────────────── */
+.pv-scene { position: relative; overflow: hidden; background: #000; }
+.pv-scene::after { content: ''; position: absolute; inset: 0; border: 6px solid var(--etat); pointer-events: none; transition: border-color .2s; }
+.pv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pv-cadre { position: absolute; }
+.pv-calque { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .32; pointer-events: none; }
+.pv-calque:not([src]), .pv-cadre.sans-calque .pv-calque { display: none; }
+.pv-plan, .pp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* Le plan : lignes blanches, zones pointillées jaunes (partagé avec l'éditeur). */
+.pp-ombre { fill: none; stroke: rgba(0,0,0,.55); stroke-width: 6px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.pp-ligne { fill: none; stroke: #fff; stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.pp-zone { fill: rgba(255,209,102,.12); stroke: #ffd166; stroke-width: 3px; stroke-dasharray: 10 7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.pv .pp-ligne, .pv .pp-zone { pointer-events: none; }
+
+/* Le repère par défaut, sans plan : des coins pour un comptoir, un cercle pour un produit. */
+.pv-defaut { position: absolute; inset: 6%; pointer-events: none; }
+.pv-defaut.pv-coins { --l: 44px;
+    background:
+        linear-gradient(#fff,#fff) top left / var(--l) 5px no-repeat, linear-gradient(#fff,#fff) top left / 5px var(--l) no-repeat,
+        linear-gradient(#fff,#fff) top right / var(--l) 5px no-repeat, linear-gradient(#fff,#fff) top right / 5px var(--l) no-repeat,
+        linear-gradient(#fff,#fff) bottom left / var(--l) 5px no-repeat, linear-gradient(#fff,#fff) bottom left / 5px var(--l) no-repeat,
+        linear-gradient(#fff,#fff) bottom right / var(--l) 5px no-repeat, linear-gradient(#fff,#fff) bottom right / 5px var(--l) no-repeat;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.pv-defaut.pv-rond-cible { inset: auto; left: 50%; top: 50%; width: min(62%, 62vh); aspect-ratio: 1; transform: translate(-50%, -50%);
+    border: 4px dashed rgba(255,255,255,.9); border-radius: 50%; }
+.pv[data-etat="ok"] .pv-defaut.pv-coins { filter: drop-shadow(0 0 2px var(--vert)) drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+
+/* Le niveau : deux repères fixes, une ligne qui tourne avec la tablette. */
+.pv-niveau { position: absolute; left: 50%; top: 50%; width: 260px; height: 6px; transform: translate(-50%, -50%); pointer-events: none; }
+.pv-niveau i { position: absolute; top: 0.5px; height: 5px; border-radius: 3px; box-shadow: 0 0 4px rgba(0,0,0,.6); }
+.pv-repere { width: 54px; background: rgba(255,255,255,.95); }
+.pv-repere:first-child { left: 0; } .pv-repere:last-child { right: 0; }
+.pv-ligne { left: 70px; width: 120px; background: var(--etat); transition: background .2s; }
+
+/* La jauge de visée, à droite : le repère est l'angle du modèle, le curseur l'angle actuel. */
+.pv-jauge { position: absolute; right: 26px; top: 50%; width: 12px; height: 42%; transform: translateY(-50%); border-radius: 6px; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.75); pointer-events: none; }
+.pv-cible { position: absolute; left: -12px; right: -12px; top: 50%; height: 4px; margin-top: -2px; background: #fff; border-radius: 2px; }
+.pv-curseur { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--etat); border: 3px solid #fff; transition: top .1s linear, background .2s; }
+
+/* La bulle, pour un produit pris de dessus. */
+.pv-bulle { position: absolute; left: 50%; top: 50%; width: min(44vw, 44vh, 340px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
+.pv-tol { position: absolute; left: 50%; top: 50%; width: 32%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,.3); }
+.pv-goutte { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--etat); box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+
+/* La consigne : une ligne, sa flèche, en bas de l'image. */
+.pv-consigne { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 40px);
+    padding: 12px 20px; border-radius: 14px; background: rgba(0,0,0,.62); font-size: 20px; font-weight: 600; white-space: nowrap; }
+.pv-consigne .pv-ico { color: var(--etat); display: grid; }
+.pv-texte { overflow: hidden; text-overflow: ellipsis; }
+.pv-message { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: rgba(0,0,0,.72); font-size: 16px; white-space: nowrap; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
+.pv-message[data-ton="ok"] { color: var(--vert); }
+.pv-message[data-ton="ko"] { color: var(--rouge); }
+
+/* ── Le bas : calque, déclencheur (et son anneau de photo automatique), modèle ──────────────────────── */
+.pv-bas { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px 20px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.pv-cote { display: flex; gap: 8px; }
+.pv-droite { justify-content: flex-end; }
+.pv-txt { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 6px 10px; border-radius: 12px; font-size: 13px; opacity: .9; }
+.pv-txt[aria-pressed="false"] { opacity: .45; }
+.pv-txt:active { background: rgba(255,255,255,.1); }
+.pv-declencheur { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 5px solid rgba(255,255,255,.5) !important; display: grid; place-items: center; }
+.pv-declencheur::after { content: ''; width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,.3); transition: background .2s; }
+.pv-declencheur.pret { border-color: var(--vert) !important; }
+.pv-declencheur.pret::after { background: #fff; }
+.pv-declencheur svg { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); transform: rotate(-90deg); pointer-events: none; }
+.pv-anneau { fill: none; stroke: var(--vert); stroke-width: 5; stroke-dasharray: 0 100; stroke-linecap: round; opacity: 0; }
+
+/* La petite feuille du modèle. */
+.pv-feuille { position: absolute; right: 16px; bottom: 112px; display: flex; flex-direction: column; min-width: 240px; padding: 6px; border-radius: 14px; background: #1f2024; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.pv-feuille button { padding: 14px 16px; text-align: left; font-size: 17px; border-radius: 10px; }
+.pv-feuille button:active { background: rgba(255,255,255,.08); }
+.pv-feuille button:last-child { opacity: .65; }
+
+/* Juste après la photo : floue, sombre ou reflet. */
+.pv-apres { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: 1fr auto auto; gap: 18px; padding: 24px; background: #0b0b0c; text-align: center; }
+.pv-apres img { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 10px; }
+.pv-verdict b { display: block; font-size: 24px; color: var(--rouge); margin-bottom: 4px; }
+.pv-verdict span { font-size: 16px; opacity: .78; }
+.pv-choix { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.pv-btn, .pp-btn { height: 56px; padding: 0 28px; border-radius: 12px; font-size: 17px !important; font-weight: 600; border: 1.5px solid rgba(255,255,255,.5) !important; }
+.pv-primaire, .pp-primaire { background: var(--primaire) !important; border-color: var(--primaire) !important; min-width: 220px; }
+
+/* ── L'éditeur du plan ───────────────────────────────────────────────────────────────────────────────── */
+.pp { z-index: 2100; grid-template-rows: auto auto 1fr auto; }
+.pp-btn { height: 46px; padding: 0 20px; }
+.pp-annuler { border-color: rgba(255,255,255,.3) !important; font-weight: 400; }
+.pp-aide { margin: 0; padding: 0 18px 10px; font-size: 14px; opacity: .72; text-align: center; }
+.pp-scene { position: relative; overflow: hidden; background: #000; }
+.pp-cadre { position: absolute; }
+.pp-fond { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pp-svg { touch-action: none; }
+.pp-prop { fill: none; stroke: #5fd4ff; stroke-width: 3px; stroke-dasharray: 9 7; vector-effect: non-scaling-stroke; stroke-linecap: round; pointer-events: none; }
+.pp-touche { fill: none; stroke: transparent; stroke-width: 30px; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
+.pp-touche-zone { fill: transparent; pointer-events: all; }
+.pp-poignee { stroke: #fff; stroke-width: 16px; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.pp-bas { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; padding-bottom: max(10px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.pp-groupe { display: flex; gap: 6px; flex-wrap: wrap; }
+.pp-outil { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 12px; font-size: 15px; background: rgba(255,255,255,.08) !important; }
+.pp-outil[aria-pressed="true"] { background: #fff !important; color: #111 !important; }

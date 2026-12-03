@@ -68,6 +68,8 @@ réponse — la PWA l'affiche proprement et continue de fonctionner.
 | 16 | `/shops/{id}/employees` | GET | **existe déjà** | — |
 | 17 | `/devices/me/config` | GET | à faire — **§8** | 4 |
 | 18 | `/devices/me/settings` | PATCH | à faire — **§8** | 4 |
+| 19 | `/consultant/shops/{id}/checklists/{id}/progress` | GET | **à étendre** (`photo_guide` sur les tâches à photo) — **`docs/photo-viseur.md`** | 2 |
+| 20 | `/shops/{id}/tasks/{taskId}/photo-guide` | POST | à faire — **`docs/photo-viseur.md`** | 2 |
 
 **Priorité 1** = l'écran « Ce qui manque » fonctionne de bout en bout (voir,
 décider, mettre en vente). **Priorité 2** = l'atelier et les commandes.
@@ -76,6 +78,9 @@ décider, mettre en vente). **Priorité 2** = l'atelier et les commandes.
 menus codés en dur et un cookie par appareil. Ces deux endpoints déplacent la
 décision en base — quels menus dans quel mode, quel mode sur quelle tablette —
 sans rien immobiliser tant qu'ils n'existent pas.
+Les lignes **19 et 20** (03/12/2026) portent le modèle du viseur photo des contrôles qualité (photo, angle de la
+tablette, plan tracé), **par magasin** ; contrat complet dans `docs/photo-viseur.md`. Sans elles, chaque tablette
+garde ses modèles pour elle seule.
 
 ---
 

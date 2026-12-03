@@ -43,6 +43,12 @@ return function (RouteCollector $r) {
         'method'     => 'closeShift',
     ]);
 
+    // Le modèle du viseur photo des contrôles qualité (photo, angle, plan) — voir docs/photo-viseur.md.
+    $r->addRoute('POST', '/ajax/checklists/tasks/{taskId}/photo-guide', [
+        'controller' => \App\Kitchen\app\Http\Controllers\Checklist\ChecklistController::class,
+        'method'     => 'savePhotoGuide',
+    ]);
+
     $r->addRoute('GET', '/ajax/checklists/tasks/{taskId}/eligible-employees', [
         'controller' => \App\Kitchen\app\Http\Controllers\Checklist\ChecklistController::class,
         'method'     => 'eligibleEmployees',
