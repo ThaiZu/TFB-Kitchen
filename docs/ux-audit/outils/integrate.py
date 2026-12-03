@@ -9,7 +9,7 @@ def webp(name, src):
 def m(v):
     return {'ovf': len(v['overflow']) + (1 if v.get('docOverflowX', 0) > 0 else 0), 'coll': 0, 'small': len(v['small']), 'pills': len(v['pills']),
             'stripes': len(v['stripes']), 'uneq': len(v['unequal']), 'wrap': len(v['wrapped']), 'contrast': len(v['lowContrast']),
-            'sp': v['spacingValues'], 'fonts': v['fontStyles']}
+            'sp': v.get('spacingValues'), 'fonts': v.get('fontStyles')}
 ALL, problems = [], []
 for g in sys.argv[1:] or 'abc':
     p = f'{D}/report/new/{g}.json'

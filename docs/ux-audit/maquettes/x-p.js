@@ -266,4 +266,56 @@ ${secnav('Ateliers', CLOSED.map(([s, l]) => ['p-c-' + s.slice(0, 4).toLowerCase(
 ${CLOSED.map(([s, l]) => grp('p-c-' + s.slice(0, 4).toLowerCase(), s, `<div class="card p-list"><div class="sec-h"><h2 class="h2">${s}</h2><span class="sub">${l.length} produits</span></div>
   <div class="p-crow p-chead" aria-hidden="true"><span>Produit</span><span>Jeté</span><span>Pour demain</span></div>
   ${l.map(([n, w, k]) => `<div class="p-crow"><b>${n}</b><span><small class="mob">Jeté : </small>${w}</span><span><small class="mob">Pour demain : </small>${k}</span></div>`).join('')}</div>`)).join('')}`);
+
+/* ── Mode pilote (reconciliation_pilot: true) : comptage final seul, sans rebut, motif ni photo ──
+   Textes repris tels quels de production_day.json (day_reconciliation_pilot_*). Envoi : close_draft puis close avec closing_count_only. */
+const PIL = [6, 7, 8, 9, 1, 2, 3, 4, 5]; // ordre de l'assistant : Pâtisserie, puis Viennoiserie
+const CNT = { 6: 11, 7: 2, 8: 20, 9: 13, 1: 20, 2: 15, 3: 0, 4: 3, 5: 1.6 };
+const PSEC = [['p-q-pat', 'Pâtisserie'], ['p-q-vien', 'Viennoiserie']];
+const sgn = (d, un) => (d > 0 ? '+' : '−') + u(Math.round(Math.abs(d) * 10) / 10, un);
+const prow = (p, done) => { const [id, n, , , , st, un] = p;
+  return `<div class="p-lrow"><span class="p-sn"><b>${n}</b><small>Stock dans le système : ${u(st, un)}</small></span>${done
+    ? `<b class="p-lq p-cnt">${I('check-circle', 18)}${u(CNT[id], un)}</b>` : `<span class="p-lq p-todo">À compter</span>`}</div>`; };
+const pilote = (n = 0) => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
+${steps(5)}
+${stxt('Étape 6 sur 6 : comptage final.', 'Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel.')}
+<section class="card facts p-sum" aria-label="Comptage final"><div class="g2">${fact('hash', 'À compter', '9 produits', 'Pâtisserie, puis Viennoiserie')}${fact('check-circle', 'Comptés', `${n} sur 9`, 'Seule la quantité comptée est enregistrée')}</div></section>
+${secnav('Ateliers', PSEC.map(([id, s]) => [id, s, P.filter(p => p[2] === s).length]), 'p-q-pat')}
+${PSEC.map(([id, s]) => grp(id, s, `<div class="card p-list">${sh(s, `${P.filter(p => p[2] === s).length} produits, sans motif ni photo`)}${PIL.map(byId).filter(p => p[2] === s).map(p => prow(p, PIL.indexOf(p[0]) < n)).join('')}</div>`)).join('')}
+${end('pilote')}`, dock(bt(n ? 'Continuer le comptage final' : 'Démarrer le comptage final', '', 'p', 'clipboard-check')));
+SCREENS['jp-pilote'] = () => pilote(0);
+
+// Un produit à la fois, dans le même tiroir que rajouter, retirer et compter : champ en grand, pas de 56 px, pied fixe.
+SCREENS['jp-pilote-compter'] = () => pilote(4) + drawer('Comptage final : Croissant au beurre', 'Comptage final', `<div class="dr-b p-drb p-dr-pil">
+  <div class="p-prog"><span class="small">Produit 5 sur 9, 4 déjà comptés</span><div class="bar"><i style="width:44%"></i></div></div>
+  <div><h3 class="p-pn">Croissant au beurre</h3><p class="sub p-m0">Viennoiserie, courte conservation</p></div>
+  <div><div class="qlbl"><label class="lbl" for="p-q">Quantité comptée</label><span class="small">en pièces</span></div>
+  <div class="qty p-q-n"><input id="p-q" value="20" inputmode="numeric"><span>pièces</span></div></div>
+  ${steppers()}
+  <div class="p-info">${I('clipboard-check', 24)}<span class="grow"><b>Pas de motif ni de photo.</b><small>L’écart avec le système est repris à la validation du rapprochement dans Panel.</small></span></div>
+</div>`, `${ba('Stock dans le système', '22 pièces', 'Quantité comptée', '20 pièces', 'n')}<button class="btn p w">Enregistrer et produit suivant</button>`);
+
+// Résumé : chaque quantité comptée, à côté du stock du système, avant l'envoi définitif.
+const DIFF = PIL.map(byId).filter(p => CNT[p[0]] !== p[5]), SAME = PIL.map(byId).filter(p => CNT[p[0]] === p[5]);
+const rrow = p => { const [id, n, , , , st, un] = p, d = Math.round((CNT[id] - st) * 10) / 10;
+  return `<div class="p-lrow"><span class="p-sn"><b>${n}</b><small>Stock dans le système : ${u(st, un)}${d ? `, écart ${sgn(d, un)}` : ''}</small></span><b class="p-lq">${u(CNT[id], un)}</b></div>`; };
+SCREENS['jp-pilote-resume'] = () => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}
+${steps(5)}
+${stxt('Résumé du comptage final.', 'Vérifiez les quantités avant d’enregistrer : ensuite, la journée ne se modifie plus.')}
+<section class="card pad p-note"><span class="p-ic">${I('clipboard-check', 24)}</span><div><h2 class="h2">9 produits comptés sur 9</h2>
+  <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>
+${secnav('Résumé', [['p-r-dif', 'Avec un écart', DIFF.length], ['p-r-eq', 'Sans écart', SAME.length]], 'p-r-dif')}
+${grp('p-r-dif', 'Avec un écart', `<div class="card p-list">${sh('Avec un écart', `${DIFF.length} produits différents du système : vérifiez-les avant d’enregistrer`)}${DIFF.map(rrow).join('')}</div>`)}
+${grp('p-r-eq', 'Sans écart', `<div class="card p-list">${sh('Sans écart', `${SAME.length} produits, comme le système`)}${SAME.map(rrow).join('')}</div>`)}
+${end('resume')}`, `<div class="dock p-dk p-dk2"><div class="dock-in">${bt('Revenir aux produits', '', '', 'chevron-left')}${bt('Enregistrer le comptage final', '', 'p')}</div></div>`);
+
+// Journée clôturée en mode pilote : seulement la quantité comptée (closing.count_only, lines[].counted_quantity).
+SCREENS['jp-pilote-close'] = () => page('journee', `${head('Jeudi 3 décembre, journée clôturée')}
+${steps(6)}
+<section class="card pad p-note p-ok"><span class="p-ic">${I('check-circle', 24)}</span><div><h2 class="h2">Journée clôturée : comptage final enregistré</h2>
+  <p class="p-m0">Le comptage final sert au rapprochement. Validez le rapprochement dans Panel.</p></div></section>
+${secnav('Ateliers', PSEC.map(([id, s]) => ['c' + id, s, P.filter(p => p[2] === s).length]), 'cp-q-pat')}
+${PSEC.map(([id, s]) => grp('c' + id, s, `<div class="card p-list"><div class="sec-h"><h2 class="h2">${s}</h2><span class="sub">${P.filter(p => p[2] === s).length} produits</span></div>
+  <div class="p-crow p-crow2 p-chead" aria-hidden="true"><span>Produit</span><span>Quantité comptée</span></div>
+  ${PIL.map(byId).filter(p => p[2] === s).map(([id, n, , , , , un]) => `<div class="p-crow p-crow2"><b>${n}</b><span><small class="mob">Compté : </small>${u(CNT[id], un)}</span></div>`).join('')}</div>`)).join('')}`);
 }

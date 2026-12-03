@@ -16,6 +16,9 @@ BOARDS = [
  ('11-cloturee', 'Journée clôturée', ['pd-closed'], [['jp-close']]),
  ('12-retard', 'Clôture en retard', ['pd-late'], [['jp-retard']]),
  ('13-erreur', 'Enregistrement non confirmé', ['pd-retry'], [['jp-stock-erreur']]),
+ ('14-pilote-ouverture', 'Mode pilote : ouverture sans contrôle des manques', ['pd-pilot-open', 'pd-pilot-review'], [['jp-ouvrir']]),
+ ('15-pilote-comptage', 'Mode pilote : le comptage final', ['pd-pilot-closing', 'pd-pilot-walk'], [['jp-pilote'], ['jp-pilote-compter']]),
+ ('16-pilote-fin', 'Mode pilote : résumé et journée clôturée', ['pd-pilot-summary', 'pd-pilot-closed'], [['jp-pilote-resume'], ['jp-pilote-close']]),
 ]
 def load(p):
     if not os.path.exists(p): return None
