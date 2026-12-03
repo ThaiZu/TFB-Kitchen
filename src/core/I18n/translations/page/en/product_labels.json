@@ -1,6 +1,6 @@
 {
   "lp_title": "Product labels",
-  "lp_intro": "Select products and send labels to the printer configured in Panel.",
+  "lp_intro": "Tap a product, set the number of labels and send them to the printer.",
   "lp_search": "Search products",
   "lp_product": "Product",
   "lp_portion": "Portion",
@@ -15,7 +15,7 @@
   "lp_failed": "The operation was not confirmed. Check history or retry without changing the data.",
   "lp_shift": "Select an employee before requesting labels.",
   "lp_empty_catalog": "No products have both a label size and a positive shelf life. Complete the product settings in Admin.",
-  "lp_no_printer": "No printing POS is selected in Panel. Requests will wait.",
+  "lp_no_printer": "No label printer is selected in Panel yet. Requests will wait in the queue until one is set.",
   "lp_invalid": "Enter a valid count (max. 300 per line, 1000 total).",
   "lp_history": "Recent print jobs",
   "lp_refresh": "Reload",
@@ -30,5 +30,9 @@
   "lp_status_failed": "Not sent — retry",
   "lp_status_uncertain": "Needs checking",
   "lp_status_cancelled": "Cancelled",
-  "lp_status_blocked": "Printing blocked — check product data or label count"
+  "lp_status_blocked": "Printing blocked — check product data or label count",
+  "lp_choose": "Choose a product",
+  "lp_no_match": "No product matches the search.",
+  "lp_queue_empty": "Tap a product in the list to add its labels.",
+  "lp_history_empty": "No recent print jobs."
 }

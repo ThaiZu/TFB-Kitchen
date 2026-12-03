@@ -2,16 +2,39 @@
 
 .dl-datetime{max-width:440px;margin:20px 0}.dl-date-title{display:block;font-weight:700;margin-bottom:8px}.dl-datetime-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}.dl-datetime-fields label{display:grid;gap:6px;font-weight:600;min-width:0}.dl-datetime-fields input{width:100%;min-width:0;min-height:52px;padding:10px;border:1px solid #cfc5bb;border-radius:10px;font:inherit;background:white}.dl-received{display:block;font-size:1.15rem}
 
-/* Compare whole packages in three aligned quantity columns. */
-.dl-line{grid-template-columns:minmax(0,1fr) 110px 240px 100px;gap:16px}
-.dl-ordered,.dl-diff-cell{text-align:center}.dl-ordered strong,.dl-difference{font-size:1.15rem;font-weight:700}.dl-difference{margin-top:0}
-@media(max-width:850px){.dl-line{grid-template-columns:minmax(0,1fr) 90px 210px 85px;gap:10px}.dl-stepper{grid-template-columns:48px minmax(50px,1fr) 48px;gap:6px}}
-@media(max-width:650px){.dl-line{grid-template-columns:minmax(0,1fr) minmax(160px,2fr) minmax(0,1fr);gap:12px 8px}.dl-product{grid-column:1/-1}.dl-count{max-width:none;width:100%;justify-self:stretch}.dl-quantity-label{min-height:2.5em;display:flex;align-items:center;justify-content:center;text-align:center}.dl-ordered,.dl-diff-cell{min-width:0;overflow-wrap:anywhere}}
-
-.dl-ordered strong,.dl-diff-cell .dl-difference{display:flex;min-height:52px;align-items:center;justify-content:center}
-@media(max-width:650px){.dl-quantity-label{min-height:4em}.dl-line{align-items:start}}
+/* Quantities: three equal, wide tiles per line (ordered, received or
+   declared, difference), labels and values aligned from tile to tile. */
+.dl-line{grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;padding:16px 0}
+.dl-product{align-self:center;min-width:0}
+.dl-ordered,.dl-count,.dl-diff-cell{display:grid;grid-template-rows:auto 1fr;align-content:start;justify-items:center;min-width:0;max-width:none;width:auto;padding:10px 12px;text-align:center;background:#faf7f3;border:1px solid #eee5db;border-radius:10px}
+.dl-count{justify-self:stretch}
+.dl-count:has(.dl-stepper){justify-items:stretch}
+.dl-quantity-label{display:flex;align-items:center;justify-content:center;min-height:2.4em;margin:0 0 4px;font-size:.82rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{display:flex;align-items:center;justify-content:center;min-height:52px;margin:0;font-size:1.6rem;font-weight:800;line-height:1;color:#302923}
+.dl-stepper input{font-size:1.3rem}
+.dl-diff-cell:has(.dl-difference:not(.is-different)){background:#edf6ef;border-color:#cfe5d4}
+.dl-diff-cell:has(.dl-difference:not(.is-different)) .dl-difference{color:#245c31}
+.dl-diff-cell:has(.is-different){background:#fff1dd;border-color:#f0d3a8}
+.dl-diff-cell .dl-difference.is-different{color:#9a4e00}
+@media(max-width:850px){
+  .dl-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .dl-product{grid-column:1/-1}
+  .dl-stepper{grid-template-columns:44px minmax(44px,1fr) 44px;gap:6px}
+}
+@media(max-width:500px){
+  .dl-line{gap:8px}
+  .dl-ordered,.dl-count,.dl-diff-cell{padding:8px 6px}
+  .dl-count{max-width:none;justify-self:stretch}
+  .dl-quantity-label{font-size:.76rem}
+  .dl-ordered strong,.dl-received,.dl-diff-cell .dl-difference{font-size:1.35rem;min-height:48px}
+  /* The stepper needs a full row: ordered and difference share the row above. */
+  .dl-line:has(.dl-stepper){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl-line:has(.dl-stepper) .dl-count{grid-column:1/-1;order:1}
+  .dl-stepper{grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}
+}
 
 .dl-pallet-picker { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-block: 1rem; }
 .dl-pallet-picker select { min-height: 48px; max-width: 100%; padding: 0 .75rem; font: inherit; }
 .dl-line[hidden], .dl-pallet-picker[hidden], .dl-line small[hidden] { display: none; }
 .dl-product [data-pallet-label] { overflow-wrap: anywhere; }
+.dl-status{border-radius:8px}

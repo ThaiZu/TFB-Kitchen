@@ -14,34 +14,39 @@ try{
    if(path.endsWith('/reprint')){posts.push(route.request().postDataJSON());return route.fulfill({json:{success:true,data:{request_id:'2'}}});}
    return route.fulfill({contentType:'text/html',body:fs.readFileSync(nodePath.join(fixtureDir,'product-labels-fr.html'),'utf8')});
   });
-  await page.goto('https://labels.test/kitchen/product-labels');await page.locator('[data-add-button]').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('[data-add-button]').disabled);
-  await page.selectOption('[data-portion]','20');await page.fill('[data-count]','2');await page.click('[data-add-button]');await page.click('[data-send]');await page.waitForFunction(()=>!document.querySelector('[data-send]').disabled);
-  assert.equal(await page.locator('[data-lines] tr').count(),1);checks++;
-  await page.click('[data-send]');await page.waitForFunction(()=>document.querySelectorAll('[data-lines] tr').length===0);assert.equal(posts[0].request_id,posts[1].request_id);assert.equal(stored.size,1);assert.equal(posts[1].lines[0].portion_id,20);assert.equal(posts[1].lines[0].count,2);checks+=4;
+  await page.goto('https://labels.test/kitchen/product-labels');await page.locator('[data-products] button').first().waitFor({state:'visible'});
+  // One tap adds a label; a second tap on the same product adds to the same line.
+  await page.click('[data-products] button');await page.click('[data-products] button');
+  assert.equal(await page.locator('[data-lines] li').count(),1);assert.equal(await page.inputValue('[data-lines] input[type=number]'),'2');
+  await page.click('[data-lines] .lp-remove');assert.equal(await page.locator('[data-lines] li').count(),0);checks+=3;
+  await page.fill('[data-search]','zzz');assert.equal(await page.locator('[data-no-match]').isVisible(),true);await page.fill('[data-search]','');checks++;
+  await page.click('[data-products] button');await page.selectOption('[data-lines] select','20');await page.fill('[data-lines] input[type=number]','2');await page.click('[data-send]');await page.waitForFunction(()=>!document.querySelector('[data-send]').disabled);
+  assert.equal(await page.locator('[data-lines] li').count(),1);checks++;
+  await page.click('[data-send]');await page.waitForFunction(()=>document.querySelectorAll('[data-lines] li').length===0);assert.equal(posts[0].request_id,posts[1].request_id);assert.equal(stored.size,1);assert.equal(posts[1].lines[0].portion_id,20);assert.equal(posts[1].lines[0].count,2);checks+=4;
   assert.equal(await page.evaluate(()=>window.labelXss),undefined);assert.equal(errors.length,0);checks+=2;
   await page.locator('.kux-label-history-day').waitFor();
   assert.equal(await page.locator('.kux-label-history-day').count(),1);
-  assert.match(await page.locator('[data-jobs] td').first().textContent(),/ · 2$/);checks+=2;
+  assert.match(await page.locator('[data-jobs] .lp-job-name').first().textContent(),/ · 2$/);checks+=2;
   await page.locator('[data-jobs] button').click();await page.waitForFunction(()=>document.querySelector('[data-notice]').textContent.includes('file'));assert.ok(posts.some(p=>p.job_id==='1'));checks++;
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));checks++;
   if(width===1366){
    await page.screenshot({path:nodePath.join(fixtureDir,'product-labels-kitchen-1366.png'),fullPage:true});
    invalid=true;
-   await page.click('[data-add-button]');
+   await page.click('[data-products] button');
    await page.click('[data-send]');
    await page.getByText('Renseignez la durée de conservation dans Admin.',{exact:true}).waitFor();
-   assert.equal(await page.locator('[data-lines] tr').count(),1);
+   assert.equal(await page.locator('[data-lines] li').count(),1);
    assert.equal(stored.size,1);
    const rejected=posts.at(-1).request_id;
    invalid=false;
    await page.click('[data-send]');
-   await page.waitForFunction(()=>document.querySelectorAll('[data-lines] tr').length===0);
+   await page.waitForFunction(()=>document.querySelectorAll('[data-lines] li').length===0);
    assert.notEqual(posts.at(-1).request_id,rejected);
    empty=true;
    await page.reload();
    await page.locator('[data-empty-catalog]').waitFor();
-   assert.equal(await page.locator('[data-product] option').count(),0);
-   assert.equal(await page.locator('[data-add-button]').isDisabled(),true);
+   assert.equal(await page.locator('[data-products] button').count(),0);
+   assert.equal(await page.locator('[data-search]').isDisabled(),true);
    checks+=5;
   }
   await page.close();

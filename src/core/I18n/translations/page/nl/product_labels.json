@@ -1,6 +1,6 @@
 {
   "lp_title": "Productetiketten",
-  "lp_intro": "Selecteer producten en stuur etiketten naar de printer die in Panel is ingesteld.",
+  "lp_intro": "Tik op een product, kies het aantal etiketten en stuur ze naar de printer.",
   "lp_search": "Product zoeken",
   "lp_product": "Product",
   "lp_portion": "Portie",
@@ -15,7 +15,7 @@
   "lp_failed": "De bewerking is niet bevestigd. Controleer de geschiedenis of probeer opnieuw zonder gegevens te wijzigen.",
   "lp_shift": "Selecteer een medewerker voordat u etiketten aanvraagt.",
   "lp_empty_catalog": "Geen producten hebben een etiketformaat en een positieve houdbaarheid. Vul de productinstellingen aan in Admin.",
-  "lp_no_printer": "Er is geen afdruk-POS geselecteerd in Panel. Aanvragen blijven wachten.",
+  "lp_no_printer": "Er is in Panel nog geen etiketprinter gekozen. Aanvragen wachten in de wachtrij tot er een is ingesteld.",
   "lp_invalid": "Voer een geldig aantal in (max. 300 per regel, 1000 totaal).",
   "lp_history": "Recente afdruktaken",
   "lp_refresh": "Vernieuwen",
@@ -30,5 +30,9 @@
   "lp_status_failed": "Niet verzonden — opnieuw proberen",
   "lp_status_uncertain": "Controle vereist",
   "lp_status_cancelled": "Geannuleerd",
-  "lp_status_blocked": "Afdruk geblokkeerd — controleer productgegevens of aantal etiketten"
+  "lp_status_blocked": "Afdruk geblokkeerd — controleer productgegevens of aantal etiketten",
+  "lp_choose": "Kies een product",
+  "lp_no_match": "Geen product komt overeen met de zoekopdracht.",
+  "lp_queue_empty": "Tik op een product in de lijst om de etiketten toe te voegen.",
+  "lp_history_empty": "Geen recente afdruktaken."
 }

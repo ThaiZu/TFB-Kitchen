@@ -84,7 +84,7 @@
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app-shell.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/tablet-production.css?v=3">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css?v={{ atelier_theme_version }}">
-    <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=1">
+    <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=2">
 
     {# ── L'application s'installe ──
        Manifeste et service worker : la tablette de magasin gagne son icône
@@ -138,20 +138,15 @@
                 <div class="d-flex align-items-center gap-2 app-topbar-actions">
                     <div id="tabletWorkerStatus">
                     {% if checklist_identity %}
-                        <div class="dropdown">
-                            <button type="button" class="badge rounded-pill app-shift-status app-shift-status--active border-0"
-                                    data-bs-toggle="dropdown" aria-expanded="false"
-                                    title="{{ checklist_identity.name }} · {{ translations.shift_signing }}" aria-label="{{ checklist_identity.name }} · {{ translations.shift_signing }}">
-                                <i class="bi bi-person-workspace" aria-hidden="true"></i>
-                                <span class="app-worker-initials">{{ checklist_identity.initials }}</span><span class="app-worker-full-name">{{ checklist_identity.name }}</span>
-                                <i class="bi bi-chevron-down app-shift-status-chevron" aria-hidden="true"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><button type="button" class="dropdown-item" data-shift-action="change">{{ translations.shift_change }}</button></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><button type="button" class="dropdown-item text-danger" data-shift-action="logout">{{ translations.shift_logout }}</button></li>
-                            </ul>
-                        </div>
+                        {# Un seul geste : le bouton ouvre directement le tiroir des
+                           employés. La déconnexion est dans ce tiroir. #}
+                        <button type="button" class="badge rounded-pill app-shift-status app-shift-status--active border-0"
+                                data-shift-action="change" aria-haspopup="dialog" aria-controls="tabletWorkerModal"
+                                title="{{ checklist_identity.name }} · {{ translations.shift_change }}" aria-label="{{ checklist_identity.name }} · {{ translations.shift_change }}">
+                            <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                            <span class="app-worker-initials">{{ checklist_identity.initials }}</span><span class="app-worker-full-name">{{ checklist_identity.name }}</span>
+                            <i class="bi bi-chevron-down app-shift-status-chevron" aria-hidden="true"></i>
+                        </button>
                     {% else %}
                         <button type="button" class="badge rounded-pill app-shift-status app-shift-status--anonymous border-0" data-shift-action="login">
                             <i class="bi bi-person-plus" aria-hidden="true"></i>
@@ -181,6 +176,13 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
             </div>
             <div class="modal-body">
+                {% if checklist_identity %}
+                    <div class="kux-worker-current">
+                        <span class="app-worker-initials" aria-hidden="true">{{ checklist_identity.initials }}</span>
+                        <span class="kux-worker-current-text"><small>{{ translations.shift_signing }}</small><strong>{{ checklist_identity.name }}</strong></span>
+                        <button type="button" class="btn btn-outline-danger" data-shift-action="logout">{{ translations.shift_logout }}</button>
+                    </div>
+                {% endif %}
                 <p class="text-muted small mb-3">{{ translations.tablet_worker_hint }}</p>
                 <div id="tabletWorkerError" class="alert alert-danger d-none" role="alert"></div>
                 <div id="tabletWorkerList" class="tablet-worker-grid mb-3"></div>
@@ -299,7 +301,7 @@
 <script src="{{ ROOT }}/assets/js/bootstrap.bundle.min.js"></script>
 
 {% block vendor_scripts %}{% endblock %}
-<script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=1" defer></script>
+<script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=2" defer></script>
 
 <script>
     function showSnack(resp, message = "") {

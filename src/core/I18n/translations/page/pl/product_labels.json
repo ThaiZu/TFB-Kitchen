@@ -1,6 +1,6 @@
 {
   "lp_title": "Etykiety produktów",
-  "lp_intro": "Wybierz produkty i wyślij etykiety do drukarki ustawionej w Panelu.",
+  "lp_intro": "Dotknij produktu, ustaw liczbę etykiet i wyślij je do drukarki.",
   "lp_search": "Szukaj produktu",
   "lp_product": "Produkt",
   "lp_portion": "Porcja",
@@ -15,7 +15,7 @@
   "lp_failed": "Operacja nie została potwierdzona. Sprawdź historię lub ponów bez zmiany danych.",
   "lp_shift": "Wybierz pracownika przed zleceniem wydruku.",
   "lp_empty_catalog": "Brak produktów z ustawionym rozmiarem etykiety i dodatnim czasem przydatności. Uzupełnij dane produktu w Adminie.",
-  "lp_no_printer": "W Panelu nie wybrano drukującego POS-a. Zlecenia będą czekały.",
+  "lp_no_printer": "Drukarka etykiet nie jest jeszcze wybrana w Panelu. Zlecenia poczekają w kolejce, aż zostanie ustawiona.",
   "lp_invalid": "Podaj poprawną liczbę etykiet (maks. 300 na pozycję, 1000 łącznie).",
   "lp_history": "Ostatnie wydruki",
   "lp_refresh": "Odśwież",
@@ -30,5 +30,9 @@
   "lp_status_failed": "Nie wysłano — ponów",
   "lp_status_uncertain": "Wymaga sprawdzenia",
   "lp_status_cancelled": "Anulowano",
-  "lp_status_blocked": "Druk wstrzymany — sprawdź dane produktu lub liczbę etykiet"
+  "lp_status_blocked": "Druk wstrzymany — sprawdź dane produktu lub liczbę etykiet",
+  "lp_choose": "Wybierz produkt",
+  "lp_no_match": "Żaden produkt nie pasuje do wyszukiwania.",
+  "lp_queue_empty": "Dotknij produktu na liście, aby dodać jego etykiety.",
+  "lp_history_empty": "Brak ostatnich wydruków."
 }

@@ -218,9 +218,9 @@
     /* --- NOTATKA STORAGE/PODGRZEWANIE --- */
     .fiche-note-box {
         background: #fff3cd;
-        border-left: 3px solid #ffc107;
+        border: 1px solid #f1dfa6;
         padding: 10px 14px;
-        border-radius: 0 4px 4px 0;
+        border-radius: 8px;
     }
     .fiche-note-box p { font-size: 0.82rem; color: #664d03; line-height: 1.5; margin: 0; }
     .fiche-info-row {
@@ -655,7 +655,7 @@
                 {% if recipe and recipe.getYieldQuantity() %}
                     <div class="fiche-info-row">
                         <span class="fiche-info-label">{{ translations.yield }}</span>
-                        <span class="fiche-info-value">{{ recipe.getYieldQuantity() }} pcs</span>
+                        <span class="fiche-info-value">{{ recipe.getYieldQuantity()|round }} pcs</span>
                     </div>
                 {% endif %}
                 {# Étiquetage et TVA ne servent pas à produire : ils descendent
@@ -723,9 +723,11 @@
                     </h4>
                     {% set recipeYield = recipe.getYieldQuantity() %}
                     {% if recipeYield > 0 %}
+                        {# Des pièces se comptent en entiers : 1.00 devient 1. #}
+                        {% set recipePieces = max(1, recipeYield|round) %}
                         <label class="kux-yield">{{ translations.kux_recipe_pieces }}
-                            <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipeYield }}" data-original-yield="{{ recipeYield }}">
-                            <small>{{ translations.yield }} · {{ recipeYield }}</small>
+                            <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipePieces }}" data-original-yield="{{ recipeYield }}">
+                            <small>{{ translations.yield }} · {{ recipePieces }}</small>
                         </label>
                     {% endif %}
                     {% for element in recipe.getElements() %}

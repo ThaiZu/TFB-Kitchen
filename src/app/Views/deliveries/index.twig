@@ -1,6 +1,6 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.deliveries_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=3">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=5">{% endblock %}
 {% block content %}
 <section class="dl-heading"><div><h1>{{ translations.deliveries_title }}</h1></div><a class="dl-button" href="{{ ROOT }}/deliveries">{{ translations.refresh_list }}</a></section>
 {% if not available %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p>
@@ -8,13 +8,13 @@
 {% else %}
 {% set incoming = orders|filter(item => item.status != 'DELIVERED') %}
 {% set received = orders|filter(item => item.status == 'DELIVERED') %}
-<nav class="kux-section-nav" aria-label="{{ translations.deliveries_title }}">
+<nav class="kux-section-nav" data-kux-tabs aria-label="{{ translations.deliveries_title }}">
  <a href="#kux-section-incoming">{{ translations.kux_to_receive }} · {{ incoming|length }}</a>
  <a href="#kux-section-received">{{ translations.kux_received }} · {{ received|length }}</a>
 </nav>
 {% for id,group in {'incoming':incoming,'received':received} %}
 <section id="kux-section-{{ id }}" tabindex="-1">
-<h2 class="kux-subheading">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
+<h2 class="kux-subheading visually-hidden">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
 <div class="dl-list">
 {% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
 <a class="dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
