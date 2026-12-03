@@ -1,6 +1,6 @@
 {
   "lp_title": "Etichette prodotto",
-  "lp_intro": "Seleziona i prodotti e invia le etichette alla stampante configurata in Panel.",
+  "lp_intro": "Tocca un prodotto, imposta il numero di etichette e inviale alla stampante.",
   "lp_search": "Cerca prodotto",
   "lp_product": "Prodotto",
   "lp_portion": "Porzione",
@@ -15,7 +15,7 @@
   "lp_failed": "Operazione non confermata. Controlla la cronologia o riprova senza modificare i dati.",
   "lp_shift": "Seleziona un dipendente prima di richiedere le etichette.",
   "lp_empty_catalog": "Nessun prodotto ha un formato di etichetta e una durata di conservazione positiva. Completa i dati del prodotto in Admin.",
-  "lp_no_printer": "Nessun POS di stampa selezionato in Panel. Le richieste rimarranno in attesa.",
+  "lp_no_printer": "Nessuna stampante per etichette è ancora selezionata in Panel. Le richieste resteranno in coda finché non sarà impostata.",
   "lp_invalid": "Inserisci un numero valido (massimo 300 per riga, 1000 in totale).",
   "lp_history": "Stampe recenti",
   "lp_refresh": "Aggiorna",
@@ -30,5 +30,15 @@
   "lp_status_failed": "Non inviato — riprova",
   "lp_status_uncertain": "Da verificare",
   "lp_status_cancelled": "Annullato",
-  "lp_status_blocked": "Stampa bloccata — controlla i dati del prodotto o il numero di etichette"
+  "lp_status_blocked": "Stampa bloccata — controlla i dati del prodotto o il numero di etichette",
+  "lp_choose": "Scegli un prodotto",
+  "lp_no_match": "Nessun prodotto corrisponde alla ricerca.",
+  "lp_queue_empty": "Tocca un prodotto nell’elenco per aggiungere le sue etichette.",
+  "lp_history_empty": "Nessuna stampa recente.",
+  "lp_date": "Data",
+  "lp_time": "Ora",
+  "lp_today": "Oggi",
+  "lp_follows_clock": "segue l’orologio finché non la modifichi",
+  "lp_auto_refresh": "Aggiornamento automatico",
+  "lp_send_short": "Invia"
 }

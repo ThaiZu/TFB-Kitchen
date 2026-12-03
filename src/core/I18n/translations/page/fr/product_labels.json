@@ -1,6 +1,6 @@
 {
   "lp_title": "Étiquettes produits",
-  "lp_intro": "Sélectionnez les produits et envoyez les étiquettes à l’imprimante configurée dans Panel.",
+  "lp_intro": "Touchez un produit, réglez le nombre d’étiquettes et envoyez-les à l’imprimante.",
   "lp_search": "Rechercher un produit",
   "lp_product": "Produit",
   "lp_portion": "Portion",
@@ -15,7 +15,7 @@
   "lp_failed": "L’opération n’a pas été confirmée. Vérifiez l’historique ou réessayez sans modifier les données.",
   "lp_shift": "Sélectionnez un employé avant de demander l’impression.",
   "lp_empty_catalog": "Aucun produit ne dispose d’un format d’étiquette et d’une durée de conservation positive. Complétez les paramètres du produit dans Admin.",
-  "lp_no_printer": "Aucun POS d’impression n’est sélectionné dans Panel. Les demandes attendront.",
+  "lp_no_printer": "Aucune imprimante d’étiquettes n’est encore choisie dans Panel. Les demandes attendront dans la file jusqu’à son réglage.",
   "lp_invalid": "Indiquez un nombre valide (300 par ligne, 1000 au total maximum).",
   "lp_history": "Impressions récentes",
   "lp_refresh": "Actualiser",
@@ -30,5 +30,15 @@
   "lp_status_failed": "Non envoyé — réessayer",
   "lp_status_uncertain": "À vérifier",
   "lp_status_cancelled": "Annulé",
-  "lp_status_blocked": "Impression bloquée — vérifiez le produit ou le nombre d’étiquettes"
+  "lp_status_blocked": "Impression bloquée — vérifiez le produit ou le nombre d’étiquettes",
+  "lp_choose": "Choisir un produit",
+  "lp_no_match": "Aucun produit ne correspond à la recherche.",
+  "lp_queue_empty": "Touchez un produit dans la liste pour ajouter ses étiquettes.",
+  "lp_history_empty": "Aucune impression récente.",
+  "lp_date": "Date",
+  "lp_time": "Heure",
+  "lp_today": "Aujourd’hui",
+  "lp_follows_clock": "suit l’heure tant que vous ne la changez pas",
+  "lp_auto_refresh": "Mise à jour automatique",
+  "lp_send_short": "Envoyer"
 }

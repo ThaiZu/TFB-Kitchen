@@ -52,5 +52,6 @@
   "status_ARCHIVED": "Gearchiveerd",
   "date_label": "Datum",
   "time_label": "Tijd",
-  "declared": "Aangegeven"
+  "declared": "Aangegeven",
+  "uncategorized": "Zonder categorie"
 }

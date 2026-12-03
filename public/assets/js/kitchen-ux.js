@@ -1,12 +1,62 @@
 (() => {
     'use strict';
+    // Sticky bars at the bottom (delivery receipt, labels, …) sit just above
+    // the tab bar, whose height changes with the language and the width.
+    const tabbar = document.querySelector('.app-tabbar-bar');
+    if (tabbar && 'ResizeObserver' in window) {
+        const setTabbar = () => { if (getComputedStyle(tabbar).position === 'fixed') document.documentElement.style.setProperty('--app-tabbar-h', tabbar.offsetHeight + 'px'); };
+        new ResizeObserver(setTabbar).observe(tabbar);
+    }
     const locale = document.documentElement.lang || undefined;
     const dateFormatter = new Intl.DateTimeFormat(locale, {dateStyle:'long', timeZone:'UTC'});
     for (const date of document.querySelectorAll('time[data-kux-date]')) {
         const parsed = new Date(date.dateTime.slice(0, 10) + 'T12:00:00Z');
         if (!Number.isNaN(parsed.getTime())) date.textContent = dateFormatter.format(parsed);
     }
-    for (const nav of document.querySelectorAll('.kux-section-nav')) {
+    // A toggle bar (data-kux-tabs) shows one page per choice: only the
+    // selected panel is on screen, the others stay hidden until chosen.
+    for (const nav of document.querySelectorAll('.kux-section-nav[data-kux-tabs]')) {
+        const pairs=[...nav.querySelectorAll('a[href^="#kux-section-"]')].map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(([,panel])=>panel);
+        if (pairs.length<2) continue;
+        nav.setAttribute('role','tablist');
+        for (const [link,panel] of pairs) {
+            link.setAttribute('role','tab');link.setAttribute('aria-controls',panel.id);
+            if(!link.id)link.id=panel.id+'-tab';
+            panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',link.id);
+        }
+        const show=(link,moveFocus)=>{
+            let current=null;
+            for (const [item,panel] of pairs) {
+                const selected=item===link;
+                item.setAttribute('aria-selected',String(selected));
+                item.setAttribute('aria-current',selected?'location':'false');
+                item.tabIndex=selected?0:-1;
+                panel.hidden=!selected;
+                if(selected)current=panel;
+            }
+            if(!moveFocus)return;
+            history.replaceState(null,'',link.hash);
+            // Start the new page right under the bar when the page was scrolled.
+            const below=nav.getBoundingClientRect().bottom+8,top=current.getBoundingClientRect().top;
+            if(top<below)scrollBy({top:top-below});
+            link.focus({preventScroll:true});
+        };
+        show((pairs.find(([link])=>link.hash===location.hash)||pairs[0])[0],false);
+        nav.addEventListener('click',event=>{
+            const link=event.target.closest('a[role="tab"]');
+            if(!link||event.ctrlKey||event.metaKey||event.shiftKey)return;
+            event.preventDefault();show(link,true);
+        });
+        nav.addEventListener('keydown',event=>{
+            if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+            const links=pairs.map(([link])=>link),index=links.indexOf(document.activeElement);
+            if(index<0)return;
+            event.preventDefault();
+            const next=event.key==='Home'?0:event.key==='End'?links.length-1:(index+(event.key==='ArrowRight'?1:-1)+links.length)%links.length;
+            show(links[next],true);
+        });
+    }
+    for (const nav of document.querySelectorAll('.kux-section-nav:not([data-kux-tabs])')) {
         nav.addEventListener('click', event => {
             const link = event.target.closest('a[href^="#kux-section-"]');
             if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -19,7 +69,7 @@
             target.scrollIntoView({block:'start'});
         });
     }
-    const sectionBars=[...document.querySelectorAll('.kux-section-nav')].map(nav=>
+    const sectionBars=[...document.querySelectorAll('.kux-section-nav:not([data-kux-tabs])')].map(nav=>
         [...nav.querySelectorAll('a[href^="#kux-section-"]')].map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(([,target])=>target)
     ).filter(bar=>bar.length>1);
     let frame=0;
@@ -41,15 +91,18 @@
         const original = Number(amount.dataset.originalYield);
         const quantities = [...document.querySelectorAll('[data-kux-ingredient]')];
         const quantityFormatter = new Intl.NumberFormat(locale, {maximumFractionDigits:4});
-        amount.addEventListener('input', () => {
+        const scale = () => {
             const requested = Number(amount.value);
-            if (!amount.validity.valid || requested<=0 || original<=0) return;
+            if (!amount.validity.valid || !Number.isInteger(requested) || requested<=0 || original<=0) return;
             for (const element of quantities) {
                 if (element.dataset.kuxIngredient==='') continue;
                 const value=Number(element.dataset.kuxIngredient);
                 if (Number.isFinite(value)) element.textContent=quantityFormatter.format(value*requested/original);
             }
-        });
+        };
+        amount.addEventListener('input', scale);
+        // The field shows whole pieces; a fractional yield is rescaled once.
+        if (Number(amount.value)!==original) scale();
     }
     const clock = new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit'});
     for (const time of document.querySelectorAll('time[data-kux-time]')) {

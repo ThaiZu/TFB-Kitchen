@@ -164,18 +164,20 @@
     .fiche-admin[open] > summary::before { content: '⌃'; }
 
     /* --- SECTION TITLE --- */
+    /* Titres en clair (ni petites capitales grises, ni police condensée). */
     .fiche-section-title {
-        font-size: 0.72rem;
+        font-family: var(--font-ui, inherit);
+        font-size: 1rem;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #6c757d;
+        color: #403831;
         margin-bottom: 10px;
         padding-bottom: 5px;
         border-bottom: 1px solid #e9ecef;
         margin-top: 18px;
     }
     .fiche-section-title:first-child { margin-top: 0; }
+    .fiche-section-title i, .fiche-plano-title i, .fiche-note-icon { color: #8d1d2c; }
+    .fiche-note-icon { margin-right: 4px; }
 
     /* --- SKŁAD – chipy --- */
     .ingredient-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -218,9 +220,9 @@
     /* --- NOTATKA STORAGE/PODGRZEWANIE --- */
     .fiche-note-box {
         background: #fff3cd;
-        border-left: 3px solid #ffc107;
+        border: 1px solid #f1dfa6;
         padding: 10px 14px;
-        border-radius: 0 4px 4px 0;
+        border-radius: 8px;
     }
     .fiche-note-box p { font-size: 0.82rem; color: #664d03; line-height: 1.5; margin: 0; }
     .fiche-info-row {
@@ -306,16 +308,17 @@
     }
     .fiche-plano-header {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 4px 12px;
         margin-bottom: 14px;
     }
     .fiche-plano-title {
-        font-size: 0.72rem;
+        font-family: var(--font-ui, inherit);
+        font-size: 1rem;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #6c757d;
+        color: #403831;
     }
     .plano-photos { display: flex; gap: 16px; }
     .plano-photo {
@@ -345,12 +348,15 @@
         font-size: 0.8rem;
         padding: 6px 10px;
     }
+    /* Le prix reste sur une ligne : « 0,090 € », jamais « 0,090 » puis « € ». */
+    .package-materials-table td:last-child { white-space: nowrap; }
 
     @media (max-width: 768px) {
         .fiche-main { flex-direction: column; }
         .fiche-header { flex-direction: column; }
         .fiche-hero { aspect-ratio: 1 / 1; }
         .plano-photos { flex-direction: column; }
+        .fiche-plano-header { flex-direction: column; align-items: flex-start; }
     }
 
     /* ══ TABLETTE ═══════════════════════════════════════════════════════
@@ -368,7 +374,7 @@
        0,88 rem — y sont trop petites : tout le corps de texte remonte d'un
        cran, sans toucher à la mise en page. */
     @media (min-width: 600px) and (max-width: 1366px) {
-        .fiche-section-title  { font-size: .82rem; letter-spacing: .06em; }
+        .fiche-section-title, .fiche-plano-title { font-size: 1.05rem; }
         .fiche-info-row       { font-size: .95rem; padding: 11px 0; }
         .fiche-info-label     { min-width: 190px; }
         .fiche-step           { font-size: .98rem; padding: 14px 0; line-height: 1.55; }
@@ -439,9 +445,9 @@
         cursor: zoom-in;
     }
 
-    .fiche-tabs{display:flex;gap:10px;padding:12px 20px;border-bottom:1px solid var(--c-line,#dee2e6)}
-    .fiche-tabs button{flex:1;min-height:48px;padding:10px;border:1px solid var(--c-line-2,#cfc5bb);border-radius:10px;background:#fff;color:var(--c-primary,#8d1d2c);font:inherit;cursor:pointer}
-    .fiche-tabs button[aria-selected=true]{background:var(--c-primary,#8d1d2c);color:#fff;border-color:var(--c-primary,#8d1d2c)}
+    .fiche-tabs{display:flex;gap:5px;margin:12px 20px;padding:6px;background:#f4efe9;border:1px solid #e6dbcf;border-radius:10px}
+    .fiche-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#68594c;font:inherit;cursor:pointer}
+    .fiche-tabs button[aria-selected=true]{background:#f5e6e8;color:#8d1d2c;font-weight:700}
     .fiche-tabs button:focus-visible{outline:3px solid var(--c-ambre,#b88c48);outline-offset:2px}
     .bk-card{margin:16px 20px;padding:16px;border:1px solid var(--c-line,#ded7cf);border-radius:10px;background:var(--c-surface,#fff)}
     .bk-card h3{font-size:1.3rem}.bk-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
@@ -627,16 +633,16 @@
                             {% if obj.getStorageDescription() %} — {{ obj.getStorageDescription() }}{% endif %}
                         {% endif %}
                         {% if obj.getStorageTemperature() %}
-                            <br>🌡️ {{ translations.storage_temperature }}: <strong>{{ obj.getStorageTemperature() }}°C</strong>
+                            <br><i class="bi bi-thermometer-half fiche-note-icon" aria-hidden="true"></i>{{ translations.storage_temperature }}: <strong>{{ obj.getStorageTemperature() }}°C</strong>
                         {% endif %}
                         {% if obj.getReheatingTimeMinutes() and obj.getReheatingTimeMinutes() > 0 %}
-                            <br>🔥 {{ translations.reheating }}: <strong>{{ obj.getReheatingTimeMinutes() }} min</strong>
+                            <br><i class="bi bi-clock fiche-note-icon" aria-hidden="true"></i>{{ translations.reheating }}: <strong>{{ obj.getReheatingTimeMinutes() }} min</strong>
                             {% if obj.getReheatingTemperatureCelsius() and obj.getReheatingTemperatureCelsius() > 0 %}
                                 / <strong>{{ obj.getReheatingTemperatureCelsius() }}°C</strong>
                             {% endif %}
                         {% endif %}
                         {% if obj.getPositioningName() %}
-                            <br>📍 {{ translations.positioning }}: <strong>{{ obj.getPositioningName() }}</strong>
+                            <br><i class="bi bi-geo-alt fiche-note-icon" aria-hidden="true"></i>{{ translations.positioning }}: <strong>{{ obj.getPositioningName() }}</strong>
                             {% if obj.getPositioningDescription() %} — {{ obj.getPositioningDescription() }}{% endif %}
                         {% endif %}
                     </p>
@@ -655,7 +661,7 @@
                 {% if recipe and recipe.getYieldQuantity() %}
                     <div class="fiche-info-row">
                         <span class="fiche-info-label">{{ translations.yield }}</span>
-                        <span class="fiche-info-value">{{ recipe.getYieldQuantity() }} pcs</span>
+                        <span class="fiche-info-value">{{ recipe.getYieldQuantity()|round }} pcs</span>
                     </div>
                 {% endif %}
                 {# Étiquetage et TVA ne servent pas à produire : ils descendent
@@ -723,9 +729,11 @@
                     </h4>
                     {% set recipeYield = recipe.getYieldQuantity() %}
                     {% if recipeYield > 0 %}
+                        {# Des pièces se comptent en entiers : 1.00 devient 1. #}
+                        {% set recipePieces = max(1, recipeYield|round) %}
                         <label class="kux-yield">{{ translations.kux_recipe_pieces }}
-                            <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipeYield }}" data-original-yield="{{ recipeYield }}">
-                            <small>{{ translations.yield }} · {{ recipeYield }}</small>
+                            <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipePieces }}" data-original-yield="{{ recipeYield }}">
+                            <small>{{ translations.yield }} · {{ recipePieces }}</small>
                         </label>
                     {% endif %}
                     {% for element in recipe.getElements() %}
@@ -777,77 +785,43 @@
 
         </div>{# /fiche-main #}
 
-        {# ---- PLANOGRAMME – pełna szerokość (zdjęcia + opakowanie) ---- #}
+        {# ---- EMBALLAGE – pleine largeur. Les encarts « Présentation » et
+             « Exposition » reviendront avec leur module ; d'ici là, rien de vide. ---- #}
+        {% if package %}
         <div class="fiche-plano">
             <div class="fiche-plano-header">
                 <span class="fiche-plano-title">
-                    <i class="bi bi-images me-1"></i>{{ translations.planogram }}
+                    <i class="bi bi-box me-1" aria-hidden="true"></i>{{ translations.planogram }}
                 </span>
-                {% if package %}
-                    <span class="text-muted" style="font-size:0.8rem">
-                        <i class="bi bi-box me-1"></i>{{ package.getName() }}
-                        {% if package.getDescription() %} — {{ package.getDescription() }}{% endif %}
-                    </span>
-                {% endif %}
+                <span class="text-muted" style="font-size:0.8rem">
+                    {{ package.getName() }}
+                    {% if package.getDescription() %} — {{ package.getDescription() }}{% endif %}
+                </span>
             </div>
-
-            <div class="row g-3">
-
-                                {# Planogram – modul Prezentacja i Ekspozycja do dobudowania w przyszlosci #}
-                <div class="col-12 col-md-6">
-                    <div class="plano-photo" style="height:120px; flex-direction:column; gap:6px;">
-                        <i class="bi bi-easel" style="font-size:1.8rem; color:#ced4da"></i>
-                        <span style="font-size:0.78rem; color:#adb5bd">{{ translations.photo_presentation }}</span>
-                        <span style="font-size:0.68rem; color:#ced4da; font-style:italic">{{ translations.coming_soon }}</span>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="plano-photo" style="height:120px; flex-direction:column; gap:6px;">
-                        <i class="bi bi-layout-wtf" style="font-size:1.8rem; color:#ced4da"></i>
-                        <span style="font-size:0.78rem; color:#adb5bd">{{ translations.photo_display }}</span>
-                        <span style="font-size:0.68rem; color:#ced4da; font-style:italic">{{ translations.coming_soon }}</span>
-                    </div>
-                </div>
-
-                {# Opakowanie – tabela materiałów #}
-                {% if package and package.hasMaterials() %}
-                    <div class="col-12">
-                        <h6 class="fiche-section-title mb-2" style="margin-top:0">
-                            <i class="bi bi-box me-1"></i>{{ translations.packaging_materials }}
-                        </h6>
-                        <table class="table table-sm table-hover package-materials-table mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>{{ translations.material_name }}</th>
-                                    <th class="text-center">{{ translations.quantity }}</th>
-                                    <th class="text-center">{{ translations.unit }}</th>
-                                    <th class="text-end">{{ translations.price_gross }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for material in package.getMaterials() %}
-                                    <tr>
-                                        <td>{{ material.getName() }}</td>
-                                        <td class="text-center">{{ material.getQuantity() }}</td>
-                                        <td class="text-center">{{ material.getUnitName() }}</td>
-                                        <td class="text-end">{{ material.getBaseUnitPriceGross()|number_format(3, ',', ' ') }} €</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-
-                {# Fallback – brak zdjęć i opakowania #}
-                {% if not package or not package.hasMaterials() %}
-                    <div class="col-12 text-center text-muted py-3">
-                        <i class="bi bi-image" style="font-size:2rem"></i>
-                        <p class="mt-2 small">{{ translations.no_media }}</p>
-                    </div>
-                {% endif %}
-
-            </div>
+            {% if package.hasMaterials() %}
+                <table class="table table-sm table-hover package-materials-table mb-0" aria-label="{{ translations.packaging_materials }}">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{{ translations.material_name }}</th>
+                            <th class="text-center">{{ translations.quantity }}</th>
+                            <th class="text-center">{{ translations.unit }}</th>
+                            <th class="text-end">{{ translations.price_gross }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for material in package.getMaterials() %}
+                            <tr>
+                                <td>{{ material.getName() }}</td>
+                                <td class="text-center">{{ material.getQuantity() }}</td>
+                                <td class="text-center">{{ material.getUnitName() }}</td>
+                                <td class="text-end">{{ material.getBaseUnitPriceGross()|number_format(3, ',', ' ') }} €</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
         </div>
+        {% endif %}
 
         </div>{# /general panel #}
         <div id="ficheBakingPanel" role="tabpanel" aria-labelledby="ficheBakingTab" hidden>

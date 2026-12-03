@@ -29,6 +29,9 @@
 .app-tabbar-bar .app-tab-profile, .app-tabbar-bar .app-tab-more { display: none; }
 .app-tab-more { border: 0; background: transparent; gap: 4px; }
 .app-topbar #tabletWorkerStatus .app-shift-status, #productionSectorButton.app-shift-status { min-height: 44px; }
+/* Compteur de commandes : rectangle arrondi bordeaux, comme les autres repères (pas de pastille ronde). */
+.app-tab-count { border-radius: 5px; min-width: 20px; padding: 0 4px; background: #8d1d2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.app-shift-status-swap { font-size: 1rem; line-height: 1; }
 .app-worker-initials { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 6px; border-radius: 5px; background: #8d1d2c; color: #fff; }
 #tabletWorkerModal .modal-dialog, #productionSectorModal .modal-dialog {
   min-height: 100dvh; height: 100%; width: min(440px, 94vw); max-width: 100%; margin: 0 0 0 auto; align-items: stretch;
@@ -44,13 +47,22 @@
 #tabletWorkerModal .modal-footer button { min-height: 46px; }
 .kux-pin-pad { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 14px; }
 .kux-pin-pad button { min-height: 52px; padding: 4px; }
+/* « Effacer » est une touche comme les autres : même largeur que les chiffres. */
+.kux-pin-pad .btn.pin-clear { width: auto; max-width: none; margin: 0 !important; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
-  .app-topbar .app-topbar-inner { flex-wrap: nowrap; gap: 6px; min-height: 56px; padding-block: 4px; }
-  .app-topbar .app-brand { min-width: 0; }
-  .app-topbar .app-brand-logo { max-width: min(32vw, 130px); }
+  /* Une seule ligne : logo à gauche, opérateur et menu à droite. */
+  .app-topbar .app-topbar-inner { display: flex; flex-wrap: nowrap; gap: 8px; min-height: 56px; padding-block: 4px; }
+  .app-topbar .app-brand { flex: 1 1 auto; min-width: 0; justify-self: auto; }
+  .app-topbar .app-brand-logo { max-width: min(30vw, 120px); }
+  .app-topbar .app-topbar-inner > .app-topbar-actions { flex: none; width: auto; }
+  .app-topbar #tabletWorkerStatus { flex: none; }
+  .app-topbar #tabletWorkerStatus .app-shift-status { width: auto; padding: 8px 10px; }
   .app-topbar #productionSectorButton, .app-topbar .app-worker-full-name { display: none; }
   .app-topbar .app-shift-status { max-width: 128px; }
-  .app-tabbar-bar > .app-tab { font-size: .72rem; white-space: normal; overflow-wrap: anywhere; }
+  /* Libellés sur deux lignes au plus, sans couper un mot au milieu. */
+  .app-tabbar-bar { padding-inline: 6px; }
+  .app-tabbar-bar > .app-tab { font-size: .69rem; white-space: normal; overflow-wrap: break-word; hyphens: manual; }
+  .app-tabbar-bar > .app-tab > span { padding-inline: 0; max-width: none; }
   .app-tabbar-bar .app-tab--production_cards, .app-tabbar-bar .app-tab--deliveries,
   .app-tabbar-bar .app-tab:not(.app-tab--dashboard,.app-tab--production_day,.app-tab--checklists,.app-tab--orders,.app-tab-more) { display: none; }
   .app-tabbar-bar .app-tab-more { display: flex; }
@@ -100,23 +112,11 @@
   .kux-plan-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
-.kux-label-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0,1.2fr); gap: 12px; }
-.kux-label-layout .labels-card { min-width: 0; align-self: start; padding: 14px; }
-.kux-label-stepper { white-space: nowrap; }
-.kux-label-stepper output { display: inline-block; font-weight: 700; min-width: 30px; text-align: center; }
-.kux-label-stepper button { width: 44px; }
 #msManual .ms-row[data-counted="true"] { background: #edf6ef; }
 #msManual .ms-row[data-difference="true"] { background: #fff3dc; }
 #msManual .ms-quantity button { min-width: 44px; }
 #msManual .ms-expected { grid-column: 1 / -1; height: auto; min-height: 44px; font-size: .9rem; }
 #msManual .ms-actions { position: sticky; bottom: var(--app-tabbar-height, 68px); background: white; padding: 8px; border-top: 1px solid #ded4ca; }
-@media (max-width: 690px) {
-  .kux-label-layout { grid-template-columns: minmax(0,1fr); gap: 0; }
-  .labels-scroll tr { display: grid; grid-template-columns: 1fr auto; margin-block: 4px; border-bottom: 1px solid #ded4ca; }
-  .labels-scroll thead { display: none; }
-  .labels-scroll td { min-width: 0; overflow-wrap: anywhere; }
-}
-
 .kux-dashboard-tools { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-block: 12px; }
 .kux-dashboard-tools a { display: grid; place-items: center; min-height: 48px; text-align: center; color: #5e5147; padding: 8px; overflow-wrap: anywhere; }
 .kux-dashboard-workers { margin-bottom: 12px; }
@@ -179,6 +179,30 @@
 .kux-allergens { display: block; color: #8d1d2c; }
 .kux-complaint-qty { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 5px; }
 .kux-complaint-qty :is(button,input) { min-height: 44px; min-width: 0; }
-.labels-page button.kux-secondary-reprint { color: #675b51; background: white; }
 .kux-label-history-day { background: #f4efe9; color: #675b51; }
 #pd-worker-required .tablet-worker-grid { margin: 8px 0; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); }
+
+/* Employee drawer: the active employee and their sign-out sit at the top. */
+.kux-worker-current { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; }
+.kux-worker-current .app-worker-initials { min-height: 36px; min-width: 36px; justify-content: center; font-weight: 700; }
+.kux-worker-current-text { display: grid; min-width: 0; }
+.kux-worker-current-text small { color: #675b51; }
+.kux-worker-current-text strong { overflow-wrap: anywhere; }
+.kux-worker-current .btn { min-height: 44px; border-radius: 8px; }
+@media (max-width: 380px) {
+  .kux-worker-current { grid-template-columns: auto minmax(0,1fr); }
+  .kux-worker-current .btn { grid-column: 1 / -1; }
+}
+
+/* Menu drawer: breathing room under the header, square-cornered controls. */
+.app-nav-groups { padding-top: 14px; }
+.app-nav-group h2 { margin-top: 16px; }
+.app-nav-sheet-close { border-radius: 10px; }
+.app-nav-profile-avatar { border-radius: 8px; }
+
+/* Toggle bars (data-kux-tabs): one page per choice. */
+.kux-section-nav[data-kux-tabs] { margin-bottom: 14px; }
+.kux-section-nav[data-kux-tabs] a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35em; min-height: 48px; font-weight: 600; text-decoration: none; }
+.kux-section-nav[data-kux-tabs] a[aria-selected="true"] { color: #8d1d2c; background: #f5e6e8; font-weight: 700; }
+[role="tabpanel"][hidden] { display: none !important; }
+.tablet-worker-initials { border-radius: 8px; }

@@ -1,26 +1,53 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.lp_title }}{% endblock %}
-{% block head %}<style>.labels-page{max-width:1100px;margin:auto}.labels-card{padding:20px;margin:16px 0;background:white;border:1px solid #ddd;border-radius:16px}.labels-fields{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.labels-fields label{display:flex;flex-direction:column;gap:6px;flex:1;min-width:130px}.labels-page input,.labels-page select,.labels-page button{min-height:44px;padding:8px;border:1px solid #bbb;border-radius:8px}.labels-page button{background:#97182c;color:white;cursor:pointer}.labels-page button:disabled{opacity:.5}.labels-page table{width:100%;border-collapse:collapse}.labels-page th,.labels-page td{padding:10px;text-align:left;border-bottom:1px solid #ddd}.labels-scroll{overflow:auto}</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/product-labels.css?v=2">{% endblock %}
 {% block content %}
-<div class="labels-page" id="product-labels" data-root="{{ ROOT }}"><h1>{{ translations.lp_title }}</h1><p>{{ translations.lp_intro }}</p>
+<div class="labels-page" id="product-labels" data-root="{{ ROOT }}">
+<header class="lp-head"><h1>{{ translations.lp_title }}</h1><p>{{ translations.lp_intro }}</p></header>
 <script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
-<p role="status" aria-live="polite" data-notice></p>
-<nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
-    <a href="#kux-section-labels">{{ translations.kux_print_queue }}</a><a href="#kux-section-printed">{{ translations.lp_history }}</a>
+<p class="lp-note" data-printer-note hidden><i class="bi bi-printer" aria-hidden="true"></i><span>{{ translations.lp_no_printer }}</span></p>
+<p class="lp-notice" role="status" aria-live="polite" data-notice></p>
+{# Deux choix, deux pages : la file à imprimer ou les impressions récentes. #}
+<nav class="kux-section-nav" data-kux-tabs aria-label="{{ translations.kux_sections }}">
+    <a href="#kux-section-labels">{{ translations.kux_print_queue }}<span data-tab-total></span></a>
+    <a href="#kux-section-printed">{{ translations.lp_history }}</a>
 </nav>
-<div class="kux-label-layout">
-    <section class="labels-card" id="kux-section-labels" tabindex="-1">
-        <h2 class="kux-subheading">{{ translations.lp_product }}</h2>
-        <form data-add><div class="labels-fields"><label>{{ translations.lp_search }}<input type="search" data-search></label><label>{{ translations.lp_product }}<select data-product size="6" required disabled></select></label><label>{{ translations.lp_portion }}<select data-portion disabled></select></label><label>{{ translations.lp_count }}<input type="number" data-count value="1" min="1" max="300" step="1" required></label><button type="submit" disabled data-add-button>{{ translations.lp_add }}</button></div></form>
-        <p data-empty-catalog hidden>{{ translations.lp_empty_catalog }}</p>
-    </section>
-    <section class="labels-card">
-        <h2 class="kux-subheading">{{ translations.kux_print_queue }} <output data-total>0</output></h2>
-        <div class="labels-scroll"><table><thead><tr><th>{{ translations.lp_product }}</th><th>{{ translations.lp_portion }}</th><th>{{ translations.lp_count }}</th><th></th></tr></thead><tbody data-lines></tbody></table></div>
-        <form data-submit><div class="labels-fields" style="margin-top:16px"><label>{{ translations.lp_prepared }}<input type="datetime-local" data-prepared required step="1"></label><button type="submit" data-send disabled>{{ translations.lp_send }}</button></div></form>
-    </section>
-</div>
-<section class="labels-card" id="kux-section-printed" tabindex="-1"><div class="labels-fields"><h2>{{ translations.lp_history }}</h2><button type="button" data-refresh>{{ translations.lp_refresh }}</button></div><div class="labels-scroll"><table><thead><tr><th>{{ translations.lp_product }}</th><th>{{ translations.lp_status }}</th><th>{{ translations.lp_created }}</th><th></th></tr></thead><tbody data-jobs></tbody></table></div></section>
+<section class="lp-print" id="kux-section-labels" tabindex="-1">
+    <div class="lp-card lp-picker">
+        <h2>{{ translations.lp_choose }}</h2>
+        <label class="lp-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{{ translations.lp_search }}</span><input type="search" data-search placeholder="{{ translations.lp_search }}" autocomplete="off" enterkeyhint="search" disabled></label>
+        <div class="lp-products" data-products aria-label="{{ translations.lp_product }}"></div>
+        <p class="lp-empty" data-no-match hidden>{{ translations.lp_no_match }}</p>
+        <p class="lp-note" data-empty-catalog hidden><i class="bi bi-info-square" aria-hidden="true"></i><span>{{ translations.lp_empty_catalog }}</span></p>
+    </div>
+    <div class="lp-card lp-queue">
+        <h2>{{ translations.kux_print_queue }} <output data-total>0</output></h2>
+        <p class="lp-empty" data-queue-empty>{{ translations.lp_queue_empty }}</p>
+        <ul class="lp-lines" data-lines></ul>
+        <form class="lp-send" data-submit>
+            {# Date et heure séparées, comme sur la réception des livraisons. #}
+            <fieldset class="lp-when">
+                <legend>{{ translations.lp_prepared }}</legend>
+                <div class="lp-when-fields">
+                    <label>{{ translations.lp_date }}<input type="date" data-prepared required></label>
+                    <label>{{ translations.lp_time }}<input type="time" data-prepared-time required step="60"></label>
+                </div>
+                <p class="lp-when-text" data-prepared-text></p>
+            </fieldset>
+            <button type="submit" data-send disabled>{{ translations.lp_send }}</button>
+        </form>
+    </div>
+    {# Téléphone : le bouton d'envoi reste à portée tant que celui de la file est hors de l'écran. #}
+    <div class="lp-sendbar" data-sendbar hidden>
+        <p><strong data-sendbar-total></strong><small data-sendbar-when></small></p>
+        <button type="button" data-sendbar-send>{{ translations.lp_send_short }}</button>
+    </div>
+</section>
+<section class="lp-card lp-history" id="kux-section-printed" tabindex="-1">
+    <div class="lp-history-head"><h2>{{ translations.lp_history }}</h2><span class="lp-auto" data-auto hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span data-auto-text></span></span><button type="button" class="lp-secondary" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ translations.lp_refresh }}</button></div>
+    <p class="lp-empty" data-jobs-empty hidden>{{ translations.lp_history_empty }}</p>
+    <div class="lp-jobs" data-jobs></div>
+</section>
 </div>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261203" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261205" defer></script>{% endblock %}

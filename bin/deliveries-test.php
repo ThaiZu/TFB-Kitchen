@@ -22,7 +22,13 @@ $repository=new class($order) extends DeliveryRepository {
     public function receive(int $shop,int $order,array $payload):array{$this->writes[]=[$shop,$order,$payload];if($this->networkFailure)return ['success'=>false,'code'=>0];return ['success'=>true,'data'=>['success_insert_delivery'=>true,'success_recalculate_costs'=>true]];}
 };
 GlobalRegistry::set('user',['shop_id'=>7,'device_id'=>16]);GlobalRegistry::set('lang_code','pl');
-$service=new DeliveryService($repository);
+// Categories come from the existing material stock list, matched by name; the API position is kept.
+$materialApi=new class extends App\Kitchen\core\Http\ApiClient {
+    public bool $fail=true;public function __construct(){}
+    public function get($endpoint,$decodeJson=true):array{return $this->fail?['success'=>false]:['success'=>true,'data'=>[['id_material'=>1,'material_name'=>'Gift','category_name'=>'Packaging'],['id_material'=>2,'material_name'=>'Croissant','category_name'=>'Bakery'],['id_material'=>3,'material_name'=>'Croissant <script>alert(1)</script> XL','category_name'=>'Wrong']]];}
+};
+$materials=new App\Kitchen\app\Repositories\Material\MaterialStocktakingRepository($materialApi);
+$service=new DeliveryService($repository,$materials);
 $expect($service->screen()['available'],'List available');
 $expect(!$service->screen(40)['has_shift'],'Unsigned worker blocked');
 $expect($service->receive(40,[])['code']===403&&$repository->writes===[],'No unsigned write');
@@ -33,6 +39,19 @@ $expect($result['success'],'Receipt result passed through');
 $expect(!isset($repository->writes[0][2]['id_employee'])&&!isset($repository->writes[0][2]['materials']),'Client actor and prices never forwarded');
 $repository->networkFailure=true;$expect($service->receive(40,[])['code']===502,'Transport failure is uncertain, never a validation failure');$repository->networkFailure=false;
 $repository->fail=true;$expect(!$service->screen()['available'],'Read failure distinguished from empty list');$repository->fail=false;
+
+// Categories come from the existing material stock list, matched by name; the API position is kept.
+$materialApi->fail=false;
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(array_column($grouped,'name')===['Bakery','Packaging'],'Lines grouped by material category, sorted by name');
+$expect($grouped[0]['lines'][0]['position']===0&&$grouped[1]['lines'][0]['position']===1,'Lines keep their API position');
+$repository->order['lines'][]=['key'=>str_repeat('c',64),'name'=>'Unknown','sku'=>'X','ordered'=>1,'quantity'=>1,'mapped'=>true];
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(end($grouped)['name']===''&&end($grouped)['lines'][0]['position']===2,'Unmatched lines come last, without a category');
+array_pop($repository->order['lines']);
+$materialApi->fail=true;
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(count($grouped)===1&&$grouped[0]['name']===''&&count($grouped[0]['lines'])===2,'Without the material list the lines stay in one ungrouped list');
 $dir=getenv('KITCHEN_DELIVERY_FIXTURE_DIR')?:sys_get_temp_dir().'/kitchen-deliveries';if(!is_dir($dir))mkdir($dir,0777,true);
 $container=require __DIR__.'/../src/core/Container/Container.php';
 $base=['entry_employees'=>[['id'=>11,'name'=>'Ada','initials'=>'A']]];
@@ -57,6 +76,12 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     }
 }
 GlobalRegistry::set('lang_code','pl');
+$materialApi->fail=false;
+ob_start();$container->get(Controller::class)->view('deliveries/receive',$base+(new DeliveryService($repository,$materials))->screen(40));$html=ob_get_clean();
+$dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
+$expect($xpath->query('//*[contains(@class,"dl-group-title")]')->length===2,'Category headings in the receipt');
+$expect($xpath->query('//section[contains(@class,"dl-line")][1]/@data-index')->item(0)?->nodeValue==='0'&&$xpath->query('//input[@id="qty-2"]')->length===1,'Grouped lines keep their API index and field ids');
+$materialApi->fail=true;
 $legacy = $order;
 $legacy['shipment_revision'] = 0;
 foreach (array_keys($legacy['lines']) as $index) unset($legacy['lines'][$index]['pallet_id']);

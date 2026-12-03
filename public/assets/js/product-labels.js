@@ -1,6 +1,32 @@
-(()=>{'use strict';const root=document.getElementById('product-labels');if(!root)return;const t=JSON.parse(root.querySelector('[data-messages]').textContent),find=s=>root.querySelector(s),product=find('[data-product]'),portion=find('[data-portion]'),count=find('[data-count]'),send=find('[data-send]'),notice=find('[data-notice]'),prepared=find('[data-prepared]');let catalog=[],lines=[],pending=null,busy=false;
-const uuid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),now=new Date();prepared.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,19);
-const cell=(row,value)=>{const td=document.createElement('td');td.textContent=value;row.append(td);return td;};
+(()=>{'use strict';
+const root=document.getElementById('product-labels');if(!root)return;
+const t=JSON.parse(root.querySelector('[data-messages]').textContent),find=s=>root.querySelector(s);
+const search=find('[data-search]'),list=find('[data-products]'),noMatch=find('[data-no-match]'),lineList=find('[data-lines]'),queueEmpty=find('[data-queue-empty]'),send=find('[data-send]'),notice=find('[data-notice]'),prepared=find('[data-prepared]'),preparedTime=find('[data-prepared-time]'),preparedText=find('[data-prepared-text]'),tabTotal=find('[data-tab-total]'),refresh=find('[data-refresh]');
+const form=find('[data-submit]'),sendbar=find('[data-sendbar]'),barSend=find('[data-sendbar-send]'),autoBox=find('[data-auto]'),autoText=find('[data-auto-text]'),historyPanel=document.getElementById('kux-section-printed');
+const MAX_LINE=300,MAX_TOTAL=1000,MAX_LINES=100;
+let catalog=[],lines=[],pending=null,busy=false,preparedTouched=false,sendInView=false;
+const uuid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+// Until someone edits it, the preparation time follows the clock.
+const localNow=()=>{const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+const lang=document.documentElement.lang||undefined,clock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit'});
+const preparedValue=()=>prepared.value&&preparedTime.value?prepared.value+'T'+preparedTime.value:'';
+function setNow(){const now=localNow();prepared.value=now.slice(0,10);preparedTime.value=now.slice(11,16);}
+// Readable preparation time (« Aujourd'hui, 19:33 »), with a hint while it follows the clock.
+function when(){
+ const value=preparedValue(),date=new Date(value);if(!value||Number.isNaN(date.getTime()))return '';
+ const day=value.slice(0,10)===localNow().slice(0,10)?t.lp_today:date.toLocaleDateString(lang,{weekday:'long',day:'numeric',month:'long'});
+ return day+', '+clock.format(date);
+}
+function describe(){
+ preparedText.replaceChildren();const text=when();
+ if(text){preparedText.append(el('strong','',text));if(!preparedTouched)preparedText.append(' · '+t.lp_follows_clock);}
+ summary();
+}
+setNow();
+const total=()=>lines.reduce((sum,line)=>sum+line.count,0);
+const say=(text,tone='')=>{notice.textContent=text;notice.dataset.tone=tone;};
+function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+function icon(name){const node=el('i','bi '+name);node.setAttribute('aria-hidden','true');return node;}
 async function request(action,body){
  const opts={credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest',Accept:'application/json'}};
  if(body){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
@@ -15,68 +41,108 @@ async function request(action,body){
  }
  return result.data;
 }
-function portions(){portion.replaceChildren();const opt=document.createElement('option');opt.value='';opt.textContent=t.lp_whole;portion.append(opt);for(const p of catalog.find(p=>p.id===Number(product.value))?.portions??[]){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;portion.append(o);}portion.disabled=!product.value;}
+// Product list: one tap adds a label of the whole product to the queue.
 function products(){
- const id=product.value,term=find('[data-search]').value.trim().toLocaleLowerCase();
- product.replaceChildren();
- for(const item of catalog.filter(item=>item.name.toLocaleLowerCase().includes(term))){
-  const option=document.createElement('option');option.value=item.id;option.textContent=item.name;product.append(option);
+ const term=search.value.trim().toLocaleLowerCase();
+ const matches=catalog.filter(item=>item.name.toLocaleLowerCase().includes(term));
+ list.replaceChildren();
+ for(const item of matches){
+  const button=el('button','lp-product');button.type='button';button.dataset.productId=String(item.id);
+  button.append(el('span','lp-product-name',item.name));
+  button.onclick=()=>add(item);
+  list.append(button);
  }
- product.value=[...product.options].some(option=>option.value===id)?id:product.options[0]?.value??'';
- product.disabled=!product.value;
- find('[data-add-button]').disabled=busy||!product.value;
- portions();
+ noMatch.hidden=!catalog.length||matches.length>0;
+ paintProducts();
+}
+function paintProducts(){
+ const counts=new Map(),byId=new Map(catalog.map(product=>[String(product.id),product]));
+ for(const line of lines)counts.set(line.product_id,(counts.get(line.product_id)??0)+line.count);
+ for(const button of list.children){
+  const item=byId.get(button.dataset.productId),count=counts.get(item?.id);
+  button.disabled=busy;button.classList.toggle('is-queued',Boolean(count));
+  button.querySelector('.lp-product-count, i')?.remove();
+  button.append(count?el('span','lp-product-count','× '+count):icon('bi-plus-lg'));
+  button.setAttribute('aria-label',t.lp_add+' · '+(item?.name??'')+(count?' · '+count:''));
+ }
+}
+function add(item){
+ if(busy)return;
+ const line=lines.find(entry=>entry.product_id===item.id&&entry.portion_id===null);
+ if(total()+1>MAX_TOTAL||(line?line.count+1>MAX_LINE:lines.length>=MAX_LINES)){say(t.lp_invalid,'error');return;}
+ if(line)line.count++;
+ else lines.push({product_id:item.id,portion_id:null,count:1,name:item.name,portionName:t.lp_whole});
+ pending=null;say('');render();
 }
 function render(){
- const tbody=find('[data-lines]');tbody.replaceChildren();
- const total=lines.reduce((sum,line)=>sum+line.count,0);
+ const focused=document.activeElement?.dataset?.focus;
+ lineList.replaceChildren();
+ const sum=total();
  for(const [index,line] of lines.entries()){
-  const row=document.createElement('tr');cell(row,line.name);
+  const row=el('li','lp-line'),main=el('div','lp-line-main');
+  main.append(el('strong','',line.name));
   const variants=catalog.find(item=>item.id===line.product_id)?.portions??[];
-  const formatCell=cell(row,line.portionName);
   if(variants.length){
-   const select=document.createElement('select');select.disabled=busy;
+   const select=el('select');select.disabled=busy;select.dataset.focus='portion-'+index;
    select.setAttribute('aria-label',t.lp_portion+' · '+line.name);
    for(const [id,label] of [['',t.lp_whole],...variants.map(variant=>[String(variant.id),variant.name])]){
-    const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option);
+    const option=el('option','',label);option.value=id;select.append(option);
    }
    select.value=line.portion_id===null?'':String(line.portion_id);
    select.onchange=()=>{line.portion_id=select.value===''?null:Number(select.value);line.portionName=select.selectedOptions[0]?.textContent??'';pending=null;};
-   formatCell.replaceChildren(select);
-  }
-  const control=cell(row,'');control.className='kux-label-stepper';
-  const output=document.createElement('output');output.value=String(line.count);
+   main.append(select);
+  }else main.append(el('small','',t.lp_whole));
+  const stepper=el('div','lp-stepper'),input=el('input');
+  input.type='number';input.min='1';input.max=String(MAX_LINE);input.step='1';input.inputMode='numeric';
+  input.value=String(line.count);input.disabled=busy;input.dataset.focus='count-'+index;
+  input.setAttribute('aria-label',t.lp_count+' · '+line.name);
+  input.oninput=()=>{const n=Number(input.value);if(Number.isInteger(n)&&n>=1&&n<=MAX_LINE&&total()-line.count+n<=MAX_TOTAL){line.count=n;pending=null;summary();}};
+  input.onchange=()=>{if(Number(input.value)!==line.count)say(t.lp_invalid,'error');render();};
   function step(label,delta){
-   const button=document.createElement('button');button.type='button';button.textContent=label;
-   button.setAttribute('aria-label',(delta<0?'−1':'+1')+' '+line.name);
-   button.disabled=busy||line.count+delta<1||line.count+delta>300||total+delta>1000;
+   const button=el('button','',label);button.type='button';button.dataset.focus=(delta<0?'minus-':'plus-')+index;
+   button.setAttribute('aria-label',(delta<0?'−1':'+1')+' · '+line.name);
+   button.disabled=busy||line.count+delta<1||line.count+delta>MAX_LINE||sum+delta>MAX_TOTAL;
    button.onclick=()=>{line.count+=delta;pending=null;render();};return button;
   }
-  control.append(step('−',-1),output,step('+',1));
-  const remove=document.createElement('button');remove.type='button';
-  remove.innerHTML='<i class="bi bi-trash" aria-hidden="true"></i>';
-  remove.setAttribute('aria-label',t.lp_remove+' '+line.name);remove.disabled=busy;
-  remove.onclick=()=>{lines.splice(index,1);pending=null;render();};cell(row,'').append(remove);tbody.append(row);
+  stepper.append(step('−',-1),input,step('+',1));
+  const remove=el('button','lp-remove');remove.type='button';remove.append(icon('bi-trash'));remove.dataset.focus='remove-'+index;
+  remove.setAttribute('aria-label',t.lp_remove+' · '+line.name);remove.disabled=busy;
+  remove.onclick=()=>{lines.splice(index,1);pending=null;render();if(!lines.length)search.focus();};
+  row.append(main,stepper,remove);lineList.append(row);
  }
- const result=find('[data-total]');if(result)result.value=String(total);
- send.textContent=total?t.lp_send+' · '+total:t.lp_send;
- send.disabled=busy||!lines.length;
+ if(focused){const target=lineList.querySelector(`[data-focus="${focused}"]`);if(target&&!target.disabled)target.focus();}
+ summary();
 }
-async function jobs(){
+function summary(){
+ const sum=total();
+ find('[data-total]').value=String(sum);
+ if(tabTotal)tabTotal.textContent=sum?'· '+sum:'';
+ queueEmpty.hidden=lines.length>0;
+ send.textContent=sum?t.lp_send+' · '+sum:t.lp_send;
+ send.disabled=busy||!lines.length;
+ // Phone: the send bar stays above the tabs while the queue's own button is off screen.
+ sendbar.hidden=!lines.length||sendInView;
+ find('[data-sendbar-total]').textContent=(t.kux_print_queue??t.lp_send)+' · '+sum;
+ find('[data-sendbar-when]').textContent=when();
+ barSend.textContent=t.lp_send_short+' · '+sum;barSend.disabled=busy||!lines.length;
+ paintProducts();
+}
+const tones={submitted:['ok','bi-check2'],failed:['error','bi-exclamation-triangle'],uncertain:['warn','bi-exclamation-triangle'],blocked:['warn','bi-exclamation-triangle'],pending:['wait','bi-hourglass-split'],leased:['wait','bi-hourglass-split'],submitting:['wait','bi-send'],cancelled:['muted','bi-dash-lg']};
+// auto: the 15 s refresh of the open history page, which stays quiet on errors.
+async function jobs(auto=false){
+ refresh.disabled=true;
+ const focusedJob=document.activeElement?.dataset?.jobId;
  try{
-  const data=await request('jobs'),tbody=find('[data-jobs]');
-  tbody.replaceChildren();
+  const data=await request('jobs'),box=find('[data-jobs]'),all=data.jobs??[];
+  box.replaceChildren();find('[data-jobs-empty]').hidden=all.length>0;
   let lastDay;
-  for(const job of data.jobs??[]){
+  for(const job of all){
    const source=String(job.created_at??''),day=source.slice(0,10);
    if(day!==lastDay&&/^\d{4}-\d{2}-\d{2}$/.test(day)){
-    const header=document.createElement('tr'),heading=document.createElement('th');
-    heading.colSpan=4;heading.scope='rowgroup';
     const date=new Date(day+'T12:00:00Z');
-    heading.textContent=Number.isNaN(date.getTime())?day:date.toLocaleDateString(document.documentElement.lang||undefined,{dateStyle:'long',timeZone:'UTC'});
-    header.className='kux-label-history-day';header.append(heading);tbody.append(header);lastDay=day;
+    box.append(el('h3','kux-label-history-day',Number.isNaN(date.getTime())?day:date.toLocaleDateString(document.documentElement.lang||undefined,{dateStyle:'long',timeZone:'UTC'})));
+    lastDay=day;
    }
-   const row=document.createElement('tr');
    let payload;
    try{payload=typeof job.payload_json==='string'?JSON.parse(job.payload_json):job.payload_json;}catch(_){payload={};}
    const quantities=new Map();
@@ -85,33 +151,68 @@ async function jobs(){
     const quantity=payload.version===0?Number(payload.requested_count)||1:1;
     quantities.set(product.ProductName,(quantities.get(product.ProductName)??0)+quantity);
    }
-   cell(row,Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', '));
-   cell(row,t['lp_status_'+job.status]??job.status);
-   cell(row,source.length>=16?source.slice(11,16):source);
-   const action=cell(row,'');
+   const row=el('div','lp-job'),main=el('div'),meta=el('div','lp-job-meta');
+   main.append(el('strong','lp-job-name',Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', ')||'—'));
+   const [tone,glyph]=tones[job.status]??['muted','bi-dash-lg'],status=el('span','lp-status lp-status--'+tone);
+   status.append(icon(glyph),el('span','',t['lp_status_'+job.status]??job.status));
+   meta.append(status,el('span','',source.length>=16?source.slice(11,16):source));
+   main.append(meta);row.append(main);
    if(['submitted','failed','uncertain'].includes(job.status)){
-    const button=document.createElement('button');button.type='button';button.textContent=t.lp_reprint;
-    if(job.status!=='failed')button.classList.add('kux-secondary-reprint');
+    const button=el('button','lp-reprint'+(job.status==='failed'?'':' is-secondary'),t.lp_reprint);button.type='button';button.dataset.jobId=String(job.id);
     let retryId=null;
     button.onclick=async()=>{
      if(!confirm(t.lp_confirm_reprint))return;
      button.disabled=true;retryId??=uuid();
-     try{await request('reprint',{job_id:String(job.id),request_id:retryId});notice.textContent=t.lp_queued;await jobs();}
-     catch(e){notice.textContent=e.message==='shift'?t.lp_shift:t.lp_failed;button.disabled=false;}
+     try{await request('reprint',{job_id:String(job.id),request_id:retryId});say(t.lp_queued,'ok');await jobs();}
+     catch(e){say(e.message==='shift'?t.lp_shift:t.lp_failed,'error');button.disabled=false;}
     };
-    action.append(button);
+    row.append(button);
    }
-   tbody.append(row);
+   box.append(row);
   }
- }catch(_){notice.textContent=t.lp_failed;}
+  if(focusedJob)box.querySelector(`[data-job-id="${CSS.escape(focusedJob)}"]`)?.focus();
+  autoBox.hidden=false;autoText.textContent=t.lp_auto_refresh+' · '+clock.format(new Date());
+ }catch(_){if(!auto)say(t.lp_failed,'error');}
+ finally{refresh.disabled=false;}
 }
-find('[data-search]').addEventListener('input',products);product.addEventListener('change',portions);prepared.addEventListener('input',()=>pending=null);
-find('[data-add]').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const p=catalog.find(p=>p.id===Number(product.value)),n=Number(count.value);if(!p||!Number.isInteger(n)||n<1||n>300||lines.length>=100||lines.reduce((s,l)=>s+l.count,0)+n>1000){notice.textContent=t.lp_invalid;return;}lines.push({product_id:p.id,portion_id:portion.value===''?null:Number(portion.value),count:n,name:p.name,portionName:portion.selectedOptions[0]?.textContent??''});pending=null;render();});
-find('[data-submit]').addEventListener('submit',async e=>{e.preventDefault();if(busy||!lines.length||!prepared.value)return;busy=true;render();find('[data-add-button]').disabled=true;prepared.disabled=true;notice.textContent=t.lp_sending;
-try{pending??={request_id:uuid(),prepared_at:new Date(prepared.value).toISOString().replace('.000Z','Z'),lines:lines.map(({product_id,portion_id,count})=>({product_id,portion_id,count}))};await request('create',pending);lines=[];pending=null;notice.textContent=t.lp_queued;await jobs();}catch(e){
- if(e.message==='invalid'){pending=null;notice.textContent=e.description;}
- else notice.textContent=e.message==='shift'?t.lp_shift:t.lp_failed;
-}finally{busy=false;prepared.disabled=false;find('[data-add-button]').disabled=!product.value;render();}});
-find('[data-refresh]').onclick=jobs;
-(async()=>{try{const data=await request('catalog');catalog=data.products??[];products();find('[data-empty-catalog]').hidden=catalog.length>0;if(!data.printer_configured)notice.textContent=t.lp_no_printer;await jobs();}catch(_){notice.textContent=t.lp_failed;}})();
+search.addEventListener('input',products);
+// Enter adds the product when the search leaves exactly one.
+search.addEventListener('keydown',event=>{if(event.key!=='Enter')return;event.preventDefault();const only=list.children.length===1?catalog.find(item=>String(item.id)===list.children[0].dataset.productId):null;if(only)add(only);});
+for(const input of [prepared,preparedTime])input.addEventListener('input',()=>{preparedTouched=true;pending=null;describe();});
+// Until someone edits it, the preparation time keeps following the clock.
+setInterval(()=>{if(!preparedTouched&&!busy&&!pending){setNow();describe();}},30000);
+barSend.addEventListener('click',()=>{if(send.disabled)return;if(form.requestSubmit)form.requestSubmit(send);else send.click();});
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{sendInView=entries.some(entry=>entry.isIntersecting);summary();},{rootMargin:'0px 0px -160px 0px'}).observe(send);
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(busy||!lines.length)return;
+ if(!pending&&!preparedTouched)setNow();
+ const value=preparedValue();if(!value)return;
+ busy=true;render();prepared.disabled=preparedTime.disabled=true;search.disabled=true;say(t.lp_sending);
+ try{
+  pending??={request_id:uuid(),prepared_at:new Date(value).toISOString().replace('.000Z','Z'),lines:lines.map(({product_id,portion_id,count})=>({product_id,portion_id,count}))};
+  await request('create',pending);
+  lines=[];pending=null;preparedTouched=false;setNow();say(t.lp_queued,'ok');await jobs();
+ }catch(e){
+  if(e.message==='invalid'){pending=null;say(e.description,'error');}
+  else say(e.message==='shift'?t.lp_shift:t.lp_failed,'error');
+ }finally{busy=false;prepared.disabled=preparedTime.disabled=false;search.disabled=!catalog.length;render();describe();}
+});
+refresh.addEventListener('click',()=>jobs());
+// The open history page refreshes itself every 15 s (same request as the button).
+const historyOpen=()=>historyPanel&&!historyPanel.hidden&&document.visibilityState==='visible';
+setInterval(()=>{if(historyOpen()&&!refresh.disabled)jobs(true);},15000);
+document.addEventListener('visibilitychange',()=>{if(historyOpen()&&!refresh.disabled)jobs(true);});
+// Opening the history page shows the latest state of the printer.
+root.querySelector('a[href="#kux-section-printed"]')?.addEventListener('click',()=>{if(!refresh.disabled)jobs();});
+(async()=>{
+ describe();
+ try{
+  const data=await request('catalog');
+  catalog=data.products??[];
+  search.disabled=!catalog.length;find('[data-empty-catalog]').hidden=catalog.length>0;
+  find('[data-printer-note]').hidden=Boolean(data.printer_configured);
+  products();summary();
+  await jobs();
+ }catch(_){say(t.lp_failed,'error');}
+})();
 })();

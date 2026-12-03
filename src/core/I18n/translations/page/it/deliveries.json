@@ -52,5 +52,6 @@
   "status_ARCHIVED": "Archiviato",
   "date_label": "Data",
   "time_label": "Ora",
-  "declared": "Dichiarato"
+  "declared": "Dichiarato",
+  "uncategorized": "Senza categoria"
 }

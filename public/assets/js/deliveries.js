@@ -27,7 +27,6 @@
         }
         picker.value = labels.has(selected) || (labels.size && selected === 'unassigned' && !unassigned.hidden) ? selected : 'all';
         picker.parentElement.hidden = labels.size === 0;
-        document.getElementById('dlNoPallets').hidden = labels.size > 0;
         for (const row of present) row.querySelector('[data-pallet-label]').hidden = labels.size === 0;
         applyPalletFilter();
     }
@@ -62,7 +61,8 @@
     function showReceipt(excluded){
         const excludedIndexes=new Set(excluded.map(line=>line.line_index));
         rows.forEach((row,index)=>{
-            if(excludedIndexes.has(index)){row.remove();return;}
+            // Lines may be grouped by category: match the API position, not the screen order.
+            if(excludedIndexes.has(row.dataset.index===undefined?index:Number(row.dataset.index))){row.remove();return;}
             const input=row.querySelector('input'),label=row.querySelector('.dl-count .dl-quantity-label');
             const value=document.createElement('strong');value.className='dl-received';value.textContent=format(input.value);
             row.querySelector('.dl-stepper').replaceWith(value);
@@ -73,7 +73,7 @@
         const label=document.createElement('span');label.textContent=m.actual_delivery_date;
         const value=document.createElement('strong');const [day,time]=pending.delivered_on.split('T');value.textContent=day.split('-').reverse().join('.')+' '+time;
         date.append(label,value);document.getElementById('dlDateFields').replaceWith(date);
-        document.querySelector('.dl-status').textContent=m.status_DELIVERED;
+        const status=document.querySelector('.dl-status');status.className='dl-status dl-status--delivered';status.querySelector('i').className='bi bi-check2';status.querySelector('[data-status-text]').textContent=m.status_DELIVERED;
         document.querySelector('.dl-actions').remove();dialog.remove();
     }
     async function receive(){
