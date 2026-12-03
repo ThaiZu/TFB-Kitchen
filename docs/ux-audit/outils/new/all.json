@@ -556,7 +556,8 @@
    "Pour chaque produit, le reste d’hier et la nuit s’affichent dans deux cases, puis « Sorti du four ce matin » avec le champ de 72 px et les pas de 56 px ; « À l’ouverture » donne le total calculé.",
    "Un produit obligatoire à zéro porte l’étiquette « Produit obligatoire » et demande son motif juste en dessous (Ingrédients manquants, Panne de matériel, Production non terminée, Autre motif) : plus de bandeau à chercher.",
    "À l’étape « Nuit », la préparation de la veille est affichée en clair (24 pièces) et reprise dans le champ ; le plan du jour est une case à part, « à confirmer à l’étape 3 », pour que le total de 60 s’explique.",
-   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie."
+   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie.",
+   "En mode pilote (atelier où reconciliation_pilot est activé), l’étape « Veille » accepte un reste plus grand que le stock du système, sans limite ni avertissement ; la proposition garde le même écran, sans la phrase « Justifiez les écarts », puisque rien n’est demandé (captures pd-pilot-open et pd-pilot-review)."
   ],
   "api": "GET /shops/{id}/production-day (products : stock_quantity, planned_production_quantity, is_mandatory_assortment, is_pdm ; prepared_for_today ; absence_reasons), puis POST /shops/{id}/production-day/open avec lines et opening_details (carried_quantity, overnight_quantity, production_quantity, absence_reason), comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -602,7 +603,8 @@
    "L’écart s’ouvre dans un tiroir à droite, au-dessus de l’étape « Veille » : « Hier soir : 24 pièces en stock. Vous en confirmez 20 ce matin. Que sont devenues les 4 pièces ? ».",
    "Deux choix : « Elles sont jetées » (perte de 4 pièces) ou « Elles sont encore là » (le stock reste à 24).",
    "Un seul motif à cocher par défaut ; « Répartir entre plusieurs motifs » ouvre la répartition quand il en faut plusieurs. La photo, exigée aujourd’hui, garde sa place avec une vignette et un bouton de suppression.",
-   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer »."
+   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer ».",
+   "En mode pilote, cet écran n’apparaît pas : beginOpen() ne cherche pas les manques, l’écart entre le reste d’hier et le stock du système n’est ni jeté ni justifié dans l’application, et « Confirmer le stock et continuer » mène droit à la production de nuit (capture pd-pilot-review)."
   ],
   "api": "GET /shops/{id}/production-day (stock_quantity, waste_reasons), POST /shops/{id}/production-day/photos, puis la ligne du produit envoyée avec POST …/open (quantity, reason, photo_ids, waste_allocations, discard_confirmed), comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -856,7 +858,8 @@
    "Liste groupée par conservation en toutes lettres (« Courte conservation : tout part au rebut », Moyenne, Longue), avec ce qui est déjà enregistré (« Jeté : 22 pièces », « Gardé : 12 pièces »).",
    "Pour un produit de conservation moyenne ou longue : « Vendable demain » en grand, « Tout garder (2) » et « Tout jeter (0) », puis « À jeter : 1 pièce » en bordeaux.",
    "Le motif et la photo n’apparaissent que s’il y a quelque chose à jeter ; en courte conservation, un encadré dit que rien n’est gardé et que les 22 pièces partent au rebut, motif « Date dépassée ».",
-   "Dock « Produit précédent » et « Enregistrer et produit suivant » : chaque produit est gardé comme brouillon, comme aujourd’hui."
+   "Dock « Produit précédent » et « Enregistrer et produit suivant » : chaque produit est gardé comme brouillon, comme aujourd’hui.",
+   "En mode pilote, cet écran est remplacé par le comptage final (fiche « Pilote ») : on saisit la quantité comptée, sans rebut, motif ni photo, et l’envoi porte closing_count_only."
   ],
   "api": "GET /shops/{id}/production-day (closing_wizard_version, closing_drafts, stock_quantity, shelf_life_category, waste_reasons), POST …/photos et POST …/close_draft (quantity, reason, photo_ids, draft_revision) pour chaque produit. Aucun appel ni champ nouveau."
  },
@@ -897,7 +900,8 @@
   "changes": [
    "Un résumé remplace la fenêtre : « À jeter 41 pièces » (4 produits, 4 photos) et « Gardé pour demain 47 pièces et 1,8 kg ».",
    "Barre de sections « À jeter 4 » et « Pour demain 5 » ; chaque ligne donne le produit, la quantité avec son unité, le motif et le nombre de photos, ou sa conservation.",
-   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger."
+   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger.",
+   "En mode pilote, ce résumé des déchets n’apparaît pas : il est remplacé par le résumé du comptage final (fiche « Comptage final »), sans total jeté ni photo."
   ],
   "api": "Totaux calculés à partir de closing_drafts (quantity, reason, photo_ids) et du stock des produits ; POST /shops/{id}/production-day/close avec closing_draft_version 1, comme aujourd’hui. Aucun appel ni champ nouveau."
  },
@@ -939,8 +943,107 @@
    "Journée clôturée : toutes les étapes cochées, encadré vert « Journée clôturée » qui dit ce que cela veut dire ; plus de dock ni de bouton grisé.",
    "Deux cases « Jeté 10 pièces » et « Gardé pour demain 26 pièces et 1,2 kg », puis la liste par atelier avec les unités (« 1,2 kg », « 0 pièce »).",
    "Clôture en retard : sous-titre « Mercredi 2 décembre, journée pas encore clôturée » et encadré « La journée d’hier n’est pas clôturée. Clôturez mercredi 2 décembre pour pouvoir ouvrir aujourd’hui, jeudi 3 décembre. »",
-   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut."
+   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut.",
+   "En mode pilote, la journée clôturée montre seulement la quantité comptée par produit (closing.count_only), avec la phrase sur Panel (fiche « Comptage final »)."
   ],
   "api": "GET /shops/{id}/production-day (status, read_only, closing.lines : waste_quantity, carryover_quantity ; late_closing ; opening_blocker.date, relu par ProductionDayService avec ?date=) ; la clôture d’hier envoie les mêmes close_draft et close. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-pilote",
+  "nav": "Pilote",
+  "before": "pd-pilot-closing",
+  "after": "jp-pilote",
+  "extra_before": "pd-pilot-walk",
+  "extra_after": "jp-pilote-compter",
+  "extra_before_cap": "Aujourd’hui, mobile, mode pilote : carte de comptage",
+  "extra_after_cap": "Proposition, mobile, un produit dans le tiroir de comptage",
+  "title": "Mode pilote : le comptage final, un produit à la fois",
+  "lede": "Là où le mode pilote est activé, la clôture devient un comptage final, sans rebut ni photo. La page de départ n’affiche qu’un bouton, et la carte de comptage parle de pertes et montre une erreur avant toute saisie.",
+  "finds": [
+   [
+    "i",
+    "La consigne du mode pilote, « Comptez le stock restant en fin de journée. Le stock sera corrigé lors de la validation du rapprochement dans Panel. », est cachée derrière le bouton « i » : rien à l’écran ne dit que ce soir on compte au lieu de jeter."
+   ],
+   [
+    "i",
+    "Un seul bouton, « Démarrer le comptage final », sur une page vide : ni la liste des 9 produits à compter, ni combien sont déjà comptés."
+   ],
+   [
+    "p",
+    "Un pied de page vide reste affiché au-dessus de la barre de navigation."
+   ],
+   [
+    "p",
+    "Le dialogue s’appelle toujours « Clôture » : les mots « comptage final » n’apparaissent que sur le bouton de départ."
+   ],
+   [
+    "p",
+    "Le nom du produit est suivi du sigle « SSL », sans dire « courte conservation »."
+   ],
+   [
+    "b",
+    "Avant toute saisie, le champ vide affiche en rouge « Saisissez des pièces entières ou un poids en kg avec quatre décimales au maximum. Les pertes ne peuvent pas dépasser le stock. » : il n’y a pas de perte en mode pilote, et le message arrive alors qu’on n’a encore rien fait."
+   ],
+   [
+    "i",
+    "« Enregistrer et produit suivant » reste grisé sans explication tant que le champ est vide ; sur mobile, il tient sur trois lignes."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : pilotMode() (ligne 13) lit sheet.reconciliation_pilot ; closingView() (ligne 746) range reconciliation_pilot_help dans l’aide repliée (pageHelp) et n’affiche que le bouton #pd-close-start, seulement si closing_wizard_version vaut 1 ; defaults() (ligne 85) met la quantité à '' en mode pilote, et update() de beginClose() (ligne 760) affiche alors tr('invalid'), dont le texte parle de pertes (production_day.json:43) ; le titre reste tr('closing') et le h3 porte shelf_life_category (ligne 756). Textes du mode pilote : src/core/I18n/translations/page/fr/production_day.json:246-251 (day_reconciliation_pilot_*), ajoutés par le commit 601e138.",
+  "changes": [
+   "La page de départ dit ce qui se passe ce soir : « Étape 6 sur 6 : comptage final », puis la consigne du mode pilote en clair, mot pour mot, au lieu de la cacher derrière « i ».",
+   "Les 9 produits à compter sont listés par atelier, dans l’ordre de l’assistant (Pâtisserie, puis Viennoiserie), avec « Stock dans le système » et « À compter » ou la quantité déjà comptée ; le dock garde « Démarrer le comptage final ».",
+   "Chaque produit s’ouvre dans le même tiroir à droite que rajouter, retirer et compter : « Produit 5 sur 9 », le nom en clair (« Viennoiserie, courte conservation »), « Quantité comptée » en grand et les pas de 56 px, sans signe ni couleur puisque ce n’est pas un mouvement.",
+   "Pas de motif ni de photo, et pas de message d’erreur avant la saisie ; le pied fixe montre « Stock dans le système » et « Quantité comptée » au-dessus de « Enregistrer et produit suivant ».",
+   "Chaque produit reste enregistré comme brouillon (close_draft), comme aujourd’hui : on reprend le comptage là où on l’a laissé (« Continuer le comptage final »)."
+  ],
+  "api": "GET /shops/{id}/production-day (reconciliation_pilot, closing_wizard_version, opening.lines, closing_drafts[].line.count_only et quantity, products : stock_quantity, unit, shelf_life_category, sector_name), puis POST /shops/{id}/production-day/close_draft avec closing_count_only: true et une ligne pre(p) + quantity, reason: null, photo_ids: [], discard_confirmed: true, draft_revision. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-pilote-resume",
+  "nav": "Comptage final",
+  "before": "pd-pilot-summary",
+  "after": "jp-pilote-resume",
+  "extra_before": "pd-pilot-closed",
+  "extra_after": "jp-pilote-close",
+  "extra_before_cap": "Aujourd’hui, mobile, journée clôturée en mode pilote",
+  "extra_after_cap": "Proposition, mobile, journée clôturée : quantités comptées",
+  "title": "Comptage final : tout revoir avant d’enregistrer, puis valider dans Panel",
+  "lede": "Le résumé du mode pilote ne montre aucune des 9 quantités comptées avant l’enregistrement, qui est définitif ; une fois la journée clôturée, le tableau donne des nombres sans unité et garde un bouton « Clôturer la journée » grisé.",
+  "finds": [
+   [
+    "p",
+    "« 9 produits confirmés sur 9 » et « Produits restants : 0 » disent deux fois la même chose."
+   ],
+   [
+    "b",
+    "« Résumé de clôture » n’affiche que la phrase « Le comptage final sert au rapprochement. Validez le rapprochement dans Panel. » : aucune quantité comptée n’est visible avant l’enregistrement définitif ; pour vérifier, il faut revenir produit par produit avec « Produit précédent »."
+   ],
+   [
+    "i",
+    "Sur mobile, « Enregistrer le comptage final » tient sur quatre lignes."
+   ],
+   [
+    "p",
+    "Journée clôturée : la même phrase en texte courant, sans titre ; rien à l’écran ne dit que la journée est clôturée."
+   ],
+   [
+    "i",
+    "« Quantité comptée » sans unité : « 2 » pour des pièces, et plus bas « 1.6 », avec un point, pour la pâte feuilletée en kilos."
+   ],
+   [
+    "i",
+    "« Clôturer la journée » reste affiché, grisé, sur une journée déjà clôturée."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : beginClose(), branche at===entries.length (lignes 751-755) : en mode pilote, ni wasteTotal() ni liste, seulement reconciliation_pilot_saved et le bouton reconciliation_pilot_save ; history() (ligne 810) écrit Number(p.counted_quantity ?? p.carryover_quantity) sans unité ; footerActions() (ligne 335) ajoute « Clôturer la journée » sur la page de clôture même quand status vaut CLOSED.",
+  "changes": [
+   "Le résumé devient une page : « 9 produits comptés sur 9 » et la phrase du mode pilote mot pour mot, puis les produits « Avec un écart » (4) et « Sans écart » (5).",
+   "Chaque ligne donne la quantité comptée en grand, le stock dans le système et l’écart (« écart −1 pièce ») : une faute de frappe se voit avant l’envoi définitif.",
+   "Dock « Revenir aux produits » et « Enregistrer le comptage final » ; sur mobile, les deux boutons sont empilés pour garder le libellé entier.",
+   "Journée clôturée : bandeau « Journée clôturée : comptage final enregistré » avec la phrase sur Panel, puis la quantité comptée par atelier, avec son unité (« 1,6 kg »), sans bouton grisé.",
+   "Aucune donnée ne dit si le rapprochement a été validé dans Panel : la phrase reste une consigne, sans état « en attente » ni « validé »."
+  ],
+  "api": "GET /shops/{id}/production-day (closing_drafts[].line.quantity et count_only ; products : stock_quantity et unit, pour l’écart calculé à l’écran ; une fois clôturée : closing.count_only et closing.lines[].counted_quantity), puis POST /shops/{id}/production-day/close avec closing_count_only: true, closing_draft_version: 1 et les 9 lignes. Aucun appel ni champ nouveau."
  }
 ]

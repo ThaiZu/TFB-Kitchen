@@ -2,6 +2,7 @@
 // Groupe p : états détaillés de la journée de production (inclus EN PREMIER par extmock.php).
 // Inactif tant que SP/pd-state n'existe pas : sans ce fichier, aucune route n'est servie ici et les captures existantes ne changent pas.
 // Contenu de pd-state : opening | count | open | open-error | open-conflict | walk | walk-ssl | walk-done | closed | late
+//   mode pilote (reconciliation_pilot: true, commit 601e138) : pilot-opening | pilot-closing | pilot-walk | pilot-done | pilot-closed
 // Champs servis : uniquement ceux que public/assets/js/production-day.js lit (voir SP/audit/api-p.md).
 if (is_file(__DIR__ . '/pd-state')) (static function () use ($method, $path, $today, $make) {
     $state = trim((string)file_get_contents(__DIR__ . '/pd-state'));
@@ -124,6 +125,24 @@ if (is_file(__DIR__ . '/pd-state')) (static function () use ($method, $path, $to
                 out($openSheet(['status' => 'CLOSED', 'revision' => 9, 'read_only' => true, 'can_prepare' => false, 'products' => $closed, 'closing' => ['count_only' => false, 'lines' => [
                     $line($day[0], 4, 0), $line($day[1], 3, 0), $line($day[3], 1, 0), $line($day[4], 0, 1.2),
                     $line($day[5], 1, 3), $line($day[6], 1, 0), $line($day[7], 0, 14), $line($day[8], 0, 9)]]]));
+            case 'pilot':
+                // Mode pilote : comptage final seul (closing_count_only), sans rebut, motif ni photo ; le stock est corrigé à la validation dans Panel.
+                $pilot = ['reconciliation_pilot' => true];
+                $step = $flags[1] ?? 'closing';
+                if ($step === 'opening') out($sheet($pilot + ['products' => $morning, 'prepared_for_today' => ['lines' => [['id_product' => 1, 'quantity' => '24'], ['id_product' => 2, 'quantity' => '18']]]]));
+                $count = static fn(array $prod, string $qty) => ['id_product' => $prod['id_product'], 'draft_revision' => 1, 'line' => [
+                    'count_only' => true, 'expected_stock' => $prod['in_stock'], 'expected_movement_id' => $prod['last_movement_id'], 'expected_initialized_at' => $prod['inventory_initialized_at'],
+                    'quantity' => $qty, 'reason' => null, 'discard_confirmed' => true, 'photo_ids' => []]];
+                // Comptés : Pâtisserie d'abord (ordre de l'assistant), puis Viennoiserie.
+                $counts = [[$day[5], '11'], [$day[6], '2'], [$day[7], '20'], [$day[8], '13'], [$day[0], '20'], [$day[1], '15'], [$day[2], '0'], [$day[3], '3'], [$day[4], '1.6']];
+                if ($step === 'closed') {
+                    $line = static fn(array $prod, string $qty) => ['id_product' => $prod['id_product'], 'name' => $prod['name'], 'shelf_life_category' => $prod['shelf_life_category'],
+                        'is_mandatory_assortment' => $prod['is_mandatory_assortment'], 'supported' => true, 'counted_quantity' => $qty];
+                    out($openSheet($pilot + ['status' => 'CLOSED', 'revision' => 9, 'read_only' => true, 'can_prepare' => false,
+                        'closing' => ['count_only' => true, 'lines' => array_map(static fn($c) => $line($c[0], $c[1]), $counts)]]));
+                }
+                $n = $step === 'done' ? 9 : ($step === 'walk' ? 4 : 0);
+                out($openSheet($pilot + ['closing_wizard_version' => 1, 'closing_drafts' => array_map(static fn($c) => $count($c[0], $c[1]), array_slice($counts, 0, $n))]));
             case 'late':
                 // Aujourd'hui : ouverture bloquée par la veille ; ProductionDayService recharge alors la journée du blocage (?date=).
                 if ($date === $yesterday) out($openSheet(['date' => $yesterday, 'late_closing' => true, 'previous_date' => date('Y-m-d', strtotime($yesterday . ' -1 day'))]));
