@@ -92,7 +92,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
  assert.equal(await next.isDisabled(),true);
  assert.equal(await next.getAttribute('aria-busy'),'true');
  await response;
- await page.waitForSelector('.pd-count-layout',{state:'hidden'});
+ await page.waitForSelector('.pd-inline-count',{state:'hidden'});
  assert.equal(writes.length,1);
  assert.equal(writes[0].expected_check_token,'b'.repeat(64));
  assert.equal(writes[0].confirmed_count,true);
@@ -123,7 +123,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
   rejectStaleCount=false;
   await next.click();
   await next.click();
-  await page.waitForSelector('.pd-count-layout',{state:'hidden'});
+  await page.waitForSelector('.pd-inline-count',{state:'hidden'});
   assert.equal(writes.length,3);
   assert.equal(writes.at(-1).expected_check_token,'d'.repeat(64));
   assert.equal(writes.at(-1).lines[0].expected_stock,'4.0000');

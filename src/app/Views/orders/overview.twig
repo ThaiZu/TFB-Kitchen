@@ -145,7 +145,7 @@
             <div class="col-12 col-sm-6 col-lg-2 d-flex align-items-center gap-2 pt-lg-3">
                 {# Ukryte pole — wartość zmieniana przez JS #}
                 <input type="hidden" id="pendingOnlyInput" name="pending_only" value="{{ pending_only ? '1' : '0' }}">
-                <div class="form-check form-switch mb-0 ff-switch">
+                <div class="form-check mb-0">
                     <input class="form-check-input"
                            type="checkbox"
                            id="filterPendingOnly"
@@ -172,6 +172,7 @@
                lequel est actif : des onglets segmentés, pas une liste
                déroulante. Ce sont des liens : ils conservent la date et le nom
                de client de l'URL, et fonctionnent sans JavaScript. #}
+            {% if has_fulfilment_data %}
             <div class="col-12">
                 <div class="ff-seg" role="group" aria-label="{{ translations.fulfilment }}">
                     {% set _q = {'date': date, 'client_name': client_name, 'pending_only': pending_only ? '1' : '0'} %}
@@ -200,163 +201,63 @@
                     </p>
                 {% endif %}
             </div>
+            {% endif %}
         </form>
     </div>
 </div>
 
-{# ── Tabela zamówień ─────────────────────────────────────────────────────── #}
-<div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center py-2">
-        <span class="fw-semibold">
-            <i class="bi bi-list-ul me-1"></i>
-            {{ translations.orders }}
-            —
-            <span class="text-primary">{{ date | date('d.m.Y') }}</span>
-        </span>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-primary">
-                {{ orders | length }} {{ translations.orders_count }}
-            </span>
-            <a href="{{ ROOT }}/orders/new" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-circle me-1"></i>{{ translations.new_order }}
-            </a>
+<section class="kux-orders" aria-label="{{ translations.orders }}">
+    <header class="kux-heading">
+        <h1>{{ translations.orders }}</h1>
+        <a href="{{ ROOT }}/orders/new" class="btn btn-primary">{{ translations.new_order }}</a>
+    </header>
+    {% if orders is not empty %}
+        <div class="kux-order-filters" role="group" aria-label="{{ translations.col_status }}">
+            <button type="button" data-kux-order-filter="" aria-pressed="true">{{ translations.fulfilment_all }} <small>{{ orders|length }}</small></button>
+            {% for state in ['new','in_production','completed','picked_up','unpicked'] %}
+                {% set count = orders|filter(item => item.getOrderStatus()|lower == state)|length %}
+                {% if count %}
+                    <button type="button" data-kux-order-filter="{{ state }}" aria-pressed="false">{{ translations['status_' ~ state] }} <small>{{ count }}</small></button>
+                {% endif %}
+            {% endfor %}
         </div>
-    </div>
-
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover orders-table mb-0 align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>{{ translations.col_client }}</th>
-                        <th>{{ translations.col_type }}</th>
-                        <th>{{ translations.fulfilment }}</th>
-                        <th>{{ translations.col_pickup }}</th>
-                        <th class="value-col">{{ translations.col_value }}</th>
-                        <th class="text-center">{{ translations.col_accepted_by }}</th>
-                        <th>{{ translations.col_status }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% if orders is not empty %}
-                        {% for order in orders %}
-                        <tr>
-                            {# Klient #}
-                            <td>
-                                <span class="fw-semibold">
-                                    {{ order.getClientName() ?? translations.not_available }}
-                                </span>
-                                {% if order.getClientPhone() %}
-                                    <div class="text-muted small">
-                                        <i class="bi bi-telephone"></i> {{ order.getClientPhone() }}
-                                    </div>
-                                {% endif %}
-                            </td>
-
-                            {# Typ klienta #}
-                            <td>
-                                {% if order.isB2B() %}
-                                    <span class="order-status-badge type-badge-b2b">
-                                        <i class="bi bi-building me-1"></i>{{ translations.type_b2b }}
-                                    </span>
-                                {% else %}
-                                    <span class="order-status-badge type-badge-individual">
-                                        <i class="bi bi-person me-1"></i>{{ translations.type_individual }}
-                                    </span>
-                                {% endif %}
-                            </td>
-
-                            {# Mode de remise #}
-                            <td>
-                                {% if order.isDelivery() %}
-                                    <span class="ff-badge ff-badge-delivery">
-                                        <i class="bi bi-truck me-1"></i>{{ translations.delivery_mode }}
-                                    </span>
-                                {% elseif order.isClickAndCollect() %}
-                                    <span class="ff-badge ff-badge-collect">
-                                        <i class="bi bi-bag-check me-1"></i>{{ translations.click_and_collect }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted">{{ translations.not_available }}</span>
-                                {% endif %}
-                            </td>
-
-                            {# Data i godzina odbioru #}
-                            <td>
-                                {% if order.getPickUpDatetime() %}
-                                    <span class="fw-semibold">{{ order.getPickUpDatetime() | date('H:i') }}</span>
-                                    <div class="text-muted small">{{ order.getPickUpDatetime() | date('d.m.Y') }}</div>
-                                {% else %}
-                                    <span class="text-muted">{{ translations.not_available }}</span>
-                                {% endif %}
-                            </td>
-
-                            {# Wartość #}
-                            <td class="value-col">
-                                <span class="fw-semibold">
-                                    {{ order.getTotalValue() | number_format(2, ',', ' ') }}
-                                    {{ constant('APP_CURRENCY_SYMBOL') }}
-                                </span>
-                            </td>
-
-                            {# Inicjały osoby przyjmującej #}
-                            <td class="text-center">
-                                {% if order.getAcceptingEmployeeInitials() %}
-                                    <span class="initials-badge"
-                                          title="{{ order.getAcceptingEmployeeDisplayName() }}">
-                                        {{ order.getAcceptingEmployeeInitials() }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted">{{ translations.not_available }}</span>
-                                {% endif %}
-                            </td>
-
-                            {# Status #}
-                            <td>
-                                {% set statusKey = order.getOrderStatus() | lower | default('unknown') %}
-                                {% set statusLabel = translations['status_' ~ statusKey] | default(order.getOrderStatus() | capitalize | default('?')) %}
-                                <span class="order-status-badge status-{{ statusKey }}">{{ statusLabel }}</span>
-                            </td>
-
-                            {# Akcja – szczegóły #}
-                            <td>
-                                <a href="{{ ROOT }}/orders/{{ order.getId() }}/edit"
-                                   class="btn btn-sm btn-outline-secondary me-1"
-                                   title="{{ translations.edit_order }}">
-                                    <i class="bi bi-pencil-square"></i>
-                                </a>
-                                <a href="{{ ROOT }}/orders/{{ order.getId() }}"
-                                   class="btn btn-sm btn-outline-primary"
-                                   title="{{ translations.view_details }}">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    {% else %}
-                        <tr>
-                            <td colspan="8" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                {{ translations.no_orders }}
-                                <div class="small mt-1">
-                                    {{ translations.no_orders_hint }}
-                                </div>
-                            </td>
-                        </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
+        <p id="kux-orders-count" class="visually-hidden" role="status" aria-live="polite">{{ orders|length }}</p>
+        <ul class="kux-order-list">
+        {% for order in orders %}
+            {% set statusKey = order.getOrderStatus()|lower|default('unknown') %}
+            {% set statusLabel = translations['status_' ~ statusKey]|default(order.getOrderStatus()|capitalize|default('?')) %}
+            <li data-kux-order="{{ statusKey }}" class="kux-order">
+                <a class="kux-order-main" href="{{ ROOT }}/orders/{{ order.getId() }}">
+                    <span><strong>{{ order.getPickUpDatetime() ? order.getPickUpDatetime()|date('H:i') : '—' }}</strong><small>#{{ order.getId() }}</small></span>
+                    <span><strong>{{ order.getClientName() ?? translations.not_available }}</strong>{% if order.getClientPhone() %}<small>{{ order.getClientPhone() }}</small>{% endif %}</span>
+                    <span><strong>{{ order.getTotalValue()|number_format(2, ',', ' ') }} {{ constant('APP_CURRENCY_SYMBOL') }}</strong><small class="order-status-badge status-{{ statusKey }}">{{ statusLabel }}</small></span>
+                    <span class="kux-order-context">{{ order.isB2B() ? translations.type_b2b : translations.type_individual }}{% if order.getAcceptingEmployeeDisplayName() %} · {{ order.getAcceptingEmployeeDisplayName() }}{% endif %}
+                        {% if has_fulfilment_data and order.isDelivery() %} · {{ translations.delivery_mode }}{% elseif has_fulfilment_data and order.isClickAndCollect() %} · {{ translations.click_and_collect }}{% endif %}
+                    </span>
+                </a>
+                <a class="kux-order-edit btn btn-outline-secondary" href="{{ ROOT }}/orders/{{ order.getId() }}/edit" aria-label="{{ translations.edit_order }} #{{ order.getId() }}"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">{{ translations.no_orders }} · {{ translations.no_orders_hint }}</p>
+    {% endif %}
+</section>
 {% endblock %}
 
 {% block scripts %}
 {# Le layout sonde /ajax/orders/pending-count et diffuse « orders:count » ;
    cet écran n'a qu'à peindre ses propres compteurs. #}
 <script>
+document.querySelector('.kux-order-filters')?.addEventListener('click',function(event){
+    const button=event.target.closest('[data-kux-order-filter]');
+    if(!button)return;
+    const status=button.dataset.kuxOrderFilter;
+    this.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    const orders=[...document.querySelectorAll('[data-kux-order]')];
+    orders.forEach(row=>row.hidden=!!status&&row.dataset.kuxOrder!==status);
+    document.getElementById('kux-orders-count').textContent=String(orders.filter(row=>!row.hidden).length);
+});
 document.addEventListener('orders:count', function (e) {
     var d = e.detail || {};
     var map = { all: d.total, collect: d.collect, delivery: d.delivery };

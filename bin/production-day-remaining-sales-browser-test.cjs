@@ -72,11 +72,12 @@ const cases = [
             const distance = row.locator('[data-bake-window="first"] .pd-window-detail');
             await distance.waitFor();
             assert.equal((await distance.innerText()).split(':').at(-1).trim(), expected, name);
-            assert.equal(await row.locator('[data-bake-window="second"]').innerText(), value === null ? '—' : String(Number(value)));
+            await row.locator('.pd-stock-forecast summary').click();
+            assert.equal((await row.locator('[data-bake-window="second"]').innerText()).split(' · ').at(-1),value===null?'—':Number(value).toLocaleString('pl',{maximumFractionDigits:4}));
         }
         const whole = page.locator('[data-stock-product="801"]');
-        assert.match(await whole.locator('[data-bake-window="first"]').innerText(), /^0\.25\n/);
-        assert.equal(await whole.locator('.pd-window-shortage').innerText(), '-1.25');
+        assert.match(await whole.locator('[data-bake-window="first"]').innerText(), /Prognozowany brak/);
+        assert.match(await whole.locator('[data-bake-window="first"] strong').innerText(), /−1[,.]25/);
         assert.deepEqual(errors, []);
         console.log('Production-day remaining sales browser: 23 checks PASS');
     } finally {

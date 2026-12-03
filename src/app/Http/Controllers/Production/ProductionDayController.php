@@ -2,10 +2,11 @@
 namespace App\Kitchen\app\Http\Controllers\Production;
 use App\Kitchen\app\Http\Controllers\Controller;
 use App\Kitchen\app\Services\Production\ProductionDayService;
+use App\Kitchen\app\Services\Checklist\ChecklistService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 final class ProductionDayController extends Controller
 {
-    public function __construct(private ProductionDayService $service) {}
+    public function __construct(private ProductionDayService $service, private ChecklistService $checklists) {}
     public function legacy(): void {header('Location: '.ROOT.'/production-day',true,302);}
     public function index(): void
     {
@@ -14,6 +15,16 @@ final class ProductionDayController extends Controller
         if(array_key_exists('date',$_GET)){header('Location: '.ROOT.'/production-day',true,302);return;}
         $screen=$this->service->screen();
         $screen['view']=!empty($screen['sheet']['late_closing'])?'closing':(in_array($_GET['view']??'', ['opening','stock','prepare','closing'],true)?$_GET['view']:($screen['sheet']['default_view']??'opening'));
+        $today = $screen['sheet']['today'] ?? null;
+        if ($screen['available'] && !$screen['has_shift'] && $today !== null && $screen['view'] === 'opening') {
+            $employees = $this->safeFetch(
+                fn () => $this->checklists->getEmployeesForShop($today),
+                $this->warnings,
+                null,
+                []
+            );
+            $screen['entry_employees'] = $this->checklists->roster($employees)['list'];
+        }
         $this->view('production_day/index',$screen);
     }
     public function data(): JsonResponse

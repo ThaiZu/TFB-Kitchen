@@ -53,7 +53,7 @@ class ChecklistController extends Controller
             // query stringu: /employees/{employeeId}/tasks?date={date}.
             $taskIds = $this->checklistService->getTaskIdsForEmployee((int)$activeWorker['id'], $date);
             if ($taskIds === null) {
-                $this->errors[] = 'Nie można pobrać zadań przypisanych do pracownika.';
+                $this->errors[] = loadTranslations('page', \App\Kitchen\core\Support\GlobalRegistry::get('lang_code'), 'page_components')['kux_checklist_unavailable'];
                 $checklists = [];
             } else {
                 $allowed = array_fill_keys($taskIds, true);

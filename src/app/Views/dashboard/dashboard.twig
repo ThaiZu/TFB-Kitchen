@@ -23,7 +23,8 @@
     /* Une tuile par ligne. Empilées, elles se lisent dans l'ordre où le travail
        se fait et gardent la même largeur de frappe sur tous les écrans ; en
        quatre colonnes, les descriptions se cassaient en trois lignes étroites. */
-    .dash-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .dash-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    @media(max-width:600px){.dash-grid{grid-template-columns:1fr}}
 
     .dash-action {
         display: flex; align-items: flex-start; gap: 14px;
@@ -84,10 +85,22 @@
        chaque message deux fois. #}
 
     {# ── Actions rapides ── #}
+    <header class="kux-heading">
+        <h1>{{ checklist_identity.name|default(translations.nav_dashboard) }}</h1>
+        {% if dashboard_date|default('') %}<time datetime="{{ dashboard_date }}" data-kux-date>{{ dashboard_date }}</time>{% endif %}
+    </header>
+    {% if not has_active_shift and entry_employees|default([]) %}
+        <section class="kux-panel kux-dashboard-workers">
+            <h2 class="kux-subheading">{{ translations.tablet_worker_title }}</h2>
+            {% include 'components/kux_roster.twig' with {employees:entry_employees} %}
+        </section>
+    {% endif %}
     <div class="dash-grid">
         <a href="{{ ROOT }}/production-day" class="dash-action">
             <div class="dash-action-top"><span class="dash-action-ic ic-ruby">{{ icons.svg('list-checks', 22) }}</span></div>
-            <div class="dash-action-body"><p class="dash-action-title">{{ translations.nav_production_day }}</p><p class="dash-action-sub">{{ translations.production_day_subtitle }}</p></div>
+            <div class="dash-action-body"><p class="dash-action-title">{{ translations.nav_production_day }}</p><p class="dash-action-sub">{{ translations.production_day_subtitle }}</p>
+            {% if day_summary.status|default('') %}<strong class="dash-activity">{{ translations['kux_day_' ~ day_summary.status]|default('') }}</strong>
+            {% if day_summary.stock_check.required|default(false) %}<small>{{ day_summary.stock_check.products|length }} · {{ translations.kux_to_count }}</small>{% endif %}{% endif %}</div>
         </a>
 
         {# Production en cours : l'écran existe déjà et reste le point d'entrée
@@ -116,6 +129,11 @@
             <div class="dash-action-body">
                 <p class="dash-action-title">{{ translations.checklists }}</p>
                 <p class="dash-action-sub">{{ translations.checklists_subtitle }}</p>
+                {% if dashboard_checklists|default(null) is not null %}
+                    {% set active = dashboard_checklists|filter(item => item.tasks_total > item.tasks_done) %}
+                    {% set overdue = active|filter(item => item.execution_time and item.execution_time|slice(0,5) < 'now'|date('H:i')) %}
+                    <strong class="dash-activity">{{ overdue|length }} · {{ translations.kux_checklist_overdue }}</strong>
+                {% endif %}
             </div>
         </a>
 
@@ -125,11 +143,19 @@
                 <span class="dash-action-ic ic-brun">{{ icons.svg('receipt', 22) }}</span>
             </div>
             <div class="dash-action-body">
-                <p class="dash-action-title">{{ translations.my_orders }}</p>
-                <p class="dash-action-sub">{{ translations.my_orders_subtitle }}</p>
+                <p class="dash-action-title">{{ translations.nav_orders }}</p>
+                <p class="dash-action-sub">{{ translations.kux_customer_orders }}</p>
+                {% if dashboard_orders|default(null) is not null %}<strong class="dash-activity">{{ dashboard_orders|length }}</strong>{% endif %}
+                {% if dashboard_next_order|default(null) %}<small>{{ dashboard_next_order.getPickUpDatetime()|date('H:i') }} · {{ dashboard_next_order.getClientName() }}</small>{% endif %}
             </div>
         </a>
     </div>
+
+    <nav class="kux-dashboard-tools" aria-label="{{ translations.kux_sections }}">
+        {% for path,label in {'deliveries':translations.nav_deliveries,'product-labels':translations.lp_title,'production-plan':translations.nav_production_plan,'material-stocktaking':translations.nav_material_stocktaking} %}
+            <a class="kux-panel" href="{{ ROOT }}/{{ path }}">{{ label }}</a>
+        {% endfor %}
+    </nav>
 
     <div class="modal fade" id="dashboardShiftEntryModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content">

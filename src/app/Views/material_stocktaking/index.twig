@@ -15,9 +15,9 @@
     {% if not has_shift %}<p class="ms-notice">{{ translations.shift_required }}</p>{% endif %}
     <p id="msNotice" class="ms-notice" role="status" aria-live="polite" hidden></p>
     <section class="ms-card">
-        <div class="ms-tabs" role="tablist"><button class="ms-tab is-active" type="button" data-pane="scanner" {% if not has_shift %}disabled{% endif %}>{{ translations.scanner }}</button><button class="ms-tab" type="button" data-pane="manual" {% if not has_shift %}disabled{% endif %}>{{ translations.manual }}</button></div>
-        <section id="msScanner" class="ms-pane"><div class="ms-stack"><p class="ms-help">{{ translations.scanner_help }}</p><label><span class="visually-hidden">{{ translations.barcode }}</span><input id="msCode" class="ms-field" type="search" inputmode="none" autocomplete="off" placeholder="{{ translations.barcode }}" {% if not has_shift %}disabled{% endif %}></label><button id="msAddCode" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.add_code }}</button><div id="msCodes" class="ms-code-list"></div><button id="msPreview" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.verify_codes }}</button></div><div id="msPreviewResult" class="ms-summary" hidden></div><div id="msScannerActions" class="ms-actions" hidden><p class="ms-help">{{ translations.scanner_warning }}</p><button id="msSaveScanner" class="ms-button ms-button--primary" type="button">{{ translations.save_stocktaking }}</button></div></section>
-        <section id="msManual" class="ms-pane" hidden><p class="ms-help">{{ translations.manual_help }}</p><div class="ms-filter"><input id="msSearch" class="ms-field" type="search" autocomplete="off" placeholder="{{ translations.search }}"><select id="msCategory" class="ms-field"><option value="">{{ translations.all_categories }}</option></select></div><div id="msManualLines"></div><div class="ms-actions"><p class="ms-help">{{ translations.manual_warning }}</p><button id="msSaveManual" class="ms-button ms-button--primary" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.save_stocktaking }}</button></div></section>
+        <div class="ms-tabs" role="tablist"><button class="ms-tab" type="button" role="tab" aria-selected="false" aria-controls="msScanner" data-pane="scanner" {% if not has_shift %}disabled{% endif %}>{{ translations.scanner }}</button><button class="ms-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="msManual" data-pane="manual" {% if not has_shift %}disabled{% endif %}>{{ translations.manual }}</button></div>
+        <section id="msScanner" class="ms-pane" role="tabpanel" hidden><div class="ms-stack"><p class="ms-help">{{ translations.scanner_help }}</p><label><span class="visually-hidden">{{ translations.barcode }}</span><input id="msCode" class="ms-field" type="search" inputmode="none" autocomplete="off" placeholder="{{ translations.barcode }}" {% if not has_shift %}disabled{% endif %}></label><button id="msAddCode" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.add_code }}</button><div id="msCodes" class="ms-code-list"></div><button id="msPreview" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.verify_codes }}</button></div><div id="msPreviewResult" class="ms-summary" hidden></div><div id="msScannerActions" class="ms-actions" hidden><p class="ms-help">{{ translations.scanner_warning }}</p><button id="msSaveScanner" class="ms-button ms-button--primary" type="button">{{ translations.save_stocktaking }}</button></div></section>
+        <section id="msManual" class="ms-pane" role="tabpanel"><p class="ms-help">{{ translations.manual_help }}</p><p id="msManualProgress" role="status" aria-live="polite"></p><div class="ms-filter"><input id="msSearch" class="ms-field" type="search" autocomplete="off" placeholder="{{ translations.search }}"><select id="msCategory" class="ms-field"><option value="">{{ translations.all_categories }}</option></select></div><div id="msManualLines"></div><div class="ms-actions"><p class="ms-help">{{ translations.manual_warning }}</p><button type="button" class="ms-button" id="msNextManual" {% if not has_shift %}disabled{% endif %}>{{ translations.kux_inventory_next }}</button><button id="msSaveManual" class="ms-button ms-button--primary" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.save_stocktaking }}</button></div></section>
     </section>
 {% endif %}
 {% endblock %}
@@ -28,21 +28,75 @@
  const root={{ ROOT|json_encode|raw }}, messages={{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}, screen={{ {lines: lines, has_shift: has_shift}|json_encode(constant('JSON_HEX_TAG'))|raw }};
  const tabs=[...document.querySelectorAll('.ms-tab')], scanner=document.getElementById('msScanner'), manual=document.getElementById('msManual'), notice=document.getElementById('msNotice'), code=document.getElementById('msCode'), codes=document.getElementById('msCodes'), preview=document.getElementById('msPreview'), previewResult=document.getElementById('msPreviewResult'), scannerActions=document.getElementById('msScannerActions'), manualLines=document.getElementById('msManualLines'), search=document.getElementById('msSearch'), category=document.getElementById('msCategory');
  const quantityForInput=value=>{const number=Number(value);return Number.isFinite(number)&&number>=0?String(number):'0'};
- let scanned=[], manualQuantities=Object.fromEntries(screen.lines.map(line=>[String(line.id_material),quantityForInput(line.current_quantity)]));
+ let scanRevision=0, scanned=[], manualQuantities=Object.fromEntries(screen.lines.map(line=>[String(line.id_material),'']));
  const show=(text,type='')=>{notice.hidden=false;notice.className=`ms-notice ${type?'ms-notice--'+type:''}`;notice.textContent=text};
  const request=async(path,data)=>{const response=await fetch(root+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok||result.success!==true){if(result.reason==='shift_required')window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));throw result}return result};
  const format=value=>Number(value).toLocaleString(undefined,{maximumFractionDigits:4});
- function renderCodes(){codes.replaceChildren();scanned.forEach((value,index)=>{const tag=document.createElement('span');tag.className='ms-code';tag.textContent=value;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',messages.remove);remove.onclick=()=>{scanned.splice(index,1);previewResult.hidden=true;scannerActions.hidden=true;renderCodes()};tag.append(remove);codes.append(tag)});}
- function addCode(){const value=code.value.trim();if(!value)return;if(value.length>160){show(messages.invalid_codes,'error');return;}scanned.push(value);code.value='';code.focus();previewResult.hidden=true;scannerActions.hidden=true;renderCodes();}
- function renderManual(){const term=search.value.trim().toLocaleLowerCase(), selected=category.value;manualLines.replaceChildren();screen.lines.filter(line=>(!selected||line.category===selected)&&(!term||line.name.toLocaleLowerCase().includes(term))).forEach(line=>{const row=document.createElement('div');row.className='ms-row';const name=document.createElement('div');name.innerHTML='<span class="ms-name"></span><span class="ms-meta"></span>';name.querySelector('.ms-name').textContent=line.name;name.querySelector('.ms-meta').textContent=`${line.category||messages.uncategorized} · ${line.unit}`;const group=document.createElement('div');group.className='ms-quantity';const minus=document.createElement('button');minus.type='button';minus.textContent='−';const input=document.createElement('input');input.type='number';input.min='0';input.step='0.0001';input.inputMode='decimal';input.value=manualQuantities[String(line.id_material)];input.dataset.materialId=line.id_material;const keep=()=>{manualQuantities[String(line.id_material)]=String(input.value||'');};input.addEventListener('input',keep);const plus=document.createElement('button');plus.type='button';plus.textContent='+';minus.onclick=()=>{input.value=Math.max(0,Number(input.value||0)-1);keep();};plus.onclick=()=>{input.value=Number(input.value||0)+1;keep();};group.append(minus,input,plus);row.append(name,group);manualLines.append(row)});}
+ function renderCodes(){codes.replaceChildren();scanned.forEach((value,index)=>{const tag=document.createElement('span');tag.className='ms-code';tag.textContent=value;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',messages.remove);remove.onclick=()=>{scanned.splice(index,1);scanRevision++;previewResult.hidden=true;scannerActions.hidden=true;renderCodes();if(scanned.length)preview.onclick()};tag.append(remove);codes.append(tag)});}
+ function addCode(){const value=code.value.trim();if(!value)return;if(value.length>160){show(messages.invalid_codes,'error');return;}scanned.push(value);code.value='';code.focus();previewResult.hidden=true;scannerActions.hidden=true;renderCodes();preview.onclick();}
+ const manualProgress=document.getElementById('msManualProgress'),nextManual=document.getElementById('msNextManual');
+ function missingManual(){return screen.lines.find(line=>manualQuantities[String(line.id_material)]==='');}
+ function focusMissing(){
+   const line=missingManual();if(!line)return false;
+   search.value='';category.value='';renderManual();
+   manualLines.querySelector('[data-material-id="'+line.id_material+'"]')?.focus();return true;
+ }
+ function updateManualProgress(){
+   const done=screen.lines.filter(line=>manualQuantities[String(line.id_material)]!=='').length;
+   manualProgress.textContent=messages.kux_counted.replace('{done}',String(done)).replace('{total}',String(screen.lines.length));
+   nextManual.disabled=!screen.has_shift||done===screen.lines.length;
+ }
+ function renderManual(){
+   const term=search.value.trim().toLocaleLowerCase(),selected=category.value,groups=new Map();
+   manualLines.replaceChildren();
+   const lines=screen.lines.filter(line=>(!selected||line.category===selected)&&(!term||line.name.toLocaleLowerCase().includes(term)));
+   for(const line of lines){
+    const categoryName=line.category||messages.uncategorized;
+    if(!groups.has(categoryName)){
+     const section=document.createElement('section'),title=document.createElement('h2');
+     title.className='kux-subheading';title.textContent=categoryName;section.append(title);groups.set(categoryName,section);manualLines.append(section);
+    }
+    const row=document.createElement('div'),name=document.createElement('div'),group=document.createElement('div');
+    row.className='ms-row';group.className='ms-quantity';
+    const title=document.createElement('strong'),meta=document.createElement('small'),state=document.createElement('small');
+    title.textContent=line.name;meta.className=state.className='ms-meta';
+    meta.textContent=messages.kux_expected+' · '+format(line.current_quantity)+' '+line.unit;
+    name.append(title,meta,state);
+    const input=document.createElement('input');input.type='number';input.min='0';input.step='0.0001';
+    input.inputMode='decimal';input.value=manualQuantities[String(line.id_material)];input.dataset.materialId=line.id_material;
+    input.setAttribute('aria-label',line.name);input.disabled=!screen.has_shift;
+    const keep=()=>{
+     const value=input.validity.badInput||!input.checkValidity()?'':input.value;
+     manualQuantities[String(line.id_material)]=value;
+     const delta=value===''?null:Number(value)-Number(line.current_quantity);
+     row.dataset.counted=String(value!=='');
+     row.dataset.difference=String(delta!==null&&Math.abs(delta)>.00001);
+     state.textContent=delta===null?messages.kux_to_count:Math.abs(delta)<.00001?messages.kux_count_ok:messages.kux_variance+' · '+(delta>0?'+':'')+format(delta)+' '+line.unit;
+     updateManualProgress();
+    };
+    input.addEventListener('input',keep);
+    function control(text,change,label=text){
+     const button=document.createElement('button');button.type='button';button.textContent=text;button.disabled=!screen.has_shift;
+     button.setAttribute('aria-label',label+' '+line.name);
+     button.onclick=()=>{input.value=change();keep();};return button;
+    }
+    const expected=control(messages.kux_as_expected,()=>quantityForInput(line.current_quantity));expected.className='ms-expected';
+    group.append(control('−',()=>Math.max(0,Number(input.value||0)-1)),input,control('+',()=>Number(input.value||0)+1),expected);
+    row.append(name,group);groups.get(categoryName).append(row);keep();
+   }
+   updateManualProgress();
+ }
  function fillCategories(){[...new Set(screen.lines.map(line=>line.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option)});}
- tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(item=>item.classList.toggle('is-active',item===tab));scanner.hidden=tab.dataset.pane!=='scanner';manual.hidden=tab.dataset.pane!=='manual';}));
- document.getElementById('msAddCode').onclick=addCode;code.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addCode();}});code.focus();
- preview.onclick=async()=>{if(!scanned.length){show(messages.invalid_codes,'error');return;}preview.disabled=true;try{const result=await request('/ajax/material-stocktaking/preview',{codes:scanned});const grouped={};result.items.forEach(item=>{const key=`${item.id_material}:${item.package_size_in_base_unit}:${item.id_unit}`;if(!grouped[key])grouped[key]={...item,quantity:0};grouped[key].quantity+=1;});const table=document.createElement('table');table.innerHTML='<thead><tr><th></th><th></th><th></th></tr></thead><tbody></tbody>';[...table.querySelectorAll('th')].forEach((cell,index)=>cell.textContent=[messages.material,messages.packs,messages.quantity][index]);Object.values(grouped).forEach(item=>{const row=document.createElement('tr');[item.name,format(item.quantity),`${format(item.quantity*item.package_size_in_base_unit)} ${item.unit_name}`].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell)});table.querySelector('tbody').append(row)});previewResult.replaceChildren(table);previewResult.hidden=false;scannerActions.hidden=false;}catch(result){if(result.reason!=='shift_required')show(messages[result.reason]||messages.failed,'error');}finally{preview.disabled=false;}};
+ tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(item=>{item.classList.toggle('is-active',item===tab);item.setAttribute('aria-selected',String(item===tab));});scanner.hidden=tab.dataset.pane!=='scanner';manual.hidden=tab.dataset.pane!=='manual';}));
+ document.getElementById('msAddCode').onclick=addCode;code.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addCode();}});
+ preview.onclick=async()=>{if(!scanned.length){show(messages.invalid_codes,'error');return;}const revision=++scanRevision;preview.disabled=true;try{const result=await request('/ajax/material-stocktaking/preview',{codes:[...scanned]});if(revision!==scanRevision)return;const grouped={};result.items.forEach(item=>{const key=`${item.id_material}:${item.package_size_in_base_unit}:${item.id_unit}`;if(!grouped[key])grouped[key]={...item,quantity:0};grouped[key].quantity+=1;});const table=document.createElement('table');table.innerHTML='<thead><tr><th></th><th></th><th></th></tr></thead><tbody></tbody>';[...table.querySelectorAll('th')].forEach((cell,index)=>cell.textContent=[messages.material,messages.packs,messages.quantity][index]);Object.values(grouped).forEach(item=>{const row=document.createElement('tr');[item.name,format(item.quantity),`${format(item.quantity*item.package_size_in_base_unit)} ${item.unit_name}`].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell)});table.querySelector('tbody').append(row)});const uncounted=screen.lines.filter(line=>!result.items.some(item=>String(item.id_material)===String(line.id_material)));
+ const remaining=document.createElement('p');remaining.textContent=messages.kux_to_count+' · '+uncounted.map(line=>line.name).join(', ');
+ previewResult.replaceChildren(...(uncounted.length?[table,remaining]:[table]));previewResult.hidden=false;scannerActions.hidden=false;}catch(result){if(revision===scanRevision&&result.reason!=='shift_required')show(messages[result.reason]||messages.failed,'error');}finally{if(revision===scanRevision||!scanned.length)preview.disabled=false;}};
  async function save(payload,button){if(!confirm(messages.confirm_save))return;button.disabled=true;try{await request('/ajax/material-stocktaking/save',payload);show(messages.saved,'success');setTimeout(()=>window.location.reload(),600)}catch(result){if(result.reason!=='shift_required')show(messages[result.reason]||messages.failed,'error');button.disabled=false;}}
  document.getElementById('msSaveScanner').onclick=()=>save({type:'scanner',codes:scanned},document.getElementById('msSaveScanner'));
- document.getElementById('msSaveManual').onclick=()=>save({type:'manual',quantities:manualQuantities},document.getElementById('msSaveManual'));
- window.addEventListener('kitchen:worker-session-restored',()=>{screen.has_shift=true;[code,document.getElementById('msAddCode'),preview,document.getElementById('msSaveScanner'),document.getElementById('msSaveManual')].forEach(element=>{element.disabled=false});code.focus();});
+ nextManual.onclick=focusMissing;
+ document.getElementById('msSaveManual').onclick=()=>{if(!focusMissing())save({type:'manual',quantities:manualQuantities},document.getElementById('msSaveManual'));};
+ window.addEventListener('kitchen:worker-session-restored',()=>{screen.has_shift=true;[code,document.getElementById('msAddCode'),preview,document.getElementById('msSaveScanner'),document.getElementById('msSaveManual')].forEach(element=>{element.disabled=false});tabs.forEach(tab=>tab.disabled=false);renderManual();});
  search.addEventListener('input',renderManual);category.addEventListener('change',renderManual);fillCategories();renderManual();renderCodes();
 })();
 </script>{% endif %}{% endblock %}

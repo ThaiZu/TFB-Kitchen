@@ -506,7 +506,7 @@
            fiche, c'est l'image qui porte l'information, pas le texte. Elle
            passe donc devant, en pleine largeur, bornée en hauteur pour que
            la lecture puisse commencer sans faire défiler. #}
-        <div class="fiche-hero">
+        <div class="fiche-hero" id="fichePhotos">
             {% if productPhotoUrl %}
                 <img src="{{ productPhotoUrl }}"
                      alt="{{ product.getName() }}"
@@ -515,7 +515,7 @@
                      onerror="ficheImgError(this)">
                 <span class="fiche-hero-zoom" aria-hidden="true"><i class="bi bi-arrows-fullscreen"></i></span>
             {% else %}
-                <div class="fiche-hero-empty">
+                <div class="fiche-hero-empty kux-compact-photo">
                     <i class="bi bi-box-seam"></i>
                     <span>{{ translations.no_photo }}</span>
                 </div>
@@ -585,6 +585,12 @@
 
         </div>
 
+        <nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
+            <a href="#ficheGeneralPanel">{{ translations.kux_recipe }}</a>
+            <a href="#ficheBakingPanel">{{ translations.bk_tab_baking }}</a>
+            <a href="#fichePhotos">{{ translations.kux_photos }}</a>
+            {% if obj and (obj.getQuantityPerLabel() or obj.getTaxValPerc()) %}<a href="#ficheSales">{{ translations.kux_sales }}</a>{% endif %}
+        </nav>
         <div class="fiche-tabs" role="tablist" aria-label="{{ translations.product_info }}">
             <button type="button" role="tab" id="ficheGeneralTab" aria-controls="ficheGeneralPanel" aria-selected="true" tabindex="0">{{ translations.bk_tab_general }}</button>
             <button type="button" role="tab" id="ficheBakingTab" aria-controls="ficheBakingPanel" aria-selected="false" tabindex="-1">{{ translations.bk_tab_baking }}</button>
@@ -593,39 +599,6 @@
         {# ---- MAIN 2 KOLUMNY ---- #}
         <div class="fiche-main">
             <div class="fiche-sec">
-
-                {# SKŁAD (składniki jako chipy) #}
-                <h4 class="fiche-section-title">
-                    <i class="bi bi-journal-text me-1"></i>{{ translations.composition }}
-                </h4>
-                {% if recipe and recipe.hasElements() %}
-                    <div class="ingredient-chips">
-                        {% for element in recipe.getElements() %}
-                            {% if element.getType() == 'ingredient' %}
-                                <span class="ingredient-chip {% if element.hasAllergens() and element.getAllergens()|length > 0 %}has-allergen{% endif %}">
-                                    {{ element.getName() }}
-                                </span>
-                            {% elseif element.getType() == 'sub-recipe' %}
-                                <span class="ingredient-chip subrecipe">
-                                    <i class="bi bi-layers" style="font-size:0.7rem"></i> {{ element.getName() }}
-                                </span>
-                                {# Składniki podreceptury jako indywidualne chipy #}
-                                {% if element.hasElements() %}
-                                    {% for sub in element.getElements() %}
-                                        {% if sub.getType() == 'ingredient' %}
-                                            <span class="ingredient-chip {% if sub.hasAllergens() and sub.getAllergens()|length > 0 %}has-allergen{% endif %}"
-                                                  style="opacity:0.8; font-size:0.73rem">
-                                                {{ sub.getName() }}
-                                            </span>
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-                            {% endif %}
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p class="text-muted small">—</p>
-                {% endif %}
 
                 {# ALERGENY #}
                 <h4 class="fiche-section-title">
@@ -690,7 +663,7 @@
                    de cuisine, un taux de TVA au milieu des conditions de service
                    n'est que du bruit. #}
                 {% if obj.getQuantityPerLabel() or obj.getTaxValPerc() %}
-                    <details class="fiche-admin">
+                    <details class="fiche-admin" id="ficheSales">
                         <summary>{{ translations.admin_data }}</summary>
                         {% if obj.getQuantityPerLabel() %}
                             <div class="fiche-info-row">
@@ -748,23 +721,30 @@
                     <h4 class="fiche-section-title">
                         <i class="bi bi-diagram-3 me-1"></i>{{ translations.recipe_quantities }}
                     </h4>
+                    {% set recipeYield = recipe.getYieldQuantity() %}
+                    {% if recipeYield > 0 %}
+                        <label class="kux-yield">{{ translations.kux_recipe_pieces }}
+                            <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipeYield }}" data-original-yield="{{ recipeYield }}">
+                            <small>{{ translations.yield }} · {{ recipeYield }}</small>
+                        </label>
+                    {% endif %}
                     {% for element in recipe.getElements() %}
                         {% if element.getType() == 'ingredient' %}
                             <div class="fiche-info-row">
-                                <span class="fiche-info-label">{{ element.getName() }}</span>
-                                <span class="fiche-info-value">{{ element.getRecipeQuantity() }} {{ element.getUnitName() }}</span>
+                                <span class="fiche-info-label">{{ element.getName() }}{% if element.hasAllergens() %}<small class="kux-allergens">{{ element.getAllergens()|join(', ') }}</small>{% endif %}</span>
+                                <span class="fiche-info-value"><span data-kux-ingredient="{{ element.getRecipeQuantity() }}">{{ element.getRecipeQuantity() }}</span> {{ element.getUnitName() }}</span>
                             </div>
                         {% elseif element.getType() == 'sub-recipe' %}
                             <div class="fiche-info-row" style="background:#fff8e1; border-radius:4px; padding:6px 8px;">
                                 <span class="fiche-info-label fw-bold">
                                     <i class="bi bi-layers me-1 text-warning"></i>{{ element.getName() }}
                                 </span>
-                                <span class="fiche-info-value">{{ element.getRecipeQuantity() }} {{ element.getUnitName() }}</span>
+                                <span class="fiche-info-value"><span data-kux-ingredient="{{ element.getRecipeQuantity() }}">{{ element.getRecipeQuantity() }}</span> {{ element.getUnitName() }}</span>
                             </div>
                             {% if element.hasElements() %}
                                 {% for sub in element.getElements() %}
                                     <div class="fiche-info-row" style="padding-left:20px; font-size:0.8rem;">
-                                        <span class="fiche-info-label text-muted">↳ {{ sub.getName() }}</span>
+                                        <span class="fiche-info-label text-muted">↳ {{ sub.getName() }}{% if sub.getType() == 'ingredient' and sub.hasAllergens() %}<small class="kux-allergens">{{ sub.getAllergens()|join(', ') }}</small>{% endif %}</span>
                                         <span class="fiche-info-value text-muted">{{ sub.getRecipeQuantity() }} {{ sub.getUnitName() }}</span>
                                     </div>
                                 {% endfor %}
@@ -949,7 +929,23 @@
 <script>
 (function(){
     const tabs=[...document.querySelectorAll('.fiche-tabs [role=tab]')];
-    function select(tab){const baking=tab.id==='ficheBakingTab';tabs.forEach(button=>{button.setAttribute('aria-selected',String(button===tab));button.tabIndex=button===tab?0:-1;});document.querySelectorAll('[data-fiche-general]').forEach(panel=>panel.hidden=baking);document.getElementById('ficheBakingPanel').hidden=!baking;}
+    const sectionNav=document.querySelector('.kux-section-nav');
+    function openSection(link,scroll){
+        const id=link.hash.slice(1),target=document.getElementById(id);
+        if(!target)return;
+        select(document.getElementById(id==='ficheBakingPanel'?'ficheBakingTab':'ficheGeneralTab'));
+        if(target.matches('details'))target.open=true;
+        sectionNav.querySelectorAll('a').forEach(item=>item.setAttribute('aria-current',item===link?'location':'false'));
+        if(scroll){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+    }
+    sectionNav?.addEventListener('click',event=>{
+        const link=event.target.closest('a');
+        if(!link||!document.getElementById(link.hash.slice(1)))return;
+        event.preventDefault();history.replaceState(null,'',link.hash);openSection(link,true);
+    });
+    const direct=[...sectionNav?.querySelectorAll('a')||[]].find(link=>link.hash===location.hash);
+    if(direct)openSection(direct,true);
+    function select(tab){if(!tab)return;const baking=tab.id==='ficheBakingTab';tabs.forEach(button=>{button.setAttribute('aria-selected',String(button===tab));button.tabIndex=button===tab?0:-1;});document.querySelectorAll('[data-fiche-general]').forEach(panel=>panel.hidden=baking);document.getElementById('ficheBakingPanel').hidden=!baking;}
     tabs.forEach(tab=>{tab.addEventListener('click',()=>select(tab));tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?tabs[0]:event.key==='End'?tabs[1]:tabs[1-tabs.indexOf(tab)];select(next);next.focus();});});
 })();
 function ficheImgError(img) {

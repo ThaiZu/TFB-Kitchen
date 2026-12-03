@@ -1,0 +1,10 @@
+{% if employees|default([]) %}
+    <div class="tablet-worker-grid">
+        {% for employee in employees %}
+            <button class="tablet-worker-badge" type="button" data-shift-action="login" data-preselect-worker="{{ employee.id }}">
+                <span class="tablet-worker-initials">{{ employee.initials }}</span>
+                <span class="tablet-worker-name">{{ employee.name }}{% if employee.responsibility|default('') %}<small>{{ employee.responsibility }}</small>{% endif %}</span>
+            </button>
+        {% endfor %}
+    </div>
+{% endif %}

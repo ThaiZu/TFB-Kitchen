@@ -38,14 +38,41 @@
 
 {% block page_heading %}
     <div class="page-heading">
-        <h3>{{ translations.settings_heading }}</h3>
+        <h3>{{ translations.my_profile }}</h3>
         <p class="text-subtitle text-muted">{{ translations.settings_subtitle }}</p>
     </div>
 {% endblock %}
 
 {% block content %}
 
-    {% include "page_components/alerts.twig" %}
+    <nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
+        <a href="#kux-section-profile">{{ translations.my_profile }}</a>
+        <a href="#kux-section-today">{{ translations.kux_date_today }}</a>
+        <a href="#kux-section-security">{{ translations.kux_security }}</a>
+        <a href="#kux-section-tablet">{{ translations.kux_tablet }}</a>
+        <a href="#kux-section-store">{{ translations.kux_store }}</a>
+    </nav>
+    <section class="kux-panel mt-3" id="kux-section-profile" tabindex="-1">
+        <h2 class="kux-subheading">{{ checklist_identity.name|default(translations.tablet_worker_start) }}</h2>
+        <p>{{ production_sector_name|default(translations.production_sector_all, true) }}</p>
+        {% if not checklist_identity %}
+            <button type="button" class="btn btn-primary" data-shift-action="login">{{ translations.tablet_worker_start }}</button>
+        {% endif %}
+    </section>
+    <section class="kux-panel mt-3" id="kux-section-today" tabindex="-1">
+        <h2 class="kux-subheading">{{ translations.kux_date_today }}</h2>
+        {% if checklist_identity.opened_at|default(0) %}
+            <p>{{ translations.kux_signed_in_since }} <strong><time datetime="{{ checklist_identity.opened_at|date('c') }}" data-kux-time>{{ checklist_identity.opened_at|date('H:i') }}</time></strong> · {{ translations.kux_shift_latest }} <time datetime="{{ checklist_identity.max_end_at|date('c') }}" data-kux-time>{{ checklist_identity.max_end_at|date('H:i') }}</time></p>
+        {% endif %}
+        <a class="btn btn-outline-secondary" href="{{ ROOT }}/checklists">{{ translations.nav_checklists }}</a>
+    </section>
+    <section class="kux-panel mt-3 mb-3" id="kux-section-security" tabindex="-1">
+        <h2 class="kux-subheading">{{ translations.kux_security }}</h2>
+        {% if checklist_identity %}
+            <button type="button" class="btn btn-outline-secondary" data-shift-action="logout">{{ translations.shift_logout }}</button>
+        {% endif %}
+        <a class="btn btn-outline-danger" href="{{ ROOT }}/logout">{{ translations.logout }}</a>
+    </section>
 
     {# ── Réglages de l'appareil ──
        Le son des nouvelles commandes se règle par tablette, pas par compte :
@@ -53,7 +80,7 @@
        elles partagent souvent le même identifiant. Le choix vit donc dans le
        stockage local du navigateur — sans aller-retour serveur, il s'applique
        instantanément et survit au rechargement. #}
-    <div class="card mb-3">
+    <div class="card mb-3" id="kux-section-tablet" tabindex="-1">
         <div class="card-body">
             <div class="set-row">
                 <div class="set-txt">
@@ -78,6 +105,7 @@
    répond pas, on le dit et on s'arrête là : les réglages ci-dessus restent
    utilisables, ce qui est le point — une tablette hors ligne doit encore
    utiliser les réglages audio. #}
+<section id="kux-section-store" tabindex="-1">
 {% if not supplier %}
     <div class="card">
         <div class="card-body text-center" style="padding:26px 20px;">
@@ -115,10 +143,7 @@
                                     <div class="fw-bold fs-5">
                                         {{ supplier.getName() ?? supplier.name ?? translations.not_provided }}
                                     </div>
-                                    <div class="text-muted small">
-                                        {{ translations.supplier_id_label }}:
-                                        <span class="fw-semibold">{{ supplier.getId() ?? supplier.id ?? translations.not_provided }}</span>
-                                    </div>
+
                                 </div>
                             </div>
 
@@ -250,6 +275,7 @@
     </div>
 {% endif %}
 
+</section>
 {% endblock %}
 
 {% block scripts %}

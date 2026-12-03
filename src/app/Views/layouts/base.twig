@@ -84,6 +84,7 @@
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app-shell.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/tablet-production.css?v=3">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css?v={{ atelier_theme_version }}">
+    <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=1">
 
     {# ── L'application s'installe ──
        Manifeste et service worker : la tablette de magasin gagne son icône
@@ -140,9 +141,9 @@
                         <div class="dropdown">
                             <button type="button" class="badge rounded-pill app-shift-status app-shift-status--active border-0"
                                     data-bs-toggle="dropdown" aria-expanded="false"
-                                    title="{{ translations.shift_signing }}">
+                                    title="{{ checklist_identity.name }} · {{ translations.shift_signing }}" aria-label="{{ checklist_identity.name }} · {{ translations.shift_signing }}">
                                 <i class="bi bi-person-workspace" aria-hidden="true"></i>
-                                {{ checklist_identity.initials }} · {{ checklist_identity.name }}
+                                <span class="app-worker-initials">{{ checklist_identity.initials }}</span><span class="app-worker-full-name">{{ checklist_identity.name }}</span>
                                 <i class="bi bi-chevron-down app-shift-status-chevron" aria-hidden="true"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
@@ -154,7 +155,7 @@
                     {% else %}
                         <button type="button" class="badge rounded-pill app-shift-status app-shift-status--anonymous border-0" data-shift-action="login">
                             <i class="bi bi-person-plus" aria-hidden="true"></i>
-                            {{ translations.shift_anonymous }}
+                            {{ translations.tablet_worker_start }}
                             <i class="bi bi-chevron-right app-shift-status-chevron" aria-hidden="true"></i>
                         </button>
                     {% endif %}
@@ -193,7 +194,12 @@
                                    maxlength="1" autocomplete="off" aria-label="{{ translations.tablet_worker_pin_digit }} {{ i }}">
                         {% endfor %}
                     </div>
-                    <button type="button" id="tabletWorkerPinClear" class="btn btn-outline-secondary mt-2 pin-clear">{{ translations.tablet_worker_clear_pin }}</button>
+                    <div class="kux-pin-pad" id="tabletWorkerKeypad" aria-label="{{ translations.tablet_worker_pin_label }}">
+                        {% for n in 1..9 %}<button type="button" class="btn btn-outline-secondary" data-pin-key="{{ n }}">{{ n }}</button>{% endfor %}
+                        <button type="button" id="tabletWorkerPinClear" class="btn btn-outline-secondary pin-clear">{{ translations.tablet_worker_clear_pin }}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-pin-key="0">0</button>
+                        <button type="button" class="btn btn-outline-secondary" data-pin-key="back" aria-label="{{ translations.kux_pin_back }}"><i class="bi bi-backspace" aria-hidden="true"></i></button>
+                    </div>
 <input type="hidden" id="tabletWorkerPin">
                 </div>
             </div>
@@ -262,7 +268,7 @@
     {% for key in visible_tab_keys %}
         {% set t = tabs[key] %}
         {% if t %}
-            <a href="{{ t.href }}" class="app-tab {{ active_nav == key ? 'is-active' : '' }}" aria-current="{{ active_nav == key ? 'page' : 'false' }}">
+            <a href="{{ t.href }}" class="app-tab app-tab--{{ key }} {{ active_nav == key ? 'is-active' : '' }}" aria-current="{{ active_nav == key ? 'page' : 'false' }}">
                 {% if key == 'orders' %}
                     <span class="app-tab-ic">
                         {{ icons.svg(t.icon, 23) }}
@@ -282,6 +288,9 @@
         <span class="app-tab-avatar" aria-hidden="true">{{ (_pp[0]|first ~ (_pp[1] is defined ? _pp[1]|first : ''))|upper }}</span>
         <span>{{ translations.nav_profile }}</span>
     </a>
+    <button type="button" class="app-tab app-tab-more {{ active_nav not in ['dashboard','production_day','checklists','orders'] ? 'is-active' : '' }}" id="appTabMore" aria-controls="appNavSheet" aria-expanded="false">
+        {{ icons.svg('menu', 23) }}<span>{{ translations.kux_more }}</span>
+    </button>
 </nav>
 
 {# Bootstrap seul est global : modales, offcanvas et infobulles servent partout.
@@ -290,6 +299,7 @@
 <script src="{{ ROOT }}/assets/js/bootstrap.bundle.min.js"></script>
 
 {% block vendor_scripts %}{% endblock %}
+<script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=1" defer></script>
 
 <script>
     function showSnack(resp, message = "") {
@@ -298,10 +308,10 @@
 
         if(resp){
             x.innerText = message ?? "success";
-            x.style.backgroundColor = '#4cd038';
+            x.style.backgroundColor = '#286438';
         } else {
             x.innerText = message;
-            x.style.backgroundColor = '#ff6666';
+            x.style.backgroundColor = '#8d1d2c';
         }
         x.className = "show";
 
@@ -367,8 +377,10 @@
     function selectWorker(button) {
         list.querySelectorAll('[data-tablet-worker-id]').forEach(function (item) {
             item.classList.remove('active');
+            item.setAttribute('aria-pressed','false');
         });
         button.classList.add('active');
+        button.setAttribute('aria-pressed','true');
         employeeId.value = button.dataset.tabletWorkerId;
         pinBoxes.forEach(function (box) { box.value = ''; });
         syncPin();
@@ -383,6 +395,18 @@
     }
 
     document.getElementById('tabletWorkerPinClear').addEventListener('click',function(){pinBoxes.forEach(function(b){b.value='';});syncPin();clearWorkerError();pinBoxes[0]?.focus();});
+    document.getElementById('tabletWorkerKeypad').addEventListener('click',function(event){
+        const key=event.target.closest('[data-pin-key]')?.dataset.pinKey;
+        if(!key)return;
+        if(key==='back'){
+            const last=pinBoxes.slice().reverse().find(box=>box.value);
+            if(last)last.value='';
+        }else{
+            const next=pinBoxes.find(box=>!box.value);
+            if(next)next.value=key;
+        }
+        syncPin();clearWorkerError();
+    });
     pinBoxes.forEach(function (box, index) {
         box.addEventListener('input', function () {
             box.value = box.value.replace(/\D/g, '').slice(0, 1);
@@ -432,6 +456,7 @@
                 button.type = 'button';
                 button.className = 'tablet-worker-badge';
                 button.dataset.tabletWorkerId = employee.id;
+                button.setAttribute('aria-pressed','false');
                 var name = employee.name || (workerTranslations.employeeFallback + ' #' + employee.id);
                 var initials = employee.initials || name.split(/\s+/).map(function (part) { return part.charAt(0); }).join('').slice(0, 2);
                 button.innerHTML = '<span class="tablet-worker-initials"></span><span class="tablet-worker-name"></span>';
@@ -445,6 +470,7 @@
                 }
                 button.addEventListener('click', function () { selectWorker(button); });
                 list.appendChild(button);
+                if(String(employee.id)===String(options.preselect))selectWorker(button);
             });
             empty.classList.toggle('d-none', list.children.length > 0);
         } catch (err) {
@@ -501,7 +527,7 @@
                 return;
             }
             if (action === 'login') {
-                await openWorkerModal();
+                await openWorkerModal({ preselect: button.dataset.preselectWorker });
             }
         } finally {
             button.disabled = false;

@@ -1,7 +1,11 @@
 <?php
 require __DIR__.'/../vendor/autoload.php';
+use App\Kitchen\app\Repositories\Checklist\ChecklistRepository;
 use App\Kitchen\app\Repositories\Production\ProductionDayRepository;
+use App\Kitchen\app\Repositories\Staff\StaffRepository;
+use App\Kitchen\app\Services\Checklist\ChecklistService;
 use App\Kitchen\app\Services\Production\ProductionDayService;
+use App\Kitchen\app\Services\Staff\StaffService;
 use App\Kitchen\core\Http\ApiClient;
 use App\Kitchen\core\Support\{GlobalRegistry,ShiftSession};
 define('JWT_SECRET_KEY','kitchen-day-fixture-only');
@@ -53,7 +57,8 @@ $check($planned['sheet']['products'][0]['stock_quantity']==='10.0000','Plan does
 $service->plan(2);$check(str_contains(end($api->calls)[1],'offset=2'),'Plan uses bounded day offset');$before=count($api->calls);$check(!$service->plan(3)['success']&&count($api->calls)===$before,'Out-of-range offset never reaches API');
 $api->planProducts=[];$api->planFailed=true;$failedPlan=$service->screen();$check($failedPlan['available']&&$failedPlan['sheet']['production_plan_available']===false,'Unavailable planning does not block the production day or silently claim a valid plan');$api->planFailed=false;
 if(!defined('ROOT'))define('ROOT','/kitchen');
-$controller=new \App\Kitchen\app\Http\Controllers\Production\ProductionDayController($service);
+$checklists=new ChecklistService(new ChecklistRepository($api), new StaffService(new StaffRepository($api)));
+$controller=new \App\Kitchen\app\Http\Controllers\Production\ProductionDayController($service, $checklists);
 foreach(['2020-01-01','2099-12-31',['invalid']] as $requested){
     $_GET=['date'=>$requested];$before=count($api->calls);ob_start();$controller->index();$output=ob_get_clean();
     $check($output===''&&count($api->calls)===$before,'Dated page redirects without querying a chosen date');

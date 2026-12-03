@@ -231,6 +231,13 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
             {# action explicite : un retour de scan (?code=…) ne doit pas
                repartir avec l'envoi du formulaire. #}
             <form method="POST" action="{{ ROOT }}/complaints/new" enctype="multipart/form-data" id="complaintForm">
+                <nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
+                    <a href="#kux-section-complaint-delivery">{{ translations.nav_deliveries }}</a>
+                    <a href="#productSection">{{ translations.kux_product }}</a>
+                    <a href="#reasonSection">{{ translations.kux_problem }}</a>
+                    <a href="#attachmentSection">{{ translations.kux_photos }}</a>
+                </nav>
+
                             {# ── Scan du code ──
                                Placé avant le choix de la commande : scanner
                                l'étiquette (code-barres ou QR) identifie le
@@ -310,7 +317,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                             </div>
 
                             {# Étape 1 : commande livrée #}
-                            <div class="cp-step">
+                            <div class="cp-step" id="kux-section-complaint-delivery" tabindex="-1">
                                 <div class="cp-step-head">
                                     <span class="cp-step-num">1</span>
                                     <div class="cp-step-titles">
@@ -322,7 +329,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                                     <label class="form-label" for="order_select">{{ translations.delivered_order }}</label>
                                     <select class="form-select" id="order_select" required>
                                         <option value="">{{ translations.select_order }}</option>
-                                        {% for order in delivered_orders %}
+                                        {% for order in delivered_orders|sort((a,b) => b.delivered_on|default('') <=> a.delivered_on|default('')) %}
                                             <option value="{{ order.id }}">
                                                 {{ order.order_key }} — {{ order.delivered_on|default('') }}
                                             </option>
@@ -357,8 +364,12 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                                                 {{ translations.complaint_quantity }}
                                                 <span class="text-muted" id="qtyMaxLabel"></span>
                                             </label>
+                                            <div class="kux-complaint-qty">
+                                            <button type="button" class="btn btn-outline-secondary" data-complaint-step="-1" aria-label="−1">−</button>
                                             <input type="number" class="form-control" id="product_quantity"
                                                    name="product_quantity" value="1" min="1" step="0.01">
+                                            <button type="button" class="btn btn-outline-secondary" data-complaint-step="1" aria-label="+1">+</button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -525,6 +536,13 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
 {% block scripts %}
 <script src="{{ ROOT }}/assets/js/code-scanner.js?v=1"></script>
 <script>
+document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEventListener('click',()=>{
+    const input=document.getElementById('product_quantity');
+    const min=Number(input.min||0),max=input.max===''?Number.MAX_SAFE_INTEGER:Number(input.max);
+    input.value=String(Math.max(min,Math.min(max,Number(input.value||0)+Number(button.dataset.complaintStep))));
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+}));
+
 (function () {
     const orderSelect   = document.getElementById('order_select');
     const materialSelect = document.getElementById('material_select');

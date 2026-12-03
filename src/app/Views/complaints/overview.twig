@@ -24,6 +24,8 @@
     </div>
 {% endblock %}
 {% block content %}
+    <p class="kux-panel">{{ translations.kux_help_claim }} <a href="{{ ROOT }}/deliveries">{{ translations.nav_deliveries }}</a></p>
+
 <div class="row">
     <div class="col-12">
         {# Filtry statusu i dostawcy #}
@@ -31,21 +33,21 @@
             <div class="card-body py-3">
                 <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
                     <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.status }}:</span>
-                    <span class="badge rounded-pill filter-badge status-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</span>
-                    <span class="badge rounded-pill filter-badge status-badge bg-secondary" data-value="NEW">{{ translations.status_new }}</span>
-                    <span class="badge rounded-pill filter-badge status-badge bg-info text-dark" data-value="IN_REVIEW">{{ translations.status_in_review }}</span>
-                    <span class="badge rounded-pill filter-badge status-badge bg-success" data-value="ACCEPTED">{{ translations.status_accepted }}</span>
-                    <span class="badge rounded-pill filter-badge status-badge bg-danger" data-value="REJECTED">{{ translations.status_rejected }}</span>
+                    <button type="button" class="badge filter-badge status-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</button>
+                    <button type="button" class="badge filter-badge status-badge bg-secondary" data-value="NEW">{{ translations.status_new }}</button>
+                    <button type="button" class="badge filter-badge status-badge bg-info text-dark" data-value="IN_REVIEW">{{ translations.status_in_review }}</button>
+                    <button type="button" class="badge filter-badge status-badge bg-success" data-value="ACCEPTED">{{ translations.status_accepted }}</button>
+                    <button type="button" class="badge filter-badge status-badge bg-danger" data-value="REJECTED">{{ translations.status_rejected }}</button>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-1">
                     <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.supplier }}:</span>
-                    <span class="badge rounded-pill filter-badge supplier-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</span>
+                    <button type="button" class="badge filter-badge supplier-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</button>
                     {% set seenSuppliers = [] %}
                     {% for complaint in complaints %}
                         {% if complaint.getSupplierName() not in seenSuppliers %}
                             {% set seenSuppliers = seenSuppliers|merge([complaint.getSupplierName()]) %}
-                            <span class="badge rounded-pill filter-badge supplier-badge bg-light text-dark border"
-                                  data-value="{{ complaint.getSupplierName() }}">{{ complaint.getSupplierName() }}</span>
+                            <button type="button" class="badge filter-badge supplier-badge bg-light text-dark border"
+                                  data-value="{{ complaint.getSupplierName() }}">{{ complaint.getSupplierName() }}</button>
                         {% endif %}
                     {% endfor %}
                 </div>
@@ -89,7 +91,11 @@
                             </tr>
                             </thead>
                             <tbody>
-                            {% for complaint in complaints %}
+                            {% set groups = {'waiting':complaints|filter(c => c.getStatus() in ['NEW','IN_REVIEW']),'closed':complaints|filter(c => c.getStatus() not in ['NEW','IN_REVIEW'])} %}
+                            {% for key,group in groups %}
+                            {% if group %}
+                            <tr class="kux-complaint-group"><th colspan="6" scope="rowgroup">{{ translations['kux_complaints_' ~ key] }}</th></tr>
+                            {% for complaint in group %}
                                 <tr class="complaint-row"
                                     data-status="{{ complaint.getStatus() }}"
                                     data-supplier="{{ complaint.getSupplierName() }}">
@@ -99,11 +105,12 @@
                                         {% else %}
                                             <span class="text-muted">—</span>
                                         {% endif %}
-                                        <div class="text-muted" style="font-size:.75rem;">{{ complaint.getCreatedAt()|slice(0,16)|replace({'T': ' '}) }}</div>
+                                        <div class="text-muted" style="font-size:.75rem;"><time data-kux-date datetime="{{ complaint.getCreatedAt()|slice(0,10) }}">{{ complaint.getCreatedAt()|slice(0,16)|replace({'T': ' '}) }}</time></div>
                                     </td>
                                     <td class="align-middle">
                                         <span class="fw-semibold d-block">{{ complaint.getSupplierName() }}</span>
                                         <span class="text-muted d-block text-truncate" style="max-width:15rem; font-size:.78rem;" title="{{ complaint.getMaterialName() }}">{{ complaint.getMaterialName() }}</span>
+                                        {% if complaint.getProductionResponse() %}<p class="kux-complaint-response">{{ complaint.getProductionResponse() }}</p>{% endif %}
                                         {% if complaint.getSupplierSku() %}
                                             <span class="text-muted" style="font-size:.72rem;">SKU: {{ complaint.getSupplierSku() }}</span>
                                         {% endif %}
@@ -159,11 +166,10 @@
                                         </button>
                                     </td>
                                 </tr>
-                            {% else %}
-                                <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">{{ translations.no_complaints_found }}</td>
-                                </tr>
                             {% endfor %}
+                            {% endif %}
+                            {% endfor %}
+                            {% if complaints is empty %}<tr><td colspan="6">{{ translations.no_complaints_found }}</td></tr>{% endif %}
                             {% if complaints is not empty %}
                                 <tr id="noResultsRow" style="display:none">
                                     <td colspan="6" class="text-center py-4 text-muted">{{ translations.no_complaints_found }}</td>
@@ -174,11 +180,7 @@
                     </div>
                 </div>
             </div>
-            <div class="card-footer">
-                <a href="{{ ROOT }}/orders" class="btn btn-secondary btn-sm">
-                    <i class="bi bi-arrow-left me-1"></i>{{ translations.back }}
-                </a>
-            </div>
+
         </div>
     </div>
 </div>
@@ -373,9 +375,14 @@ function applyFilters() {
     rows.forEach(function (row) {
         const ok = (activeStatus === 'all' || row.dataset.status === activeStatus)
                 && (activeSupplier === 'all' || row.dataset.supplier === activeSupplier);
-        row.style.display = ok ? '' : 'none';
+        row.hidden = !ok;
         if (ok) visible++;
     });
+    for(const heading of document.querySelectorAll('.kux-complaint-group')){
+        let row=heading.nextElementSibling,hasResults=false;
+        while(row?.classList.contains('complaint-row')){hasResults ||= !row.hidden;row=row.nextElementSibling;}
+        heading.hidden=!hasResults;
+    }
     const nr = document.getElementById('noResultsRow');
     if (nr) nr.style.display = visible === 0 ? '' : 'none';
     const badge = document.getElementById('complaintsCount');

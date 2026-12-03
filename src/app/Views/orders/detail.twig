@@ -65,9 +65,9 @@
                 {{ translations.back_to_orders }}
             </a>
             <div>
-                <h3 class="mb-0">{{ translations.order_details }}</h3>
+                <h1 class="mb-0">{{ order.getClientName() ?? translations.not_available }}</h1>
                 <p class="text-subtitle text-muted mb-0">
-                    {{ translations.order_details_subtitle }}
+                    #{{ order.getId() }}{% if order.getPickUpDatetime() %} · {{ order.getPickUpDatetime()|date('H:i') }}{% endif %}
                 </p>
             </div>
         </div>
@@ -89,8 +89,15 @@
 
 {% block content %}
 
+<nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
+    <a href="#kux-section-order-items">{{ translations.section_products }}</a>
+    <a href="#kux-section-order-client">{{ translations.section_client }}</a>
+    <a href="#kux-section-order-status">{{ translations.order_status }}</a>
+</nav>
+
+
 {# ── Nagłówek zamówienia (status + termin + wartość) ────────────────────── #}
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 mt-2" id="kux-section-order-status" tabindex="-1">
 
     {# Status #}
     <div class="col-6 col-md-3">
@@ -142,7 +149,7 @@
 <div class="row g-4">
 
     {# ── Lewa kolumna: klient + obsługa ────────────────────────────────── #}
-    <div class="col-12 col-lg-4">
+    <div class="col-12 col-lg-4" id="kux-section-order-client" tabindex="-1">
 
         {# Klient #}
         <div class="card section-card shadow-sm">
@@ -307,7 +314,7 @@
     </div>
 
     {# ── Prawa kolumna: pozycje zamówienia ─────────────────────────────── #}
-    <div class="col-12 col-lg-8">
+    <div class="col-12 col-lg-8" id="kux-section-order-items" tabindex="-1">
         <div class="card section-card shadow-sm">
             <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
                 <span>

@@ -299,5 +299,10 @@
   "day_optional_count_actual": "Combien en avez-vous compté ?",
   "day_optional_count_after": "Stock après comptage",
   "day_optional_count_save": "Enregistrer le comptage",
-  "day_count_invalid": "Saisissez une quantité valide."
+  "day_count_invalid": "Saisissez une quantité valide.",
+  "day_carry_all_available": "Tout vendable",
+  "day_carry_none_available": "Rien de vendable",
+  "day_windows_current": "Créneau en cours",
+  "day_windows_watch": "À surveiller",
+  "day_stock_other_products": "Autres produits du magasin"
 }
