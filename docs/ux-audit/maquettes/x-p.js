@@ -97,7 +97,7 @@ const moveDrawer = (dir, p, q, o = {}) => {
   <div class="qty p-q-${dir}"><b class="p-sign" aria-hidden="true">${plus ? '+' : '−'}</b><input id="p-q" value="${q}" inputmode="numeric"><span>${un === 'kg' ? 'kg' : 'pièces'}</span></div></div>
   ${steppers()}
   ${plus ? '' : reasons(o.reason, 'Motif de la perte') + photo(o.photo)}
-</div>`, `${ba('Stock maintenant', u(st, un), 'Après l’enregistrement', u(after, un), dir)}<button class="btn p w">${plus ? 'Rajouter' : 'Retirer'} ${u(q, un)}</button>`);
+</div>`, `${ba('Stock maintenant', u(st, un), 'Stock après', u(after, un), dir)}<button class="btn p w">${plus ? 'Rajouter' : 'Retirer'} ${u(q, un)}</button>`);
 };
 
 SCREENS['jp-stock'] = () => stockPage();
@@ -106,7 +106,7 @@ SCREENS['jp-ajout'] = () => stockPage() + moveDrawer('up', byId(1), 10);
 SCREENS['jp-perte'] = () => stockPage() + moveDrawer('down', byId(6), 1, { reason: 'Abîmé', photo: 1 });
 
 // « Ajouter un produit » : une seule liste, cherchable, avec le stock de chacun ; le choix ouvre le tiroir « Rajouter ».
-SCREENS['jp-ajout-choix'] = () => stockPage() + drawer('Ajouter un produit', 'Ajouter un produit', `<div class="dr-b">
+SCREENS['jp-ajout-choix'] = () => stockPage() + drawer('Ajouter un produit', 'Ajouter un produit', `<div class="dr-b p-drl">
   <div class="field" role="search">${I('search')}<span class="grow">Rechercher un produit</span></div>
   <div><p class="lbl">Conservation</p><div class="seg p-life">${['Toutes', 'Courte', 'Moyenne', 'Longue'].map((l, i) => `<a class="${i ? '' : 'on'}" ${i ? '' : 'aria-current="true"'}>${l}</a>`).join('')}</div></div>
   ${['SSL', 'MSL', 'LSL'].map(c => `<div><p class="grp p-g0">${LW[c]}</p><div class="opts">${P.filter(p => p[4] === c).map(([, n, , cat, , st, un]) =>
@@ -120,7 +120,7 @@ SCREENS['jp-compter'] = () => stockPage() + drawer('Compter un autre produit', '
     `<button class="opt p-opt ${on ? 'on' : ''}" role="radio" aria-checked="${!!on}"><span class="grow"><b>${n}</b><small>Dans le système : ${s} pièces</small></span>${radio(on)}</button>`).join('')}</div></div>
   <div><label class="lbl" for="p-q">Combien en avez-vous compté ?</label><div class="qty"><input id="p-q" value="8" inputmode="numeric"><span>pièces</span></div></div>
   ${steppers()}
-</div>`, `${ba('Dans le système', '9 pièces', 'Après le comptage', '8 pièces', 'down')}<button class="btn p w">Enregistrer le comptage</button>`);
+</div>`, `${ba('Dans le système', '9 pièces', 'Stock après', '8 pièces', 'down')}<button class="btn p w">Enregistrer le comptage</button>`);
 
 /* ── Ouverture : veille, nuit, jour, avec le détail du total ─────────── */
 const OPEN_L = [['Viennoiserie', [['Croissant au beurre', 'Courte conservation', '36 pièces', 'ok'], ['Pain au chocolat', 'Courte conservation', '24 pièces', 'ok'],
@@ -152,7 +152,7 @@ ${stxt('Étape 2 sur 6 : production de nuit.', 'Indiquez ce qui a été cuit cet
   ${listPane('<b>0 sur 3</b> confirmés', 0, [['Viennoiserie', [['Croissant au beurre', 'Préparé hier : 24', '24 pièces', 'cur'], ['Pain au chocolat', 'Préparé hier : 18', '18 pièces', ''], ['Pain aux raisins', 'Rien de préparé hier', '0 pièce', '']]]])}
   <section class="card prod">
     ${prodHead('Produit 1 sur 3', 'Croissant au beurre', 'Viennoiserie, courte conservation')}
-    <div class="p-info">${I('package', 24)}<span class="grow"><b>Préparé hier pour aujourd’hui : 24 pièces</b><small>Enregistré mercredi 2 décembre par Nathan Colin</small></span></div>
+    <div class="p-info">${I('package', 24)}<span class="grow"><b>Préparé hier pour aujourd’hui : 24 pièces</b><small>Saisi hier, à l’étape « Demain »</small></span></div>
     <div class="qlbl"><label class="lbl" for="q">Cuit cette nuit</label><span class="small">Repris de la préparation d’hier</span></div>
     <div class="qty"><input id="q" value="24" inputmode="numeric"><span>pièces</span></div>
     ${steppers()}
@@ -171,7 +171,7 @@ SCREENS['jp-manques'] = () => K.journee() + drawer('Écart de stock : Macaron pi
   ${reasons('Date dépassée', 'Motif de la perte')}
   <button class="btn w">${I('layers')}Répartir entre plusieurs motifs</button>
   ${photo(1)}
-</div>`, `${ba('Stock hier soir', '24 pièces', 'Après la perte', '20 pièces', 'down')}<button class="btn p w">Jeter 4 pièces et continuer</button>`);
+</div>`, `${ba('Stock hier soir', '24 pièces', 'Stock après', '20 pièces', 'down')}<button class="btn p w">Jeter 4 pièces et continuer</button>`);
 
 /* ── Comptage demandé avant l'ouverture ─────────────────────────────── */
 SCREENS['jp-comptage'] = () => page('journee', `${head('Jeudi 3 décembre, tous les ateliers')}

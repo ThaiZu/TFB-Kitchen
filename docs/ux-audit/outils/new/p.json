@@ -1,0 +1,442 @@
+[
+ {
+  "id": "jp-ouvrir",
+  "nav": "Ouvrir",
+  "before": "pd-open",
+  "after": "jp-ouvrir",
+  "extra_before": "pd-night",
+  "extra_after": "jp-nuit",
+  "extra_before_cap": "Aujourd’hui, mobile, étape « Production de nuit »",
+  "extra_after_cap": "Proposition, mobile, étape « Nuit » avec la préparation de la veille",
+  "title": "Ouverture : un produit à la fois, avec le détail du total",
+  "lede": "À l’étape 3 sur 3, la liste passe sous trois rangées de filtres ; sur mobile, seul l’en-tête du tableau est visible, et un pied de page d’environ 160 px annonce « Des produits attendent une décision » sans montrer lequel.",
+  "finds": [
+   [
+    "i",
+    "Après chaque confirmation, la barre des étapes passe à moitié sous la barre du haut : on ne voit plus à quelle étape on est."
+   ],
+   [
+    "i",
+    "Trois rangées de filtres (durée de conservation par sigle, groupes de catégories, catégories) avant la liste ; sur mobile, elles remplissent l’écran."
+   ],
+   [
+    "p",
+    "La colonne « Quantité à l’ouverture » donne un total sans dire d’où il vient (reste d’hier, nuit, jour) ; sur mobile, son titre se coupe sur quatre lignes."
+   ],
+   [
+    "b",
+    "Le pied de page empile un bandeau jaune « Des produits attendent une décision ci-dessous (1) », trois boutons dont « Ouvrir la journée » grisé, et une consigne en petit gris. Le produit obligatoire à justifier reste hors de la vue."
+   ],
+   [
+    "i",
+    "À l’étape « Production de nuit », la quantité préparée la veille est cachée dans un bloc replié « Préparé la veille — vérifiez la quantité terminée »."
+   ],
+   [
+    "p",
+    "« Total à l’ouverture : 60 pièces » alors qu’on vient de saisir 24 : le total compte déjà les 36 pièces du plan du jour, préremplies, sans le dire."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : newOpeningDraft() préremplit production_quantity avec planned_production_quantity et updateOpeningTotal() additionne reste, nuit et jour dès l’étape « Nuit » ; src/core/I18n/translations/page/fr/production_day.json:193 : « Préparé la veille — vérifiez la quantité terminée ».",
+  "changes": [
+   "La journée reprend la maquette « journee » : étapes Veille, Nuit, Jour, Stock, Demain, Clôture en haut (les étapes faites portent une coche), liste des produits à gauche sur tablette, un produit à la fois à droite, dock « Produit précédent » et action principale.",
+   "Pour chaque produit, le reste d’hier et la nuit s’affichent dans deux cases, puis « Sorti du four ce matin » avec le champ de 72 px et les pas de 56 px ; « À l’ouverture » donne le total calculé.",
+   "Un produit obligatoire à zéro porte l’étiquette « Produit obligatoire » et demande son motif juste en dessous (Ingrédients manquants, Panne de matériel, Production non terminée, Autre motif) : plus de bandeau à chercher.",
+   "À l’étape « Nuit », la préparation de la veille est affichée en clair (24 pièces) et reprise dans le champ ; le plan du jour est une case à part, « à confirmer à l’étape 3 », pour que le total de 60 s’explique.",
+   "Les filtres disparaissent de l’assistant : la liste est groupée par atelier, dans l’ordre de saisie."
+  ],
+  "data": "SP/extmock-p.php, état « opening » : journée NOT_OPEN avec products, prepared_for_today et absence_reasons ; POST open accepté.",
+  "api": "GET /shops/{id}/production-day (products : stock_quantity, planned_production_quantity, is_mandatory_assortment, is_pdm ; prepared_for_today ; absence_reasons), puis POST /shops/{id}/production-day/open avec lines et opening_details (carried_quantity, overnight_quantity, production_quantity, absence_reason), comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-manques",
+  "nav": "Manques",
+  "before": "pd-shortages",
+  "after": "jp-manques",
+  "extra_before": "pd-shortages-low",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, bas de la fenêtre : photo et deux confirmations",
+  "extra_after_cap": null,
+  "title": "Écart à l’ouverture : une question, une seule confirmation",
+  "lede": "Quand il manque des pièces de la veille (24 en stock, 20 confirmées), la fenêtre « Résoudre les écarts de stock » affiche « 4 » en lecture seule, cinq motifs qui reçoivent chacun leur pavé, puis demande deux confirmations successives.",
+  "finds": [
+   [
+    "i",
+    "« 0 produits confirmés sur 1 · Produits restants : 1 » et une barre de progression pour un seul écart."
+   ],
+   [
+    "b",
+    "« Quantité manquante (à jeter) 4 » dans une case grisée : rien ne rappelle le stock d’hier (24) ni ce qui reste (20)."
+   ],
+   [
+    "i",
+    "Cinq motifs empilés ; chaque motif choisi reçoit son propre pavé de −10 à +10 pour répartir les 4 pièces, même quand un seul motif suffit."
+   ],
+   [
+    "i",
+    "Les deux boutons photo sont pleins en bordeaux, comme des actions principales, au milieu de la saisie."
+   ],
+   [
+    "b",
+    "Deux confirmations : « Confirmer la mise au rebut » dans la carte, puis « Produit suivant » en pied, grisé sans explication tant que la première n’est pas faite."
+   ],
+   [
+    "p",
+    "« Conserver les produits — rétablir le stock » : le tiret et le jargon cachent le vrai choix, les pièces sont encore là."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:49 : « Conserver les produits — rétablir le stock ».",
+  "changes": [
+   "L’écart s’ouvre dans un tiroir à droite, au-dessus de l’étape « Veille » : « Hier soir : 24 pièces en stock. Vous en confirmez 20 ce matin. Que sont devenues les 4 pièces ? ».",
+   "Deux choix : « Elles sont jetées » (perte de 4 pièces) ou « Elles sont encore là » (le stock reste à 24).",
+   "Un seul motif à cocher par défaut ; « Répartir entre plusieurs motifs » ouvre la répartition quand il en faut plusieurs. La photo, exigée aujourd’hui, garde sa place avec une vignette et un bouton de suppression.",
+   "Le pied du tiroir reste fixe : « Stock hier soir 24 pièces » et « Stock après 20 pièces » au-dessus d’un seul bouton, « Jeter 4 pièces et continuer »."
+  ],
+  "data": "SP/extmock-p.php, état « opening » : Macaron pistache à 24 en stock, motifs waste_reasons ; POST photos renvoie l’identifiant envoyé.",
+  "api": "GET /shops/{id}/production-day (stock_quantity, waste_reasons), POST /shops/{id}/production-day/photos, puis la ligne du produit envoyée avec POST …/open (quantity, reason, photo_ids, waste_allocations, discard_confirmed), comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-stock",
+  "nav": "Stock",
+  "before": "pd-stock",
+  "after": "jp-stock",
+  "extra_before": "pd-retry",
+  "extra_after": "jp-stock-erreur",
+  "extra_before_cap": "Aujourd’hui, mobile, après un enregistrement non confirmé",
+  "extra_after_cap": "Proposition, mobile, enregistrement non confirmé : le message et « Réessayer » dans le dock",
+  "title": "Stock actuel : « Retirer » et « Rajouter » sur chaque produit, la prévision en clair",
+  "lede": "La page « Stock actuel » commence par un bouton de comptage et trois rangées de filtres ; le tableau a 7 colonnes aux titres coupés, et un manque prévu n’est signalé que par une case jaune « −1 ».",
+  "finds": [
+   [
+    "i",
+    "« Compter les autres produits » et trois rangées de filtres passent avant le stock."
+   ],
+   [
+    "b",
+    "Sept colonnes (« Ventes moy. · 07:00–11:00 »…) aux titres sur trois ou quatre lignes ; sur mobile, « Modifier le stock actuel » s’écrit à la verticale, lettre par lettre."
+   ],
+   [
+    "i",
+    "Un manque prévu n’est qu’un « −1 » sur fond jaune dans la colonne du stock prévu ; un produit épuisé (Pain aux raisins, 0) disparaît de la liste."
+   ],
+   [
+    "p",
+    "Le dock aligne « Ajouter un produit », « Ajouter une préparation pour demain » et « Préparation pour demain / clôture » : trois boutons, une barre oblique."
+   ],
+   [
+    "b",
+    "Après un enregistrement non confirmé, tout est grisé et le message « Enregistrement non confirmé… Réessayer » est en haut de la page, hors de la vue."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : sendPending() garde la commande en attente et écrit le message de reprise dans #pd-feedback, en haut de page ; la page « Stock actuel » ne liste pas les produits à stock 0.",
+  "changes": [
+   "En tête, deux cases : le créneau en cours (11:00 à 14:00, prévision d’après les ventes moyennes) et « À surveiller : 2 manques prévus », avec les produits concernés.",
+   "Barre de sections Viennoiserie 5 / Pâtisserie 4. Chaque ligne donne le produit et sa conservation en toutes lettres, le stock en grand, la prévision en phrase (« Encore 10 vendus d’ici 14:00, en moyenne », « Il en restera 12 », « Il en manquera 3 à 14:00 ») et deux boutons de 48 px : « Retirer » en bordeaux, « Rajouter » en vert.",
+   "Le produit épuisé reste dans la liste, son stock en rouge, avec « Épuisé, il en manquera 3 à 14:00 » ; « Retirer » y est désactivé.",
+   "Le comptage des produits hors production descend dans « Autres produits du magasin » ; le dock garde « Ajouter un produit » et « Passer à la préparation pour demain » ; l’ajout de lots pour demain rejoint l’étape « Demain ».",
+   "Si un enregistrement n’est pas confirmé, le dock affiche le message et « Réessayer l’enregistrement » à la place des actions ; la ligne concernée porte « +5 pas encore enregistré », les autres actions attendent."
+  ],
+  "data": "SP/extmock-p.php, états « open » et « open-error » : journée OPEN, GET …/windows (créneau 11:00–14:00 en cours, deux stocks prévus négatifs) ; les commandes répondent 503 dans « open-error ».",
+  "api": "GET /shops/{id}/production-day (products : stock_quantity, unit, shelf_life_category, category_name, sector_name) et GET /shops/{id}/production-day/windows (label, current, remaining_average, projected_stock) ; « Réessayer » renvoie la commande restée en attente. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-ajout",
+  "nav": "Rajouter",
+  "before": "pd-add-2",
+  "after": "jp-ajout",
+  "extra_before": "pd-add-3",
+  "extra_after": "jp-ajout-choix",
+  "extra_before_cap": "Aujourd’hui, mobile, dernière étape : « Correction du stock »",
+  "extra_after_cap": "Proposition, mobile, « Ajouter un produit » : une liste groupée par conservation",
+  "title": "Rajouter : le même tiroir que pour retirer, signe + en vert",
+  "lede": "« Ajouter un produit » demande trois étapes : la conservation par sigle et la catégorie, le produit, puis une seconde fenêtre « Correction du stock » qui ne propose qu’une opération.",
+  "finds": [
+   [
+    "i",
+    "« Étape 2 sur 3 » : il faut d’abord choisir une durée de conservation par sigle et une catégorie avant de voir les produits."
+   ],
+   [
+    "p",
+    "« Déjà en production » marque les produits en stock, sans dire combien."
+   ],
+   [
+    "i",
+    "Une autre fenêtre « Correction du stock » s’ouvre ensuite, avec une seule opération, « Ajouter la production », présentée comme un choix."
+   ],
+   [
+    "i",
+    "Le pavé tient sur deux colonnes de part et d’autre d’un champ étroit, loin du champ de 72 px de la maquette « journee »."
+   ],
+   [
+    "b",
+    "Sur mobile, trois boutons empilés en pied (Annuler, Retour, « Enregistrer la production · 12 pièces »), le principal en dernier."
+   ]
+  ],
+  "code": "public/assets/js/production-day.js : le bouton « Ajouter un produit » de la page « Stock actuel » ouvre le choix en trois étapes puis la fenêtre d’ajustement en mode « produce » (POST adjust), et non prepare_add.",
+  "changes": [
+   "« Rajouter », sur une ligne du stock, ouvre un tiroir à droite : sens « Rajouter » en vert (« Retirer » juste à côté, même tiroir), champ « + 10 pièces » de 72 px, pas de −10 à +10 de 56 px.",
+   "Le pied fixe montre « Stock maintenant 22 pièces » et « Stock après 32 pièces » au-dessus du bouton « Rajouter 10 pièces ».",
+   "« Ajouter un produit » devient une seule liste dans un tiroir : recherche, filtre de conservation en mots (Toutes, Courte, Moyenne, Longue), produits groupés avec leur catégorie et leur stock (« en stock : 22 », « épuisé ») ; toucher un produit ouvre le même tiroir « Rajouter ».",
+   "Pas de motif ni de photo pour un ajout : l’API ne les demande pas."
+  ],
+  "data": "SP/extmock-p.php, état « open » : products de la journée ouverte ; POST adjust accepté.",
+  "api": "POST /shops/{id}/production-day/adjust avec mode produce, quantity et les champs de contrôle du produit (expected_stock, expected_movement_id, expected_initialized_at), comme le fait « Ajouter un produit » aujourd’hui ; la liste vient de products (name, category_name, shelf_life_category, stock_quantity). Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-perte",
+  "nav": "Retirer",
+  "before": "pd-waste",
+  "after": "jp-perte",
+  "extra_before": "pd-waste-low",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, bas de la fenêtre : motifs, photo et bouton",
+  "extra_after_cap": null,
+  "title": "Retirer : même tiroir, signe − en bordeaux, motif et photo",
+  "lede": "« Modifier le stock » propose deux opérations en cartes ; pour une perte, il faut passer d’« Ajouter la production » à « Enregistrer une perte », et le message d’erreur réclame un commentaire qui n’existe pas.",
+  "finds": [
+   [
+    "i",
+    "Deux opérations en grandes cartes (« Ajouter la production », « Enregistrer une perte ») : pour retirer, on change d’abord d’opération, sous le surtitre « CORRECTION DU STOCK »."
+   ],
+   [
+    "p",
+    "« Stock actuel 12 pièces », une flèche, « Après modification 11 pièces » : sur mobile, les valeurs passent à la ligne."
+   ],
+   [
+    "i",
+    "« Choisissez un motif de perte et ajoutez le commentaire requis » alors qu’aucun champ de commentaire n’est proposé."
+   ],
+   [
+    "i",
+    "Cinq motifs en grandes tuiles à icône, empilés : sur mobile, ils occupent tout l’écran avant la photo obligatoire."
+   ],
+   [
+    "b",
+    "« Enregistrer la perte · 1 pièces » : accord faux, et ce bouton n’arrive qu’après les motifs et la photo, tout en bas."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:24 : « Choisissez un motif de perte et ajoutez le commentaire requis. » alors que la ligne envoyée met comment à null ; src/core/I18n/translations/page/fr/production_day.json:125 : « Enregistrer la perte » suivi du nombre sans accord.",
+  "changes": [
+   "« Retirer » ouvre le même tiroir que « Rajouter » : le sens est en bordeaux, le champ affiche « − 1 », le plafond est écrit (« 12 pièces au plus »).",
+   "Motif en liste à cocher (Date dépassée, Abîmé, Dégustation, Qualité, Autre) et photo obligatoire avec vignette, comme l’exige l’application aujourd’hui ; aucun commentaire n’est demandé.",
+   "Le pied fixe garde « Stock maintenant 12 pièces », « Stock après 11 pièces » en bordeaux et « Retirer 1 pièce », visibles pendant qu’on fait défiler les motifs."
+  ],
+  "data": "SP/extmock-p.php, état « open » : Éclair chocolat à 12 ; POST photos et POST adjust acceptés.",
+  "api": "POST /shops/{id}/production-day/photos (upload_id, base64), puis POST …/adjust avec mode waste, quantity, reason, photo_ids et discard_confirmed ; motifs lus dans waste_reasons. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-comptage",
+  "nav": "Comptage",
+  "before": "pd-count-walk",
+  "after": "jp-comptage",
+  "extra_before": "pd-count",
+  "extra_after": "jp-compter",
+  "extra_before_cap": "Aujourd’hui, mobile, comptage facultatif d’un autre produit",
+  "extra_after_cap": "Proposition, mobile, « Compter un autre produit » dans le même tiroir",
+  "title": "Comptage : un produit à la fois, l’écart en grand",
+  "lede": "Avant l’ouverture, « Vérifiez le stock réel des produits » écrit le nom en petit, propose des pas de 1, 5 et 10 kg pour une pâte de 2,4 kg, et donne l’écart en petit gris.",
+  "finds": [
+   [
+    "p",
+    "Nom du produit en petit ; « Stock dans le système: 2.4 kg » avec un point décimal."
+   ],
+   [
+    "i",
+    "Pas de −10, −5, −1 kg pour compter 2,4 kg : impossible de saisir 2,2 sans le clavier."
+   ],
+   [
+    "p",
+    "« Correction du stock: -1 kg » en petit gris sous le pavé."
+   ],
+   [
+    "i",
+    "Bouton principal vert, seul de sa couleur dans la journée."
+   ],
+   [
+    "b",
+    "Le comptage facultatif passe par une liste déroulante « Choisir » (« Sablés au beurre, boîte — Épicerie fine ») et un pavé sur deux colonnes ; l’écart n’est pas affiché avant d’enregistrer."
+   ]
+  ],
+  "changes": [
+   "Un bandeau « Avant d’ouvrir : comptez 4 produits » explique qu’un comptage n’est ni une production ni une perte ; la liste des quatre produits reste à gauche.",
+   "Un produit à la fois, nom en grand, « Dans le système : 2,4 kg » ; pour un produit au poids, les pas deviennent −1, −0,5, −0,1, +0,1, +0,5 et +1 kg.",
+   "« Écart avec le système : 0,2 kg en moins » en grand ; le dock « Confirmer et compter le suivant » reprend le bordeaux.",
+   "Le comptage d’un autre produit (épicerie fine) se fait dans le même tiroir que rajouter et retirer : produit à cocher avec son stock, quantité comptée, pied fixe « Dans le système 9 pièces » et « Stock après 8 pièces »."
+  ],
+  "data": "SP/extmock-p.php, état « count » : stock_check (required, can_count, token, 4 produits) ; état « open » : stock_products (3 produits d’épicerie fine) ; POST count et stock_count acceptés.",
+  "api": "GET /shops/{id}/production-day (stock_check : required, can_count, token, products ; stock_products), puis POST …/count (lignes, confirmed_count, expected_check_token) ou POST …/stock_count pour un autre produit. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-demain",
+  "nav": "Demain",
+  "before": "pd-prepare",
+  "after": "jp-demain",
+  "extra_before": "pd-batch",
+  "extra_after": "jp-demain-lot",
+  "extra_before_cap": "Aujourd’hui, mobile, fenêtre « Préparation en cours »",
+  "extra_after_cap": "Proposition, mobile, ajout d’un lot préparé dans le même tiroir",
+  "title": "Préparation pour demain : la date en clair, les lots sous le produit",
+  "lede": "« Préparation pour le : 2026-12-04 », un tableau de totaux et, à part, une fenêtre de lots : deux façons de dire la même chose, et quatre boutons dans le dock.",
+  "finds": [
+   [
+    "p",
+    "« Préparation pour le : 2026-12-04 » : date au format informatique."
+   ],
+   [
+    "i",
+    "Le tableau règle un total par produit, la fenêtre de lots en ajoute : deux chemins sans lien visible."
+   ],
+   [
+    "b",
+    "Quatre boutons dans le dock (Ajouter une préparation pour demain, Retour, Passer à la clôture, Enregistrer et passer à la clôture), coupés sur deux lignes."
+   ],
+   [
+    "i",
+    "Le bouton « Ajouter une préparation pour demain » ouvre « Préparation en cours » ; chaque produit y est une carte de plus de 300 px avec son pavé et deux lignes de total."
+   ],
+   [
+    "i",
+    "Bouton d’enregistrement vert."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:187 : « Préparation pour le : » suivi de preparation.target_date tel quel.",
+  "changes": [
+   "L’étape « Demain » garde la même mise en page : « Prêt pour vendredi 4 décembre », un produit à la fois, champ de 72 px et pas de 56 px.",
+   "Sous le produit, « Lots préparés aujourd’hui » donne l’heure, la personne et la quantité (10:12, Nathan Colin, 24 pièces), puis « Ajouter un lot préparé ».",
+   "Un lot s’ajoute dans le même tiroir que « Rajouter » : « + 12 pièces », pied fixe « Prêt pour demain 0 pièce » et « Après ce lot 12 pièces », bouton « Ajouter un lot de 12 pièces ».",
+   "Dock à deux boutons : « Passer sans rien changer » et « Enregistrer et passer à la clôture »."
+  ],
+  "data": "SP/extmock-p.php, état « open » : preparation (target_date, deux lignes) et preparation_log (deux lots de Nathan Colin) ; POST prepare et prepare_add acceptés.",
+  "api": "GET /shops/{id}/production-day (preparation : target_date, lines ; preparation_log : created_at_utc, employee_name, quantity, unit), POST …/prepare pour les totaux et POST …/prepare_add pour un lot. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-cloture",
+  "nav": "Clôture",
+  "before": "pd-closing",
+  "after": "jp-cloture",
+  "extra_before": "pd-closing-walk",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, clôture produit par produit",
+  "extra_after_cap": null,
+  "title": "Clôture : ce qui reste vendable demain, le reste au rebut",
+  "lede": "La clôture range les produits par sigle de conservation ; les pavés de courte conservation sont grisés sans explication, et sur mobile les titres de colonnes se coupent lettre par lettre.",
+  "finds": [
+   [
+    "i",
+    "Trois onglets « SSL · courte conservation », « MSL · moyenne conservation », « LSL · longue conservation » : il faut changer d’onglet pour voir tout le stock."
+   ],
+   [
+    "b",
+    "En courte conservation, tous les pavés « À jeter » sont grisés et bloqués sur le stock, sans dire pourquoi ; le cadenas devant le nom signifie « obligatoire », pas « bloqué »."
+   ],
+   [
+    "i",
+    "Sur mobile, les titres « Stock actuel », « À jeter », « Pour le lendemain » se coupent lettre par lettre."
+   ],
+   [
+    "p",
+    "« Pour le lendemain » affiche un nombre sans unité."
+   ],
+   [
+    "i",
+    "Dans la clôture produit par produit, on saisit « Pour le lendemain » ; la quantité jetée n’est affichée nulle part."
+   ],
+   [
+    "p",
+    "« Stock avant clôture » et « Après clôture » séparés par une flèche qui chevauche le texte ; « après clôture » ne dit pas si c’est gardé ou jeté."
+   ]
+  ],
+  "changes": [
+   "Liste groupée par conservation en toutes lettres (« Courte conservation : tout part au rebut », Moyenne, Longue), avec ce qui est déjà enregistré (« Jeté : 22 pièces », « Gardé : 12 pièces »).",
+   "Pour un produit de conservation moyenne ou longue : « Vendable demain » en grand, « Tout garder (2) » et « Tout jeter (0) », puis « À jeter : 1 pièce » en bordeaux.",
+   "Le motif et la photo n’apparaissent que s’il y a quelque chose à jeter ; en courte conservation, un encadré dit que rien n’est gardé et que les 22 pièces partent au rebut, motif « Date dépassée ».",
+   "Dock « Produit précédent » et « Enregistrer et produit suivant » : chaque produit est gardé comme brouillon, comme aujourd’hui."
+  ],
+  "data": "SP/extmock-p.php, états « open » (clôture en onglets) et « walk » (closing_wizard_version 1, brouillons closing_drafts) ; POST close_draft accepté.",
+  "api": "GET /shops/{id}/production-day (closing_wizard_version, closing_drafts, stock_quantity, shelf_life_category, waste_reasons), POST …/photos et POST …/close_draft (quantity, reason, photo_ids, draft_revision) pour chaque produit. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-dechets",
+  "nav": "Déchets",
+  "before": "pd-closing-confirm",
+  "after": "jp-dechets",
+  "extra_before": "pd-closing-final",
+  "extra_after": null,
+  "extra_before_cap": "Aujourd’hui, mobile, résumé de la clôture produit par produit",
+  "extra_after_cap": null,
+  "title": "Avant de clôturer : un résumé à relire, à jeter et pour demain",
+  "lede": "« Confirmez les déchets » ajoute une fenêtre en accordéon après la saisie : compteurs répétés, motif et photo par carte, et « Clôturer la journée » grisé tant que chaque carte n’est pas confirmée.",
+  "finds": [
+   [
+    "p",
+    "Surtitre « CLÔTURE DE JOURNÉE » en capitales au-dessus du titre."
+   ],
+   [
+    "i",
+    "Trois compteurs (« Produits à confirmer 3 », « Confirmés 0 sur 3 », « Restants 3 ») qui disent la même chose."
+   ],
+   [
+    "i",
+    "Une carte en accordéon par produit, avec une pastille ronde comme case à cocher."
+   ],
+   [
+    "b",
+    "« Clôturer la journée » reste grisé jusqu’à la dernière carte confirmée ; seul « Produits restants : 3 », en petit à gauche, dit pourquoi."
+   ],
+   [
+    "p",
+    "Le résumé de la clôture produit par produit ne donne qu’un total, « 41 pièces · 0 kg »."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:127 : surtitre « CLÔTURE DE JOURNÉE » écrit en capitales dans la traduction.",
+  "changes": [
+   "Un résumé remplace la fenêtre : « À jeter 41 pièces » (4 produits, 4 photos) et « Gardé pour demain 47 pièces et 1,8 kg ».",
+   "Barre de sections « À jeter 4 » et « Pour demain 5 » ; chaque ligne donne le produit, la quantité avec son unité, le motif et le nombre de photos, ou sa conservation.",
+   "Les choix se font pendant la clôture produit par produit : ici on relit, puis « Clôturer la journée » ; « Revenir aux produits » permet de corriger."
+  ],
+  "data": "SP/extmock-p.php, états « open » (fenêtre « Confirmez les déchets ») et « walk-done » (huit brouillons enregistrés) ; POST close accepté.",
+  "api": "Totaux calculés à partir de closing_drafts (quantity, reason, photo_ids) et du stock des produits ; POST /shops/{id}/production-day/close avec closing_draft_version 1, comme aujourd’hui. Aucun appel ni champ nouveau."
+ },
+ {
+  "id": "jp-close",
+  "nav": "Clôturée",
+  "before": "pd-closed",
+  "after": "jp-close",
+  "extra_before": "pd-late",
+  "extra_after": "jp-retard",
+  "extra_before_cap": "Aujourd’hui, mobile, la journée d’hier n’est pas clôturée",
+  "extra_after_cap": "Proposition, mobile, clôture en retard de mercredi 2 décembre",
+  "title": "Journée clôturée, clôture en retard : l’état dit en clair",
+  "lede": "Une journée clôturée garde « Clôturer la journée » grisé dans le dock ; une clôture en retard n’est signalée que par une phrase rouge et une date « 2026-12-02 ».",
+  "finds": [
+   [
+    "b",
+    "« Clôturer la journée » reste dans le dock, grisé, alors que la journée est déjà clôturée."
+   ],
+   [
+    "p",
+    "« Journée clôturée — répartition enregistrée, en lecture seule. » : une phrase grise avec un tiret."
+   ],
+   [
+    "p",
+    "« À jeter » et « Pour le lendemain » sans unité ; « 1.2 » avec un point pour la pâte feuilletée."
+   ],
+   [
+    "i",
+    "En retard, l’avertissement est une phrase rouge glissée entre les étapes et les onglets, sans titre."
+   ],
+   [
+    "i",
+    "La date « 2026-12-02 », en haut à droite, est le seul indice que l’on clôture hier et non aujourd’hui."
+   ]
+  ],
+  "code": "src/core/I18n/translations/page/fr/production_day.json:71 : « Journée clôturée — répartition enregistrée, en lecture seule. »",
+  "changes": [
+   "Journée clôturée : toutes les étapes cochées, encadré vert « Journée clôturée » qui dit ce que cela veut dire ; plus de dock ni de bouton grisé.",
+   "Deux cases « Jeté 10 pièces » et « Gardé pour demain 26 pièces et 1,2 kg », puis la liste par atelier avec les unités (« 1,2 kg », « 0 pièce »).",
+   "Clôture en retard : sous-titre « Mercredi 2 décembre, journée pas encore clôturée » et encadré « La journée d’hier n’est pas clôturée. Clôturez mercredi 2 décembre pour pouvoir ouvrir aujourd’hui, jeudi 3 décembre. »",
+   "La clôture d’hier suit le même parcours produit par produit ; en courte conservation, l’encadré dit que tout part au rebut."
+  ],
+  "data": "SP/extmock-p.php, états « closed » (status CLOSED, read_only, closing.lines) et « late » (opening_blocker previous_open, puis la veille avec late_closing).",
+  "api": "GET /shops/{id}/production-day (status, read_only, closing.lines : waste_quantity, carryover_quantity ; late_closing ; opening_blocker.date, relu par ProductionDayService avec ?date=) ; la clôture d’hier envoie les mêmes close_draft et close. Aucun appel ni champ nouveau."
+ }
+]

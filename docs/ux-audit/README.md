@@ -5,7 +5,7 @@ Toutes les données montrées sont fictives. Chaque maquette se construit avec l
 
 ## Ouvrir
 
-- `rapport/index.html` : le rapport complet. Il s'ouvre dans un navigateur et s'appuie sur les images de `rapport/img/`.
+- `rapport/index.html` : le rapport complet, 33 fiches, dont 10 sur la journée de production action par action. Il s'ouvre dans un navigateur et s'appuie sur les images de `rapport/img/`.
 - `maquettes/after.html` : les maquettes « après », en HTML et CSS. Le logo et les polices viennent de `public/assets/`. Les photos de produits viennent de `public/assets/webshop-product-images/`, absent du dépôt : là, la maquette affiche « Photo à ajouter ».
 - `production/` : 13 planches avant / après de la journée de production :
   - ouvrir la journée ;

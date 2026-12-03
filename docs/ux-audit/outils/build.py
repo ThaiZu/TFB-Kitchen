@@ -220,6 +220,10 @@ ORDER = ['livraisons', 'commande-nouvelle', 'commande', 'plan', 'journee-verrou'
 if os.path.exists(f'{D}/new/all.json'):
     NEW = json.load(open(f'{D}/new/all.json'))
     NEW.sort(key=lambda f: ORDER.index(f['id']) if f['id'] in ORDER else 99)
+    PROD = [f for f in NEW if f['id'].startswith('jp-')]  # journée de production action par action : juste après la fiche « Journée »
+    NEW = [f for f in NEW if not f['id'].startswith('jp-')]
+    k = next(i for i, f in enumerate(FICHES) if f['id'] == 'journee') + 1
+    FICHES[k:k] = PROD
     FICHES += NEW
     done = {f['before'] for f in NEW}
     OTHERS = [o for o in OTHERS if o[0] not in done]
