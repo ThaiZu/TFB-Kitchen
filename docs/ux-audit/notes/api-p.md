@@ -24,6 +24,9 @@ expected_stock, expected_initialized_at, expected_movement_id.
 | Clôture produit par produit (closing_wizard_version 1) | closing_drafts (line, draft_revision) | close_draft : ligne + draft_revision ; puis close avec closing_draft_version 1 |
 | Journée clôturée | status CLOSED, read_only, closing.lines (waste_quantity, carryover_quantity) | aucune |
 | Clôture en retard | opening_blocker (reason previous_open, date) ; SVC recharge la veille avec ?date= ; late_closing | close (pied « Clôturer et revenir à aujourd'hui ») |
+| Mode pilote (reconciliation_pilot: true, commit 601e138) : ouverture | reconciliation_pilot ; carried_quantity peut dépasser stock_quantity (pas de max, pas d'avertissement), beginOpen() ne cherche pas les manques | open, sans lignes d'écart (pas de waste_allocations ni photo pour l'écart) |
+| Mode pilote : comptage final (seulement si closing_wizard_version 1 et sans can_confirm_empty_close, sinon ancienne clôture) | reconciliation_pilot, opening.lines (produits comptés même à stock 0), closing_drafts[].line.count_only ; brouillon repris seulement si count_only correspond au mode et si expected_stock, expected_movement_id, expected_initialized_at concordent | close_draft avec closing_count_only: true, ligne pre(p) + quantity, reason null, photo_ids [], discard_confirmed true, draft_revision ; puis close avec closing_count_only: true et closing_draft_version 1 |
+| Mode pilote : journée clôturée | closing.count_only, closing.lines[].counted_quantity (à défaut carryover_quantity) | aucune |
 | Erreurs | réponses 409 / 400 / 403 / 422 (attente effacée, rechargement) et autres (attente gardée) | même commande renvoyée par « Réessayer » |
 
 ## 2. Maquettes « après »
@@ -125,9 +128,37 @@ expected_stock, expected_initialized_at, expected_movement_id.
 | Totaux « 10 pièces », « 26 pièces et 1,2 kg » | C | somme des lignes |
 | « Demain, vendredi 4 décembre, commence par l'étape « Veille » » | C / D | date + 1 jour, texte fixe |
 
+### jp-pilote et jp-pilote-compter (mode pilote : comptage final)
+| élément | classe | preuve |
+|---|---|---|
+| Écran en mode pilote | B | reconciliation_pilot (JS pilotMode(), ligne 13) |
+| « Étape 6 sur 6 : comptage final » et consigne « Comptez le stock restant en fin de journée… dans Panel. » | A | FR day_reconciliation_pilot_help (ligne 246), aujourd'hui dans l'aide « i » |
+| « Démarrer le comptage final » | A | FR day_reconciliation_pilot_start ; bouton #pd-close-start |
+| Liste des 9 produits par atelier, dans l'ordre de l'assistant | B | products (sector_name, stock_quantity > 0) et opening.lines, comme la Map closing de defaults() |
+| « Stock dans le système : 22 pièces » | A / B | FR day_reconciliation_pilot_system ; stock_quantity, unit |
+| « À compter » / quantité déjà comptée, « 4 sur 9 », « Continuer le comptage final » | B / C | closing_drafts[].line.quantity avec count_only true ; compte des brouillons confirmés |
+| Tiroir : « Produit 5 sur 9 », nom, « Viennoiserie, courte conservation » | A / B | progression de l'assistant ; sector_name, shelf_life_category écrit en mots |
+| « Quantité comptée » en grand, pas −10 à +10 | A / D | FR day_reconciliation_pilot_count ; saisie locale, pas de max en mode pilote |
+| Pas de motif ni de photo | A | JS : reason null et photo_ids [] en mode pilote, wastePhotos() non appelé |
+| Pied fixe « Stock dans le système » / « Quantité comptée » | A / B | les deux cases de pc-stock-preview, stock_quantity et saisie |
+| « Enregistrer et produit suivant » | A | FR day_close_walk_next ; POST close_draft avec closing_count_only: true |
+
+### jp-pilote-resume et jp-pilote-close
+| élément | classe | preuve |
+|---|---|---|
+| « 9 produits comptés sur 9 » | C | brouillons confirmés sur entrées de l'assistant |
+| « Le comptage final sert au rapprochement. Validez le rapprochement dans Panel. » | A | FR day_reconciliation_pilot_saved (ligne 251), affiché aujourd'hui au résumé et sur la journée clôturée |
+| Lignes : quantité comptée, stock dans le système, « écart −1 pièce » ; groupes « Avec un écart » / « Sans écart » | B / C | closing_drafts[].line.quantity ; stock_quantity, unit ; différence calculée à l'écran |
+| « Revenir aux produits », « Enregistrer le comptage final » | A | « Produit précédent » de l'assistant ; FR day_reconciliation_pilot_save, POST close avec closing_count_only: true, closing_draft_version 1 |
+| « Journée clôturée : comptage final enregistré » | B / D | status CLOSED et closing.count_only ; titre fixe |
+| Quantité comptée par atelier, avec unité (« 1,6 kg ») | B | closing.lines[].counted_quantity (JS history(), repli sur carryover_quantity), unit et sector_name des products |
+| Plus de bouton « Clôturer la journée » grisé | D | simple retrait |
+
 ## 3. X rencontrés et ce qui en a été fait
 - « Enregistré mercredi 2 décembre par Nathan Colin » sous la préparation de la veille : prepared_for_today.lines ne porte que id_product et quantity. Retiré, remplacé par un texte fixe.
 - Noms « Matin, Midi, Après-midi » pour les créneaux : il faudrait deviner les valeurs de windows.key. Écarté : la maquette n'affiche que le libellé (heures).
 - previous_date, servi par SP/extmock-p.php pour la commodité, n'est lu ni par JS ni par SVC : non affiché ; la veille vient de opening_blocker.date et sheet.date.
 - Heure de cuisson, auteur d'un mouvement de stock, historique des pertes par produit : aucun appel ne les renvoie à cette page. Non proposés.
 - Correction de la consigne : « Ajouter un produit » de la page Stock envoie adjust en mode produce (fenêtre addOnly), pas prepare_add ; prepare_add sert aux lots « pour demain ».
+- Mode pilote : aucune donnée ne dit si le rapprochement a été validé dans Panel, ni quand ni par qui le comptage final a été enregistré. Pas d'état « en attente » ni « validé » : la maquette garde la phrase de FR day_reconciliation_pilot_saved comme consigne.
+- Mode pilote, journée clôturée : l'écart avec le système n'est pas recalculé, car rien ne dit si stock_quantity est déjà corrigé après close ; seule la quantité comptée est affichée.
