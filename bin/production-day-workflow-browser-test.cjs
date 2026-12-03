@@ -8,9 +8,9 @@ if(url.pathname==='/kitchen/production-day/windows')return route.fulfill({json:{
 if(url.pathname==='/kitchen/production-day/data'){await new Promise(r=>setTimeout(r,200));return route.fulfill({json:{success:true,data:sheet}});}
 if(url.pathname==='/kitchen/production-day/photos')return route.fulfill({json:{success:true,data:{id:req.postDataJSON().upload_id}}});
 if(url.pathname.startsWith('/kitchen/ajax/'))return route.fulfill({json:{success:true,total:0,count:0}});
-if(req.method()==='POST'){const op=url.pathname.split('/').pop(),input=req.postDataJSON();writes.push({op,input});await new Promise(r=>setTimeout(r,150));if(replays.has(input.request_id))return route.fulfill({json:replays.get(input.request_id)});
-if(op==='close_draft'){const line=structuredClone(input.lines[0]),existing=sheet.closing_drafts.find(d=>d.id_product===line.id_product);assert.equal(line.draft_revision,existing?.draft_revision||0);delete line.draft_revision;if(input.closing_count_only)line.count_only=true;const updated={id_product:line.id_product,draft_revision:(existing?.draft_revision||0)+1,line};if(existing)Object.assign(existing,updated);else sheet.closing_drafts.push(updated);}
-else if(op==='close'){assert.equal(input.closing_draft_version,1);assert.equal(sheet.closing_drafts.length,sheet.products.length);if(!input.closing_count_only)for(const line of input.lines){const p=sheet.products.find(p=>p.id_product===line.id_product);p.in_stock=p.stock_quantity=(Number(p.in_stock)-Number(line.quantity)).toFixed(4);}sheet.status='CLOSED';sheet.read_only=true;sheet.revision++;}
+if(req.method()==='POST'){const op=url.pathname.split('/').pop(),input=req.postDataJSON();assert.equal(input.closing_count_only,undefined);writes.push({op,input});await new Promise(r=>setTimeout(r,150));if(replays.has(input.request_id))return route.fulfill({json:replays.get(input.request_id)});
+if(op==='close_draft'){const line=structuredClone(input.lines[0]),existing=sheet.closing_drafts.find(d=>d.id_product===line.id_product);assert.equal(line.draft_revision,existing?.draft_revision||0);delete line.draft_revision;assert.equal(line.reported_waste_quantity,undefined);const updated={id_product:line.id_product,draft_revision:(existing?.draft_revision||0)+1,line};if(existing)Object.assign(existing,updated);else sheet.closing_drafts.push(updated);}
+else if(op==='close'){assert.equal(input.closing_draft_version,1);assert.equal(sheet.closing_drafts.length,sheet.products.length);for(const line of input.lines){const p=sheet.products.find(p=>p.id_product===line.id_product);p.in_stock=p.stock_quantity=(Number(p.in_stock)-Number(line.quantity)).toFixed(4);}sheet.status='CLOSED';sheet.read_only=true;sheet.revision++;}
 else if(op==='prepare'||op==='prepare_add'){assert.equal(input.expected_preparation_revision,sheet.preparation_revision);assert.ok(['CLOSED','NOT_OPEN'].includes(sheet.status));sheet.preparation_revision++;for(const line of input.lines){let old=sheet.preparation.lines.find(l=>l.id_product===line.id_product);if(!old){old={id_product:line.id_product,quantity:'0'};sheet.preparation.lines.push(old);}old.quantity=(op==='prepare_add'?Number(old.quantity)+Number(line.quantity):Number(line.quantity)).toFixed(4);sheet.preparation_log.unshift({id_product:line.id_product,name:'Croissant',quantity:line.quantity,operation:op,id_employee:9,employee_name:'Ada',created_at_utc:'2026-11-02 18:01:00',unit:'piece'});}}
 else throw Error('Unexpected '+op);const result={success:true,data:{status:sheet.status,revision:sheet.revision}};replays.set(input.request_id,result);if(op==='close_draft'&&loseDraft){loseDraft=false;return route.abort('failed');}return route.fulfill({json:result});}
 return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="'+(sheet.status==='CLOSED'?'closing':'stock')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(sheet)+b)});
@@ -27,11 +27,16 @@ await page.locator('#pd-dialog-cancel').click();await page.reload();await page.l
 await page.locator('#pd-dialog-back').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-dialog-back').click();await page.waitForSelector('[data-walk-quantity="102"]');await page.locator('[data-walk-quantity="102"]').fill('3');await page.locator('[data-closing-reason="damage"]').click();await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);await page.locator('#pd-dialog-save').click();await page.waitForSelector('[data-walk-quantity="103"]');await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-dialog-save').textContent==='Zamknij dzień');assert.equal(sheet.closing_drafts.length,3,'Editing does not create another draft row');await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień zamknięty');assert.deepEqual(sheet.products.map(p=>p.in_stock),['0.0000','3.0000','5.0000']);checks+=2;
 assert.equal(await page.locator('[data-wizard-step="5"]').isEnabled(),true);await page.locator('[data-wizard-step="5"]').click();await page.locator('[data-preparation-product="101"]').fill('20');await page.locator('#pd-wizard-next').click();await page.waitForFunction(()=>document.querySelector('.pd-preparation-log')?.textContent.includes('Ada'));assert.equal(sheet.status,'CLOSED');assert.equal(await page.locator('[data-wizard-step="5"]').getAttribute('aria-current'),'step');assert.equal(await page.locator('#pd-body h3').count(),0);assert.ok((await page.locator('.pd-preparation-log').innerText()).includes('20'));assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=6;
 
-const pilotProduct={...sheet.products[0],in_stock:'10.0000',stock_quantity:'10.0000'};
-const pilotMedium={...sheet.products[1],in_stock:'4.0000',stock_quantity:'4.0000',
+const ssl={...sheet.products[0],in_stock:'10.0000',stock_quantity:'10.0000'};
+const medium={...sheet.products[1],in_stock:'4.0000',stock_quantity:'4.0000',
     portions:[{id:7,label:'1/2',numerator:1,denominator:2}],stock_portions:[]};
+const legacyPhoto='e'.repeat(32);
+const legacyDraft=(p,quantity,extra={})=>({id_product:p.id_product,draft_revision:1,line:{count_only:true,
+    id_product:p.id_product,quantity,expected_stock:p.in_stock,expected_initialized_at:p.inventory_initialized_at,
+    expected_movement_id:p.last_movement_id,reason:null,photo_ids:[],discard_confirmed:true,...extra}});
 Object.assign(sheet,{status:'OPEN',default_view:'stock',read_only:false,reconciliation_pilot:true,pilot_closing_waste_supported:true,
-    closing_drafts:[],products:[pilotProduct,pilotMedium]});
+    closing_drafts:[legacyDraft(ssl,'0',{reported_waste_quantity:'10',reason:'expiration',photo_ids:[legacyPhoto]}),
+        legacyDraft(medium,'1')],products:[ssl,medium]});
 await page.reload();
 await page.locator('[data-wizard-step="4"]').click();
 await page.locator('#pd-close-start').click();
@@ -40,60 +45,41 @@ assert.deepEqual(await stockSummary.locator('span').allTextContents(),standardSt
 assert.equal(await page.locator('.pc-close-quantity label').textContent(),standardQuantityLabel);
 assert.equal(await sslInput.inputValue(),'10');
 assert.equal(await sslInput.isEditable(),false);
-const pilotQuantityBounds=await sslInput.boundingBox();
-assert.ok(Math.abs(pilotQuantityBounds.x-standardQuantityBounds.x)<=1,'Both modes align the quantity with the product');
-assert.equal(pilotQuantityBounds.width,standardQuantityBounds.width);
-assert.equal(await page.locator('[data-closing-reason="expiration"]').getAttribute('aria-pressed'),'true');
+const sslBounds=await sslInput.boundingBox();
+assert.ok(Math.abs(sslBounds.x-standardQuantityBounds.x)<=1);
+assert.equal(sslBounds.width,standardQuantityBounds.width);
+assert.equal(await page.locator('.pd-photo-item').count(),1,'Explicit legacy waste evidence is reused after confirmation');
+assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true);
+await page.locator('#pd-dialog-save').click();
+const mediumInput=page.locator('[data-walk-quantity="102"]');
+await mediumInput.waitFor();
+const sslDraft=writes.at(-1);
+assert.equal(sslDraft.op,'close_draft');
+assert.equal(sslDraft.input.lines[0].quantity,'10');
+assert.equal(sslDraft.input.lines[0].draft_revision,1);
+assert.deepEqual(sslDraft.input.lines[0].photo_ids,[legacyPhoto]);
+assert.equal(await mediumInput.inputValue(),'4','A historic count alone is never taken as declared waste');
+assert.equal(await mediumInput.getAttribute('max'),'4');
+await mediumInput.fill('3');
 assert.equal(await page.locator('.pd-photo-controls').isVisible(),true);
-assert.equal(await page.locator('[data-portion-id], .pc-close-quantity [data-quantity-delta]').count(),0);
-assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true,'Both modes require evidence for SSL waste');
-await page.screenshot({path:path.join(dir,'walk-close-pilot-'+width+'.png')});
-await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'pilot-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);
-await page.locator('#pd-dialog-save').click();
-const pilotInput=page.locator('[data-walk-quantity="102"]');
-await pilotInput.waitFor();
-const pilotDraft=writes.at(-1);
-assert.equal(pilotDraft.op,'close_draft');
-assert.equal(pilotDraft.input.closing_count_only,true);
-assert.equal(pilotDraft.input.lines[0].quantity,'0');
-assert.equal(pilotDraft.input.lines[0].reported_waste_quantity,'10');
-assert.equal(pilotDraft.input.lines[0].reason,'expiration');
-assert.equal(pilotDraft.input.lines[0].photo_ids.length,1);
-await page.reload();
-await page.locator('[data-wizard-step="4"]').click();
-await page.locator('#pd-close-start').click();
-await pilotInput.waitFor();
-page.once('dialog',prompt=>prompt.accept());
-await page.locator('#pd-dialog-back').click();
-await sslInput.waitFor();
-assert.equal(await page.locator('.pd-photo-item').count(),1,'The pilot draft retains its uploaded photo');
-await page.locator('#pd-dialog-save').click();
-await pilotInput.waitFor();
-assert.equal(await pilotInput.inputValue(),'4','Both modes start with MSL stock carried forward');
-await pilotInput.fill('3');
-assert.equal(await page.locator('.pd-stock-reason-badges').isVisible(),true);
 assert.equal(await page.locator('#pd-dialog-save').isDisabled(),true);
 await page.locator('[data-portion-id="7"]').click();
-await page.locator('.kp-portion-editor input:visible').fill('23');
-assert.equal(await pilotInput.inputValue(),'11.5');
-assert.equal(await page.locator('#pd-dialog-save').isEnabled(),true,'Observed counts may exceed current stock');
-assert.equal(await page.locator('.pd-photo-controls').isVisible(),false);
-assert.equal(await page.locator('#pd-dialog-body').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
-assert.equal(await page.locator('.pc-close-quantity .pd-quantity-buttons').first().evaluate(n=>getComputedStyle(n).flexDirection),'row');
+await page.locator('.kp-portion-editor input:visible').fill('7');
+assert.equal(await mediumInput.inputValue(),'3.5');
+await page.locator('[data-closing-reason="damage"]').click();
+await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+await page.waitForFunction(()=>!document.getElementById('pd-dialog-save').disabled);
 await page.locator('#pd-dialog-save').click();
 await page.waitForFunction(()=>document.getElementById('pd-dialog-save').textContent==='Zamknij dzień');
-assert.equal(writes.at(-1).input.lines[0].quantity,'11.5');
-assert.equal(writes.at(-1).input.lines[0].reported_waste_quantity,undefined);
-assert.deepEqual(writes.at(-1).input.lines[0].photo_ids,[]);
+assert.equal(writes.at(-1).input.lines[0].quantity,'0.5');
+assert.equal(ssl.in_stock,'10.0000','Drafts do not change stock');
 await page.locator('#pd-dialog-save').click();
 await page.waitForFunction(()=>document.getElementById('pd-status').textContent==='Dzień zamknięty');
-assert.equal(writes.at(-1).input.closing_count_only,true);
-assert.equal(writes.at(-1).input.lines[0].reported_waste_quantity,'10');
-assert.equal(pilotProduct.in_stock,'10.0000');
-assert.equal(pilotMedium.in_stock,'4.0000');
+assert.equal(writes.at(-1).input.closing_count_only,undefined);
+assert.equal(ssl.in_stock,'0.0000');
+assert.equal(medium.in_stock,'3.5000');
 assert.deepEqual(errors,[]);
-checks+=32;
+checks+=25;
 
 sheet.status='NOT_OPEN';sheet.opening_blocker={reason:'previous_open',date:'2026-11-01'};sheet.products=[];sheet.read_only=true;await page.goto('http://kitchen.test/kitchen/production-day');assert.equal(await page.locator('[data-wizard-step="5"]').isDisabled(),true);assert.equal(await page.locator('[data-preparation-product]').count(),0);assert.equal(await page.locator('.pd-entry-blocker').isVisible(),true);checks+=3;await page.close();}
-console.log('Workflow browser: '+checks+' checks PASS (reordered steps, bake columns, per-product draft replay/resume, full LSL carry, standard and pilot closing, independent preparation).');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+console.log('Workflow browser: '+checks+' checks PASS (reordered steps, bake columns, per-product draft replay/resume, full LSL carry, standard closing with legacy pilot fields and drafts, independent preparation).');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
