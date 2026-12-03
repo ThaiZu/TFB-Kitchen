@@ -50,7 +50,7 @@ try{
    }
   }
   detailFixture='legacy';await page.goto('http://kitchen.test/kitchen/deliveries/40');
-  assert.equal(await page.locator('#dlNoPallets').isVisible(),true);
+  assert.equal(await page.locator('#dlNoPallets').count(),0);
   assert.equal(await page.locator('#dlPallet').isVisible(),false);
   assert.equal(await page.locator('.dl-line:visible').count(),2);
   assert.equal(await page.locator('#qty-1').inputValue(),'3');checks+=4;

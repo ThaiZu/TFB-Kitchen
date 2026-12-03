@@ -1,11 +1,11 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.receive_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=6">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=7">{% endblock %}
 {% block content %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
 {% if not available or not order %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p><a class="dl-button" href="">{{ translations.check_status }}</a>
 {% else %}
-<section class="dl-heading"><div><h1>{{ order.supplier_name }}</h1><p>#{{ order.id }} · {{ translations.delivery_date }}: {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}</p></div><span class="dl-status">{{ attribute(translations, 'status_' ~ order.status)|default(order.status) }}</span></section>
+<section class="dl-heading"><div><h1>{{ order.supplier_name }}</h1><p>#{{ order.id }} · {{ translations.delivery_date }}: {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}</p></div>{% set status_icon = {NEW: 'bi-clock', IN_TRANSIT: 'bi-truck', DELIVERED: 'bi-check2', CANCELLED: 'bi-x-circle', ARCHIVED: 'bi-archive'}[order.status] ?? 'bi-clock' %}<span class="dl-status dl-status--{{ order.status|lower }}"><i class="bi {{ status_icon }}" aria-hidden="true"></i><span data-status-text>{{ attribute(translations, 'status_' ~ order.status)|default(order.status) }}</span></span></section>
 {% if order.can_receive and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
 <p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
 <a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
@@ -17,7 +17,6 @@
     </select>
     {% if order.can_receive %}<small>{{ translations.whole_delivery }}</small>{% endif %}
 </div>
-<p class="dl-help" id="dlNoPallets" hidden>{{ translations.no_pallets }}</p>
 <form id="dlForm">
 <fieldset {% if order.can_receive and not has_shift %}disabled{% endif %}>
 {% if order.can_receive %}
@@ -60,4 +59,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=5"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=6"></script>{% endif %}{% endblock %}

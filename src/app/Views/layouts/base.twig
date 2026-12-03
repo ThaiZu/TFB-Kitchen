@@ -84,7 +84,7 @@
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app-shell.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/tablet-production.css?v=3">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css?v={{ atelier_theme_version }}">
-    <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=2">
+    <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=3">
 
     {# ── L'application s'installe ──
        Manifeste et service worker : la tablette de magasin gagne son icône
@@ -143,9 +143,9 @@
                         <button type="button" class="badge rounded-pill app-shift-status app-shift-status--active border-0"
                                 data-shift-action="change" aria-haspopup="dialog" aria-controls="tabletWorkerModal"
                                 title="{{ checklist_identity.name }} · {{ translations.shift_change }}" aria-label="{{ checklist_identity.name }} · {{ translations.shift_change }}">
-                            <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                            {# ⇄ : changer d'opérateur. Pas de flèche ˅, ce n'est pas un menu. #}
                             <span class="app-worker-initials">{{ checklist_identity.initials }}</span><span class="app-worker-full-name">{{ checklist_identity.name }}</span>
-                            <i class="bi bi-chevron-down app-shift-status-chevron" aria-hidden="true"></i>
+                            <i class="bi bi-arrow-left-right app-shift-status-swap" aria-hidden="true"></i>
                         </button>
                     {% else %}
                         <button type="button" class="badge rounded-pill app-shift-status app-shift-status--anonymous border-0" data-shift-action="login">
@@ -301,7 +301,7 @@
 <script src="{{ ROOT }}/assets/js/bootstrap.bundle.min.js"></script>
 
 {% block vendor_scripts %}{% endblock %}
-<script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=2" defer></script>
+<script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=3" defer></script>
 
 <script>
     function showSnack(resp, message = "") {

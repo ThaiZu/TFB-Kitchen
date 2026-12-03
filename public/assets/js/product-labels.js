@@ -1,13 +1,28 @@
 (()=>{'use strict';
 const root=document.getElementById('product-labels');if(!root)return;
 const t=JSON.parse(root.querySelector('[data-messages]').textContent),find=s=>root.querySelector(s);
-const search=find('[data-search]'),list=find('[data-products]'),noMatch=find('[data-no-match]'),lineList=find('[data-lines]'),queueEmpty=find('[data-queue-empty]'),send=find('[data-send]'),notice=find('[data-notice]'),prepared=find('[data-prepared]'),tabTotal=find('[data-tab-total]'),refresh=find('[data-refresh]');
+const search=find('[data-search]'),list=find('[data-products]'),noMatch=find('[data-no-match]'),lineList=find('[data-lines]'),queueEmpty=find('[data-queue-empty]'),send=find('[data-send]'),notice=find('[data-notice]'),prepared=find('[data-prepared]'),preparedTime=find('[data-prepared-time]'),preparedText=find('[data-prepared-text]'),tabTotal=find('[data-tab-total]'),refresh=find('[data-refresh]');
+const form=find('[data-submit]'),sendbar=find('[data-sendbar]'),barSend=find('[data-sendbar-send]'),autoBox=find('[data-auto]'),autoText=find('[data-auto-text]'),historyPanel=document.getElementById('kux-section-printed');
 const MAX_LINE=300,MAX_TOTAL=1000,MAX_LINES=100;
-let catalog=[],lines=[],pending=null,busy=false,preparedTouched=false;
+let catalog=[],lines=[],pending=null,busy=false,preparedTouched=false,sendInView=false;
 const uuid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 // Until someone edits it, the preparation time follows the clock.
 const localNow=()=>{const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);};
-prepared.value=localNow();
+const lang=document.documentElement.lang||undefined,clock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit'});
+const preparedValue=()=>prepared.value&&preparedTime.value?prepared.value+'T'+preparedTime.value:'';
+function setNow(){const now=localNow();prepared.value=now.slice(0,10);preparedTime.value=now.slice(11,16);}
+// Readable preparation time (« Aujourd'hui, 19:33 »), with a hint while it follows the clock.
+function when(){
+ const value=preparedValue(),date=new Date(value);if(!value||Number.isNaN(date.getTime()))return '';
+ const day=value.slice(0,10)===localNow().slice(0,10)?t.lp_today:date.toLocaleDateString(lang,{weekday:'long',day:'numeric',month:'long'});
+ return day+', '+clock.format(date);
+}
+function describe(){
+ preparedText.replaceChildren();const text=when();
+ if(text){preparedText.append(el('strong','',text));if(!preparedTouched)preparedText.append(' · '+t.lp_follows_clock);}
+ summary();
+}
+setNow();
 const total=()=>lines.reduce((sum,line)=>sum+line.count,0);
 const say=(text,tone='')=>{notice.textContent=text;notice.dataset.tone=tone;};
 function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -105,11 +120,18 @@ function summary(){
  queueEmpty.hidden=lines.length>0;
  send.textContent=sum?t.lp_send+' · '+sum:t.lp_send;
  send.disabled=busy||!lines.length;
+ // Phone: the send bar stays above the tabs while the queue's own button is off screen.
+ sendbar.hidden=!lines.length||sendInView;
+ find('[data-sendbar-total]').textContent=(t.kux_print_queue??t.lp_send)+' · '+sum;
+ find('[data-sendbar-when]').textContent=when();
+ barSend.textContent=t.lp_send_short+' · '+sum;barSend.disabled=busy||!lines.length;
  paintProducts();
 }
 const tones={submitted:['ok','bi-check2'],failed:['error','bi-exclamation-triangle'],uncertain:['warn','bi-exclamation-triangle'],blocked:['warn','bi-exclamation-triangle'],pending:['wait','bi-hourglass-split'],leased:['wait','bi-hourglass-split'],submitting:['wait','bi-send'],cancelled:['muted','bi-dash-lg']};
-async function jobs(){
+// auto: the 15 s refresh of the open history page, which stays quiet on errors.
+async function jobs(auto=false){
  refresh.disabled=true;
+ const focusedJob=document.activeElement?.dataset?.jobId;
  try{
   const data=await request('jobs'),box=find('[data-jobs]'),all=data.jobs??[];
   box.replaceChildren();find('[data-jobs-empty]').hidden=all.length>0;
@@ -136,7 +158,7 @@ async function jobs(){
    meta.append(status,el('span','',source.length>=16?source.slice(11,16):source));
    main.append(meta);row.append(main);
    if(['submitted','failed','uncertain'].includes(job.status)){
-    const button=el('button','lp-reprint'+(job.status==='failed'?'':' is-secondary'),t.lp_reprint);button.type='button';
+    const button=el('button','lp-reprint'+(job.status==='failed'?'':' is-secondary'),t.lp_reprint);button.type='button';button.dataset.jobId=String(job.id);
     let retryId=null;
     button.onclick=async()=>{
      if(!confirm(t.lp_confirm_reprint))return;
@@ -148,31 +170,42 @@ async function jobs(){
    }
    box.append(row);
   }
- }catch(_){say(t.lp_failed,'error');}
+  if(focusedJob)box.querySelector(`[data-job-id="${CSS.escape(focusedJob)}"]`)?.focus();
+  autoBox.hidden=false;autoText.textContent=t.lp_auto_refresh+' · '+clock.format(new Date());
+ }catch(_){if(!auto)say(t.lp_failed,'error');}
  finally{refresh.disabled=false;}
 }
 search.addEventListener('input',products);
 // Enter adds the product when the search leaves exactly one.
 search.addEventListener('keydown',event=>{if(event.key!=='Enter')return;event.preventDefault();const only=list.children.length===1?catalog.find(item=>String(item.id)===list.children[0].dataset.productId):null;if(only)add(only);});
-prepared.addEventListener('input',()=>{preparedTouched=true;pending=null;});
-find('[data-submit]').addEventListener('submit',async e=>{
+for(const input of [prepared,preparedTime])input.addEventListener('input',()=>{preparedTouched=true;pending=null;describe();});
+// Until someone edits it, the preparation time keeps following the clock.
+setInterval(()=>{if(!preparedTouched&&!busy&&!pending){setNow();describe();}},30000);
+barSend.addEventListener('click',()=>{if(send.disabled)return;if(form.requestSubmit)form.requestSubmit(send);else send.click();});
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{sendInView=entries.some(entry=>entry.isIntersecting);summary();},{rootMargin:'0px 0px -160px 0px'}).observe(send);
+form.addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!lines.length)return;
- if(!pending&&!preparedTouched)prepared.value=localNow();
- if(!prepared.value)return;
- busy=true;render();prepared.disabled=true;search.disabled=true;say(t.lp_sending);
+ if(!pending&&!preparedTouched)setNow();
+ const value=preparedValue();if(!value)return;
+ busy=true;render();prepared.disabled=preparedTime.disabled=true;search.disabled=true;say(t.lp_sending);
  try{
-  pending??={request_id:uuid(),prepared_at:new Date(prepared.value).toISOString().replace('.000Z','Z'),lines:lines.map(({product_id,portion_id,count})=>({product_id,portion_id,count}))};
+  pending??={request_id:uuid(),prepared_at:new Date(value).toISOString().replace('.000Z','Z'),lines:lines.map(({product_id,portion_id,count})=>({product_id,portion_id,count}))};
   await request('create',pending);
-  lines=[];pending=null;preparedTouched=false;prepared.value=localNow();say(t.lp_queued,'ok');await jobs();
+  lines=[];pending=null;preparedTouched=false;setNow();say(t.lp_queued,'ok');await jobs();
  }catch(e){
   if(e.message==='invalid'){pending=null;say(e.description,'error');}
   else say(e.message==='shift'?t.lp_shift:t.lp_failed,'error');
- }finally{busy=false;prepared.disabled=false;search.disabled=!catalog.length;render();}
+ }finally{busy=false;prepared.disabled=preparedTime.disabled=false;search.disabled=!catalog.length;render();describe();}
 });
-refresh.addEventListener('click',jobs);
+refresh.addEventListener('click',()=>jobs());
+// The open history page refreshes itself every 15 s (same request as the button).
+const historyOpen=()=>historyPanel&&!historyPanel.hidden&&document.visibilityState==='visible';
+setInterval(()=>{if(historyOpen()&&!refresh.disabled)jobs(true);},15000);
+document.addEventListener('visibilitychange',()=>{if(historyOpen()&&!refresh.disabled)jobs(true);});
 // Opening the history page shows the latest state of the printer.
 root.querySelector('a[href="#kux-section-printed"]')?.addEventListener('click',()=>{if(!refresh.disabled)jobs();});
 (async()=>{
+ describe();
  try{
   const data=await request('catalog');
   catalog=data.products??[];

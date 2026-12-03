@@ -34,5 +34,11 @@
   "lp_choose": "Choose a product",
   "lp_no_match": "No product matches the search.",
   "lp_queue_empty": "Tap a product in the list to add its labels.",
-  "lp_history_empty": "No recent print jobs."
+  "lp_history_empty": "No recent print jobs.",
+  "lp_date": "Date",
+  "lp_time": "Time",
+  "lp_today": "Today",
+  "lp_follows_clock": "follows the clock until you change it",
+  "lp_auto_refresh": "Updated automatically",
+  "lp_send_short": "Send"
 }

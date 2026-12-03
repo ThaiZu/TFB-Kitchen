@@ -62,14 +62,16 @@ foreach (['pl','en','fr','nl','it'] as $lang) {
         'categories'=>[['name'=>'Pieczywo','lines'=>[$data['lines'][0]]]],'sectors'=>[['name'=>'Piekarnia','categories'=>[['name'=>'Pieczywo','lines'=>[$data['lines'][0]]]]]],'production_history'=>[]]];
     $savedHtml=$twig->render('production_list/saved.twig',$savedData);
     $check(str_contains($savedHtml,'Pieczywo') && str_contains($savedHtml,'<td>18</td>'),'Saved view uses saved quantity, not proposal '.$lang);
-    $check(str_contains($savedHtml,'/production/pdf?date='),'PDF link only on saved view '.$lang);
+    // Since the move to the production day (1c37054), /production and /production/pdf
+    // redirect there: the saved view links to /production-day, never to the retired PDF.
+    $check(str_contains($savedHtml,'/production-day"') && !str_contains($savedHtml,'/production/pdf'),'Saved view links to production day, no retired PDF link '.$lang);
     $check(str_contains($savedHtml,'Piekarnia') && str_contains($savedHtml,'<h3>Pieczywo</h3>'),'Saved sector and category hierarchy '.$lang);
     $check(str_contains($html,'id="plGrouping"') && str_contains($html,'data-sector="Piekarnia"') && str_contains($html,'data-category="Pieczywo"'),'Grouping data and selector '.$lang);
     $check(!str_contains($html,'window.print()'),'No printing of editable sheet '.$lang);
     $emptyData=$data;
     $emptyData['saved_plan']=['exists'=>false,'latest_saved_date'=>'2026-09-01'];
     $emptyHtml=$twig->render('production_list/saved.twig',$emptyData);
-    $check(str_contains($emptyHtml,'/production?date=2026-09-01') && str_contains($emptyHtml,$data['translations']['open_latest_plan']), 'Discover saved plan on another day '.$lang);
+    $check(str_contains($emptyHtml,'/production-day"') && str_contains($emptyHtml,' · 2026-09-01</a>') && str_contains($emptyHtml,$data['translations']['open_latest_plan']), 'Discover saved plan on another day '.$lang);
     $check(str_contains($emptyHtml,'value="'.$data['plan_date'].'"') && !str_contains($emptyHtml,'/production/pdf?date='),'Empty day stays selected without PDF '.$lang);
     $emptyData['saved_plan']['latest_saved_date']=null;
     $check(!str_contains($twig->render('production_list/saved.twig',$emptyData),$data['translations']['open_latest_plan']),'No link when shop has no saved plans '.$lang);

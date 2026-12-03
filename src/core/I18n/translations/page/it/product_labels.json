@@ -34,5 +34,11 @@
   "lp_choose": "Scegli un prodotto",
   "lp_no_match": "Nessun prodotto corrisponde alla ricerca.",
   "lp_queue_empty": "Tocca un prodotto nell’elenco per aggiungere le sue etichette.",
-  "lp_history_empty": "Nessuna stampa recente."
+  "lp_history_empty": "Nessuna stampa recente.",
+  "lp_date": "Data",
+  "lp_time": "Ora",
+  "lp_today": "Oggi",
+  "lp_follows_clock": "segue l’orologio finché non la modifichi",
+  "lp_auto_refresh": "Aggiornamento automatico",
+  "lp_send_short": "Invia"
 }

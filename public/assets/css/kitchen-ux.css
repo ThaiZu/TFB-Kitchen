@@ -29,6 +29,9 @@
 .app-tabbar-bar .app-tab-profile, .app-tabbar-bar .app-tab-more { display: none; }
 .app-tab-more { border: 0; background: transparent; gap: 4px; }
 .app-topbar #tabletWorkerStatus .app-shift-status, #productionSectorButton.app-shift-status { min-height: 44px; }
+/* Compteur de commandes : rectangle arrondi bordeaux, comme les autres repères (pas de pastille ronde). */
+.app-tab-count { border-radius: 5px; min-width: 20px; padding: 0 4px; background: #8d1d2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.app-shift-status-swap { font-size: 1rem; line-height: 1; }
 .app-worker-initials { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 6px; border-radius: 5px; background: #8d1d2c; color: #fff; }
 #tabletWorkerModal .modal-dialog, #productionSectorModal .modal-dialog {
   min-height: 100dvh; height: 100%; width: min(440px, 94vw); max-width: 100%; margin: 0 0 0 auto; align-items: stretch;
@@ -44,13 +47,22 @@
 #tabletWorkerModal .modal-footer button { min-height: 46px; }
 .kux-pin-pad { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 14px; }
 .kux-pin-pad button { min-height: 52px; padding: 4px; }
+/* « Effacer » est une touche comme les autres : même largeur que les chiffres. */
+.kux-pin-pad .btn.pin-clear { width: auto; max-width: none; margin: 0 !important; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
-  .app-topbar .app-topbar-inner { flex-wrap: nowrap; gap: 6px; min-height: 56px; padding-block: 4px; }
-  .app-topbar .app-brand { min-width: 0; }
-  .app-topbar .app-brand-logo { max-width: min(32vw, 130px); }
+  /* Une seule ligne : logo à gauche, opérateur et menu à droite. */
+  .app-topbar .app-topbar-inner { display: flex; flex-wrap: nowrap; gap: 8px; min-height: 56px; padding-block: 4px; }
+  .app-topbar .app-brand { flex: 1 1 auto; min-width: 0; justify-self: auto; }
+  .app-topbar .app-brand-logo { max-width: min(30vw, 120px); }
+  .app-topbar .app-topbar-inner > .app-topbar-actions { flex: none; width: auto; }
+  .app-topbar #tabletWorkerStatus { flex: none; }
+  .app-topbar #tabletWorkerStatus .app-shift-status { width: auto; padding: 8px 10px; }
   .app-topbar #productionSectorButton, .app-topbar .app-worker-full-name { display: none; }
   .app-topbar .app-shift-status { max-width: 128px; }
-  .app-tabbar-bar > .app-tab { font-size: .72rem; white-space: normal; overflow-wrap: anywhere; }
+  /* Libellés sur deux lignes au plus, sans couper un mot au milieu. */
+  .app-tabbar-bar { padding-inline: 6px; }
+  .app-tabbar-bar > .app-tab { font-size: .69rem; white-space: normal; overflow-wrap: break-word; hyphens: manual; }
+  .app-tabbar-bar > .app-tab > span { padding-inline: 0; max-width: none; }
   .app-tabbar-bar .app-tab--production_cards, .app-tabbar-bar .app-tab--deliveries,
   .app-tabbar-bar .app-tab:not(.app-tab--dashboard,.app-tab--production_day,.app-tab--checklists,.app-tab--orders,.app-tab-more) { display: none; }
   .app-tabbar-bar .app-tab-more { display: flex; }

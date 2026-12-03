@@ -1,6 +1,6 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.lp_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/product-labels.css?v=1">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/product-labels.css?v=2">{% endblock %}
 {% block content %}
 <div class="labels-page" id="product-labels" data-root="{{ ROOT }}">
 <header class="lp-head"><h1>{{ translations.lp_title }}</h1><p>{{ translations.lp_intro }}</p></header>
@@ -25,16 +25,29 @@
         <p class="lp-empty" data-queue-empty>{{ translations.lp_queue_empty }}</p>
         <ul class="lp-lines" data-lines></ul>
         <form class="lp-send" data-submit>
-            <label>{{ translations.lp_prepared }}<input type="datetime-local" data-prepared required step="60"></label>
+            {# Date et heure séparées, comme sur la réception des livraisons. #}
+            <fieldset class="lp-when">
+                <legend>{{ translations.lp_prepared }}</legend>
+                <div class="lp-when-fields">
+                    <label>{{ translations.lp_date }}<input type="date" data-prepared required></label>
+                    <label>{{ translations.lp_time }}<input type="time" data-prepared-time required step="60"></label>
+                </div>
+                <p class="lp-when-text" data-prepared-text></p>
+            </fieldset>
             <button type="submit" data-send disabled>{{ translations.lp_send }}</button>
         </form>
     </div>
+    {# Téléphone : le bouton d'envoi reste à portée tant que celui de la file est hors de l'écran. #}
+    <div class="lp-sendbar" data-sendbar hidden>
+        <p><strong data-sendbar-total></strong><small data-sendbar-when></small></p>
+        <button type="button" data-sendbar-send>{{ translations.lp_send_short }}</button>
+    </div>
 </section>
 <section class="lp-card lp-history" id="kux-section-printed" tabindex="-1">
-    <div class="lp-history-head"><h2>{{ translations.lp_history }}</h2><button type="button" class="lp-secondary" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ translations.lp_refresh }}</button></div>
+    <div class="lp-history-head"><h2>{{ translations.lp_history }}</h2><span class="lp-auto" data-auto hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span data-auto-text></span></span><button type="button" class="lp-secondary" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ translations.lp_refresh }}</button></div>
     <p class="lp-empty" data-jobs-empty hidden>{{ translations.lp_history_empty }}</p>
     <div class="lp-jobs" data-jobs></div>
 </section>
 </div>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261204" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261205" defer></script>{% endblock %}

@@ -34,5 +34,11 @@
   "lp_choose": "Kies een product",
   "lp_no_match": "Geen product komt overeen met de zoekopdracht.",
   "lp_queue_empty": "Tik op een product in de lijst om de etiketten toe te voegen.",
-  "lp_history_empty": "Geen recente afdruktaken."
+  "lp_history_empty": "Geen recente afdruktaken.",
+  "lp_date": "Datum",
+  "lp_time": "Tijd",
+  "lp_today": "Vandaag",
+  "lp_follows_clock": "volgt de klok tot je hem wijzigt",
+  "lp_auto_refresh": "Automatisch bijgewerkt",
+  "lp_send_short": "Verzenden"
 }

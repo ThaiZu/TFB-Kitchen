@@ -1,5 +1,12 @@
 (() => {
     'use strict';
+    // Sticky bars at the bottom (delivery receipt, labels, …) sit just above
+    // the tab bar, whose height changes with the language and the width.
+    const tabbar = document.querySelector('.app-tabbar-bar');
+    if (tabbar && 'ResizeObserver' in window) {
+        const setTabbar = () => { if (getComputedStyle(tabbar).position === 'fixed') document.documentElement.style.setProperty('--app-tabbar-h', tabbar.offsetHeight + 'px'); };
+        new ResizeObserver(setTabbar).observe(tabbar);
+    }
     const locale = document.documentElement.lang || undefined;
     const dateFormatter = new Intl.DateTimeFormat(locale, {dateStyle:'long', timeZone:'UTC'});
     for (const date of document.querySelectorAll('time[data-kux-date]')) {
