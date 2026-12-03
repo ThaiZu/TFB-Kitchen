@@ -30,7 +30,8 @@
 .kp-life-caption { display: flex; align-items: center; gap: 6px; padding: 7px 12px; background: #f4efe9; color: #5e5147; font-size: .82rem; }
 #knowledgeProducts .kp-photo > span { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .8rem; }
 #knowledgeProducts .kp-card { display: flex; flex-direction: column; min-width: 0; height: 100%; }
-#knowledgeProducts .kp-photo { flex: none; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+/* Photos carrées (1:1), au format des photos de la boutique. */
+#knowledgeProducts .kp-photo { flex: none; width: 100%; height: auto; aspect-ratio: 1 / 1; }
 #knowledgeProducts .kp-info { flex: 1; }
 @media(min-width: 1000px) {
   #knowledgeProducts .kp-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }

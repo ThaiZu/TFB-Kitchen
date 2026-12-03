@@ -265,7 +265,7 @@ function pickerShelfLifeButtons(active,onChange){
  filters.setAttribute('aria-label',tr('filter_shelf_life'));
  for(const code of ['SSL','MSL','LSL']){
   const label=tr(code.toLowerCase());
-  const filter=btn(code,()=>{if(code!==active)onChange(code);});
+  const filter=btn(label,()=>{if(code!==active)onChange(code);});
   filter.title=label;
   filter.setAttribute('aria-label',label);
   filter.setAttribute('aria-pressed',String(active===code));
@@ -487,11 +487,14 @@ function productWalk(entries,cursor,select,{quantityOf,confirmed,selector,groupO
  };
 }
 
+// Name and labels on the left, product photo at the top right of the card.
 function productWalkHeading(card,p){
- card.append(el('h2',p.name));
+ const head=el('div',undefined,'pd-walk-head'),text=el('div',undefined,'pd-walk-title');
+ text.append(el('h2',p.name));
  const labels=[p.sector_name,p.category_name,p.shelf_life_category&&tr(p.shelf_life_category.toLowerCase())].filter(Boolean);
- if(labels.length)card.append(el('p',labels.join(' · '),'pd-muted'));
- card.append(productPhoto(p));
+ if(labels.length)text.append(el('p',labels.join(' · '),'pd-muted'));
+ head.append(text,productPhoto(p));
+ card.append(head);
 }
 
 function carryReviewView(){
@@ -1114,7 +1117,7 @@ modal(tr('adjust_title'),container=>{
  dialog.classList.add('pd-action-drawer');
  const name=el('p',p.name,'pd-adjust-product'),summary=el('div',undefined,'pd-adjust-summary'),before=el('div',undefined,'pd-adjust-state'),after=el('div',undefined,'pd-adjust-state pd-adjust-after'),beforeText=el('div'),afterText=el('div'),beforeValue=el('strong'),afterValue=el('strong');
  before.dataset.addTotal='current';after.dataset.addTotal='after';
- beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');container.append(name,productPhoto(p));$('pd-dialog-save').before(summary);
+ beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');const head=el('div',undefined,'pd-walk-head pd-adjust-head');head.append(name,productPhoto(p));container.append(head);$('pd-dialog-save').before(summary);
  const operations=el('div',undefined,'pd-operation-badges');operations.setAttribute('role','group');operations.setAttribute('aria-label',tr('operation'));
  const fields=el('section',undefined,'pd-stock-reasons'),badges=el('div',undefined,'pd-stock-reason-badges'),reasonTitle=el('h3','3. '+tr('adjust_reason'));reasonTitle.append(el('small',' • '+tr('adjust_required')));fields.append(reasonTitle,badges);fields.hidden=true;
  for(const item of [...sheet.waste_reasons].sort((a,b)=>['expiration','damage','quality','tasting','other_waste'].indexOf(a.key)-['expiration','damage','quality','tasting','other_waste'].indexOf(b.key))){const badge=btn('',()=>{reason=item.key;badges.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));update();});badge.append(adjustIcon(item.key),el('span',item.label));badge.dataset.adjustReason=item.key;badge.setAttribute('aria-pressed','false');badges.append(badge);}
