@@ -23,18 +23,20 @@ const S = {
   "pd-closing-final": { pd: "walk-done", only: "mobile", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"]], m: [] },
   "pd-closed": { pd: "closed", route: "/production-day?view=closing", steps: [], m: [] },
   "pd-late": { pd: "late", only: "mobile", route: "/production-day", steps: [], m: [] },
-  // Mode pilote (reconciliation_pilot: true) : ouverture sans écart, comptage final seul, journée clôturée à valider dans Panel.
+  // Mode pilote (reconciliation_pilot: true) : ouverture sans écart ; clôture avec le formulaire commun (pilot_closing_waste_supported: true, commit e578f7c).
   "pd-pilot-open": { pd: "pilot-opening", only: "tablet", route: "/production-day", steps: [["times", "[data-quantity-delta='1']", 2]],
     m: [[1, "[data-carry-card] .pd-carry-before", { pos: "tr" }], [2, "[data-carry-card] .pd-carry-stepper", { pos: "tr" }], [3, "#pd-wizard-next", { pos: "tl" }]] },
   "pd-pilot-review": { pd: "pilot-opening", only: "mobile", route: "/production-day", steps: [["times", "[data-quantity-delta='1']", 2], ["times", "#pd-wizard-next", 5]],
     m: [[4, "#pd-body > h2 + p", { pos: "tr" }], [5, ".pd-table tbody tr:first-child", { pos: "tr" }], [6, "#pd-wizard-next", { pos: "tl" }]] },
-  "pd-pilot-closing": { pd: "pilot-closing", route: "/production-day?view=closing", steps: [],
-    m: [[1, "#pd-help > summary", { pos: "br" }], [2, "#pd-close-start", { pos: "tr" }], [3, "#pd-footer", { pos: "tl", under: 1 }]] },
-  "pd-pilot-walk": { pd: "pilot-walk", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"]],
-    m: [[4, "#pd-dialog-title", { pos: "tr" }], [5, "[data-closing-card] h3", { pos: "tr" }], [6, "[data-closing-card] .pd-warning", { pos: "tr" }], [7, "#pd-dialog-save", { pos: "tl" }]] },
-  "pd-pilot-summary": { pd: "pilot-done", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"]],
-    m: [[1, ".pc-progress", { pos: "tr" }], [2, "#pd-dialog-body > h3", { pos: "tr" }], [3, "#pd-dialog-save", { pos: "tl" }]] },
-  "pd-pilot-closed": { pd: "pilot-closed", route: "/production-day?view=closing", steps: [],
+  "pd-pilot-start": { pd: "pilot-closing-waste", route: "/production-day?view=closing", steps: [],
+    m: [[7, "#pd-help > summary", { pos: "br" }], [8, "#pd-close-start", { pos: "tr" }]] },
+  "pd-pilot-ssl": { pd: "pilot-walk-waste", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"], ["photo", "[data-waste-photo-input='gallery']"], TOP],
+    m: [[1, "#pd-dialog-title", { pos: "tr" }], [2, "[data-closing-card] .pc-stock-preview", { pos: "tr" }], [3, "[data-closing-card] .pc-close-quantity", { pos: "tr" }], [4, "[data-closing-card] .pd-stock-reason-badges + div p", { pos: "tr" }]] },
+  "pd-pilot-keep": { pd: "pilot-closing-waste", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"], ["fill", "[data-walk-quantity]", 11], ["click", "[data-closing-reason='damage']"], TOP],
+    m: [[5, "[data-closing-card] .pc-close-quantity", { pos: "tr" }], [6, "[data-closing-card] .pd-warning", { pos: "tr" }]] },
+  "pd-pilot-total": { pd: "pilot-done-waste", route: "/production-day?view=closing", steps: [["click", "#pd-close-start"]],
+    m: [[1, "#pd-dialog-body > h3 + p", { pos: "tr" }], [2, ".pd-recovery-notice", { pos: "tr" }], [3, "#pd-dialog-save", { pos: "tl" }]] },
+  "pd-pilot-closed": { pd: "pilot-closed-waste", route: "/production-day?view=closing", steps: [],
     m: [[4, "#pd-body > p", { pos: "tr" }], [5, ".pd-table tbody tr:nth-child(2) td:last-child", { pos: "tr" }], [6, ".pd-footer-actions", { pos: "tl" }]] },
 };
 // Repères numérotés par état : [n, sélecteur, { pos, all, nth, only, under }]

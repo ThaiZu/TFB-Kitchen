@@ -3,6 +3,7 @@
 // Inactif tant que SP/pd-state n'existe pas : sans ce fichier, aucune route n'est servie ici et les captures existantes ne changent pas.
 // Contenu de pd-state : opening | count | open | open-error | open-conflict | walk | walk-ssl | walk-done | closed | late
 //   mode pilote (reconciliation_pilot: true, commit 601e138) : pilot-opening | pilot-closing | pilot-walk | pilot-done | pilot-closed
+//   avec le formulaire commun (pilot_closing_waste_supported: true, commit e578f7c) : suffixe -waste (pilot-closing-waste, pilot-walk-waste, pilot-done-waste, pilot-closed-waste)
 // Champs servis : uniquement ceux que public/assets/js/production-day.js lit (voir SP/audit/api-p.md).
 if (is_file(__DIR__ . '/pd-state')) (static function () use ($method, $path, $today, $make) {
     $state = trim((string)file_get_contents(__DIR__ . '/pd-state'));
@@ -129,12 +130,22 @@ if (is_file(__DIR__ . '/pd-state')) (static function () use ($method, $path, $to
                 // Mode pilote : comptage final seul (closing_count_only), sans rebut, motif ni photo ; le stock est corrigé à la validation dans Panel.
                 $pilot = ['reconciliation_pilot' => true];
                 $step = $flags[1] ?? 'closing';
+                $wasteMode = in_array('waste', $flags, true);
+                if ($wasteMode) $pilot['pilot_closing_waste_supported'] = true;
                 if ($step === 'opening') out($sheet($pilot + ['products' => $morning, 'prepared_for_today' => ['lines' => [['id_product' => 1, 'quantity' => '24'], ['id_product' => 2, 'quantity' => '18']]]]));
                 $count = static fn(array $prod, string $qty) => ['id_product' => $prod['id_product'], 'draft_revision' => 1, 'line' => [
                     'count_only' => true, 'expected_stock' => $prod['in_stock'], 'expected_movement_id' => $prod['last_movement_id'], 'expected_initialized_at' => $prod['inventory_initialized_at'],
                     'quantity' => $qty, 'reason' => null, 'discard_confirmed' => true, 'photo_ids' => []]];
                 // Comptés : Pâtisserie d'abord (ordre de l'assistant), puis Viennoiserie.
                 $counts = [[$day[5], '11'], [$day[6], '2'], [$day[7], '20'], [$day[8], '13'], [$day[0], '20'], [$day[1], '15'], [$day[2], '0'], [$day[3], '3'], [$day[4], '1.6']];
+                if ($wasteMode) {
+                    // Formulaire commun : quantité restante comptée, déchet déclaré (reported_waste_quantity = stock − compté), motif et photo dès qu'il y a un déchet.
+                    $counts = [[$day[5], '11', '1', 'damage', ['w6']], [$day[6], '1', '1', 'damage', ['w7']], [$day[7], '20'], [$day[8], '13', '1', 'tasting', ['w9']],
+                        [$day[0], '0', '22', 'expiration', ['w1']], [$day[1], '0', '15', 'expiration', ['w2']], [$day[2], '0'], [$day[3], '0', '3', 'expiration', ['w4']], [$day[4], '1.6', '0.2', 'quality', ['w5']]];
+                    $count = static fn(array $prod, string $qty, ?string $waste = null, ?string $reason = null, array $photos = []) => ['id_product' => $prod['id_product'], 'draft_revision' => 1, 'line' => [
+                        'count_only' => true, 'expected_stock' => $prod['in_stock'], 'expected_movement_id' => $prod['last_movement_id'], 'expected_initialized_at' => $prod['inventory_initialized_at'],
+                        'quantity' => $qty, 'reason' => $reason, 'discard_confirmed' => true, 'photo_ids' => $photos] + ($waste === null ? [] : ['reported_waste_quantity' => $waste])];
+                }
                 if ($step === 'closed') {
                     $line = static fn(array $prod, string $qty) => ['id_product' => $prod['id_product'], 'name' => $prod['name'], 'shelf_life_category' => $prod['shelf_life_category'],
                         'is_mandatory_assortment' => $prod['is_mandatory_assortment'], 'supported' => true, 'counted_quantity' => $qty];
@@ -142,7 +153,7 @@ if (is_file(__DIR__ . '/pd-state')) (static function () use ($method, $path, $to
                         'closing' => ['count_only' => true, 'lines' => array_map(static fn($c) => $line($c[0], $c[1]), $counts)]]));
                 }
                 $n = $step === 'done' ? 9 : ($step === 'walk' ? 4 : 0);
-                out($openSheet($pilot + ['closing_wizard_version' => 1, 'closing_drafts' => array_map(static fn($c) => $count($c[0], $c[1]), array_slice($counts, 0, $n))]));
+                out($openSheet($pilot + ['closing_wizard_version' => 1, 'closing_drafts' => array_map(static fn($c) => $count(...$c), array_slice($counts, 0, $n))]));
             case 'late':
                 // Aujourd'hui : ouverture bloquée par la veille ; ProductionDayService recharge alors la journée du blocage (?date=).
                 if ($date === $yesterday) out($openSheet(['date' => $yesterday, 'late_closing' => true, 'previous_date' => date('Y-m-d', strtotime($yesterday . ' -1 day'))]));

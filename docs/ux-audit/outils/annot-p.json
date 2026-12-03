@@ -840,55 +840,101 @@
    ]
   ]
  },
- "pd-pilot-closing": {
-  "pd": "pilot-closing",
+ "pd-pilot-start": {
+  "pd": "pilot-closing-waste",
   "route": "/production-day?view=closing",
   "steps": [],
   "m": [
    [
-    1,
+    7,
     "#pd-help > summary",
     {
      "pos": "br"
     }
    ],
    [
-    2,
+    8,
     "#pd-close-start",
     {
      "pos": "tr"
     }
-   ],
-   [
-    3,
-    "#pd-footer",
-    {
-     "pos": "tl",
-     "under": 1
-    }
    ]
   ]
  },
- "pd-pilot-walk": {
-  "pd": "pilot-walk",
+ "pd-pilot-ssl": {
+  "pd": "pilot-walk-waste",
   "route": "/production-day?view=closing",
   "steps": [
    [
     "click",
     "#pd-close-start"
+   ],
+   [
+    "photo",
+    "[data-waste-photo-input='gallery']"
+   ],
+   [
+    "eval",
+    "document.querySelectorAll('#pd-dialog, #pd-modal-form, #pd-dialog-body').forEach(e=>e.scrollTop=0)"
    ]
   ],
   "m": [
    [
-    4,
+    1,
     "#pd-dialog-title",
     {
      "pos": "tr"
     }
    ],
    [
+    2,
+    "[data-closing-card] .pc-stock-preview",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    3,
+    "[data-closing-card] .pc-close-quantity",
+    {
+     "pos": "tr"
+    }
+   ],
+   [
+    4,
+    "[data-closing-card] .pd-stock-reason-badges + div p",
+    {
+     "pos": "tr"
+    }
+   ]
+  ]
+ },
+ "pd-pilot-keep": {
+  "pd": "pilot-closing-waste",
+  "route": "/production-day?view=closing",
+  "steps": [
+   [
+    "click",
+    "#pd-close-start"
+   ],
+   [
+    "fill",
+    "[data-walk-quantity]",
+    11
+   ],
+   [
+    "click",
+    "[data-closing-reason='damage']"
+   ],
+   [
+    "eval",
+    "document.querySelectorAll('#pd-dialog, #pd-modal-form, #pd-dialog-body').forEach(e=>e.scrollTop=0)"
+   ]
+  ],
+  "m": [
+   [
     5,
-    "[data-closing-card] h3",
+    "[data-closing-card] .pc-close-quantity",
     {
      "pos": "tr"
     }
@@ -899,18 +945,11 @@
     {
      "pos": "tr"
     }
-   ],
-   [
-    7,
-    "#pd-dialog-save",
-    {
-     "pos": "tl"
-    }
    ]
   ]
  },
- "pd-pilot-summary": {
-  "pd": "pilot-done",
+ "pd-pilot-total": {
+  "pd": "pilot-done-waste",
   "route": "/production-day?view=closing",
   "steps": [
    [
@@ -921,14 +960,14 @@
   "m": [
    [
     1,
-    ".pc-progress",
+    "#pd-dialog-body > h3 + p",
     {
      "pos": "tr"
     }
    ],
    [
     2,
-    "#pd-dialog-body > h3",
+    ".pd-recovery-notice",
     {
      "pos": "tr"
     }
@@ -943,7 +982,7 @@
   ]
  },
  "pd-pilot-closed": {
-  "pd": "pilot-closed",
+  "pd": "pilot-closed-waste",
   "route": "/production-day?view=closing",
   "steps": [],
   "m": [
