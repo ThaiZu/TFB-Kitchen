@@ -119,8 +119,10 @@ async function open(browser, values, typed = '') {
         const short = page.locator(`[data-stock-product="${SHORT}"]`);
         assert.match(await caption(short), /Prognoza 5[\s\S]*Brak 2/);
         assert.equal(await short.locator('.pd-gauge-status-short').innerText(), 'Prognozowany brak przed 10:00');
-        assert.equal(await short.locator('.pd-gauge-missing').count(), 1);
-        checks += 3;
+        // Solid gauge: 3 in stock for 5 expected is 40 % short, the darker red; the bar of the expected sales is drawn once.
+        assert.equal(await short.locator('.pd-gauge').getAttribute('data-gauge-level'), '4');
+        assert.equal(await short.locator('.pd-gauge-marker').count(), 1);
+        checks += 4;
 
         // Until closing: later windows add their average sales; the tick marks the end of the current window.
         await page.locator('[data-window-tile="second"]').click();
@@ -134,7 +136,8 @@ async function open(browser, values, typed = '') {
         const waste = page.locator(`[data-stock-product="${WASTE}"]`);
         assert.match(await caption(waste), /Sprzedano 12[\s\S]*Prognoza 7[\s\S]*Zostanie 13/);
         assert.match(await waste.locator('.pd-gauge-status-waste').innerText(), /Prognozowane niesprzedane o 13:00: 13 szt\. · 18,20\s€/);
-        assert.equal(await waste.locator('.pd-gauge-waste').count(), 1);
+        // 13 left over 7 expected, with a short shelf life, at closing: far past 50 %, black.
+        assert.equal(await waste.locator('.pd-gauge').getAttribute('data-gauge-level'), '5');
         assert.match(await waste.locator('h3 + p').innerText(), /1,40\s€$/);
         assert.match(await waste.locator('[data-stock-sold]').innerText(), /12 szt\.[\s\S]*16,80\s€/);
         assert.match(await page.locator('.pd-stock-section-total').first().innerText(), /Stan 28,00\s€ · sprzedaż 16,80\s€|Stan 14,38\s€ · sprzedaż 7,50\s€/);

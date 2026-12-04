@@ -12,8 +12,8 @@ function elDock(){const node=document.createElement('div');node.className='pd-bo
 function sizeFooter(){const height=dock.getBoundingClientRect().height;root.style.paddingBottom=(height+24)+'px';root.style.setProperty('--pd-dock-height',height+'px');root.style.setProperty('--pd-topbar-height',(document.querySelector('.app-topbar')?.getBoundingClientRect().height||80)+'px');}
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sizeFooter);observer.observe(dock);}window.addEventListener('resize',sizeFooter);window.visualViewport?.addEventListener('resize',sizeFooter);
 
-const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0,stockQuick='all',batchData=null;
-const nightConfirmed=new Set();
+const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0,stockQuick='all',batchData=null,walkMode=root.dataset.walkMode==='card'?'card':'list',morningQuick=['all','all','all'];
+const nightConfirmed=new Set(),productionConfirmed=new Set();
 const overdue=()=>!!sheet.late_closing||sheet.opening_blocker?.reason==='previous_open';
 const wizard=()=>sheet.wizard_version===2,closingWizard=()=>sheet.closing_wizard_version===1,prepCatalog=()=>sheet.preparation_products||sheet.products,prepWritable=()=>!overdue()&&root.dataset.shift==='1'&&(sheet.can_prepare??(sheet.status==='OPEN'&&!sheet.late_closing));
 const productionDayKey=()=>`kitchen-production-day:${sheet.shop_id}:${sheet.date}:${sheet.sector_id??0}`;
@@ -104,7 +104,7 @@ function productPhoto(p){const image=el('img',undefined,'pd-product-photo'),url=
 function nameCell(p,taxonomy=false){const td=el('td'),name=el('strong',undefined,'pd-product-name'),badges=el('div',undefined,'pd-product-badges');if(p.is_mandatory_assortment){const lock=el('span','🔒','pd-mandatory-lock');lock.role='img';lock.setAttribute('aria-label',tr('mandatory'));lock.title=tr('mandatory');name.append(lock,document.createTextNode(' '));}name.append(document.createTextNode(p.name));td.append(name,badges,productPhoto(p));const life=p.shelf_life_category||'unknown';badges.append(el('span',['SSL','MSL','LSL'].includes(life)?life:tr('unknown'),'pd-badge pd-life-'+life.toLowerCase()));if(taxonomy){for(const g of p.category_groups||[])badges.append(el('span',g.name,'pd-badge pd-category-group'));if(p.category_name)badges.append(el('span',p.category_name,'pd-badge pd-category'));}if(p.supported===false)td.append(el('small',tr('unsupported'),'pd-warning'));return td;}
 function stockCell(value,p){const cell=el('td',String(value));cell.append(document.createTextNode(' '),el('span',unit(p,value),'pd-unit'));return cell;}
 
-function defaults(){sheet.products=sheet.products.filter(p=>Number(p.production_planning_enabled??1)===1);if(sheet.preparation_products)sheet.preparation_products=sheet.preparation_products.filter(p=>Number(p.production_planning_enabled??1)===1);carryCursor=0;nightCursor=0;productionCursor=0;prepareCursor=0;nightConfirmed.clear();openingStep=0;openingReached=0;preparation=new Map(prepCatalog().filter(p=>(p.is_prepared_before_sales||p.is_pdm)&&p.supported&&Number(p.is_active)&&Number(p.sale_enabled)).map(p=>[p.id_product,String(sheet.preparation?.lines?.find(l=>l.id_product===p.id_product)?.quantity??0)]));sheet.products.sort((a,b)=>(a.sector_id===null?1:0)-(b.sector_id===null?1:0)||(a.sector_name||'').localeCompare(b.sector_name||''));opening=new Map(sheet.products.filter(p=>p.default_opening||Number(p.planned_production_quantity)>0||(wizard()&&p.supported&&sheet.prepared_for_today?.lines?.some(l=>l.id_product===p.id_product&&Number(l.quantity)>0))).map(p=>[p.id_product,{quantity:String(stock(p)),reason:null,comment:null,discard_confirmed:false,...(wizard()?newOpeningDraft(p):{})}]));if(wizard())for(const d of opening.values())updateOpeningTotal(d);
+function defaults(){sheet.products=sheet.products.filter(p=>Number(p.production_planning_enabled??1)===1);if(sheet.preparation_products)sheet.preparation_products=sheet.preparation_products.filter(p=>Number(p.production_planning_enabled??1)===1);carryCursor=0;nightCursor=0;productionCursor=0;prepareCursor=0;nightConfirmed.clear();productionConfirmed.clear();openingStep=0;openingReached=0;preparation=new Map(prepCatalog().filter(p=>(p.is_prepared_before_sales||p.is_pdm)&&p.supported&&Number(p.is_active)&&Number(p.sale_enabled)).map(p=>[p.id_product,String(sheet.preparation?.lines?.find(l=>l.id_product===p.id_product)?.quantity??0)]));sheet.products.sort((a,b)=>(a.sector_id===null?1:0)-(b.sector_id===null?1:0)||(a.sector_name||'').localeCompare(b.sector_name||''));opening=new Map(sheet.products.filter(p=>p.default_opening||Number(p.planned_production_quantity)>0||(wizard()&&p.supported&&sheet.prepared_for_today?.lines?.some(l=>l.id_product===p.id_product&&Number(l.quantity)>0))).map(p=>[p.id_product,{quantity:String(stock(p)),reason:null,comment:null,discard_confirmed:false,...(wizard()?newOpeningDraft(p):{})}]));if(wizard())for(const d of opening.values())updateOpeningTotal(d);
 closing = new Map(sheet.products.filter(p => stock(p) > 0).map(p => [
  p.id_product,
  {
@@ -469,26 +469,54 @@ function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=produ
 function wizardFocus(){const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});body.scrollIntoView({block:'start'});}
 function finishCarryReview(){for(const d of opening.values())d.stock_checked=true;openingStep=1;openingFilters={life:'',group:'',category:'',search:''};openingReached=Math.max(openingReached,1);render();wizardFocus();}
 function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();body.scrollIntoView({block:'start'});});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label),'pd-wizard-label'));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}wizardCaption(nav,active+1,['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][active]);}
+// The day in three moments, as on the approved tablet mockup: Matin (restes d'hier, plaques d'hier, production), Journée (stock actuel),
+// Soir (plaques pour demain, clôture). The moments fill the first row; the second row shows the steps of the current moment. A moment
+// opens where the work stands: the morning on its current step, the evening on the trays for tomorrow when they can still be prepared.
+const dayMoments=[['morning',[0,1,2]],['day',[3]],['evening',[5,4]]];
 function wizardNavigation(){
  if(sheet.preparation_revision===undefined)return wizardNavigationLegacy();
  const nav=root.querySelector('.pd-tabs');
- nav.classList.add('pd-wizard-nav');nav.replaceChildren();
+ nav.classList.add('pd-wizard-nav','pd-moment-nav');nav.replaceChildren();
+ if(nav.nextElementSibling?.classList.contains('pd-wizard-caption'))nav.nextElementSibling.remove();
  const active=page==='prepare'?5:sheet.status==='NOT_OPEN'?openingStep:page==='closing'?4:3;
- const labels=['wizard_carry','wizard_night','wizard_production','stock','closing','wizard_prepare'];
- for(const [position,step] of [0,1,2,3,5,4].entries()){
-  const button=btn('',()=>{
-   if(step<3){openingStep=step;page='opening';}
-   else page=step===3?'stock':step===4?'closing':'prepare';
-   render();body.scrollIntoView({block:'start'});
-  });
-  const done=sheet.status==='CLOSED'||step<3&&step<active||step===3&&page==='closing';
-  button.append(el('span',done?'✓':String(position+1),'pd-wizard-number'),el('span',tr(labels[step]),'pd-wizard-label'));
-  button.dataset.wizardStep=String(step);
-  button.disabled=overdue()?step!==4:(sheet.opening_blocker||sheet.stock_check?.can_count)&&sheet.can_prepare&&step!==5?true:step===5?false:sheet.status==='NOT_OPEN'?step>openingReached:(step<3||(sheet.status==='CLOSED'&&step!==4)||(sheet.late_closing&&step!==4));
-  if(step===active)button.setAttribute('aria-current','step');
-  nav.append(button);
+ const labels=['wizard_carry','wizard_night','wizard_production_short','stock','closing','wizard_prepare'];
+ const locked=step=>overdue()?step!==4:(sheet.opening_blocker||sheet.stock_check?.can_count)&&sheet.can_prepare&&step!==5?true:step===5?false:sheet.status==='NOT_OPEN'?step>openingReached:(step<3||(sheet.status==='CLOSED'&&step!==4)||(sheet.late_closing&&step!==4));
+ const go=step=>{
+  if(step<3){openingStep=step;page='opening';}
+  else page=step===3?'stock':step===4?'closing':'prepare';
+  render();body.scrollIntoView({block:'start'});
+ };
+ const [current,steps]=dayMoments.find(([,list])=>list.includes(active));
+ const doneStep=step=>sheet.status==='CLOSED'||step<3&&step<active||step===3&&page==='closing';
+ const momentRow=el('div',undefined,'pd-moments'),stepRow=el('div',undefined,'pd-moment-steps');
+ momentRow.setAttribute('role','group');momentRow.setAttribute('aria-label',tr('moments'));
+ for(const [key,list] of dayMoments){
+  const open=list.filter(step=>!locked(step)),here=key===current;
+  const target=key==='morning'&&open.includes(openingStep)?openingStep:open[0];
+  const moment=btn(tr('moment_'+key),()=>{if(!here)go(target);},!here&&!open.length);
+  moment.dataset.wizardMoment=key;
+  if(here)moment.setAttribute('aria-current','true');
+  // A moment whose steps are all validated fades like them, so that what is left to do stands out.
+  moment.classList.toggle('is-done',!here&&list.every(doneStep));
+  momentRow.append(moment);
  }
- wizardCaption(nav,[0,1,2,3,5,4].indexOf(active)+1,labels[active]);
+ for(const [position,step] of [0,1,2,3,5,4].entries()){
+  const button=btn('',()=>go(step));
+  const done=doneStep(step);
+  const number=el('span',done?undefined:String(position+1),'pd-wizard-number');
+  if(done)number.append(closeIcon('check'));
+  button.append(number,el('span',tr(labels[step]),'pd-wizard-label'));
+  button.dataset.wizardStep=String(step);
+  button.classList.toggle('is-done',done);
+  button.disabled=locked(step);
+  // Steps of the other moments stay in the page, hidden: their moment opens them. A moment with one step shows none.
+  button.hidden=!steps.includes(step)||steps.length===1;
+  if(step===active)button.setAttribute('aria-current','step');
+  stepRow.append(button);
+ }
+ stepRow.style.setProperty('--pd-step-count',String(steps.length));
+ stepRow.hidden=steps.length===1;
+ nav.append(momentRow,stepRow);
 }
 // Phones show the six steps as number tiles; the current step is named once below them.
 function wizardCaption(nav,number,label){
@@ -597,7 +625,7 @@ function carryReviewView(){
 }
 function carryReviewFooter(){
  const entries=carryEntries(),actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');{const back=btn(tr('close_walk_previous'),()=>{carryCursor--;render();wizardFocus();},carryCursor===0);back.id='pd-carry-back';actions.append(back);}
- const summary=carryCursor===entries.length,next=btn(tr(summary?'wizard_review_next':'carry_walk_next'),()=>{if(summary){if(entries.some(([,d])=>!d.stock_checked)){carryCursor=entries.findIndex(([,d])=>!d.stock_checked);render();return;}beginOpen();return;}const [id,d]=entries[carryCursor];if(!valid(d.carried_quantity,product(id))||Number(d.carried_quantity)>stock(product(id)))return;d.stock_checked=true;carryCursor++;render();wizardFocus();},!writable());next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions);
+ const summary=carryCursor===entries.length,next=btn(tr(summary?'wizard_review_next':'carry_walk_next'),()=>{if(summary){if(entries.some(([,d])=>!d.stock_checked)){carryCursor=entries.findIndex(([,d])=>!d.stock_checked);render();return;}beginOpen();return;}const [id,d]=entries[carryCursor];if(!valid(d.carried_quantity,product(id))||Number(d.carried_quantity)>stock(product(id)))return;d.stock_checked=true;carryCursor++;render();wizardFocus();},!writable());next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(morningListButton(entries[carryCursor]?.[0]),next);footer.append(actions);
 }
 function overnightEntries(){return openingEntries().filter(([id])=>isPdm(product(id)));}
 function overnightReviewView(){
@@ -689,10 +717,227 @@ function overnightReviewFooter(){
   else{openingStep=2;openingReached=2;}
   render();wizardFocus();
  },!writable());
- next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions);
+ next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(morningListButton(entries[nightCursor]?.[0]),next);footer.append(actions);
  updateWizardActions();
 }
+// ---------- Matin : chaque étape en liste (maquette B) ----------
+// One white panel per category; each row holds its quantity box and a tick « vérifié ». A smaller leftover turns the row orange: its reason
+// and photo are asked before the trays. At the production step the gauge compares the opening with the day's forecast and proposes what to
+// add, rounded to the batch. The heading tick of a panel ticks the whole category. A row's name opens the product card (photo, portions,
+// absence reason); « Voir la liste » comes back. The opening sent to the API is the same as with the cards: only the drafts' filling changes.
+// The page starts with the lists; data-walk-mode="card" on #production-day starts with the cards instead (the card tests use it).
+const morningFields=['carried_quantity','overnight_quantity','production_quantity'],morningNames=['carry','night','production'];
+const pluralRule=new Intl.PluralRules(document.documentElement.lang||undefined);
+// « 1 produit », « 2 produits », and the Polish few / many forms: key_one, key_few, key_many, key_other.
+const plural=(key,n)=>{const form=key+'_'+pluralRule.select(n);return format(t['day_'+form]!==undefined?form:key+'_other',{n});};
+let morningRefresh=null;
+function morningEntries(step){return step===0?carryEntries():step===1?overnightEntries():openingEntries();}
+function morningChecked(step,id,d){return step===0?!!d.stock_checked:(step===1?nightConfirmed:productionConfirmed).has(id);}
+function morningValid(step,id,d){const p=product(id),value=d[morningFields[step]];return valid(value,p)&&(step!==0||scale(value)<=scale(p.stock_quantity));}
+// A mandatory product at 0 still needs its absence reason, given on its card.
+function morningDecision(id,d){const p=product(id);return mandatoryMissing(p,d)&&(!(sheet.absence_reasons||[]).includes(d.absence_reason)||d.absence_reason==='other'&&!(d.absence_comment||'').trim());}
+function morningDone(step,id,d){return morningValid(step,id,d)&&morningChecked(step,id,d)&&(step<2||!morningDecision(id,d));}
+function morningGap(id,d){const p=product(id);return valid(d.carried_quantity,p)&&scale(d.carried_quantity)<scale(p.stock_quantity);}
+function morningReady(step){return morningEntries(step).every(([id,d])=>morningDone(step,id,d));}
+function setMorningChecked(step,id,d,on){if(step===0)d.stock_checked=on;else{const set=step===1?nightConfirmed:productionConfirmed;if(on)set.add(id);else set.delete(id);}}
+// The day's forecast against the opening quantity. The API's projected stock describes today's stock, so the morning does not use it.
+function morningForecast(p,d,windows,currentIndex){return currentIndex>=0&&valid(d.quantity,p)?stockForecast(p,windows,currentIndex,windows.length-1,Number(d.quantity),false):null;}
+function openMorningCard(step,id){
+ walkMode='card';
+ const index=Math.max(0,morningEntries(step).findIndex(([pid])=>pid===id));
+ if(step===0)carryCursor=index;else if(step===1)nightCursor=index;else productionCursor=index;
+ render();wizardFocus();
+}
+function morningListButton(id){
+ const list=btn(tr('morning_list'),()=>{walkMode='list';render();const row=body.querySelector('[data-morning-product="'+id+'"]');if(row){row.scrollIntoView({block:'center'});(row.querySelector('[data-morning-check]')||row.querySelector('input'))?.focus({preventScroll:true});}else wizardFocus();});
+ list.id='pd-list-mode';return list;
+}
+// « Suivant à vérifier »: the first row of the list still to check; outside the current filters, the filters are cleared first.
+function morningNextTodo(step,cleared=false){
+ const target=[...body.querySelectorAll('[data-morning-product]')].find(row=>{const id=Number(row.dataset.morningProduct),d=opening.get(id);return d&&!morningDone(step,id,d);});
+ if(!target){
+  if(!cleared&&morningEntries(step).some(([id,d])=>!morningDone(step,id,d))){morningQuick[step]='all';Object.assign(openingFilters,{life:'',group:'',category:'',search:''});render();morningNextTodo(step,true);}
+  return;
+ }
+ target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ const id=Number(target.dataset.morningProduct),d=opening.get(id);
+ (!morningValid(step,id,d)?target.querySelector('input'):step===2&&morningDecision(id,d)?target.querySelector('[data-morning-open]'):target.querySelector('[data-morning-check]'))?.focus({preventScroll:true});
+}
+function morningListView(step){
+ const entries=morningEntries(step),name=morningNames[step];
+ if(step===2&&sheet.production_plan_available===false){const warning=el('p',tr('plan_unavailable'),'pd-warning');warning.setAttribute('role','status');body.append(warning);}
+ const head=el('section',undefined,'pd-morning-head'),title=el('h2'),bar=el('progress'),walk=btn(tr('morning_walk'),()=>{
+  const first=entries.findIndex(([id,d])=>!morningDone(step,id,d));openMorningCard(step,(entries[first<0?0:first]||[])[0]);
+ },!entries.length);
+ walk.id='pd-walk-mode';bar.max=entries.length||1;bar.setAttribute('aria-hidden','true');
+ const top=el('div',undefined,'pd-morning-title'),tools=el('div',undefined,'pd-morning-tools');tools.append(walk);top.append(title,tools);
+ head.append(top,el('p',tr('morning_intro_'+name),'pd-morning-intro'),bar);body.append(head);
+ pageHelp('wizard_'+name+'_hint');
+ // The forecast and the batch sizes load from the first step, so that the production list is drawn once with its gauges.
+ const windows=step===2?stockWindows():(loadWindows(),[]),currentIndex=windows.findIndex(w=>w.current);
+ if(writable())stockBatchData();
+ if(!entries.length){body.append(el('p',tr(step===1?(sheet.products.some(isPdm)?'filter_empty':'night_pdm_empty'):step===0?'wizard_no_carry':'empty'),'pd-muted'));}
+ openingFilterControls(openingFilters,'opening',entries.map(([id])=>product(id)));
+ const panel=body.lastElementChild,plan=step===1?(sheet.prepared_for_today?.lines||[]):[];
+ const rowsInfo=entries.map(([id,d])=>({id,d,p:product(id)}));
+ const forecastOf=info=>{info.now=Number(info.d.quantity);info.forecast=morningForecast(info.p,info.d,windows,currentIndex);info.kind=stockKind(info.p,info.forecast,currentIndex,info.now);};
+ if(step===2)rowsInfo.forEach(forecastOf);
+ const quickKeys=step===2?(currentIndex>=0||bakeWindows?.status==='loading'?['short','soon','ok','all']:[]):step===0?['todo','gap','done','all']:['todo','done','all'];
+ if(!quickKeys.includes(morningQuick[step]))morningQuick[step]='all';
+ const quick=step===2&&currentIndex<0?'all':morningQuick[step],urgent=step===2&&(quick==='short'||quick==='soon');
+ const inQuick=(info,key)=>key==='all'||(step===2?info.kind===key:key==='todo'?!morningDone(step,info.id,info.d):key==='done'?morningDone(step,info.id,info.d):morningGap(info.id,info.d));
+ let tiles=null;
+ if(quickKeys.length){
+  tiles=el('div',undefined,'pd-quick-tiles pd-morning-quick');tiles.setAttribute('role','group');tiles.setAttribute('aria-label',tr('quick_filters'));
+  tiles.style.setProperty('--pd-quick-count',String(quickKeys.length));
+  for(const key of quickKeys){
+   const tile=btn('',()=>{morningQuick[step]=key;tile.focus({preventScroll:true});stockRender();},step===2&&currentIndex<0);
+   tile.className='pd-quick-tile pd-quick-'+key;tile.dataset.morningQuick=key;tile.setAttribute('aria-pressed',String(key===quick));
+   tile.append(el('strong'),el('span',tr(step===2||key==='all'?'quick_'+key:'morning_quick_'+key)));tiles.append(tile);
+  }
+  panel.append(tiles);
+ }
+ if(step===2&&currentIndex>=0)panel.append(gaugeLegend({sold:false}));
+ const shown=rowsInfo.filter(info=>matchesOpeningFilters(info.p,openingFilters)&&inQuick(info,quick));
+ if(urgent)shown.sort(urgency);
+ const list=el('div',undefined,'pd-morning-list pd-morning-step-'+name),groups=new Map(),rowUpdates=new Map(),sectors=new Set(entries.map(([id])=>product(id).sector_name||''));
+ const until=currentIndex>=0?windowEnd(windows[quick==='short'?currentIndex:windows.length-1]):'';
+ const columns=step===0?['morning_col_carry']:step===1?['morning_col_night']:['morning_col_rest','morning_col_trays','morning_col_production'];
+ for(const info of shown){
+  const {id,d,p}=info,key=urgent?quick:String(p.sector_id??'none')+':'+String(p.category_id??'none');
+  if(!groups.has(key)){
+   // Panel heading: the category and its count, the column names over the quantities, and the tick of the whole category.
+   const section=el('section',undefined,'pd-morning-group'),header=el('div',undefined,'pd-morning-group-head pd-morning-grid'),titleBox=el('div'),meta=el('p');
+   titleBox.append(el('h3',urgent?tr('quick_'+quick):[sectors.size>1&&p.sector_name,p.category_name||tr('uncategorized')].filter(Boolean).join(' › ')),meta);
+   header.append(titleBox,...columns.map(column=>el('span',tr(column),'pd-morning-col')));
+   const group={section,meta,ids:[],tick:null};
+   group.tick=btn('',()=>{
+    const open=group.ids.filter(gid=>{const gd=opening.get(gid);return gd&&morningValid(step,gid,gd)&&!morningChecked(step,gid,gd);});
+    const on=open.length>0;
+    for(const gid of on?open:group.ids){const gd=opening.get(gid);if(gd&&morningValid(step,gid,gd))setMorningChecked(step,gid,gd,on);}
+    group.ids.forEach(gid=>rowUpdates.get(gid)?.());update();group.tick.focus({preventScroll:true});
+   },!writable());
+   group.tick.className='pd-morning-tick pd-morning-group-check';group.tick.dataset.morningCheckGroup=key;group.tick.append(closeIcon('check'));
+   header.append(group.tick);section.append(header);list.append(section);
+   if(urgent){const note=el('p',format(quick==='short'?'quick_sort_short':'quick_sort_soon',{time:until}),'pd-morning-sort');section.append(note);}
+   groups.set(key,group);
+  }
+  const group=groups.get(key);group.ids.push(id);
+  const row=el('article',undefined,'pd-morning-row'),line=el('div',undefined,'pd-morning-grid'),open=btn('',()=>openMorningCard(step,id)),sub=el('small');
+  row.dataset.morningProduct=String(id);open.className='pd-morning-name';open.dataset.morningOpen=String(id);open.append(el('strong',p.name),sub);
+  const field=morningFields[step],input=countInput(d[field],p);
+  input.dataset.openingProduct=String(id);input.dataset.openingField=field;input.disabled=!writable()||!p.supported;input.readOnly=!p.supported;
+  input.setAttribute('aria-label',tr(['morning_col_carry','morning_col_night','morning_col_production'][step])+' — '+p.name);
+  if(step===0)input.max=String(stock(p));
+  line.append(open);
+  const parts=step===2?[d.carried_quantity,d.overnight_quantity].map((value,index)=>{const cell=el('span',undefined,'pd-morning-num');cell.dataset.label=tr(columns[index]);line.append(cell);return cell;}):[];
+  const tick=btn('',()=>{
+   if(!morningValid(step,id,d)){input.focus();return;}
+   if(step===2&&morningDecision(id,d)){openMorningCard(2,id);return;}
+   setMorningChecked(step,id,d,!morningChecked(step,id,d));updateRow();update();tick.focus({preventScroll:true});
+  },input.disabled);
+  tick.className='pd-morning-tick';tick.dataset.morningCheck=String(id);tick.setAttribute('aria-label',format('morning_check',{name:p.name}));
+  line.append(input,tick);row.append(line);
+  const gauge=step===2?el('div',undefined,'pd-morning-gauge'):null;
+  if(gauge)row.append(gauge);
+  const planned=step===1?plan.find(planLine=>Number(planLine.id_product)===id&&Number(planLine.quantity)>0):null;
+  function updateRow(){
+   const good=morningValid(step,id,d),checked=morningChecked(step,id,d)&&good,gap=step===0&&morningGap(id,d),decision=step===2&&morningDecision(id,d);
+   input.setAttribute('aria-invalid',String(!good));row.classList.toggle('is-invalid',!good);row.classList.toggle('is-checked',checked&&!decision);row.classList.toggle('is-gap',gap);
+   tick.setAttribute('aria-pressed',String(checked&&!decision));tick.disabled=input.disabled;
+   tick.replaceChildren(closeIcon((gap||decision)&&!checked?'quality':'check'));
+   sub.className=!good?'pd-morning-error':gap||decision?'pd-morning-warning':'';
+   sub.textContent=!good?(step===0?format('morning_invalid_carry',{quantity:countQuantityText(p.stock_quantity,p)}):tr('morning_invalid'))
+    :step===0?(gap?format('morning_gap',{quantity:countQuantityText(difference(p.stock_quantity,d.carried_quantity),p)}):format('morning_yesterday',{quantity:countQuantityText(p.stock_quantity,p)}))
+    :step===1?(planned?format('morning_prepared',{quantity:countQuantityText(planned.quantity,p)}):format('morning_opening',{quantity:countQuantityText(d.quantity,p)}))
+    :decision?tr('morning_mandatory'):format('morning_opening',{quantity:valid(d.quantity,p)?countQuantityText(d.quantity,p):'—'});
+   parts.forEach((cell,index)=>{cell.textContent=countInputFormatter.format(Number([d.carried_quantity,d.overnight_quantity][index])||0);});
+   if(!gauge)return;
+   forecastOf(info);
+   const status=info.forecast?gaugeStatus(p,info.forecast,windows,windows.length-1,null,'EUR',info.now):null;
+   gauge.replaceChildren();
+   if(!info.forecast&&currentIndex<0)return;
+   // The bar takes the full width; below it, the status on the left and the proposal on the right.
+   const box=stockGauge(p,info.forecast,null,status,false,info.now,true),foot=el('div',undefined,'pd-morning-gauge-foot');
+   const statusLine=box.querySelector('.pd-gauge-status');if(statusLine)foot.append(statusLine);
+   if(info.forecast)box.querySelector('.pd-gauge-caption')?.prepend(el('span',format('morning_gauge_opening',{n:gaugeAmount(info.now,p)})));
+   const proposal=info.forecast&&p.supported&&writable()?rebakeProposal(p,info.forecast):null;
+   if(proposal){
+    const add=btn('',()=>{
+     input.value=countInputFormatter.format((scale(d.production_quantity)||0)/10000+proposal.quantity);input.dispatchEvent(new Event('input',{bubbles:true}));
+     // The quantity is in: the next gesture is the tick of this row.
+     tick.focus({preventScroll:true});
+    });
+    add.className='pd-morning-add';add.dataset.morningAdd=String(id);add.setAttribute('aria-label',format('morning_add',{quantity:amountText(proposal.quantity,p)})+' — '+p.name);
+    add.append(el('strong','+'+(weighted(p)?amountText(proposal.quantity,p):gaugeFormatter.format(proposal.quantity))),...rebakeNote(p,proposal));
+    foot.append(add);
+   }
+   gauge.append(box,foot);
+  }
+  input.oninput=()=>{
+   const value=scale(input.value);d[field]=value===null?input.value:decimal(value);
+   if(step===0){d.stock_checked=false;d.discard_confirmed=false;d.reason=null;d.photo_ids=[];delete d.waste_allocations;openingReached=0;}
+   if(step===1){nightConfirmed.delete(id);openingReached=Math.min(openingReached,1);}
+   if(step===2)productionConfirmed.delete(id);
+   updateOpeningTotal(d);if(Number(d.quantity)>0){d.absence_reason=null;d.absence_comment=null;}
+   if(step<2)wizardNavigation();updateRow();update();
+  };
+  rowUpdates.set(id,updateRow);updateRow();
+  group.section.append(row);
+ }
+ if(!shown.length&&entries.length)list.append(el('p',quick==='todo'?tr('morning_empty_todo'):urgent?format(quick==='short'?'quick_empty_short':'quick_empty_soon',{time:until}):tr('filter_empty'),'pd-muted'));
+ body.append(list);
+ function update(){
+  const done=entries.filter(([id,d])=>morningDone(step,id,d)).length;
+  title.textContent=format('morning_head_'+name,{done,total:entries.length});
+  bar.value=done;
+  if(tiles)for(const tile of tiles.children){const key=tile.dataset.morningQuick,amount=step===2&&currentIndex<0?'…':String(rowsInfo.filter(info=>matchesOpeningFilters(info.p,openingFilters)&&inQuick(info,key)).length);tile.firstChild.textContent=amount;}
+  for(const group of groups.values()){
+   const checkable=group.ids.filter(gid=>{const gd=opening.get(gid);return gd&&morningValid(step,gid,gd);}),left=checkable.filter(gid=>!morningChecked(step,gid,opening.get(gid))).length;
+   const all=checkable.length>0&&!left;
+   group.tick.setAttribute('aria-pressed',String(all));group.tick.disabled=!checkable.length||!writable();
+   group.tick.setAttribute('aria-label',format(all?'morning_uncheck_group':'morning_check_group',{n:all?checkable.length:left}));
+   group.meta.textContent=format('morning_group_count',{done:group.ids.filter(gid=>morningDone(step,gid,opening.get(gid))).length,total:group.ids.length});
+  }
+  morningRefresh?.();
+ }
+ morningRefresh=null;update();
+ if(step===1)addSelector(p=>opening.get(p.id_product)?.overnight_quantity??null,(p,{total})=>{
+  increaseOpeningQuantity(p,'overnight_quantity',total);nightConfirmed.delete(p.id_product);openingReached=Math.min(openingReached,1);
+  render();body.querySelector('[data-morning-product="'+p.id_product+'"] [data-morning-check]')?.focus();
+ },isPdm,{nativeQuantity:true});
+ if(step===2)addSelector(p=>opening.get(p.id_product)?.production_quantity??null,(p,{total})=>{
+  increaseOpeningQuantity(p,'production_quantity',total);productionConfirmed.delete(p.id_product);
+  render();body.querySelector('[data-morning-product="'+p.id_product+'"] [data-morning-check]')?.focus();
+ });
+ // « Ajouter un produit » sits with the list's own tools, so that the footer keeps the two buttons of the mockup.
+ if(step>0&&addProductAction)tools.prepend(addProductAction);
+}
+// Footer of the mockup: « Suivant à vérifier » and the step's main button, with what is left written below them.
+function morningFooter(step){
+ const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions pd-morning-actions'),hint=el('p',undefined,'pd-wizard-footer-hint pd-morning-hint');hint.setAttribute('role','status');
+ const todo=btn(tr('morning_next_todo'),()=>morningNextTodo(step));todo.id='pd-morning-todo';actions.append(todo);
+ const next=btn(tr(step===0?'morning_to_night':step===1?'morning_to_production':'open'),()=>{
+  if(!morningReady(step)){morningNextTodo(step);return;}
+  if(step===0){beginOpen();return;}
+  if(step===1){openingStep=2;openingReached=Math.max(openingReached,2);render();wizardFocus();return;}
+  submitOpen();
+ });
+ next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions,hint);
+ morningRefresh=()=>{
+  const entries=morningEntries(step),left=entries.filter(([id,d])=>!morningValid(step,id,d)||!morningChecked(step,id,d)).length;
+  const gaps=step===0?entries.filter(([id,d])=>morningGap(id,d)).length:0,decisions=step===2?entries.filter(([id,d])=>morningDecision(id,d)).length:0;
+  const parts=[left&&plural('morning_count_products',left),gaps&&plural('morning_count_gaps',gaps),decisions&&plural('morning_count_decisions',decisions)].filter(Boolean);
+  const text=parts.length>1?format('morning_hint_and',{a:parts.slice(0,-1).join(', '),b:parts[parts.length-1]}):parts[0]||'';
+  hint.textContent=!text?tr(step===2?'morning_ready_open':'morning_all_done'):step===2?format('morning_hint_before_open',{text}):text;
+  const open=entries.some(([id,d])=>!morningDone(step,id,d));
+  todo.dataset.baseDisabled=open?'0':'1';todo.disabled=!open||sending||loading||navigating||!!pending||needsRefresh;
+  updateWizardActions();
+ };
+ morningRefresh();
+}
 function wizardOpeningView(){
+ if(walkMode==='list'){morningListView(openingStep);return;}
  if(openingStep===0){carryReviewView();return;}
  if(openingStep===1){overnightReviewView();return;}
  if(sheet.production_plan_available===false){
@@ -766,8 +1011,8 @@ function increaseOpeningQuantity(p,field,total){
  if(Number(draft.quantity)>0){draft.absence_reason=null;draft.absence_comment=null;}
  opening.set(p.id_product,draft);
 }
-function updateWizardActions(){const next=$('pd-wizard-next');if(!next)return;let bad=false;if(page==='prepare')bad=[...preparation].some(([id,n])=>!valid(n,product(id)));else if(sheet.status==='NOT_OPEN')bad=openingStep===2?!wizardOpeningValid():overnightEntries().slice(nightCursor,nightCursor+1).some(([id,d])=>!valid(d.overnight_quantity,product(id)));const baseDisabled=bad||!(page==='prepare'?prepWritable():writable());next.dataset.baseDisabled=baseDisabled?'1':'0';next.disabled=baseDisabled||sending||loading||navigating||!!pending||needsRefresh;const hint=footer.querySelector('.pd-wizard-footer-hint');const missing=$('pd-wizard-missing');if(missing){const count=[...opening].filter(([id,d])=>{const p=product(id);return !valid(d.quantity,p)||p.is_mandatory_assortment&&Number(p.is_active)&&Number(p.sale_enabled)&&Number(d.quantity)===0&&(!(sheet.absence_reasons||[]).includes(d.absence_reason)||(d.absence_reason==='other'&&!(d.absence_comment||'').trim()));}).length;missing.hidden=count===0;missing.textContent=tr('wizard_missing_guide').replace('{count}',String(count));}if(hint)hint.textContent=tr('wizard_opening_progress').replace('{step}',String(openingStep+1))+(openingStep===2&&!wizardOpeningValid()?' · '+tr('wizard_absence_required'):'');}
-function wizardFooter(){if(page==='prepare'&&sheet.preparation_revision!==undefined){const actions=el('div',undefined,'pd-footer-actions');const save=btn(tr('preparation_save_only'),()=>write('prepare',[...preparation].map(([id,n])=>({id_product:id,quantity:n}))),!prepWritable());save.id='pd-wizard-next';save.classList.add('pd-primary');actions.append(preparationAction(),save);if(sheet.status==='OPEN'&&!sheet.late_closing)actions.append(btn(tr('close_walk_go'),()=>{page='closing';render();wizardFocus();},!writable()));footer.append(actions);updateWizardActions();return true;}if(closingWizard()&&!sheet.can_confirm_empty_close&&page==='closing')return true;if(sheet.status==='NOT_OPEN'&&openingStep===0){carryReviewFooter();return true;}if(sheet.status==='NOT_OPEN'&&openingStep===1){overnightReviewFooter();return true;}if(sheet.status==='NOT_OPEN'){const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');if(openingStep>0)actions.append(btn(tr('back'),()=>{openingStep--;render();wizardFocus();}));if(addProductAction)actions.append(addProductAction);if(openingStep===2){const show=btn(tr('wizard_show_missing'),()=>{const at=openingEntries().findIndex(([id,d])=>!valid(d.quantity,product(id))||mandatoryMissing(product(id),d)&&(!d.absence_reason||d.absence_reason==='other'&&!(d.absence_comment||'').trim()));if(at>=0)productionCursor=at;render();const target=body.querySelector('[data-absence-product]:not([hidden])'),field=target?.querySelector('button,textarea')||body.querySelector('[data-opening-field="production_quantity"]');field?.focus({preventScroll:true});(target||field)?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});show.id='pd-wizard-missing';show.classList.add('pd-missing-guide');footer.append(show);}const next=btn(tr('open'),submitOpen);next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions);const status=el('p',tr('wizard_opening_progress').replace('{step}',String(openingStep+1)),'pd-wizard-footer-hint');if(openingStep===2&&!wizardOpeningValid())status.textContent+=' · '+tr('wizard_absence_required');status.setAttribute('role','status');footer.append(status);updateWizardActions();return true;}
+function updateWizardActions(){const next=$('pd-wizard-next');if(!next)return;let bad=false;if(page==='prepare')bad=[...preparation].some(([id,n])=>!valid(n,product(id)));else if(sheet.status==='NOT_OPEN')bad=walkMode==='list'?!morningReady(openingStep)||openingStep===2&&!wizardOpeningValid():openingStep===2?!wizardOpeningValid():overnightEntries().slice(nightCursor,nightCursor+1).some(([id,d])=>!valid(d.overnight_quantity,product(id)));const baseDisabled=bad||!(page==='prepare'?prepWritable():writable());next.dataset.baseDisabled=baseDisabled?'1':'0';next.disabled=baseDisabled||sending||loading||navigating||!!pending||needsRefresh;const hint=footer.querySelector('.pd-wizard-footer-hint');const missing=$('pd-wizard-missing');if(missing){const count=[...opening].filter(([id,d])=>{const p=product(id);return !valid(d.quantity,p)||p.is_mandatory_assortment&&Number(p.is_active)&&Number(p.sale_enabled)&&Number(d.quantity)===0&&(!(sheet.absence_reasons||[]).includes(d.absence_reason)||(d.absence_reason==='other'&&!(d.absence_comment||'').trim()));}).length;missing.hidden=count===0;missing.textContent=tr('wizard_missing_guide').replace('{count}',String(count));}if(hint&&!(walkMode==='list'&&sheet.status==='NOT_OPEN'))hint.textContent=tr('wizard_opening_progress').replace('{step}',String(openingStep+1))+(openingStep===2&&!wizardOpeningValid()?' · '+tr('wizard_absence_required'):'');}
+function wizardFooter(){if(page==='prepare'&&sheet.preparation_revision!==undefined){const actions=el('div',undefined,'pd-footer-actions');const save=btn(tr('preparation_save_only'),()=>write('prepare',[...preparation].map(([id,n])=>({id_product:id,quantity:n}))),!prepWritable());save.id='pd-wizard-next';save.classList.add('pd-primary');actions.append(preparationAction(),save);if(sheet.status==='OPEN'&&!sheet.late_closing)actions.append(btn(tr('close_walk_go'),()=>{page='closing';render();wizardFocus();},!writable()));footer.append(actions);updateWizardActions();return true;}if(closingWizard()&&!sheet.can_confirm_empty_close&&page==='closing')return true;if(sheet.status==='NOT_OPEN'&&page==='opening'&&walkMode==='list'){morningFooter(openingStep);return true;}if(sheet.status==='NOT_OPEN'&&openingStep===0){carryReviewFooter();return true;}if(sheet.status==='NOT_OPEN'&&openingStep===1){overnightReviewFooter();return true;}if(sheet.status==='NOT_OPEN'){const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');if(openingStep>0)actions.append(btn(tr('back'),()=>{openingStep--;render();wizardFocus();}));if(addProductAction)actions.append(addProductAction);if(openingStep===2){const show=btn(tr('wizard_show_missing'),()=>{const at=openingEntries().findIndex(([id,d])=>!valid(d.quantity,product(id))||mandatoryMissing(product(id),d)&&(!d.absence_reason||d.absence_reason==='other'&&!(d.absence_comment||'').trim()));if(at>=0)productionCursor=at;render();const target=body.querySelector('[data-absence-product]:not([hidden])'),field=target?.querySelector('button,textarea')||body.querySelector('[data-opening-field="production_quantity"]');field?.focus({preventScroll:true});(target||field)?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});show.id='pd-wizard-missing';show.classList.add('pd-missing-guide');footer.append(show);}const next=btn(tr('open'),submitOpen);next.id='pd-wizard-next';next.classList.add('pd-primary');if(openingStep===2)actions.append(morningListButton(openingEntries()[productionCursor]?.[0]));actions.append(next);footer.append(actions);const status=el('p',tr('wizard_opening_progress').replace('{step}',String(openingStep+1)),'pd-wizard-footer-hint');if(openingStep===2&&!wizardOpeningValid())status.textContent+=' · '+tr('wizard_absence_required');status.setAttribute('role','status');footer.append(status);updateWizardActions();return true;}
 if(page==='prepare'&&sheet.status==='OPEN'&&!sheet.late_closing){const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');actions.append(preparationAction(),btn(tr('back'),()=>{page='stock';render();}),btn(tr('wizard_skip'),()=>{closingReached=true;page='closing';render();wizardFocus();},!writable()));const next=btn(tr('wizard_prepare_save'),()=>write('prepare',[...preparation].map(([id,n])=>({id_product:id,quantity:n}))));next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions);updateWizardActions();return true;}
 if(page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing){const actions=el('div',undefined,'pd-footer-actions');if(addProductAction)actions.append(addProductAction);actions.append(preparationAction());const next=btn(tr(sheet.preparation_revision===undefined?'wizard_prepare_next':'close_walk_go'),()=>{page=sheet.preparation_revision===undefined?'prepare':'closing';render();wizardFocus();},!writable());next.classList.add('pd-primary');actions.append(next);footer.append(actions);return true;}return false;}
 function preparationView(){
@@ -926,7 +1171,9 @@ function preparationBatch(preselectedId){
  });
 }
 function filteredStockProducts(){return sheet.products.filter(p=>(stock(p)>0||canPickProduct(p))&&matchesOpeningFilters(p,stockFilters)).sort(productOrder);}
-function stockWindows(){if(bakeWindows===null){bakeWindows={status:'loading',windows:[]};const generation=bakeGeneration;fetch(root.dataset.root+'/production-day/windows?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{const j=await r.json();if(!r.ok||!j.success)throw Error();return j.data;}).catch(()=>({status:'unavailable',windows:[]})).then(data=>{if(generation!==bakeGeneration)return;bakeWindows=data&&typeof data.status==='string'&&Array.isArray(data.windows)?data:{status:'unavailable',windows:[]};if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});}if(bakeWindows.status==='available'||bakeWindows.status==='not_configured')pageHelp(bakeWindows.status==='available'?'windows_hint':'windows_not_configured');else{const hint=el('p',tr(bakeWindows.status==='loading'?'windows_loading':'windows_unavailable'),'pd-muted');hint.id='pd-windows-status';hint.setAttribute('role','status');body.append(hint);}return bakeWindows.windows||[];}
+// Loads the day's forecast windows once; the morning starts it early, without showing anything.
+function loadWindows(){if(bakeWindows===null){bakeWindows={status:'loading',windows:[]};const generation=bakeGeneration;fetch(root.dataset.root+'/production-day/windows?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{const j=await r.json();if(!r.ok||!j.success)throw Error();return j.data;}).catch(()=>({status:'unavailable',windows:[]})).then(data=>{if(generation!==bakeGeneration)return;bakeWindows=data&&typeof data.status==='string'&&Array.isArray(data.windows)?data:{status:'unavailable',windows:[]};liveRender();});}return bakeWindows;}
+function stockWindows(){loadWindows();if(bakeWindows.status==='available'||bakeWindows.status==='not_configured')pageHelp(bakeWindows.status==='available'?'windows_hint':'windows_not_configured');else{const hint=el('p',tr(bakeWindows.status==='loading'?'windows_loading':'windows_unavailable'),'pd-muted');hint.id='pd-windows-status';hint.setAttribute('role','status');body.append(hint);}return bakeWindows.windows||[];}
 function countQuantityText(value,p){
  return remainingFormatter.format(scale(value)/10000)+' '+unit(p,value);
 }
@@ -1075,16 +1322,22 @@ function stockValueData(){
    const j=await r.json(),d=j?.data;
    if(!r.ok||j.success!==true||!d||typeof d.prices!=='object'||d.prices===null)throw Error();
    return {status:'available',prices:d.prices,sold:d.sold&&typeof d.sold==='object'?d.sold:null,currency:typeof d.currency==='string'&&/^[A-Z]{3}$/.test(d.currency)?d.currency:'EUR'};
-  }).catch(()=>({status:'unavailable'})).then(data=>{if(generation!==bakeGeneration)return;stockValues=data;if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});
+  }).catch(()=>({status:'unavailable'})).then(data=>{if(generation!==bakeGeneration)return;stockValues=data;liveRender();});
  }
  return stockValues;
 }
 // Data that arrives later redraws the list without moving the person: same scroll, same focused search field or window tile.
+// Late data (forecast, prices, batch sizes) redraws the page that shows it: the stock, or the morning list of today's production.
+function liveRender(){if(!dialog.open&&!sending&&!loading&&(page==='stock'||page==='opening'&&sheet.status==='NOT_OPEN'&&openingStep===2&&walkMode==='list'))stockRender();}
 function stockRender(){
- const active=document.activeElement,search=active?.dataset?.filterSearch,tile=active?.dataset?.windowTile,quickTile=active?.dataset?.quickFilter,caret=search?active.selectionStart:null,y=window.scrollY;
+ const active=document.activeElement,data=active?.dataset||{},y=window.scrollY;
+ const caret=active instanceof HTMLInputElement&&active.type!=='number'?active.selectionStart:null;
+ const key=['filterSearch','windowTile','quickFilter','morningQuick','morningCheck','morningAdd'].find(name=>data[name]!==undefined);
+ const selector=data.openingProduct&&data.openingField?'[data-opening-product="'+CSS.escape(data.openingProduct)+'"][data-opening-field="'+CSS.escape(data.openingField)+'"]'
+  :key?'[data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+'="'+CSS.escape(data[key])+'"]':null;
  render();window.scrollTo(0,y);
- const next=search?body.querySelector('[data-filter-search="'+CSS.escape(search)+'"]'):tile?body.querySelector('[data-window-tile="'+CSS.escape(tile)+'"]'):quickTile?body.querySelector('[data-quick-filter="'+CSS.escape(quickTile)+'"]'):null;
- if(next){next.focus({preventScroll:true});if(search&&caret!==null)next.setSelectionRange(caret,caret);}
+ const next=selector?body.querySelector(selector):null;
+ if(next){next.focus({preventScroll:true});if(caret!==null&&typeof next.setSelectionRange==='function')next.setSelectionRange(caret,caret);}
 }
 const gaugeFormatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{maximumFractionDigits:2,useGrouping:false});
 let moneyFormatter=null;
@@ -1108,9 +1361,9 @@ const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':t
 const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);return times?times[times.length-1]:label;};
 // Sales expected from now to the end of the chosen window: the rest of the current window (as the API projects it),
 // then the average of each later window up to the chosen one. Null when one of these averages is unknown.
-function stockForecast(p,windows,currentIndex,horizonIndex){
- const id=p.id_product,now=stock(p),current=windows[currentIndex];
- const projected=finite(current.projected_stock?.[id])?Number(current.projected_stock[id]):finite(current.remaining_average?.[id])?now-Number(current.remaining_average[id]):null;
+function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProjected=true){
+ const id=p.id_product,current=windows[currentIndex];
+ const projected=useProjected&&finite(current.projected_stock?.[id])?Number(current.projected_stock[id]):finite(current.remaining_average?.[id])?now-Number(current.remaining_average[id]):null;
  if(projected===null)return null;
  let left=projected,shortIndex=left<-1e-9?currentIndex:null;
  for(let i=currentIndex+1;i<=horizonIndex;i++){
@@ -1123,9 +1376,9 @@ function stockForecast(p,windows,currentIndex,horizonIndex){
  const sales=round(now-left);
  return {sales,end:now-sales,shortIndex,currentSales:Math.min(sales,round(now-projected))};
 }
-function gaugeStatus(p,forecast,windows,horizonIndex,price,currency){
+function gaugeStatus(p,forecast,windows,horizonIndex,price,currency,now=stock(p)){
  const icon=(name,kind,text)=>{const line=el('p',undefined,'pd-gauge-status pd-gauge-status-'+kind);line.append(closeIcon(name),el('span',text));return line;};
- if(stock(p)<=0)return icon('quality','out',tr('gauge_out'));
+ if(now<=0)return icon('quality','out',tr('gauge_out'));
  if(!forecast)return null;
  const last=horizonIndex===windows.length-1,time=windowEnd(windows[horizonIndex]);
  if(forecast.end<0)return icon('quality','short',format('gauge_short',{time:windowEnd(windows[forecast.shortIndex??horizonIndex])}));
@@ -1136,15 +1389,30 @@ function gaugeStatus(p,forecast,windows,horizonIndex,price,currency){
  }
  return icon('check','ok',format('gauge_ok',{time}));
 }
-// Gauge: sold today | sales expected until the chosen window ends | left (or missing) at that time.
-function stockGauge(p,forecast,sold,status,tick){
- const box=el('div',undefined,'pd-gauge'),track=el('div',undefined,'pd-gauge-track'),caption=el('p',undefined,'pd-gauge-caption'),now=Math.max(0,stock(p)),done=sold!==null&&sold>0?sold:0;
+// Gauge colour: how far the stock is from the sales expected. Within 2 % green, within 5 % orange, then a red darker at each step up to
+// black. A shortage always counts; a surplus counts only where it ends in the bin: short shelf life, forecast until closing.
+const gaugeLimits=[.02,.05,.15,.3,.5];
+function gaugeLevel(p,forecast,now,last){
+ if(!forecast)return null;
+ const gap=now-forecast.sales,counted=gap<0||last&&p.shelf_life_category==='SSL'?Math.abs(gap):0;
+ if(counted<=0)return 0;
+ const ratio=forecast.sales>0?counted/forecast.sales:Infinity,level=gaugeLimits.findIndex(limit=>ratio<=limit+1e-9);
+ return level<0?gaugeLimits.length:level;
+}
+// Gauge: a thin solid bar. Sold today (light), then the stock in the colour of its gap; a vertical bar marks the sales expected until the
+// chosen window ends. A stock that stops before the bar is short by the empty part; past the bar is what is left.
+function stockGauge(p,forecast,sold,status,tick,current=stock(p),last=false){
+ const box=el('div',undefined,'pd-gauge'),track=el('div',undefined,'pd-gauge-track'),caption=el('p',undefined,'pd-gauge-caption'),now=Math.max(0,current),done=sold!==null&&sold>0?sold:0;
  track.setAttribute('aria-hidden','true');
- const segments=forecast?[[done,'sold'],[forecast.end>=0?now-forecast.end:now,'forecast'],[Math.max(0,forecast.end),status?.classList.contains('pd-gauge-status-waste')?'waste':'rest'],[Math.max(0,-forecast.end),'missing']]:[[done,'sold'],[now,'stock']];
- const total=segments.reduce((sum,[value])=>sum+value,0);
- for(const [value,kind]of segments)if(value>0){const part=el('span',undefined,'pd-gauge-'+kind);part.style.flexGrow=String(value);track.append(part);}
- if(!total)track.classList.add('pd-gauge-empty');
- if(forecast&&tick&&total){const mark=el('i',undefined,'pd-gauge-tick');mark.style.left=((done+forecast.currentSales)/total*100).toFixed(2)+'%';track.append(mark);}
+ const demand=forecast?done+Math.max(0,forecast.sales):0,total=Math.max(done+now,demand),level=gaugeLevel(p,forecast,now,last);
+ if(level!==null)box.dataset.gaugeLevel=String(level);
+ const at=value=>(value/total*100).toFixed(2)+'%';
+ if(total){
+  if(done>0){const part=el('span',undefined,'pd-gauge-sold');part.style.left='0';part.style.width=at(done);track.append(part);}
+  if(now>0){const part=el('span',undefined,forecast?'pd-gauge-level':'pd-gauge-stock');part.style.left=done>0?'calc('+at(done)+' + 2px)':'0';part.style.width=done>0?'calc('+at(now)+' - 2px)':at(now);track.append(part);}
+  if(forecast){const mark=el('i',undefined,'pd-gauge-marker');mark.style.left=at(demand);track.append(mark);}
+  if(forecast&&tick){const mark=el('i',undefined,'pd-gauge-tick');mark.style.left=at(done+forecast.currentSales);track.append(mark);}
+ }else track.classList.add('pd-gauge-empty');
  if(sold!==null)caption.append(el('span',format('gauge_sold_n',{n:gaugeAmount(sold,p)})));
  if(forecast)caption.append(el('span',format('gauge_forecast_n',{n:gaugeAmount(forecast.sales,p)})),el('span',format(forecast.end<0?'gauge_missing_n':'gauge_rest_n',{n:gaugeAmount(Math.abs(forecast.end),p)})));
  else caption.append(el('span',format('gauge_stock_n',{n:gaugeAmount(now,p)})));
@@ -1152,6 +1420,21 @@ function stockGauge(p,forecast,sold,status,tick){
  if(status)box.append(status);
  else if(!forecast)box.append(el('p',tr('gauge_no_forecast'),'pd-gauge-note'));
  return box;
+}
+// Legend of the gauge: sold today, the bar of the sales expected, and the colours of the gap.
+const gaugePercent=new Intl.NumberFormat(document.documentElement.lang||undefined,{style:'percent',maximumFractionDigits:0});
+function gaugeLegend({sold=true,forecast=true,stockOnly=false,tickTime=null}={}){
+ const legend=el('div',undefined,'pd-gauge-legend'),item=(swatchClass,text)=>{const span=el('span'),swatch=el('i',undefined,swatchClass);swatch.setAttribute('aria-hidden','true');span.append(swatch,text);legend.append(span);};
+ if(sold)item('pd-gauge-swatch pd-gauge-sold',tr('gauge_sold'));
+ if(forecast){
+  item('pd-gauge-swatch-marker',tr('gauge_forecast'));
+  if(tickTime)item('pd-gauge-swatch-tick',format('gauge_tick',{time:tickTime}));
+  const scale=el('span',undefined,'pd-gauge-levels');scale.append(el('span',tr('gauge_levels')));
+  [...gaugeLimits,null].forEach((limit,index)=>{const step=el('span'),swatch=el('i',undefined,'pd-gauge-swatch pd-gauge-swatch-level');swatch.dataset.gaugeLevel=String(index);swatch.setAttribute('aria-hidden','true');step.append(swatch,limit===null?tr('gauge_level_beyond'):format('gauge_level_within',{n:gaugePercent.format(limit)}));scale.append(step);});
+  legend.append(scale);
+ }
+ if(stockOnly)item('pd-gauge-swatch pd-gauge-stock',tr('gauge_stock'));
+ return legend;
 }
 // Window tiles choose the forecast horizon; past windows are done. The legend explains the gauge once for the list.
 function gaugeControls(panel,windows,currentIndex,horizonIndex,values,plain){
@@ -1167,11 +1450,7 @@ function gaugeControls(panel,windows,currentIndex,horizonIndex,values,plain){
   });
   box.append(tiles);
  }
- const legend=el('div',undefined,'pd-gauge-legend'),last=horizonIndex===windows.length-1;
- const kinds=[['sold','gauge_sold'],...(currentIndex>=0?[['forecast','gauge_forecast'],['rest','gauge_rest'],...(last?[['waste','gauge_waste']]:[]),['missing','gauge_missing']]:[]),...(plain||currentIndex<0?[['stock','gauge_stock']]:[])];
- for(const [kind,key]of kinds){const item=el('span'),swatch=el('i',undefined,'pd-gauge-swatch pd-gauge-'+kind);swatch.setAttribute('aria-hidden','true');item.append(swatch,tr(key));legend.append(item);}
- if(currentIndex>=0&&horizonIndex>currentIndex){const item=el('span'),swatch=el('i',undefined,'pd-gauge-swatch-tick');swatch.setAttribute('aria-hidden','true');item.append(swatch,format('gauge_tick',{time:windowEnd(windows[currentIndex])}));legend.append(item);}
- box.append(legend);
+ box.append(gaugeLegend({forecast:currentIndex>=0,stockOnly:plain||currentIndex<0,tickTime:currentIndex>=0&&horizonIndex>currentIndex?windowEnd(windows[currentIndex]):null}));
  if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'gauge_values_loading':'gauge_values_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');box.append(hint);}
  panel.append(box);
 }
@@ -1184,11 +1463,13 @@ function stockBatchData(){
    const j=await r.json(),sizes=j?.data?.sizes;
    if(!r.ok||j.success!==true||!sizes||typeof sizes!=='object'||Array.isArray(sizes))throw Error();
    return {status:'available',sizes};
-  }).catch(()=>({status:'unavailable',sizes:{}})).then(data=>{batchData=data;if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});
+  }).catch(()=>({status:'unavailable',sizes:{}})).then(data=>{batchData=data;liveRender();});
  }
  return batchData;
 }
 // A batch counts only when it can be baked as declared: whole pieces need a whole batch of two or more; weighted products take any positive size.
+// Under a proposal: its batches, « à l'unité » for pieces, nothing for a weighted product without a batch size (kg say it already).
+function rebakeNote(p,proposal){return proposal.batch?[el('small',batchText(proposal.batches))]:weighted(p)?[]:[el('small',tr('rebake_unit'))];}
 function rebakeBatch(p){
  const size=Number(stockBatchData().sizes?.[p.id_product]);
  if(!Number.isFinite(size)||size<=0)return null;
@@ -1205,13 +1486,14 @@ function rebakeProposal(p,forecast){
 const batchText=n=>n===1?tr('rebake_batch_one'):format('rebake_batch_many',{n});
 // Quick filters: out of stock or short before the current window ends (« Manque »), short later but before the chosen window ends (« Va manquer »), enough (« Assez »).
 // Products without a forecast, and products out of stock with no sales expected, are listed under « Tous » only.
-function stockKind(p,forecast,currentIndex){
+function stockKind(p,forecast,currentIndex,now=stock(p)){
  if(!forecast)return null;
- if(forecast.end<0)return stock(p)<=0||(forecast.shortIndex??currentIndex)===currentIndex?'short':'soon';
- return stock(p)>0?'ok':null;
+ if(forecast.end<0)return now<=0||(forecast.shortIndex??currentIndex)===currentIndex?'short':'soon';
+ return now>0?'ok':null;
 }
 // Most urgent first: out of stock, then the earliest window that runs short, then the largest shortfall.
-const urgency=(a,b)=>(stock(a.p)<=0?-1:a.forecast.shortIndex??0)-(stock(b.p)<=0?-1:b.forecast.shortIndex??0)||a.forecast.end-b.forecast.end||productOrder(a.p,b.p);
+const urgencyOf=row=>(row.now??stock(row.p))<=0?-1:row.forecast.shortIndex??0;
+const urgency=(a,b)=>urgencyOf(a)-urgencyOf(b)||a.forecast.end-b.forecast.end||productOrder(a.p,b.p);
 function quickControls(panel,rows,quick,state){
  const box=el('div',undefined,'pd-quick-tiles');box.setAttribute('role','group');box.setAttribute('aria-label',tr('quick_filters'));
  for(const key of ['short','soon','ok','all']){
@@ -1260,14 +1542,14 @@ function stockView(){
   if(!forecast&&stock(p)>0)plain=true;
   const gauge=el('div',undefined,'pd-stock-forecast');
   if(currentIndex>=0)gauge.dataset.bakeWindow=windows[horizonIndex].key;
-  gauge.append(stockGauge(p,forecast,sold,status,horizonIndex>currentIndex));
+  gauge.append(stockGauge(p,forecast,sold,status,horizonIndex>currentIndex,stock(p),horizonIndex===windows.length-1));
   const actions=el('div',undefined,'pd-stock-actions');
   const remove=btn(tr('adjust_waste'),()=>adjust(p,{initialMode:'waste'}),!writable()||!p.supported||stock(p)===0);
   // In « Manque » and « Va manquer », the add button carries the rebake proposal and opens the drawer with it.
   const proposal=urgent&&canPickProduct(p)?rebakeProposal(p,forecast):null,horizonEnd=windowEnd(windows[horizonIndex]);
   const add=btn(proposal?'':tr('adjust_produce'),()=>adjust(p,proposal?{rebake:{...proposal,end:forecast.end,time:horizonEnd}}:{}),!writable()||!p.supported||!canPickProduct(p));
   if(proposal){
-   add.append(el('strong',format('rebake_button',{quantity:amountText(proposal.quantity,p)})),el('small',proposal.batch?batchText(proposal.batches):tr('rebake_unit')));
+   add.append(el('strong',format('rebake_button',{quantity:amountText(proposal.quantity,p)})),...rebakeNote(p,proposal));
    add.dataset.stockRebake=String(proposal.quantity);add.classList.add('pd-stock-rebake');
   }
   remove.classList.add('pd-stock-remove');add.classList.add('pd-stock-increase');actions.append(remove,add);

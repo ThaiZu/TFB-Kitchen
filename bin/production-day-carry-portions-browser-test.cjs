@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',root=path.resolve(__dirname,'..');
-const fixture=fs.readFileSync(path.join(dir,'kitchen-runtime-day.html'),'utf8'),seed=JSON.parse(fixture.match(/<script id="pd-seed"[^>]*>([\s\S]*?)<\/script>/)[1]);
+const fixture=fs.readFileSync(path.join(dir,'kitchen-runtime-day.html'),'utf8').replace('id="production-day"','id="production-day" data-walk-mode="card"')/* the morning walked as product cards */,seed=JSON.parse(fixture.match(/<script id="pd-seed"[^>]*>([\s\S]*?)<\/script>/)[1]);
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;
 try{for(const width of [1024,768,390]){
  const sheet=structuredClone(seed);Object.assign(sheet,{wizard_version:2,status:'NOT_OPEN',revision:0,default_view:'opening',read_only:false,late_closing:false,scope_conflict:false,opening_blocker:null,stock_check:null,production_issue:null,overview_only:false,opening:null});
@@ -68,7 +68,7 @@ try{for(const width of [1024,768,390]){
  await edit('production',303);assert.equal(await page.locator('.pd-count-card img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-opening-product="303"]').locator('..').screenshot({path:path.join(dir,'carry-fractions-'+width+'.png')});assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=2;// Step 6 reuses native controls and persists only preparation quantities.
  Object.assign(sheet,{status:'OPEN',default_view:'stock',can_prepare:true,preparation_revision:0,preparation:{target_date:'2026-11-10',lines:[]}});
  sheet.products.forEach(p=>{p.is_pdm=true;p.is_active=1;p.sale_enabled=1;});sheet.preparation_products=sheet.products;
- const beforeStock=sheet.products.map(p=>p.in_stock);await page.reload();await page.locator('[data-wizard-step="5"]').click();
+ const beforeStock=sheet.products.map(p=>p.in_stock);await page.reload();await (async()=>{const step=page.locator('[data-wizard-step="5"]');/* steps of another moment are hidden: its moment first */if(await step.isHidden())await page.locator('[data-wizard-moment="evening"]').click();await step.click();})();
  assert.equal(await page.locator('[data-prepare-jump]').count(),5);assert.equal(await page.locator('.pd-carry-stepper .kp-portion-editor').count(),0);checks+=2;
  for(const [id,step]of [[301,null],[302,'0.5'],[303,'0.25'],[304,'0.125'],[305,null]]){
   await edit('prepare',id);
@@ -82,7 +82,7 @@ try{for(const width of [1024,768,390]){
  await edit('prepare',303);assert.equal(await page.locator('.pd-count-card img').getAttribute('src'),'https://images.example/product-303.svg');checks++;await page.locator('[data-preparation-product="303"]').locator('..').screenshot({path:path.join(dir,'tomorrow-fractions-'+width+'.png')});
  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/prepare')&&r.request().method()==='POST'),page.locator('#pd-wizard-next').click()]);
  assert.equal(writes.length,1);assert.equal(writes[0].lines.find(l=>l.id_product===303).quantity,'7.25');assert.deepEqual(sheet.products.map(p=>p.in_stock),beforeStock);checks+=3;
- await page.reload();await page.locator('[data-wizard-step="5"]').click();await edit('prepare',303);assert.equal((await page.locator('[data-preparation-product="303"]').inputValue()).replace(',','.'),'7.25');assert.deepEqual(errors,[]);checks+=2;
+ await page.reload();await (async()=>{const step=page.locator('[data-wizard-step="5"]');/* steps of another moment are hidden: its moment first */if(await step.isHidden())await page.locator('[data-wizard-moment="evening"]').click();await step.click();})();await edit('prepare',303);assert.equal((await page.locator('[data-preparation-product="303"]').inputValue()).replace(',','.'),'7.25');assert.deepEqual(errors,[]);checks+=2;
  Object.assign(sheet,{status:'NOT_OPEN',opening:null});sheet.products.forEach(p=>p.in_stock=p.stock_quantity='0');await page.reload();assert.equal(await page.locator('[data-carry-card]').count(),0);assert.equal(await page.locator('#pd-wizard-next').isEnabled(),true);await page.locator('#pd-wizard-next').click();assert.equal(await page.locator('[data-wizard-step="1"]').getAttribute('aria-current'),'step');checks+=3;
  await page.close();
 }

@@ -9,7 +9,7 @@ const reviewCarry = require('./helpers/carry-review.cjs');
 // Une production prévue mal formée ne bloque plus le passage aux étapes 2 et 3 ; elle se corrige à l'étape 3.
 const root = path.resolve(__dirname, '..');
 const fixtureDir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(os.tmpdir(), 'kitchen-day-mvp');
-const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8');
+const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8').replace('id="production-day"', 'id="production-day" data-walk-mode="card"')/* the morning walked as product cards */;
 const seedPattern = /(<script id="pd-seed"[^>]*>)([\s\S]*?)(<\/script>)/;
 const original = JSON.parse(fixture.match(seedPattern)[2]);
 const HALF = 701, PADDED = 702, PLAIN = 703;
