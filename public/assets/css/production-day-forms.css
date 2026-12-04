@@ -343,32 +343,80 @@
   scroll-margin-bottom: calc(var(--pd-dock-height, 180px) + 16px);
 }
 
-/* ---------- Stock actuel : chiffres de chaque ligne lisibles, même taille, sans triangle ---------- */
-#production-day .pd-stock-forecast > div { display: grid; gap: 2px; }
-#production-day .pd-stock-forecast :is(span, .pd-window-detail, strong) {
-  display: block;
-  margin: 0;
-  font-size: .85rem;
-  line-height: 1.3;
-  white-space: normal;
+/* ---------- Stock actuel : prix, valeurs et jauge jusqu'à la fin du créneau choisi ----------
+   Couleurs vérifiées deux à deux pour les segments qui se touchent (vision normale et daltonisme) ;
+   ventes prévues et manque sont aussi hachurés, et chaque segment est nommé sous la jauge. */
+#production-day .pd-gauge-controls { display: grid; gap: 10px; }
+#production-day .pd-gauge-controls .pd-muted { margin: 0; }
+#production-day .pd-window-tiles { display: grid; grid-template-columns: repeat(var(--pd-window-count, 3), minmax(0, 1fr)); gap: 8px; }
+#production-day .pd-window-tile {
+  display: grid; gap: 2px; justify-items: start; align-content: start; min-height: 64px; margin: 0; padding: 10px 12px;
+  border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #4d3f36; text-align: left; box-shadow: none;
 }
-#production-day .pd-stock-forecast :is(span, .pd-window-detail) { color: #665c54; font-weight: 400; }
-#production-day .pd-stock-forecast strong { color: #2f2925; font-weight: 600; }
-#production-day .pd-stock-forecast details { margin-top: 4px; }
-#production-day .pd-stock-forecast summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  list-style: none;
-  cursor: pointer;
-  color: var(--pd-count-accent);
-  font-size: .82rem;
-  font-weight: 600;
+#production-day .pd-window-tile strong { font-size: .95rem; color: #2f2925; }
+#production-day .pd-window-tile span { font-size: .84rem; font-variant-numeric: tabular-nums; }
+#production-day .pd-window-tile small { font-size: .78rem; color: #6b5f56; }
+#production-day .pd-window-tile[aria-pressed=true] { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
+#production-day .pd-window-tile[aria-pressed=true] :is(strong, small) { color: #fff; }
+#production-day .pd-window-tile:disabled { opacity: 1; background: #f5f0ea; border-color: #e2d7cc; color: #6b5f56; }
+#production-day .pd-gauge-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .8rem; color: #5d524a; }
+#production-day .pd-gauge-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+#production-day .pd-gauge-swatch { display: inline-block; flex: none; width: 18px; height: 10px; border-radius: 3px; }
+#production-day .pd-gauge-swatch-tick { display: inline-block; flex: none; width: 2px; height: 14px; background: #2f2925; border-radius: 1px; }
+#production-day .pd-gauge-sold { background: #8c7b6e; }
+#production-day .pd-gauge-forecast { background: repeating-linear-gradient(135deg, #8c7b6e 0 3px, #e6ddd5 3px 6px); }
+#production-day .pd-gauge-rest { background: #5b9e68; }
+#production-day .pd-gauge-waste { background: #c77700; }
+#production-day .pd-gauge-missing { background: repeating-linear-gradient(135deg, #b3261e 0 4px, #eba7a0 4px 6px); }
+#production-day .pd-gauge-stock { background: #cbb8a6; }
+
+#production-day .pd-stock-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+#production-day .pd-stock-section-head h2 { margin: 0; }
+#production-day .pd-stock-section-total { margin: 0; color: #665c54; font-size: .85rem; font-variant-numeric: tabular-nums; }
+#production-day .pd-stock-row {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.15fr);
+  gap: 16px; padding: 14px 0;
 }
-#production-day .pd-stock-forecast summary::-webkit-details-marker { display: none; }
-#production-day .pd-stock-forecast summary::after { content: "⌄"; }
-#production-day .pd-stock-forecast details[open] summary::after { content: "⌃"; }
-#production-day .pd-stock-forecast details p { font-size: .82rem; }
+#production-day .pd-stock-row h3 { margin-bottom: 2px; }
+#production-day .pd-stock-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#production-day .pd-stock-numbers > div { display: grid; gap: 1px; align-content: start; min-width: 0; }
+#production-day .pd-stock-numbers span { font-size: .75rem; color: #665c54; }
+#production-day .pd-stock-numbers strong { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#production-day .pd-stock-numbers small { font-size: .8rem; color: #5d524a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#production-day .pd-stock-empty .pd-stock-numbers [data-stock-quantity] { color: #8d1d2c; }
+#production-day .pd-stock-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#production-day .pd-gauge { display: grid; gap: 6px; min-width: 0; }
+#production-day .pd-gauge-track { position: relative; display: flex; gap: 2px; height: 14px; margin-top: 4px; }
+#production-day .pd-gauge-track > span { flex: 1 1 0; min-width: 4px; height: 100%; }
+#production-day .pd-gauge-track > span:first-child { border-radius: 4px 0 0 4px; }
+#production-day .pd-gauge-track > span:last-of-type { border-radius: 0 4px 4px 0; }
+#production-day .pd-gauge-track > span:only-of-type { border-radius: 4px; }
+#production-day .pd-gauge-track.pd-gauge-empty { background: #efe7df; border-radius: 4px; }
+#production-day .pd-gauge-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #2f2925; border-radius: 1px; }
+#production-day .pd-gauge-caption { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .78rem; color: #665c54; font-variant-numeric: tabular-nums; }
+#production-day .pd-gauge-caption span { white-space: nowrap; }
+#production-day .pd-gauge-status { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.25; }
+#production-day .pd-gauge-status svg { flex: none; width: 16px; height: 16px; }
+#production-day :is(.pd-gauge-status-out, .pd-gauge-status-short) { color: #b3261e; }
+#production-day .pd-gauge-status-ok { color: #2e7d32; }
+#production-day .pd-gauge-status-waste { color: #8a5300; }
+#production-day .pd-gauge-note { margin: 0; color: #665c54; font-size: .8rem; }
+/* Tablette en portrait : la ligne fait 480 à 670 px, deux colonnes (nom | chiffres, puis jauge | boutons). */
+@media (min-width: 741px) and (max-width: 999px) {
+  #production-day .pd-stock-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  #production-day .pd-stock-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  #production-day .pd-stock-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #production-day .pd-stock-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  #production-day .pd-window-tiles { grid-template-columns: repeat(var(--pd-window-columns-narrow, 3), minmax(0, 1fr)); }
+  #production-day .pd-window-tile { min-height: 60px; padding: 8px; }
+  #production-day .pd-window-tile span { font-size: .76rem; }
+  #production-day .pd-window-tile small { font-size: .72rem; }
+  #production-day .pd-gauge-legend { gap: 4px 12px; font-size: .74rem; }
+}
 
 /* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */
 #production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges > button { font-size: .9rem !important; line-height: 1.2; }

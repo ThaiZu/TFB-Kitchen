@@ -10,6 +10,10 @@ class ProductionDayRepository
     {return $this->apiClient->get('/shops/'.$shop.'/production-plan?'.http_build_query(array_filter(['offset'=>$offset,'sector_id'=>$sector],fn($value)=>$value!==null)));}
     public function windows(int $shop,string $date): array {return $this->apiClient->get('/shops/'.$shop.'/production-day/windows?'.http_build_query(['date'=>$date]));}
     public function sectors(int $shop): array {return $this->apiClient->get('/shops/'.$shop.'/production-day/sectors');}
+    /** Catalogue du magasin (swagger : GET /shops/{id}/products/available) : prix de vente par produit. */
+    public function catalog(int $shop): array {return $this->apiClient->get('/shops/'.$shop.'/products/available');}
+    /** Ventes d'une journée par produit, tirées des transactions (swagger : GET /shops/{id}/statistics/production-planning). */
+    public function sales(int $shop,string $date): array {return $this->apiClient->get('/shops/'.$shop.'/statistics/production-planning?'.http_build_query(['date_from'=>$date,'date_to'=>$date]));}
     public function command(int $shop,string $operation,array $input): array
     { return $this->apiClient->post('/shops/'.$shop.'/production-day/'.$operation,$input); }
 }
