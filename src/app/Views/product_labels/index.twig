@@ -1,6 +1,6 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.lp_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/product-labels.css?v=2">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/product-labels.css?v=3">{% endblock %}
 {% block content %}
 <div class="labels-page" id="product-labels" data-root="{{ ROOT }}">
 <header class="lp-head"><h1>{{ translations.lp_title }}</h1><p>{{ translations.lp_intro }}</p></header>
@@ -50,4 +50,4 @@
 </section>
 </div>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261205" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ ROOT }}/assets/js/product-labels.js?v=20261206" defer></script>{% endblock %}

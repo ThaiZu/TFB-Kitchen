@@ -89,12 +89,8 @@
         <h1>{{ checklist_identity.name|default(translations.nav_dashboard) }}</h1>
         {% if dashboard_date|default('') %}<time datetime="{{ dashboard_date }}" data-kux-date>{{ dashboard_date }}</time>{% endif %}
     </header>
-    {% if not has_active_shift and entry_employees|default([]) %}
-        <section class="kux-panel kux-dashboard-workers">
-            <h2 class="kux-subheading">{{ translations.tablet_worker_title }}</h2>
-            {% include 'components/kux_roster.twig' with {employees:entry_employees} %}
-        </section>
-    {% endif %}
+    {# Le choix de la personne se fait par « Commencer le service » dans l'en-tête :
+       la carte « Qui utilise la tablette ? » qui le répétait ici a été retirée. #}
     <div class="dash-grid">
         <a href="{{ ROOT }}/production-day" class="dash-action">
             <div class="dash-action-top"><span class="dash-action-ic ic-ruby">{{ icons.svg('list-checks', 22) }}</span></div>

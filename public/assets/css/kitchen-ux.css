@@ -119,9 +119,7 @@
 #msManual .ms-actions { position: sticky; bottom: var(--app-tabbar-height, 68px); background: white; padding: 8px; border-top: 1px solid #ded4ca; }
 .kux-dashboard-tools { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-block: 12px; }
 .kux-dashboard-tools a { display: grid; place-items: center; min-height: 48px; text-align: center; color: #5e5147; padding: 8px; overflow-wrap: anywhere; }
-.kux-dashboard-workers { margin-bottom: 12px; }
-.kux-dashboard-workers .tablet-worker-grid { grid-template-columns: repeat(auto-fit,minmax(165px,1fr)); }
-.kux-dashboard-workers small, .dash-activity { display: block; margin-top: 6px; }
+.dash-activity { display: block; margin-top: 6px; }
 .kux-checklist-card .card-body { display: flex; flex-direction: column; gap: 5px; }
 .kux-checklist-card progress { width: 100%; accent-color: #8d1d2c; margin: auto 0 6px; }
 .kux-checklist-card .btn { min-height: 44px; }

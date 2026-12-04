@@ -18,6 +18,12 @@ try{
   // One tap adds a label; a second tap on the same product adds to the same line.
   await page.click('[data-products] button');await page.click('[data-products] button');
   assert.equal(await page.locator('[data-lines] li').count(),1);assert.equal(await page.inputValue('[data-lines] input[type=number]'),'2');
+  // +5 et +10 : sur la ligne du produit et dans la file, à côté du +1.
+  await page.click('[data-products] [data-quick="5"]');assert.equal(await page.inputValue('[data-lines] input[type=number]'),'7');
+  await page.click('[data-lines] [data-focus="plus10-0"]');assert.equal(await page.inputValue('[data-lines] input[type=number]'),'17');
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.focus),'plus10-0');
+  await page.click('[data-lines] [data-focus="minus1-0"]');assert.equal(await page.inputValue('[data-lines] input[type=number]'),'16');
+  assert.equal(await page.locator('[data-products] .lp-product-count').first().textContent(),'× 16');checks+=5;
   await page.click('[data-lines] .lp-remove');assert.equal(await page.locator('[data-lines] li').count(),0);checks+=3;
   await page.fill('[data-search]','zzz');assert.equal(await page.locator('[data-no-match]').isVisible(),true);await page.fill('[data-search]','');checks++;
   await page.click('[data-products] button');await page.selectOption('[data-lines] select','20');await page.fill('[data-lines] input[type=number]','2');await page.click('[data-send]');await page.waitForFunction(()=>!document.querySelector('[data-send]').disabled);

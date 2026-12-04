@@ -29,18 +29,25 @@
 .lp-product.is-queued { border-color: #e3bcc3; background: #f5e6e8; }
 .lp-product-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .lp-product-count { flex: none; font-weight: 800; color: #8d1d2c; }
+.lp-product-add { font-weight: 700; }
+/* Une ligne par produit : le nom (+1 en un toucher), puis +5 et +10, tuiles égales. */
+.lp-product-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px; gap: 6px; }
+.lp-product-quick { min-width: 0; min-height: 52px; padding: 4px; border: 1px solid #eee5db; border-radius: 10px; background: #fff; color: #8d1d2c; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.lp-product-quick:hover:not(:disabled) { border-color: #cfc5bb; }
+.lp-product-row.is-queued .lp-product-quick { border-color: #e3bcc3; }
 .lp-product i { flex: none; font-size: 1.1rem; color: #8d1d2c; }
 
 /* Queue */
 .lp-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.lp-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #eee5db; border-radius: 10px; background: #faf7f3; }
+/* Le nom et la corbeille en haut, puis −1 · nombre · +1 +5 +10 sur toute la largeur. */
+.lp-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #eee5db; border-radius: 10px; background: #faf7f3; }
 .lp-line-main { display: grid; gap: 6px; min-width: 0; }
 .lp-line-main strong { overflow-wrap: anywhere; }
 .lp-line-main small { color: #70665d; }
 .lp-line select { max-width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid #cfc5bb; border-radius: 8px; background: #fff; font: inherit; }
-.lp-stepper { display: grid; grid-template-columns: 44px 64px 44px; gap: 6px; }
+.lp-stepper { display: grid; grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .lp-stepper button, .lp-stepper input { min-width: 0; min-height: 48px; border: 1px solid #cfc5bb; border-radius: 8px; background: #fff; color: #302923; font: inherit; text-align: center; }
-.lp-stepper button { font-size: 1.4rem; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.lp-stepper button { font-size: 1.05rem; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation; }
 .lp-stepper input { font-size: 1.1rem; font-weight: 800; -moz-appearance: textfield; appearance: textfield; }
 .lp-stepper input::-webkit-inner-spin-button, .lp-stepper input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .lp-remove { min-width: 48px; min-height: 48px; border: 1px solid #eadbd6; border-radius: 8px; background: #fff; color: #8d1d2c; cursor: pointer; }
@@ -87,9 +94,6 @@
 }
 @media (max-width: 520px) {
   .lp-card { padding: 12px; }
-  .lp-line { grid-template-columns: minmax(0, 1fr) auto; }
-  .lp-line-main { grid-column: 1 / -1; }
-  .lp-stepper { grid-template-columns: 48px minmax(56px, 1fr) 48px; }
   .lp-job { grid-template-columns: minmax(0, 1fr); }
   .lp-when-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lp-reprint { width: 100%; }
