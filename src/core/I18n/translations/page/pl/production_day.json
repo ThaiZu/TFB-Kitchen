@@ -304,5 +304,15 @@
   "day_carry_none_available": "Nic do sprzedaży",
   "day_windows_current": "Bieżące okno",
   "day_windows_watch": "Prognozowany brak",
-  "day_stock_other_products": "Inne produkty w sklepie"
+  "day_stock_other_products": "Inne produkty w sklepie",
+  "day_filters": "Filtry",
+  "day_clear_filters": "Wyczyść",
+  "day_products_count": "Produkty: %s",
+  "day_product_count": "Produkty: %s",
+  "day_show_products": "Pokaż produkty (%s)",
+  "day_show_product": "Pokaż produkty (%s)",
+  "day_all_groups": "Wszystkie grupy",
+  "day_all_categories": "Wszystkie",
+  "day_piece": "szt.",
+  "day_search": "Szukaj"
 }

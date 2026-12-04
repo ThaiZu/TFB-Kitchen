@@ -129,5 +129,12 @@
   "bk_gallery_incorrect": "Réalisation incorrecte",
   "bk_photo_preview": "Aperçu de la photo",
   "bk_preparation_stage": "Étape de préparation",
-  "bk_program_inactive": "Programme retiré"
+  "bk_program_inactive": "Programme retiré",
+  "fiche_shelf_life": "Conservation",
+  "fiche_price": "Prix conseillé",
+  "fiche_location": "Emplacement",
+  "fiche_label": "Étiquette",
+  "fiche_baking": "Cuisson",
+  "fiche_allergens_list": "Allergènes : %s",
+  "fiche_reheating": "Réchauffage : %s"
 }

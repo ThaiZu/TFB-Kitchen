@@ -129,5 +129,12 @@
   "bk_gallery_incorrect": "Onjuist resultaat",
   "bk_photo_preview": "Fotovoorbeeld",
   "bk_preparation_stage": "Voorbereidingsstap",
-  "bk_program_inactive": "Programma buiten gebruik"
+  "bk_program_inactive": "Programma buiten gebruik",
+  "fiche_shelf_life": "Houdbaarheid",
+  "fiche_price": "Adviesprijs",
+  "fiche_location": "Plaats",
+  "fiche_label": "Etiket",
+  "fiche_baking": "Bakken",
+  "fiche_allergens_list": "Allergenen: %s",
+  "fiche_reheating": "Opwarmen: %s"
 }

@@ -304,5 +304,15 @@
   "day_carry_none_available": "Keep none for sale",
   "day_windows_current": "Current window",
   "day_windows_watch": "Expected shortage",
-  "day_stock_other_products": "Other store products"
+  "day_stock_other_products": "Other store products",
+  "day_filters": "Filters",
+  "day_clear_filters": "Clear",
+  "day_products_count": "%s products",
+  "day_product_count": "%s product",
+  "day_show_products": "Show %s products",
+  "day_show_product": "Show %s product",
+  "day_all_groups": "All groups",
+  "day_all_categories": "All",
+  "day_piece": "pc",
+  "day_search": "Search"
 }

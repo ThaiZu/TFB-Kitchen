@@ -61,72 +61,6 @@
         pointer-events: none;
     }
 
-    /* --- HEADER --- */
-    .fiche-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        padding: 20px 24px;
-        border-bottom: 1px solid #dee2e6;
-        gap: 20px;
-    }
-    .fiche-header-left { flex: 1; }
-    .fiche-category-label {
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #6c757d;
-        margin-bottom: 4px;
-    }
-    .fiche-product-name {
-        font-size: 1.9rem;
-        font-weight: 700;
-        color: #212529;
-        margin-bottom: 4px;
-        line-height: 1.2;
-    }
-    .fiche-product-desc {
-        color: #6c757d;
-        font-size: 0.88rem;
-        margin-bottom: 10px;
-    }
-    .fiche-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .fiche-badge {
-        display: inline-block;
-        padding: 3px 10px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        border-radius: 4px;
-    }
-    .fiche-badge-dlc  { background: #fff3cd; color: #856404; }
-    .fiche-badge-price { background: #d1e7dd; color: #0f5132; }
-    .fiche-badge-veg   { background: #d1e7dd; color: #0f5132; }
-    .fiche-badge-prep  { background: #fff3cd; color: #856404; }
-    .fiche-badge-nutri { background: #e7f1ff; color: #0a58ca; }
-    .fiche-badge-label { background: #f0f0f0; color: #333; }
-
-    .fiche-header-photo {
-        width: 180px;
-        min-width: 180px;
-        height: 130px;
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 6px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        color: #adb5bd;
-        font-size: 0.8rem;
-        position: relative;
-        overflow: hidden;
-    }
-    .fiche-header-photo img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        border-radius: 6px;
-    }
     .fiche-photo-label {
         position: absolute;
         bottom: 6px;
@@ -150,18 +84,6 @@
     .fiche-main { display: block; }
     .fiche-sec { padding: 20px 24px; min-width: 0; }
     .fiche-sec + .fiche-sec { border-top: 1px solid #dee2e6; }
-
-    /* Repli des données de gestion */
-    .fiche-admin { margin-top: 14px; }
-    .fiche-admin > summary {
-        cursor: pointer; list-style: none;
-        font-size: .78rem; font-weight: 600; color: #8a8178;
-        padding: 9px 0; min-height: 40px;
-        display: flex; align-items: center; gap: 7px;
-    }
-    .fiche-admin > summary::-webkit-details-marker { display: none; }
-    .fiche-admin > summary::before { content: '⌄'; font-size: 1rem; line-height: 1; }
-    .fiche-admin[open] > summary::before { content: '⌃'; }
 
     /* --- SECTION TITLE --- */
     /* Titres en clair (ni petites capitales grises, ni police condensée). */
@@ -200,31 +122,6 @@
         color: #842029;
     }
 
-    /* --- ALERGENY --- */
-    .allergen-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .allergen-chip {
-        padding: 3px 10px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        border-radius: 4px;
-        background: #fdeaea;
-        color: #842029;
-        border: 1px solid #f5c2c7;
-    }
-    .allergen-note {
-        font-size: 0.78rem;
-        color: #6c757d;
-        font-style: italic;
-    }
-
-    /* --- NOTATKA STORAGE/PODGRZEWANIE --- */
-    .fiche-note-box {
-        background: #fff3cd;
-        border: 1px solid #f1dfa6;
-        padding: 10px 14px;
-        border-radius: 8px;
-    }
-    .fiche-note-box p { font-size: 0.82rem; color: #664d03; line-height: 1.5; margin: 0; }
     .fiche-info-row {
         display: flex;
         align-items: center;
@@ -261,21 +158,6 @@
         justify-content: center;
         font-size: 0.72rem;
         font-weight: 700;
-    }
-
-    /* --- TYPY PRZYGOTOWANIA (czas) --- */
-    .prep-types { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .prep-type-chip {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: #e8f5e9;
-        border: 1px solid #a5d6a7;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 0.78rem;
-        color: #1b5e20;
-        font-weight: 600;
     }
 
     /* --- KOMPETENCJE --- */
@@ -352,9 +234,6 @@
     .package-materials-table td:last-child { white-space: nowrap; }
 
     @media (max-width: 768px) {
-        .fiche-main { flex-direction: column; }
-        .fiche-header { flex-direction: column; }
-        .fiche-hero { aspect-ratio: 1 / 1; }
         .plano-photos { flex-direction: column; }
         .fiche-plano-header { flex-direction: column; align-items: flex-start; }
     }
@@ -379,10 +258,6 @@
         .fiche-info-label     { min-width: 190px; }
         .fiche-step           { font-size: .98rem; padding: 14px 0; line-height: 1.55; }
         .fiche-step-num       { width: 30px; height: 30px; min-width: 30px; font-size: .82rem; }
-        .fiche-note-box p     { font-size: .95rem; line-height: 1.6; }
-        .fiche-product-desc   { font-size: 1rem; }
-        .fiche-badge          { font-size: .85rem; padding: 5px 12px; }
-        .allergen-note        { font-size: .88rem; }
         .package-materials-table td,
         .package-materials-table th { font-size: .95rem; padding: 11px 10px; }
         .fiche-sec            { padding: 22px 26px; }
@@ -445,10 +320,6 @@
         cursor: zoom-in;
     }
 
-    .fiche-tabs{display:flex;gap:5px;margin:12px 20px;padding:6px;background:#f4efe9;border:1px solid #e6dbcf;border-radius:10px}
-    .fiche-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#68594c;font:inherit;cursor:pointer}
-    .fiche-tabs button[aria-selected=true]{background:#f5e6e8;color:#8d1d2c;font-weight:700}
-    .fiche-tabs button:focus-visible{outline:3px solid var(--c-ambre,#b88c48);outline-offset:2px}
     .bk-card{margin:16px 20px;padding:16px;border:1px solid var(--c-line,#ded7cf);border-radius:10px;background:var(--c-surface,#fff)}
     .bk-card h3{font-size:1.3rem}.bk-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
     .bk-values div{min-width:0}.bk-values dt{font-size:.8rem;color:var(--c-muted,#70665d);font-weight:400}.bk-values dd{font-weight:600;margin:4px 0;overflow-wrap:anywhere}
@@ -472,8 +343,111 @@
         outline: 3px solid var(--c-ambre, #b88c48);
         outline-offset: 2px;
     }
-    #ficheBakingPanel[hidden],[data-fiche-general][hidden]{display:none!important}
-    @media(max-width:480px){.fiche-tabs{padding:10px;gap:8px}.bk-card{margin:12px;padding:12px}.bk-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:480px){.bk-card{margin:12px;padding:12px}.bk-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    /* ══ FICHE LISIBLE ══════════════════════════════════════════════════
+       Photo carrée à gauche, repères en tuiles égales, une seule barre de
+       sections qui reste en haut. Formes : rectangles aux coins arrondis,
+       aucune pastille. */
+    /* La barre de sections colle en haut : le cadre ne doit pas devenir un
+       conteneur de défilement (overflow:hidden le ferait). */
+    .fiche-wrap { border-color: #e6dbcf; border-radius: 12px; overflow: visible; overflow: clip; }
+    /* L'en-tête de l'application est opaque ici : le texte qui défile ne
+       transparaît plus derrière la barre de sections. */
+    .app-topbar { background: #f6f1ea; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+    .fiche-identity {
+        display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+        gap: 24px; padding: 24px; align-items: start;
+        border-bottom: 1px solid #e6dbcf;
+    }
+    .fiche-identity .fiche-hero {
+        max-width: none; width: 100%; margin: 0; aspect-ratio: 1 / 1;
+        border: 1px solid #e6dbcf; border-radius: 12px; background: #f3f0ec;
+    }
+    /* Sans photo : une bande basse au-dessus du nom, pas un grand carré vide. */
+    .fiche-identity:has(.kux-compact-photo) { grid-template-columns: minmax(0, 1fr); }
+    .fiche-identity .fiche-hero:has(.kux-compact-photo) { aspect-ratio: auto; min-height: 64px; }
+    .fiche-identity .fiche-hero-empty.kux-compact-photo { flex-direction: row; padding: 12px; }
+    .fiche-identity .fiche-hero-empty.kux-compact-photo i { flex: none; width: auto; font-size: 1.4rem; line-height: 1; }
+    .fiche-identity .fiche-hero-empty.kux-compact-photo i::before { vertical-align: 0; }
+
+    .fiche-info { display: grid; gap: 14px; min-width: 0; }
+    .fiche-category-label { margin: 0; font-size: .95rem; color: #6f655c; }
+    .fiche-info .fiche-product-name { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.15; color: #241f1c; overflow-wrap: anywhere; }
+
+    /* Six repères au plus, trois par ligne ; une ligne incomplète s'étale
+       sur toute la largeur, en tuiles égales. */
+    .fiche-facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+    .fiche-facts > div {
+        flex: 1 1 calc((100% - 20px) / 3); min-width: 0;
+        display: grid; gap: 3px; align-content: start; min-height: 72px;
+        padding: 10px 12px; background: #f7f3ee; border: 1px solid #e6dbcf; border-radius: 10px;
+    }
+    .fiche-facts dt { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .82rem; font-weight: 400; color: #6f655c; }
+    .fiche-facts dt i { color: #8d1d2c; font-size: .9rem; }
+    .fiche-facts dd { margin: 0; font-size: 1.08rem; font-weight: 600; line-height: 1.3; color: #241f1c; overflow-wrap: anywhere; }
+    .fiche-facts dd small { display: block; font-size: .8rem; font-weight: 400; color: #6f655c; }
+    .fiche-facts dd.fiche-fact-warn { color: #8a5a12; }
+
+    .fiche-traits { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: .95rem; color: #403831; }
+    .fiche-traits li { display: flex; align-items: center; gap: 6px; }
+    .fiche-traits i { color: #2d7a3e; }
+
+    .fiche-allergens { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: .98rem; font-weight: 600; line-height: 1.4; color: #8d1d2c; }
+    .fiche-allergens small { display: block; font-size: .85rem; font-weight: 400; color: #6f655c; }
+    .fiche-allergens-none { font-weight: 400; color: #403831; }
+    .fiche-allergens-none i { color: #2d7a3e; }
+
+    /* Barre de sections : collée sous l'en-tête, avec une marge pleine
+       autour pour que rien ne passe dans l'interstice. */
+    .fiche-section-nav {
+        margin: 12px 20px; top: calc(var(--app-topbar-height, 61px) + 8px);
+        box-shadow: 0 0 0 8px #fff;
+    }
+    .fiche-section-nav a { text-decoration: none; }
+    .fiche-section { border-top: 1px solid #e6dbcf; scroll-margin-top: 150px; }
+    .fiche-section-nav + .fiche-section { border-top: 0; }
+    .fiche-section-heading {
+        margin: 0; padding: 22px 26px 0;
+        font-family: var(--font-ui, inherit); font-size: 1.3rem; font-weight: 700; color: #241f1c; letter-spacing: 0;
+    }
+    .fiche-section-heading:focus { outline: none; }
+    .fiche-section-heading:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 4px; border-radius: 6px; }
+    #ficheGallery .fiche-plano, #ficheSales .fiche-plano { border-top: 0; }
+    #ficheSales .fiche-plano { padding-top: 8px; }
+    .fiche-sales { padding: 14px 26px 0; }
+    /* Titre, rangées, cartes de cuisson et emballage partent du même bord. */
+    .fiche-section .fiche-sec { padding: 16px 26px 22px; }
+    .fiche-section .fiche-plano { padding: 16px 26px 22px; }
+    .fiche-section .bk-card { margin: 16px 26px; }
+    .fiche-section .bk-note { padding: 16px 26px; }
+    .fiche-plano-title { margin: 0; }
+
+    /* Temps de préparation : tuiles égales, libellé puis durée. */
+    .prep-types { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .prep-type {
+        flex: 1 1 calc((100% - 20px) / 3); min-width: 0;
+        display: grid; gap: 3px; align-content: start;
+        padding: 10px 12px; background: #f7f3ee; border: 1px solid #e6dbcf; border-radius: 10px;
+        font-size: .85rem; color: #6f655c; overflow-wrap: anywhere;
+    }
+    .prep-type strong { font-size: 1.08rem; font-weight: 600; color: #241f1c; }
+
+    @media (max-width: 700px) {
+        .fiche-identity { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+        .fiche-info .fiche-product-name { font-size: 1.7rem; }
+        .fiche-facts { gap: 8px; }
+        .fiche-facts > div { flex-basis: calc((100% - 8px) / 2); min-height: 66px; padding: 9px 10px; }
+        .fiche-section-nav { margin: 10px 12px; }
+        .fiche-section-nav a { font-size: .88rem; }
+        .fiche-section-heading { padding: 18px 16px 0; font-size: 1.2rem; }
+        .fiche-sales { padding: 12px 16px 0; }
+        .fiche-section .fiche-sec, .fiche-section .fiche-plano { padding: 12px 16px 18px; }
+        .fiche-section .bk-card { margin: 12px 16px; }
+        .fiche-section .bk-note { padding: 12px 16px; }
+        .prep-types { gap: 8px; }
+        .prep-type { flex-basis: calc((100% - 16px) / 3); padding: 9px 10px; }
+    }
 </style>
 {% endblock %}
 
@@ -501,216 +475,153 @@
     {% set package = product.getPackage() %}
     {% set allAllergens = product.getAllAllergens() %}
 
+    {% set decimalSep = (lang_code ?? 'fr') == 'en' ? '.' : ',' %}
+    {% set hasPrepTypes = preparation and preparation.hasTypes() %}
+    {% set hasPrepSteps = preparation and preparation.hasSteps() %}
+    {% set hasRecipeElements = recipe and recipe.hasElements() %}
+    {% set recipeYield = recipe ? recipe.getYieldQuantity() : null %}
+    {% set hasRecipe = hasPrepTypes or hasPrepSteps or hasRecipeElements or recipeYield > 0 or product.hasCompetences() %}
+    {% set hasPhoto1gallery = photos and photos.hasPhoto1() %}
+    {% set hasPhoto2gallery = photos and photos.hasPhoto2() %}
+    {% set hasPhoto3gallery = photos and photos.hasPhoto3() %}
+    {% set hasMainGallery = productPhotoUrl is not empty %}
+    {% set hasGallery = hasPhoto1gallery or hasPhoto2gallery or hasPhoto3gallery or hasMainGallery %}
+
+    {# Données déjà présentes sur la fiche, mises en forme une seule fois. #}
+    {% set shelfLife = '' %}{% set price = '' %}{% set storage = '' %}{% set labelSize = '' %}
+    {% if obj %}
+        {% if obj.getShelfLifeMinutes() %}
+            {% set h = (obj.getShelfLifeMinutes() / 60)|round(0, 'floor') %}
+            {% set m = obj.getShelfLifeMinutes() % 60 %}
+            {% set shelfLife = (h > 0 ? h ~ ' ' ~ translations.hours : '') ~ (m > 0 ? (h > 0 ? ' ' : '') ~ m ~ ' min' : '') ~ (obj.getShelfLifeCategory() ? ' · ' ~ obj.getShelfLifeCategory() : '') %}
+        {% endif %}
+        {% if obj.getSuggestedSalePrice() %}{% set price = obj.getSuggestedSalePrice()|number_format(2, decimalSep, ' ') ~ ' €' %}{% endif %}
+        {% set storage = obj.getStorageName() ~ (obj.getStorageName() and obj.getStorageTemperature() ? ' · ' : '') ~ (obj.getStorageTemperature() ? obj.getStorageTemperature() ~ ' °C' : '') %}
+        {% if obj.getLabelSize() %}{% set labelSize = obj.getLabelSize()|replace({'x': ' × ', 'X': ' × '}) %}{% endif %}
+    {% endif %}
+    {% set hasSales = (obj and (price or obj.getQuantityPerLabel() or obj.getTaxValPerc())) or package %}
+
     {# ====================================================== #}
     {# KARTA TECHNICZNA                                       #}
     {# ====================================================== #}
     <div class="fiche-wrap mb-4">
 
-        {# ---- PHOTO, EN TÊTE ET SUR TOUTE LA LARGEUR ----
-           Elle vivait dans un coin de l'en-tête, en 180x130. Or en cuisine
-           on compare ce qu'on a produit à ce qu'on doit obtenir : sur cette
-           fiche, c'est l'image qui porte l'information, pas le texte. Elle
-           passe donc devant, en pleine largeur, bornée en hauteur pour que
-           la lecture puisse commencer sans faire défiler. #}
-        <div class="fiche-hero" id="fichePhotos">
-            {% if productPhotoUrl %}
-                <img src="{{ productPhotoUrl }}"
-                     alt="{{ product.getName() }}"
-                     class="fiche-zoomable"
-                     onclick="ficheLightboxOpen(this)"
-                     onerror="ficheImgError(this)">
-                <span class="fiche-hero-zoom" aria-hidden="true"><i class="bi bi-arrows-fullscreen"></i></span>
-            {% else %}
-                <div class="fiche-hero-empty kux-compact-photo">
-                    <i class="bi bi-box-seam"></i>
-                    <span>{{ translations.no_photo }}</span>
-                </div>
-            {% endif %}
-        </div>
-
-        {# ---- HEADER ---- #}
-        <div class="fiche-header">
-            <div class="fiche-header-left">
-                {% if obj %}
-                    <div class="fiche-category-label">
-                        {{ obj.getCategoryName() ?: translations.no_category }}
+        {# ---- IDENTITÉ ----
+           Photo carrée à gauche (pleine largeur sur téléphone), et à côté
+           tout ce qu'on vérifie d'un coup d'œil : le nom, six repères de même
+           taille, les caractéristiques et les allergènes. Plus de pastilles :
+           chaque valeur a son libellé. #}
+        <div class="fiche-identity">
+            <div class="fiche-hero" id="fichePhotos">
+                {% if productPhotoUrl %}
+                    <img src="{{ productPhotoUrl }}"
+                         alt="{{ product.getName() }}"
+                         class="fiche-zoomable"
+                         onclick="ficheLightboxOpen(this)"
+                         onerror="ficheImgError(this)">
+                    <span class="fiche-hero-zoom" aria-hidden="true"><i class="bi bi-arrows-fullscreen"></i></span>
+                {% else %}
+                    <div class="fiche-hero-empty kux-compact-photo">
+                        <i class="bi bi-box-seam"></i>
+                        <span>{{ translations.no_photo }}</span>
                     </div>
+                {% endif %}
+            </div>
+
+            <div class="fiche-info">
+                {% if obj %}
+                    <p class="fiche-category-label">{{ obj.getCategoryName() ?: translations.no_category }}</p>
                 {% endif %}
                 <h1 class="fiche-product-name">{{ product.getName() }}</h1>
 
-                {# Opis – pozycjonowanie lub przechowywanie jako podtytuł #}
-                {% if obj and obj.getStorageDescription() %}
-                    <p class="fiche-product-desc">
-                        <i class="bi bi-thermometer-half me-1"></i>{{ obj.getStorageDescription() }}
-                        {% if obj.getPositioningDescription() %}
-                            &nbsp;·&nbsp;{{ obj.getPositioningDescription() }}
-                        {% endif %}
-                    </p>
-                {% elseif obj and obj.getPositioningName() %}
-                    <p class="fiche-product-desc">{{ obj.getPositioningName() }}</p>
-                {% endif %}
-
-                {# Odznaki #}
-                <div class="fiche-badges">
-                    {% if obj %}
-                        {% if obj.getShelfLifeMinutes() %}
-                            {% set h = (obj.getShelfLifeMinutes() / 60)|round(0, 'floor') %}
-                            {% set m = obj.getShelfLifeMinutes() % 60 %}
-                            <span class="fiche-badge fiche-badge-dlc">
-                                <i class="bi bi-clock me-1"></i>DLC
-                                {% if h > 0 %}{{ h }}{{ translations.hours }}{% endif %}{% if m > 0 %} {{ m }}min{% endif %}
-                                {% if obj.getShelfLifeCategory() %} · {{ obj.getShelfLifeCategory() }}{% endif %}
-                            </span>
-                        {% endif %}
-                        {% if obj.getSuggestedSalePrice() %}
-                            <span class="fiche-badge fiche-badge-price">
-                                <i class="bi bi-tag me-1"></i>{{ obj.getSuggestedSalePrice() }} €
-                            </span>
-                        {% endif %}
-                        {% if obj.getIsVegetarian() %}
-                            <span class="fiche-badge fiche-badge-veg">
-                                <i class="bi bi-leaf me-1"></i>{{ translations.vegetarian }}
-                            </span>
-                        {% endif %}
-                        {% if obj.getIsPreparedBeforeSales() %}
-                            <span class="fiche-badge fiche-badge-prep">
-                                <i class="bi bi-clock-history me-1"></i>{{ translations.prepared_before }}
-                            </span>
-                        {% endif %}
-                        {% if obj.getNutriscore() %}
-                            <span class="fiche-badge fiche-badge-nutri">Nutri-Score {{ obj.getNutriscore()|upper }}</span>
-                        {% endif %}
-                        {% if obj.getLabelSize() %}
-                            <span class="fiche-badge fiche-badge-label">
-                                <i class="bi bi-upc me-1"></i>{{ obj.getLabelSize() }}
-                            </span>
-                        {% endif %}
+                {% if obj and (shelfLife or price or obj.getSingleWeight() or storage or obj.getPositioningName() or obj.getPositioningDescription() or labelSize) %}
+                <dl class="fiche-facts">
+                    {% if shelfLife %}
+                        <div data-fiche-fact="shelf-life"><dt><i class="bi bi-clock" aria-hidden="true"></i>{{ translations.fiche_shelf_life }}</dt><dd class="fiche-fact-warn">{{ shelfLife }}</dd></div>
                     {% endif %}
-                </div>
-            </div>
+                    {% if price %}
+                        <div data-fiche-fact="price"><dt><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.fiche_price }}</dt><dd>{{ price }}</dd></div>
+                    {% endif %}
+                    {% if obj.getSingleWeight() %}
+                        <div data-fiche-fact="weight"><dt><i class="bi bi-box" aria-hidden="true"></i>{{ translations.single_weight }}</dt><dd>{{ obj.getSingleWeight() }} g</dd></div>
+                    {% endif %}
+                    {% if storage %}
+                        <div data-fiche-fact="storage"><dt><i class="bi bi-thermometer-half" aria-hidden="true"></i>{{ translations.storage }}</dt><dd>{{ storage }}</dd></div>
+                    {% endif %}
+                    {% if obj.getPositioningName() or obj.getPositioningDescription() %}
+                        <div data-fiche-fact="location"><dt><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ translations.fiche_location }}</dt><dd>{{ obj.getPositioningName() ?: obj.getPositioningDescription() }}{% if obj.getPositioningName() and obj.getPositioningDescription() %}<small>{{ obj.getPositioningDescription() }}</small>{% endif %}</dd></div>
+                    {% endif %}
+                    {% if labelSize %}
+                        <div data-fiche-fact="label"><dt><i class="bi bi-upc" aria-hidden="true"></i>{{ translations.fiche_label }}</dt><dd>{{ labelSize }}</dd></div>
+                    {% endif %}
+                </dl>
+                {% endif %}
 
-        </div>
+                {% if obj and (obj.getIsVegetarian() or obj.getIsPreparedBeforeSales() or obj.getStorageDescription() or obj.getReheatingTimeMinutes() > 0 or obj.getNutriscore()) %}
+                <ul class="fiche-traits">
+                    {% if obj.getIsVegetarian() %}<li><i class="bi bi-check2" aria-hidden="true"></i>{{ translations.vegetarian }}</li>{% endif %}
+                    {% if obj.getIsPreparedBeforeSales() %}<li><i class="bi bi-clock-history" aria-hidden="true"></i>{{ translations.prepared_before }}</li>{% endif %}
+                    {% if obj.getStorageDescription() %}<li><i class="bi bi-bag" aria-hidden="true"></i>{{ obj.getStorageDescription() }}</li>{% endif %}
+                    {% if obj.getReheatingTimeMinutes() > 0 %}<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ translations.fiche_reheating|replace({'%s': obj.getReheatingTimeMinutes() ~ ' min' ~ (obj.getReheatingTemperatureCelsius() > 0 ? ' · ' ~ obj.getReheatingTemperatureCelsius() ~ ' °C' : '')}) }}</li>{% endif %}
+                    {% if obj.getNutriscore() %}<li><i class="bi bi-clipboard-check" aria-hidden="true"></i>Nutri-Score {{ obj.getNutriscore()|upper }}</li>{% endif %}
+                </ul>
+                {% endif %}
 
-        <nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
-            <a href="#ficheGeneralPanel">{{ translations.kux_recipe }}</a>
-            <a href="#ficheBakingPanel">{{ translations.bk_tab_baking }}</a>
-            <a href="#fichePhotos">{{ translations.kux_photos }}</a>
-            {% if obj and (obj.getQuantityPerLabel() or obj.getTaxValPerc()) %}<a href="#ficheSales">{{ translations.kux_sales }}</a>{% endif %}
-        </nav>
-        <div class="fiche-tabs" role="tablist" aria-label="{{ translations.product_info }}">
-            <button type="button" role="tab" id="ficheGeneralTab" aria-controls="ficheGeneralPanel" aria-selected="true" tabindex="0">{{ translations.bk_tab_general }}</button>
-            <button type="button" role="tab" id="ficheBakingTab" aria-controls="ficheBakingPanel" aria-selected="false" tabindex="-1">{{ translations.bk_tab_baking }}</button>
-        </div>
-        <div id="ficheGeneralPanel" role="tabpanel" aria-labelledby="ficheGeneralTab" data-fiche-general>
-        {# ---- MAIN 2 KOLUMNY ---- #}
-        <div class="fiche-main">
-            <div class="fiche-sec">
-
-                {# ALERGENY #}
-                <h4 class="fiche-section-title">
-                    <i class="bi bi-exclamation-triangle me-1"></i>{{ translations.allergens }}
-                </h4>
                 {% if allAllergens is not empty %}
-                    <div class="allergen-chips">
-                        {% for allergen in allAllergens %}
-                            <span class="allergen-chip">{{ allergen }}</span>
-                        {% endfor %}
-                    </div>
-                    <p class="allergen-note">→ {{ translations.allergens_check }}</p>
-                {% else %}
-                    <p class="text-muted small">{{ translations.no_allergens }}</p>
-                {% endif %}
-
-                {# PRZECHOWYWANIE #}
-                {% if obj %}
-                <h4 class="fiche-section-title">
-                    <i class="bi bi-thermometer-half me-1"></i>{{ translations.storage_conditions }}
-                </h4>
-                <div class="fiche-note-box">
-                    <p>
-                        {% if obj.getStorageName() %}
-                            <strong>{{ obj.getStorageName() }}</strong>
-                            {% if obj.getStorageDescription() %} — {{ obj.getStorageDescription() }}{% endif %}
-                        {% endif %}
-                        {% if obj.getStorageTemperature() %}
-                            <br><i class="bi bi-thermometer-half fiche-note-icon" aria-hidden="true"></i>{{ translations.storage_temperature }}: <strong>{{ obj.getStorageTemperature() }}°C</strong>
-                        {% endif %}
-                        {% if obj.getReheatingTimeMinutes() and obj.getReheatingTimeMinutes() > 0 %}
-                            <br><i class="bi bi-clock fiche-note-icon" aria-hidden="true"></i>{{ translations.reheating }}: <strong>{{ obj.getReheatingTimeMinutes() }} min</strong>
-                            {% if obj.getReheatingTemperatureCelsius() and obj.getReheatingTemperatureCelsius() > 0 %}
-                                / <strong>{{ obj.getReheatingTemperatureCelsius() }}°C</strong>
-                            {% endif %}
-                        {% endif %}
-                        {% if obj.getPositioningName() %}
-                            <br><i class="bi bi-geo-alt fiche-note-icon" aria-hidden="true"></i>{{ translations.positioning }}: <strong>{{ obj.getPositioningName() }}</strong>
-                            {% if obj.getPositioningDescription() %} — {{ obj.getPositioningDescription() }}{% endif %}
-                        {% endif %}
+                    <p class="fiche-allergens" data-fiche-allergens>
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <span>{{ translations.fiche_allergens_list|replace({'%s': allAllergens|join(', ')}) }}<small>{{ translations.allergens_check }}</small></span>
                     </p>
-                </div>
-
-                {# INFORMACJE DODATKOWE #}
-                <h4 class="fiche-section-title mt-3">
-                    <i class="bi bi-info-circle me-1"></i>{{ translations.product_details }}
-                </h4>
-                {% if obj.getSingleWeight() %}
-                    <div class="fiche-info-row">
-                        <span class="fiche-info-label">{{ translations.single_weight }}</span>
-                        <span class="fiche-info-value">{{ obj.getSingleWeight() }} g</span>
-                    </div>
+                {% else %}
+                    <p class="fiche-allergens fiche-allergens-none" data-fiche-allergens>
+                        <i class="bi bi-check2" aria-hidden="true"></i><span>{{ translations.no_allergens }}</span>
+                    </p>
                 {% endif %}
-                {% if recipe and recipe.getYieldQuantity() %}
-                    <div class="fiche-info-row">
-                        <span class="fiche-info-label">{{ translations.yield }}</span>
-                        <span class="fiche-info-value">{{ recipe.getYieldQuantity()|round }} pcs</span>
-                    </div>
-                {% endif %}
-                {# Étiquetage et TVA ne servent pas à produire : ils descendent
-                   dans un repli, ouvrable quand on en a besoin. Sur une tablette
-                   de cuisine, un taux de TVA au milieu des conditions de service
-                   n'est que du bruit. #}
-                {% if obj.getQuantityPerLabel() or obj.getTaxValPerc() %}
-                    <details class="fiche-admin" id="ficheSales">
-                        <summary>{{ translations.admin_data }}</summary>
-                        {% if obj.getQuantityPerLabel() %}
-                            <div class="fiche-info-row">
-                                <span class="fiche-info-label">{{ translations.quantity_per_label }}</span>
-                                <span class="fiche-info-value">{{ obj.getQuantityPerLabel() }}</span>
-                            </div>
-                        {% endif %}
-                        {% if obj.getTaxValPerc() %}
-                            <div class="fiche-info-row">
-                                <span class="fiche-info-label">{{ translations.tax }}</span>
-                                <span class="fiche-info-value">{{ obj.getTaxValPerc() }}%</span>
-                            </div>
-                        {% endif %}
-                    </details>
-                {% endif %}
-                {% endif %}{# /if obj #}
-
             </div>
+        </div>
 
+        {# ---- UNE SEULE BARRE DE SECTIONS ----
+           Elle reste visible en haut pendant la lecture. Un appui fait défiler
+           jusqu'à la section et y place le focus ; la section lue reste
+           surlignée. Plus de bascule « Paramètres généraux / de cuisson » :
+           la cuisson est une section comme les autres. #}
+        <nav class="kux-section-nav fiche-section-nav" aria-label="{{ translations.kux_sections }}">
+            {% if hasRecipe %}<a href="#ficheGeneralPanel">{{ translations.kux_recipe }}</a>{% endif %}
+            <a href="#ficheBakingPanel">{{ translations.fiche_baking }}</a>
+            {% if hasGallery %}<a href="#ficheGallery">{{ translations.kux_photos }}</a>{% endif %}
+            {% if hasSales %}<a href="#ficheSales">{{ translations.kux_sales }}</a>{% endif %}
+        </nav>
+
+        {# ---- RECETTE ---- #}
+        {% if hasRecipe %}
+        <section id="ficheGeneralPanel" class="fiche-section" aria-labelledby="ficheRecipeTitle">
+            <h2 class="fiche-section-heading" id="ficheRecipeTitle" tabindex="-1">{{ translations.kux_recipe }}</h2>
             <div class="fiche-sec">
 
-                {# PRZYGOTOWANIE – typy #}
-                {% if preparation and preparation.hasTypes() %}
+                {# Temps de préparation : des tuiles égales, libellé puis durée. #}
+                {% if hasPrepTypes %}
                     <div class="prep-types">
                         {% for type in preparation.getTypes() %}
-                            <span class="prep-type-chip">
-                                <i class="bi bi-stopwatch"></i>
-                                {{ type.getName() }}
-                                {% if type.getDurationMinutes() %}
-                                    <strong>{{ type.getDurationMinutes() }} min</strong>
-                                {% endif %}
-                            </span>
+                            <div class="prep-type">
+                                <span>{{ type.getName() }}</span>
+                                {% if type.getDurationMinutes() %}<strong>{{ type.getDurationMinutes() }} min</strong>{% endif %}
+                            </div>
                         {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if recipeYield > 0 and not hasRecipeElements %}
+                    <div class="fiche-info-row">
+                        <span class="fiche-info-label">{{ translations.yield }}</span>
+                        <span class="fiche-info-value">{{ recipeYield|round }} pcs</span>
                     </div>
                 {% endif %}
 
                 {# KROKI PRZYGOTOWANIA #}
-                {% if preparation and preparation.hasSteps() %}
-                    <h4 class="fiche-section-title" style="margin-top:{% if preparation.hasTypes() %}0{% else %}0{% endif %}">
+                {% if hasPrepSteps %}
+                    <h3 class="fiche-section-title">
                         <i class="bi bi-list-ol me-1"></i>{{ translations.preparation }}
-                    </h4>
+                    </h3>
                     {% for step in preparation.getSteps() %}
                         <div class="fiche-step">
                             <div class="fiche-step-num">{{ step.getStepNumber() }}</div>
@@ -718,16 +629,12 @@
                         </div>
                     {% endfor %}
                 {% endif %}
-                {# Une section « Préparation » titrée pour n'afficher qu'un tiret
-                   occupait une place et faisait chercher une information qui
-                   n'existe pas. Sans étapes, elle disparaît. #}
 
                 {# RECEPTURA SZCZEGÓŁOWA (drzewo składników z ilościami) #}
-                {% if recipe and recipe.hasElements() %}
-                    <h4 class="fiche-section-title">
+                {% if hasRecipeElements %}
+                    <h3 class="fiche-section-title">
                         <i class="bi bi-diagram-3 me-1"></i>{{ translations.recipe_quantities }}
-                    </h4>
-                    {% set recipeYield = recipe.getYieldQuantity() %}
+                    </h3>
                     {% if recipeYield > 0 %}
                         {# Des pièces se comptent en entiers : 1.00 devient 1. #}
                         {% set recipePieces = max(1, recipeYield|round) %}
@@ -769,9 +676,9 @@
 
                 {# WYMAGANE KOMPETENCJE #}
                 {% if product.hasCompetences() %}
-                    <h4 class="fiche-section-title">
+                    <h3 class="fiche-section-title">
                         <i class="bi bi-mortarboard me-1"></i>{{ translations.required_competences }}
-                    </h4>
+                    </h3>
                     {% for competence in product.getCompetences() %}
                         <div class="competence-item">
                             <div class="competence-icon">
@@ -788,112 +695,133 @@
                 {% endif %}
 
             </div>
-
-        </div>{# /fiche-main #}
-
-        {# ---- EMBALLAGE – pleine largeur. Les encarts « Présentation » et
-             « Exposition » reviendront avec leur module ; d'ici là, rien de vide. ---- #}
-        {% if package %}
-        <div class="fiche-plano">
-            <div class="fiche-plano-header">
-                <span class="fiche-plano-title">
-                    <i class="bi bi-box me-1" aria-hidden="true"></i>{{ translations.planogram }}
-                </span>
-                <span class="text-muted" style="font-size:0.8rem">
-                    {{ package.getName() }}
-                    {% if package.getDescription() %} — {{ package.getDescription() }}{% endif %}
-                </span>
-            </div>
-            {% if package.hasMaterials() %}
-                <table class="table table-sm table-hover package-materials-table mb-0" aria-label="{{ translations.packaging_materials }}">
-                    <thead class="table-light">
-                        <tr>
-                            <th>{{ translations.material_name }}</th>
-                            <th class="text-center">{{ translations.quantity }}</th>
-                            <th class="text-center">{{ translations.unit }}</th>
-                            <th class="text-end">{{ translations.price_gross }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for material in package.getMaterials() %}
-                            <tr>
-                                <td>{{ material.getName() }}</td>
-                                <td class="text-center">{{ material.getQuantity() }}</td>
-                                <td class="text-center">{{ material.getUnitName() }}</td>
-                                <td class="text-end">{{ material.getBaseUnitPriceGross()|number_format(3, ',', ' ') }} €</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% endif %}
-        </div>
+        </section>
         {% endif %}
 
-        </div>{# /general panel #}
-        <div id="ficheBakingPanel" role="tabpanel" aria-labelledby="ficheBakingTab" hidden>
+        {# ---- CUISSON ---- #}
+        <section id="ficheBakingPanel" class="fiche-section" aria-labelledby="ficheBakingTitle">
+            <h2 class="fiche-section-heading" id="ficheBakingTitle" tabindex="-1">{{ translations.fiche_baking }}</h2>
             {% include 'knowledge/product/_baking.twig' %}
-        </div>
+        </section>
+
+        {# ---- PHOTOS ---- #}
+        {% if hasGallery %}
+        <section id="ficheGallery" class="fiche-section" aria-labelledby="ficheGalleryTitle">
+            <h2 class="fiche-section-heading" id="ficheGalleryTitle" tabindex="-1">{{ translations.kux_photos }}</h2>
+            <div class="fiche-plano">
+                <div class="plano-photos">
+                    {% if hasPhoto1gallery %}
+                        <div class="plano-photo">
+                            <img src="{{ photos.getPhoto1Url() }}"
+                                 alt="{{ product.getName() }} - photo 1"
+                                 class="fiche-zoomable"
+                                 onclick="ficheLightboxOpen(this)"
+                                 onerror="ficheImgErrorSmall(this)">
+                            <span class="fiche-photo-label">{{ translations.photo_1 }}</span>
+                        </div>
+                    {% endif %}
+                    {% if hasPhoto2gallery %}
+                        <div class="plano-photo">
+                            <img src="{{ photos.getPhoto2Url() }}"
+                                 alt="{{ product.getName() }} - photo 2"
+                                 class="fiche-zoomable"
+                                 onclick="ficheLightboxOpen(this)"
+                                 onerror="ficheImgErrorSmall(this)">
+                            <span class="fiche-photo-label">{{ translations.photo_2 }}</span>
+                        </div>
+                    {% endif %}
+                    {% if hasPhoto3gallery %}
+                        <div class="plano-photo">
+                            <img src="{{ photos.getPhoto3Url() }}"
+                                 alt="{{ product.getName() }} - photo 3"
+                                 class="fiche-zoomable"
+                                 onclick="ficheLightboxOpen(this)"
+                                 onerror="ficheImgErrorSmall(this)">
+                            <span class="fiche-photo-label">{{ translations.photo_3 }}</span>
+                        </div>
+                    {% endif %}
+                    {% if hasMainGallery %}
+                        <div class="plano-photo">
+                            <img src="{{ productPhotoUrl }}"
+                                 alt="{{ product.getName() }} - main"
+                                 class="fiche-zoomable"
+                                 onclick="ficheLightboxOpen(this)"
+                                 onerror="ficheImgErrorSmall(this)">
+                            <span class="fiche-photo-label">{{ translations.main_photo }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        {# ---- VENTE ----
+           Prix, étiquetage, TVA et emballage : ce qui sert au comptoir,
+           regroupé après la production. #}
+        {% if hasSales %}
+        <section id="ficheSales" class="fiche-section" aria-labelledby="ficheSalesTitle">
+            <h2 class="fiche-section-heading" id="ficheSalesTitle" tabindex="-1">{{ translations.kux_sales }}</h2>
+            {% if obj and (price or obj.getQuantityPerLabel() or obj.getTaxValPerc()) %}
+            <div class="fiche-sales">
+                {% if price %}
+                    <div class="fiche-info-row">
+                        <span class="fiche-info-label">{{ translations.suggested_price }}</span>
+                        <span class="fiche-info-value">{{ price }}</span>
+                    </div>
+                {% endif %}
+                {% if obj.getQuantityPerLabel() %}
+                    <div class="fiche-info-row">
+                        <span class="fiche-info-label">{{ translations.quantity_per_label }}</span>
+                        <span class="fiche-info-value">{{ obj.getQuantityPerLabel() }}</span>
+                    </div>
+                {% endif %}
+                {% if obj.getTaxValPerc() %}
+                    <div class="fiche-info-row">
+                        <span class="fiche-info-label">{{ translations.tax }}</span>
+                        <span class="fiche-info-value">{{ obj.getTaxValPerc() }}%</span>
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if package %}
+            <div class="fiche-plano">
+                <div class="fiche-plano-header">
+                    <h3 class="fiche-plano-title">
+                        <i class="bi bi-box me-1" aria-hidden="true"></i>{{ translations.planogram }}
+                    </h3>
+                    <span class="text-muted fiche-plano-name">
+                        {{ package.getName() }}
+                        {% if package.getDescription() %} — {{ package.getDescription() }}{% endif %}
+                    </span>
+                </div>
+                {% if package.hasMaterials() %}
+                    <table class="table table-sm table-hover package-materials-table mb-0" aria-label="{{ translations.packaging_materials }}">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ translations.material_name }}</th>
+                                <th class="text-center">{{ translations.quantity }}</th>
+                                <th class="text-center">{{ translations.unit }}</th>
+                                <th class="text-end">{{ translations.price_gross }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for material in package.getMaterials() %}
+                                <tr>
+                                    <td>{{ material.getName() }}</td>
+                                    <td class="text-center">{{ material.getQuantity() }}</td>
+                                    <td class="text-center">{{ material.getUnitName() }}</td>
+                                    <td class="text-end">{{ material.getBaseUnitPriceGross()|number_format(3, ',', ' ') }} €</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
     </div>{# /fiche-wrap #}
 
-
-    {# ---- GALERIA ZDJEC ---- #}
-    {% set hasPhoto1gallery = photos and photos.hasPhoto1() %}
-    {% set hasPhoto2gallery = photos and photos.hasPhoto2() %}
-    {% set hasPhoto3gallery = photos and photos.hasPhoto3() %}
-    {% set hasMainGallery = productPhotoUrl is not empty %}
-    {% if hasPhoto1gallery or hasPhoto2gallery or hasPhoto3gallery or hasMainGallery %}
-    <div class="fiche-wrap mb-4" data-fiche-general>
-        <div class="fiche-plano">
-            <div class="fiche-plano-header">
-                <span class="fiche-plano-title">
-                    <i class="bi bi-images me-1"></i>{{ translations.photos }}
-                </span>
-            </div>
-            <div class="plano-photos">
-                {% if hasPhoto1gallery %}
-                    <div class="plano-photo">
-                        <img src="{{ photos.getPhoto1Url() }}"
-                             alt="{{ product.getName() }} - photo 1"
-                             class="fiche-zoomable"
-                             onclick="ficheLightboxOpen(this)"
-                             onerror="ficheImgErrorSmall(this)">
-                        <span class="fiche-photo-label">{{ translations.photo_1 }}</span>
-                    </div>
-                {% endif %}
-                {% if hasPhoto2gallery %}
-                    <div class="plano-photo">
-                        <img src="{{ photos.getPhoto2Url() }}"
-                             alt="{{ product.getName() }} - photo 2"
-                             class="fiche-zoomable"
-                             onclick="ficheLightboxOpen(this)"
-                             onerror="ficheImgErrorSmall(this)">
-                        <span class="fiche-photo-label">{{ translations.photo_2 }}</span>
-                    </div>
-                {% endif %}
-                {% if hasPhoto3gallery %}
-                    <div class="plano-photo">
-                        <img src="{{ photos.getPhoto3Url() }}"
-                             alt="{{ product.getName() }} - photo 3"
-                             class="fiche-zoomable"
-                             onclick="ficheLightboxOpen(this)"
-                             onerror="ficheImgErrorSmall(this)">
-                        <span class="fiche-photo-label">{{ translations.photo_3 }}</span>
-                    </div>
-                {% endif %}
-                {% if hasMainGallery %}
-                    <div class="plano-photo">
-                        <img src="{{ productPhotoUrl }}"
-                             alt="{{ product.getName() }} - main"
-                             class="fiche-zoomable"
-                             onclick="ficheLightboxOpen(this)"
-                             onerror="ficheImgErrorSmall(this)">
-                        <span class="fiche-photo-label">{{ translations.main_photo }}</span>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    {% endif %}
 
     {# Lightbox #}
     <div class="fiche-lightbox" id="ficheLightbox" role="dialog" aria-modal="true"
@@ -908,25 +836,46 @@
 {% block scripts %}
 <script>
 (function(){
-    const tabs=[...document.querySelectorAll('.fiche-tabs [role=tab]')];
-    const sectionNav=document.querySelector('.kux-section-nav');
-    function openSection(link,scroll){
-        const id=link.hash.slice(1),target=document.getElementById(id);
-        if(!target)return;
-        select(document.getElementById(id==='ficheBakingPanel'?'ficheBakingTab':'ficheGeneralTab'));
-        if(target.matches('details'))target.open=true;
-        sectionNav.querySelectorAll('a').forEach(item=>item.setAttribute('aria-current',item===link?'location':'false'));
-        if(scroll){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+    // Une seule barre de sections : un appui fait défiler jusqu'à la section,
+    // juste sous la barre, et y place le focus ; la section lue reste surlignée.
+    const nav=document.querySelector('.fiche-section-nav');
+    if(!nav)return;
+    const topbar=document.querySelector('.app-topbar'),gap=8;
+    const pairs=[...nav.querySelectorAll('a')].map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(([,target])=>target);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let pinned=null;
+    function place(){const height=topbar?Math.round(topbar.getBoundingClientRect().height):0;nav.style.top=(height+gap)+'px';return height+gap+nav.offsetHeight+12;}
+    function mark(link){for(const [item] of pairs)item.setAttribute('aria-current',item===link?'location':'false');}
+    function open(link,smooth){
+        const target=document.getElementById(link.hash.slice(1));if(!target)return;
+        const heading=target.querySelector('.fiche-section-heading')||target;
+        pinned=link;mark(link);
+        scrollTo({top:Math.max(0,target.getBoundingClientRect().top+scrollY-place()),behavior:smooth&&!reduced.matches?'smooth':'auto'});
+        heading.tabIndex=-1;heading.focus({preventScroll:true});
     }
-    sectionNav?.addEventListener('click',event=>{
+    function current(){
+        if(pinned)return;
+        const offset=place()+1,end=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+        const visible=pairs.filter(([,target])=>target.getClientRects().length);
+        const reached=visible.filter(([,target])=>target.getBoundingClientRect().top<=offset);
+        mark((end?visible.at(-1):reached.at(-1)||visible[0])?.[0]);
+    }
+    nav.addEventListener('click',event=>{
         const link=event.target.closest('a');
-        if(!link||!document.getElementById(link.hash.slice(1)))return;
-        event.preventDefault();history.replaceState(null,'',link.hash);openSection(link,true);
+        if(!link||event.ctrlKey||event.metaKey||event.shiftKey||!document.getElementById(link.hash.slice(1)))return;
+        event.preventDefault();history.replaceState(null,'',link.hash);open(link,true);
     });
-    const direct=[...sectionNav?.querySelectorAll('a')||[]].find(link=>link.hash===location.hash);
-    if(direct)openSection(direct,true);
-    function select(tab){if(!tab)return;const baking=tab.id==='ficheBakingTab';tabs.forEach(button=>{button.setAttribute('aria-selected',String(button===tab));button.tabIndex=button===tab?0:-1;});document.querySelectorAll('[data-fiche-general]').forEach(panel=>panel.hidden=baking);document.getElementById('ficheBakingPanel').hidden=!baking;}
-    tabs.forEach(tab=>{tab.addEventListener('click',()=>select(tab));tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?tabs[0]:event.key==='End'?tabs[1]:tabs[1-tabs.indexOf(tab)];select(next);next.focus();});});
+    // Le défilement de l'utilisateur reprend la main sur la section choisie.
+    for(const type of ['wheel','touchmove','keydown'])addEventListener(type,event=>{if(type!=='keydown'||['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))pinned=null;},{passive:true});
+    let frame=0;addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;current();});},{passive:true});
+    addEventListener('resize',()=>{place();current();});
+    // Lien direct (#ficheBakingPanel…) : la fiche s'ouvre sur cette section.
+    // #fichePhotos, l'ancienne ancre des photos, mène à la galerie.
+    const hash=location.hash==='#fichePhotos'?'#ficheGallery':location.hash;
+    const direct=pairs.find(([link])=>link.hash===hash)?.[0];
+    place();
+    if(direct){open(direct,false);addEventListener('load',()=>{if(pinned===direct)open(direct,false);},{once:true});}
+    else current();
 })();
 function ficheImgError(img) {
     var p = img.parentElement;
