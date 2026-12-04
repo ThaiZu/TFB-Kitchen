@@ -12,7 +12,7 @@ try{for(const width of [390,768,1024]){
   documents++;return route.fulfill({contentType:'text/html',body:html.replace(/data-shift="[01]"/,'data-shift="'+(selected?'1':'0')+'"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(sheet)+b)});
  });
  await page.goto('http://localhost/kitchen/production-day');
- const notice=page.locator('#pd-worker-required');assert.equal(await notice.isVisible(),true);assert.ok((await notice.innerText()).includes('Aby otworzyć dzień, wybierz pracownika'));assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);checks+=3;
+ assert.equal(await page.locator('#pd-worker-required').count(),0);assert.ok((await page.locator('#pd-worker-hint').innerText()).includes('Rozpocznij obsługę u góry ekranu'));assert.equal(await page.locator('#pd-wizard-next').isDisabled(),true);checks+=3;
  const action=notice.locator('[data-shift-action="login"]'),bounds=await action.boundingBox();assert.ok(bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=width);assert.ok((await notice.boundingBox()).y<(await page.locator('#pd-body').boundingBox()).y);checks+=2;
  await page.screenshot({path:path.join(dir,'production-worker-required-'+width+'.png')});await action.click();await page.locator('[data-tablet-worker-id="24"]').click();
  const boxes=page.locator('#tabletWorkerPinBoxes input');for(let i=0;i<4;i++)await boxes.nth(i).fill(String(i+1));

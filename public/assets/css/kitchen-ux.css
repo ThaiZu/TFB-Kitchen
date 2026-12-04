@@ -201,7 +201,6 @@
 .kux-complaint-qty { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 5px; }
 .kux-complaint-qty :is(button,input) { min-height: 44px; min-width: 0; }
 .kux-label-history-day { background: #f4efe9; color: #675b51; }
-#pd-worker-required .tablet-worker-grid { margin: 8px 0; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); }
 
 /* Employee drawer: the active employee and their sign-out sit at the top. */
 .kux-worker-current { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; }

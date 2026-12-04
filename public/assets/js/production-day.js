@@ -2,7 +2,8 @@
 'use strict';
 const root=document.getElementById('production-day'),seed=document.getElementById('pd-seed');if(!root||!seed)return;
 let sheet=JSON.parse(seed.textContent);const t=JSON.parse(document.getElementById('pd-translations').textContent),$=id=>document.getElementById(id),tr=k=>t['day_'+k]||k;
-const format=(key,values)=>Object.entries(values).reduce((text,[k,v])=>text.replaceAll('{'+k+'}',String(v)),tr(key));
+// A window open until closing (« 14:00 + ») has no end time: its texts say « closing », in their own wording where the language needs it.
+const format=(key,values)=>{const closing=values.time==='',template=closing&&t['day_'+key+'_closing']?t['day_'+key+'_closing']:tr(key);return Object.entries(closing?{...values,time:tr('gauge_closing')}:values).reduce((text,[k,v])=>text.replaceAll('{'+k+'}',String(v)),template);};
 const businessDateLabel=date=>{
  const parsed=new Date(date+'T12:00:00Z');
  return Number.isNaN(parsed.getTime())?date:new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'long',timeZone:'UTC'}).format(parsed);
@@ -775,6 +776,8 @@ function morningListView(step){
  pageHelp('wizard_'+name+'_hint');
  // The forecast and the batch sizes load from the first step, so that the production list is drawn once with its gauges.
  const windows=step===2?stockWindows():(loadWindows(),[]),currentIndex=windows.findIndex(w=>w.current);
+ // Sales already made today (a day opened late, or checked again later): the gauge starts with them, as in the stock of the day.
+ const values=stockValueData(),soldToday=step===2&&values.status==='available'&&values.sold&&Object.values(values.sold).some(n=>Number(n)>0)?values.sold:null;
  if(writable())stockBatchData();
  if(!entries.length){body.append(el('p',tr(step===1?(sheet.products.some(isPdm)?'filter_empty':'night_pdm_empty'):step===0?'wizard_no_carry':'empty'),'pd-muted'));}
  openingFilterControls(openingFilters,'opening',entries.map(([id])=>product(id)));
@@ -797,7 +800,7 @@ function morningListView(step){
   }
   panel.append(tiles);
  }
- if(step===2&&currentIndex>=0)panel.append(gaugeLegend({sold:false}));
+ if(step===2&&currentIndex>=0)panel.append(gaugeLegend({sold:!!soldToday}));
  const shown=rowsInfo.filter(info=>matchesOpeningFilters(info.p,openingFilters)&&inQuick(info,quick));
  if(urgent)shown.sort(urgency);
  const list=el('div',undefined,'pd-morning-list pd-morning-step-'+name),groups=new Map(),rowUpdates=new Map(),sectors=new Set(entries.map(([id])=>product(id).sector_name||''));
@@ -858,9 +861,12 @@ function morningListView(step){
    gauge.replaceChildren();
    if(!info.forecast&&currentIndex<0)return;
    // The bar takes the full width; below it, the status on the left and the proposal on the right.
-   const box=stockGauge(p,info.forecast,null,status,false,info.now,true),foot=el('div',undefined,'pd-morning-gauge-foot');
+   const sold=soldToday?Math.max(0,Number(soldToday[id])||0):null;
+   const box=stockGauge(p,info.forecast,sold,status,false,info.now,true),foot=el('div',undefined,'pd-morning-gauge-foot');
    const statusLine=box.querySelector('.pd-gauge-status');if(statusLine)foot.append(statusLine);
-   if(info.forecast)box.querySelector('.pd-gauge-caption')?.prepend(el('span',format('morning_gauge_opening',{n:gaugeAmount(info.now,p)})));
+   // Caption in the order of the bar: sold today, the opening, then the sales expected and what is short or left.
+   const caption=box.querySelector('.pd-gauge-caption'),openingText=el('span',format('morning_gauge_opening',{n:gaugeAmount(info.now,p)}));
+   if(info.forecast&&caption){if(sold!==null)caption.firstElementChild.after(openingText);else caption.prepend(openingText);}
    const proposal=info.forecast&&p.supported&&writable()?rebakeProposal(p,info.forecast):null;
    if(proposal){
     const add=btn('',()=>{
@@ -1358,7 +1364,8 @@ function wholePieces(p){
 const gaugeAmount=(value,p)=>gaugeFormatter.format(value)+(weighted(p)?' kg':'');
 const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
 // End of a window, read from its label (« 10:00–14:00 », « ≤ 10:00 »).
-const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);return times?times[times.length-1]:label;};
+// « 14:00 + » runs until closing (its end is 24:00): no time, the texts say « closing ».
+const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);if(/\+\s*$/.test(label)||/^2[4-9]:/.test(String(w?.end||'')))return '';return times?times[times.length-1]:label;};
 // Sales expected from now to the end of the chosen window: the rest of the current window (as the API projects it),
 // then the average of each later window up to the chosen one. Null when one of these averages is unknown.
 function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProjected=true){
@@ -2071,7 +2078,7 @@ function openingPreview(){
  }
  body.append(group);footer.hidden=true;sizeFooter();
 }
-function render(){const workerNotice=$('pd-worker-required');if(workerNotice){workerNotice.hidden=root.dataset.shift==='1'||sheet.status==='CLOSED';$('pd-worker-required-text').textContent=tr(sheet.status==='NOT_OPEN'&&page!=='prepare'?'worker_opening_required':'shift');}if(overdue())page='closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production'][openingStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView}[page]||openingView)();footer.hidden=false;footerActions();sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();}
+function render(){const workerHint=$('pd-worker-hint');if(workerHint){workerHint.hidden=root.dataset.shift==='1'||sheet.status==='CLOSED';workerHint.textContent=tr(sheet.status==='NOT_OPEN'&&page!=='prepare'?'worker_hint':'shift');}if(overdue())page='closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production'][openingStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView}[page]||openingView)();footer.hidden=false;footerActions();sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();}
 const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!help.contains(e.target))help.open=false;});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help?.open&&!dialog.open){help.open=false;help.querySelector('summary').focus();e.preventDefault();}});
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});

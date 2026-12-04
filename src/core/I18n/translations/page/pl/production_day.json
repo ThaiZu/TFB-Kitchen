@@ -5,7 +5,7 @@
   "day_show": "Pokaż",
   "day_unavailable": "Nie udało się pobrać dnia produkcyjnego.",
   "day_migration": "Wymagana jest migracja modułu dnia produkcyjnego i flagi obowiązkowego asortymentu.",
-  "day_shift": "Aby zapisywać zmiany, rozpocznij pracę jako pracownik.",
+  "day_shift": "Rozpocznij obsługę u góry ekranu, aby zapisywać zmiany.",
   "day_shift_open": "Rozpocznij pracę",
   "day_refresh": "Odśwież stany",
   "day_opening": "Otwarcie dnia",
@@ -300,8 +300,6 @@
   "day_plan_unavailable": "Nie udało się pobrać planu produkcji. Wprowadź dzisiejszą produkcję ręcznie lub odśwież stronę.",
   "day_whole_product": "Cały produkt",
   "day_portion": "Porcja",
-  "day_worker_opening_required": "Aby otworzyć dzień, wybierz pracownika i potwierdź jego PIN.",
-  "day_select_employee": "Wybierz pracownika",
   "day_set_quantity": "Ustaw ilość",
   "day_portion_hint": "Wybierz wielkość porcji, a następnie podaj liczbę takich porcji. Stan produktu przeliczymy automatycznie.",
   "day_carry_walk_progress": "Potwierdzono {done} z {total} produktów",
@@ -419,5 +417,12 @@
   "day_morning_invalid": "Nieprawidłowa ilość: całe sztuki lub waga w kg",
   "day_gauge_levels": "Różnica stanu i prognozy sprzedaży:",
   "day_gauge_level_within": "±{n}",
-  "day_gauge_level_beyond": "więcej"
+  "day_gauge_level_beyond": "więcej",
+  "day_gauge_closing": "zamknięcia",
+  "day_worker_hint": "Rozpocznij obsługę u góry ekranu, aby wprowadzać ilości i otworzyć dzień.",
+  "day_gauge_short_closing": "Prognozowany brak przed zamknięciem",
+  "day_gauge_waste_status_closing": "Prognozowane niesprzedane przy zamknięciu: {quantity}",
+  "day_quick_sort_short_closing": "Wyprzedane lub brak przed zamknięciem. Najpilniejsze najpierw.",
+  "day_quick_sort_soon_closing": "Prognozowany brak przed zamknięciem. Najpilniejsze najpierw.",
+  "day_quick_empty_short_closing": "Niczego nie brakuje przed zamknięciem."
 }

@@ -105,7 +105,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
   sheet.read_only=true;
   hasShift=false;
   await page.reload();
-  assert.equal(await page.locator('#pd-worker-required').isVisible(),true);
+  assert.equal(await page.locator('#pd-worker-hint').isVisible(),true);
   assert.equal(await next.count(),0);
   hasShift=true;
   await page.reload();

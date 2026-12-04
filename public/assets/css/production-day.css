@@ -242,7 +242,6 @@ body.pd-modal-open{overflow:hidden}
 
 .pp-plan-table th:first-child{width:auto;min-width:180px}.pp-plan-table th.pp-cycle-heading{min-width:100px;text-align:center}.pp-cycle-heading small{display:block;font-size:.75rem;font-weight:400;margin-top:4px}.pp-plan-table td.pp-cycle-quantity{text-align:center;white-space:nowrap;font-weight:600}.pp-cycle-note{font-size:.9rem;color:var(--c-muted,#666);margin:0 0 14px}.pp-plan-table .pp-plan-quantity{white-space:nowrap}
 
-.pd-worker-required{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid #dcc7aa;border-radius:10px;background:#fbf5eb;color:#5b432a}.pd-worker-required[hidden]{display:none}.pd-worker-required p{margin:0;font-weight:600}.pd-worker-required button{min-height:44px;flex-shrink:0}@media(max-width:600px){.pd-worker-required{flex-direction:column;align-items:stretch}.pd-worker-required button{width:100%}}
 
 .pd-portion-hint{margin:0 0 12px;color:var(--c-muted,#766f68);font-size:.9rem;line-height:1.4}
 
@@ -591,3 +590,5 @@ body.pd-modal-open{overflow:hidden}
 #production-day .pd-stock-picker .pd-stock-picker-item { display: grid; justify-items: start; gap: 4px; min-height: 52px; text-align: left; }
 #production-day .pd-product-walk .pd-product-photo { width: 76px; height: 56px; margin: 0 0 8px; }
 #production-day .pd-product-walk .pd-product-photo[hidden] { display: none; }
+/* Sans employé : une seule ligne. Le tiroir « Commencer le service » de l’en-tête est le seul choix d’employé. */
+.pd-worker-hint{margin:12px 0;color:#5b432a;font-weight:600;line-height:1.4}.pd-worker-hint[hidden]{display:none}
