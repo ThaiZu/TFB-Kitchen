@@ -73,6 +73,13 @@ const step = (page, n) => page.locator(`[data-wizard-step="${n}"]`);
         assert.equal(await step(page, 2).isDisabled(), false, 'Step 3 is unlocked');
         checks += 2;
 
+        // « Afficher les manquants » leads to the product whose planned quantity is invalid.
+        await page.locator(`[data-production-jump="${PLAIN}"]`).click();
+        await page.locator('#pd-wizard-missing').click();
+        assert.equal(await page.locator(`[data-opening-product="${HALF}"][data-opening-field="production_quantity"]`).count(), 1, 'The guide opens the invalid product');
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset.openingField), 'production_quantity', 'Its quantity has the focus');
+        checks += 2;
+
         // The six-decimal plan is read as 12; the half piece is shown on its product, to be corrected there.
         await page.locator(`[data-production-jump="${PADDED}"]`).click();
         const padded = page.locator(`[data-opening-product="${PADDED}"][data-opening-field="production_quantity"]`);
