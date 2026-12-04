@@ -304,5 +304,15 @@
   "day_carry_none_available": "Niets verkoopbaar",
   "day_windows_current": "Huidig tijdvak",
   "day_windows_watch": "Verwacht tekort",
-  "day_stock_other_products": "Andere winkelproducten"
+  "day_stock_other_products": "Andere winkelproducten",
+  "day_filters": "Filters",
+  "day_clear_filters": "Wissen",
+  "day_products_count": "%s producten",
+  "day_product_count": "%s product",
+  "day_show_products": "Toon %s producten",
+  "day_show_product": "Toon %s product",
+  "day_all_groups": "Alle groepen",
+  "day_all_categories": "Alle",
+  "day_piece": "st.",
+  "day_search": "Zoeken"
 }

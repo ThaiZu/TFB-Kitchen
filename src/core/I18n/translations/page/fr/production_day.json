@@ -304,5 +304,15 @@
   "day_carry_none_available": "Rien de vendable",
   "day_windows_current": "Créneau en cours",
   "day_windows_watch": "À surveiller",
-  "day_stock_other_products": "Autres produits du magasin"
+  "day_stock_other_products": "Autres produits du magasin",
+  "day_filters": "Filtres",
+  "day_clear_filters": "Effacer",
+  "day_products_count": "%s produits",
+  "day_product_count": "%s produit",
+  "day_show_products": "Voir %s produits",
+  "day_show_product": "Voir %s produit",
+  "day_all_groups": "Tous les groupes",
+  "day_all_categories": "Toutes",
+  "day_piece": "pièce",
+  "day_search": "Rechercher"
 }

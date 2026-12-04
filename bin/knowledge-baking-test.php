@@ -40,8 +40,9 @@ $data=['object'=>['id'=>101,'name'=>'Croissant <test>','webshop_image'=>['url'=>
 foreach(['pl','en','fr','nl','it'] as $lang){
  GlobalRegistry::set('lang_code',$lang);ob_start();$controller->view('knowledge/product/detail',['product'=>new ProductDetailModel($data)]);$html=ob_get_clean();
  $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
- $check($xp->query('//*[@role="tab" and @aria-selected="true" and @id="ficheGeneralTab"]')->length===1,'General selected by default');
- $check($xp->query('//*[@id="ficheBakingPanel" and @hidden]')->length===1,'Baking starts hidden');
+ $check($xp->query('//*[@role="tablist" or @role="tab"]')->length===0,'One section bar, no duplicated general/baking toggle');
+ $check($xp->query('//section[@id="ficheBakingPanel" and not(@hidden)]/h2')->length===1,'Baking is a titled section, always shown');
+ $check($xp->query('//nav[contains(@class,"fiche-section-nav")]//a[@href="#ficheBakingPanel"]')->length===1,'Section bar leads to baking');
  $check($xp->query('//*[@data-baking-stage]')->length===3,'Ordered preparation and oven stages');
  $check($xp->evaluate('string(//*[@data-baking-stage="5"]//dd[1])')==='03:30:00','Preparation duration shown as hours, minutes and seconds');
  $check($xp->evaluate('string(//*[@data-baking-stage="11"]//dd[1])')==='00:15:00','Oven stage duration shown as hours, minutes and seconds');

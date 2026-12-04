@@ -129,5 +129,12 @@
   "bk_gallery_incorrect": "Incorrect result",
   "bk_photo_preview": "Photo preview",
   "bk_preparation_stage": "Preparation step",
-  "bk_program_inactive": "Program retired"
+  "bk_program_inactive": "Program retired",
+  "fiche_shelf_life": "Shelf life",
+  "fiche_price": "Suggested price",
+  "fiche_location": "Location",
+  "fiche_label": "Label",
+  "fiche_baking": "Baking",
+  "fiche_allergens_list": "Allergens: %s",
+  "fiche_reheating": "Reheating: %s"
 }

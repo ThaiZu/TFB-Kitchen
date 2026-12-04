@@ -129,5 +129,12 @@
   "bk_gallery_incorrect": "Nieprawidłowe wykonanie",
   "bk_photo_preview": "Podgląd zdjęcia",
   "bk_preparation_stage": "Etap przygotowania",
-  "bk_program_inactive": "Program wycofany"
+  "bk_program_inactive": "Program wycofany",
+  "fiche_shelf_life": "Przydatność",
+  "fiche_price": "Cena sugerowana",
+  "fiche_location": "Miejsce",
+  "fiche_label": "Etykieta",
+  "fiche_baking": "Wypiek",
+  "fiche_allergens_list": "Alergeny: %s",
+  "fiche_reheating": "Podgrzewanie: %s"
 }
