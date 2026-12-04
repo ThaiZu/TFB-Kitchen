@@ -370,6 +370,32 @@
 #production-day .pd-gauge-missing { background: repeating-linear-gradient(135deg, #b3261e 0 4px, #eba7a0 4px 6px); }
 #production-day .pd-gauge-stock { background: #cbb8a6; }
 
+/* Filtres rapides du stock actuel : quatre tuiles égales, le nombre au-dessus du nom. Le nombre de « Manque » et « Va manquer »
+   reprend la couleur de leur état sous la jauge ; la tuile choisie est pleine. */
+#production-day .pd-quick-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#production-day .pd-quick-tile {
+  display: grid; gap: 2px; justify-items: start; align-content: start; min-height: 64px; margin: 0; padding: 10px 12px;
+  border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #4d3f36; text-align: left; box-shadow: none; hyphens: manual;
+}
+#production-day .pd-quick-tile strong { font-size: 1.25rem; font-weight: 600; line-height: 1.1; color: #2f2925; font-variant-numeric: tabular-nums; }
+#production-day .pd-quick-tile span { font-size: .86rem; line-height: 1.2; overflow-wrap: normal; }
+#production-day .pd-quick-short strong { color: #b3261e; }
+#production-day .pd-quick-soon strong { color: #8a5300; }
+#production-day .pd-quick-tile[aria-pressed=true] { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
+#production-day .pd-quick-tile[aria-pressed=true] :is(strong, span) { color: #fff; }
+#production-day .pd-quick-tile:disabled { opacity: 1; background: #f5f0ea; border-color: #e2d7cc; color: #6b5f56; }
+/* Recuisson proposée : la quantité en gras, la fournée (ou « à l'unité ») dessous. */
+#production-day .pd-stock-rebake { display: grid; gap: 1px; justify-items: center; align-content: center; text-align: center; }
+#production-day .pd-stock-rebake strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+#production-day .pd-stock-rebake small { font-size: .78rem; font-weight: 400; }
+#production-day .pd-rebake { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e2d7cc; border-radius: 10px; background: #faf6f2; }
+#production-day .pd-rebake p { margin: 0; }
+#production-day .pd-rebake-proposal { font-weight: 600; color: #2f2925; }
+#production-day .pd-rebake-need { font-size: .9rem; color: #5d524a; }
+#production-day .pd-rebake-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#production-day .pd-rebake-steps button { min-height: 48px; margin: 0; }
+#production-day .pd-modal-quantity > .pd-gauge-status { margin-top: 10px; }
+
 #production-day .pd-stock-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
 #production-day .pd-stock-section-head h2 { margin: 0; }
 #production-day .pd-stock-section-total { margin: 0; color: #665c54; font-size: .85rem; font-variant-numeric: tabular-nums; }
@@ -416,6 +442,9 @@
   #production-day .pd-window-tile span { font-size: .76rem; }
   #production-day .pd-window-tile small { font-size: .72rem; }
   #production-day .pd-gauge-legend { gap: 4px 12px; font-size: .74rem; }
+  #production-day .pd-quick-tiles { gap: 6px; }
+  #production-day .pd-quick-tile { min-height: 60px; padding: 8px; }
+  #production-day .pd-quick-tile span { font-size: .76rem; }
 }
 
 /* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */

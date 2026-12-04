@@ -109,6 +109,30 @@ class ProductionDayService
         $name=class_exists(\Normalizer::class)?(\Normalizer::normalize($name,\Normalizer::FORM_C)?:$name):$name;
         return mb_strtolower(trim(preg_replace('/\s+/u',' ',$name)??''));
     }
+    /**
+     * Taille de fournée par produit, pour arrondir les propositions de recuisson du « Stock actuel ».
+     *
+     * Lue sur le catalogue de production déjà servi au module Production : aucune route API nouvelle.
+     * Un produit sans taille déclarée (absente, nulle ou négative) n'est pas listé : la tablette
+     * propose alors la quantité à l'unité. 503 quand le catalogue ne répond pas.
+     */
+    public function batches(): array
+    {
+        $shop=(int)(GlobalRegistry::get('user')['shop_id']??0);
+        if($shop<1)return ['success'=>false,'code'=>422];
+        try{$result=$this->repository->productionProducts($shop);}catch(\Throwable){$result=[];}
+        $rows=$result['data']??null;
+        if(is_array($rows)&&isset($rows['items'])&&is_array($rows['items']))$rows=$rows['items'];
+        if(!($result['success']??false)||!is_array($rows)||!array_is_list($rows))return ['success'=>false,'code'=>503];
+        $sizes=[];
+        foreach($rows as $row){
+            if(!is_array($row))continue;
+            $model=new \App\Kitchen\app\Models\Production\ProductionProductModel($row);
+            $id=$model->getIdProduct();
+            if($id!==null&&$id>0&&$model->hasBatchSize())$sizes[$id]=round($model->getEffectiveBatchSize(),4);
+        }
+        return ['success'=>true,'data'=>['sizes'=>(object)$sizes]];
+    }
     public function sectors(): array
     {
         $shop=(int)(GlobalRegistry::get('user')['shop_id']??0);

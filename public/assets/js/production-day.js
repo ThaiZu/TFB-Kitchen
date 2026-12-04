@@ -12,7 +12,7 @@ function elDock(){const node=document.createElement('div');node.className='pd-bo
 function sizeFooter(){const height=dock.getBoundingClientRect().height;root.style.paddingBottom=(height+24)+'px';root.style.setProperty('--pd-dock-height',height+'px');root.style.setProperty('--pd-topbar-height',(document.querySelector('.app-topbar')?.getBoundingClientRect().height||80)+'px');}
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sizeFooter);observer.observe(dock);}window.addEventListener('resize',sizeFooter);window.visualViewport?.addEventListener('resize',sizeFooter);
 
-const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0;
+const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0,stockQuick='all',batchData=null;
 const nightConfirmed=new Set();
 const overdue=()=>!!sheet.late_closing||sheet.opening_blocker?.reason==='previous_open';
 const wizard=()=>sheet.wizard_version===2,closingWizard=()=>sheet.closing_wizard_version===1,prepCatalog=()=>sheet.preparation_products||sheet.products,prepWritable=()=>!overdue()&&root.dataset.shift==='1'&&(sheet.can_prepare??(sheet.status==='OPEN'&&!sheet.late_closing));
@@ -137,7 +137,7 @@ let closingRender=null, stockCountDraft=null;
 function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks||pending)return;try{await modalSave();}catch(error){$('pd-dialog-error').textContent=error.message;}});
-async function refresh(){bakeWindows=null;stockValues=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));sheet=j.data;needsRefresh=false;defaults();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));sheet=j.data;needsRefresh=false;defaults();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
@@ -1081,9 +1081,9 @@ function stockValueData(){
 }
 // Data that arrives later redraws the list without moving the person: same scroll, same focused search field or window tile.
 function stockRender(){
- const active=document.activeElement,search=active?.dataset?.filterSearch,tile=active?.dataset?.windowTile,caret=search?active.selectionStart:null,y=window.scrollY;
+ const active=document.activeElement,search=active?.dataset?.filterSearch,tile=active?.dataset?.windowTile,quickTile=active?.dataset?.quickFilter,caret=search?active.selectionStart:null,y=window.scrollY;
  render();window.scrollTo(0,y);
- const next=search?body.querySelector('[data-filter-search="'+CSS.escape(search)+'"]'):tile?body.querySelector('[data-window-tile="'+CSS.escape(tile)+'"]'):null;
+ const next=search?body.querySelector('[data-filter-search="'+CSS.escape(search)+'"]'):tile?body.querySelector('[data-window-tile="'+CSS.escape(tile)+'"]'):quickTile?body.querySelector('[data-quick-filter="'+CSS.escape(quickTile)+'"]'):null;
  if(next){next.focus({preventScroll:true});if(search&&caret!==null)next.setSelectionRange(caret,caret);}
 }
 const gaugeFormatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{maximumFractionDigits:2,useGrouping:false});
@@ -1175,6 +1175,54 @@ function gaugeControls(panel,windows,currentIndex,horizonIndex,values,plain){
  if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'gauge_values_loading':'gauge_values_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');box.append(hint);}
  panel.append(box);
 }
+// Taille de fournée par produit (route Kitchen /production-day/batches, lue sur le catalogue de production) : elle arrondit les recuissons proposées.
+// Lue une fois par page ; un échec est retenté au prochain rafraîchissement. Sans taille connue, la proposition se fait à l'unité.
+function stockBatchData(){
+ if(batchData===null){
+  batchData={status:'loading',sizes:{}};
+  fetch(root.dataset.root+'/production-day/batches',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{
+   const j=await r.json(),sizes=j?.data?.sizes;
+   if(!r.ok||j.success!==true||!sizes||typeof sizes!=='object'||Array.isArray(sizes))throw Error();
+   return {status:'available',sizes};
+  }).catch(()=>({status:'unavailable',sizes:{}})).then(data=>{batchData=data;if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});
+ }
+ return batchData;
+}
+// A batch counts only when it can be baked as declared: whole pieces need a whole batch of two or more; weighted products take any positive size.
+function rebakeBatch(p){
+ const size=Number(stockBatchData().sizes?.[p.id_product]);
+ if(!Number.isFinite(size)||size<=0)return null;
+ return weighted(p)||(Number.isInteger(size)&&size>1)?size:null;
+}
+// Rebake proposal for a product that runs short before the chosen window ends: the missing quantity, rounded up to whole batches,
+// or by the unit (a piece, a quarter for products sold in portions, 0.1 kg) when no batch size is declared.
+function rebakeProposal(p,forecast){
+ if(!forecast||!(forecast.end<0))return null;
+ const need=-forecast.end,batch=rebakeBatch(p),step=batch||(weighted(p)?.1:fractional(p)?.25:1);
+ const quantity=Number((Math.ceil(need/step-1e-9)*step).toFixed(4));
+ return {need,batch,quantity,batches:batch?Math.round(quantity/batch):0};
+}
+const batchText=n=>n===1?tr('rebake_batch_one'):format('rebake_batch_many',{n});
+// Quick filters: out of stock or short before the current window ends (« Manque »), short later but before the chosen window ends (« Va manquer »), enough (« Assez »).
+// Products without a forecast, and products out of stock with no sales expected, are listed under « Tous » only.
+function stockKind(p,forecast,currentIndex){
+ if(!forecast)return null;
+ if(forecast.end<0)return stock(p)<=0||(forecast.shortIndex??currentIndex)===currentIndex?'short':'soon';
+ return stock(p)>0?'ok':null;
+}
+// Most urgent first: out of stock, then the earliest window that runs short, then the largest shortfall.
+const urgency=(a,b)=>(stock(a.p)<=0?-1:a.forecast.shortIndex??0)-(stock(b.p)<=0?-1:b.forecast.shortIndex??0)||a.forecast.end-b.forecast.end||productOrder(a.p,b.p);
+function quickControls(panel,rows,quick,state){
+ const box=el('div',undefined,'pd-quick-tiles');box.setAttribute('role','group');box.setAttribute('aria-label',tr('quick_filters'));
+ for(const key of ['short','soon','ok','all']){
+  const amount=key==='all'?rows.length:rows.filter(row=>row.kind===key).length;
+  const tile=btn('',()=>{stockQuick=key;tile.focus({preventScroll:true});stockRender();},state!=='available');
+  tile.className='pd-quick-tile pd-quick-'+key;tile.dataset.quickFilter=key;tile.setAttribute('aria-pressed',String(key===quick));
+  tile.append(el('strong',state==='available'?String(amount):'…'),el('span',tr('quick_'+key)));
+  box.append(tile);
+ }
+ panel.append(box);
+}
 function stockView(){
  if(sheet.late_closing){body.append(el('p',tr('late_closing_hint'),'pd-warning'));return;}
  if(sheet.status==='NOT_OPEN'){body.append(el('p',tr('open_first')));return;}
@@ -1185,8 +1233,15 @@ function stockView(){
  const prices=values.status==='available'?values.prices:null,soldToday=values.status==='available'?values.sold:null,currency=values.currency||'EUR';
  openingFilterControls(stockFilters,'stock',catalog);
  const filterPanel=body.lastElementChild,sections=el('div',undefined,'pd-stock-sections'),groups=new Map();let plain=false;
- for(const p of filteredStockProducts()){
-  const groupName=p.sector_name||tr('unassigned');
+ const rows=filteredStockProducts().map(p=>{const forecast=currentIndex>=0?stockForecast(p,windows,currentIndex,horizonIndex):null;return {p,forecast,kind:stockKind(p,forecast,currentIndex)};});
+ // The quick filters need the forecast: while it loads they wait, without one they are not shown and the whole list stays.
+ const quickState=currentIndex>=0?'available':bakeWindows?.status==='loading'?'loading':'off',quick=quickState==='available'?stockQuick:'all',urgent=quick==='short'||quick==='soon';
+ if(quickState!=='off')quickControls(filterPanel,rows,quick,quickState);
+ if(urgent)stockBatchData();
+ const shown=quick==='all'?rows:rows.filter(row=>row.kind===quick).sort(urgent?urgency:()=>0);
+ const until=currentIndex>=0?windowEnd(windows[urgent&&quick==='short'?currentIndex:horizonIndex]):'';
+ for(const {p,forecast}of shown){
+  const groupName=urgent?tr('quick_'+quick):p.sector_name||tr('unassigned');
   if(!groups.has(groupName)){
    const section=el('section',undefined,'pd-stock-section'),head=el('div',undefined,'pd-stock-section-head'),total=el('p',undefined,'pd-stock-section-total');
    head.append(el('h2',groupName),total);section.append(head);groups.set(groupName,{section,total,stock:0,sold:0,priced:false});sections.append(section);
@@ -1201,23 +1256,30 @@ function stockView(){
   soldCell.dataset.stockSold='';soldCell.append(el('span',tr('gauge_sold_label')),el('strong',sold===null?'—':amountText(sold,p)));
   if(price!==null){stockCell.append(el('small',money(Math.max(0,stock(p))*price,currency)));if(sold!==null)soldCell.append(el('small',money(sold*price,currency)));group.stock+=Math.max(0,stock(p))*price;group.sold+=(sold||0)*price;group.priced=true;}
   numbers.append(stockCell,soldCell);
-  const forecast=currentIndex>=0?stockForecast(p,windows,currentIndex,horizonIndex):null,status=gaugeStatus(p,forecast,windows,horizonIndex,price,currency);
+  const status=gaugeStatus(p,forecast,windows,horizonIndex,price,currency);
   if(!forecast&&stock(p)>0)plain=true;
   const gauge=el('div',undefined,'pd-stock-forecast');
   if(currentIndex>=0)gauge.dataset.bakeWindow=windows[horizonIndex].key;
   gauge.append(stockGauge(p,forecast,sold,status,horizonIndex>currentIndex));
   const actions=el('div',undefined,'pd-stock-actions');
   const remove=btn(tr('adjust_waste'),()=>adjust(p,{initialMode:'waste'}),!writable()||!p.supported||stock(p)===0);
-  const add=btn(tr('adjust_produce'),()=>adjust(p),!writable()||!p.supported||!canPickProduct(p));
+  // In « Manque » and « Va manquer », the add button carries the rebake proposal and opens the drawer with it.
+  const proposal=urgent&&canPickProduct(p)?rebakeProposal(p,forecast):null,horizonEnd=windowEnd(windows[horizonIndex]);
+  const add=btn(proposal?'':tr('adjust_produce'),()=>adjust(p,proposal?{rebake:{...proposal,end:forecast.end,time:horizonEnd}}:{}),!writable()||!p.supported||!canPickProduct(p));
+  if(proposal){
+   add.append(el('strong',format('rebake_button',{quantity:amountText(proposal.quantity,p)})),el('small',proposal.batch?batchText(proposal.batches):tr('rebake_unit')));
+   add.dataset.stockRebake=String(proposal.quantity);add.classList.add('pd-stock-rebake');
+  }
   remove.classList.add('pd-stock-remove');add.classList.add('pd-stock-increase');actions.append(remove,add);
   row.append(description,numbers,gauge,actions);group.section.append(row);
  }
  gaugeControls(filterPanel,windows,currentIndex,horizonIndex,values,plain);
  for(const group of groups.values()){
-  if(group.priced)group.total.textContent=soldToday===null?format('gauge_section_stock',{stock:money(group.stock,currency)}):format('gauge_section_totals',{stock:money(group.stock,currency),sold:money(group.sold,currency)});
+  if(urgent)group.total.textContent=format(quick==='short'?'quick_sort_short':'quick_sort_soon',{time:until});
+  else if(group.priced)group.total.textContent=soldToday===null?format('gauge_section_stock',{stock:money(group.stock,currency)}):format('gauge_section_totals',{stock:money(group.stock,currency),sold:money(group.sold,currency)});
   else group.total.remove();
  }
- if(!groups.size)sections.append(el('p',tr(catalog.length?'filter_empty':'empty'),'pd-muted'));
+ if(!groups.size)sections.append(el('p',urgent&&rows.length?format(quick==='short'?'quick_empty_short':'quick_empty_soon',{time:until}):tr(catalog.length?'filter_empty':'empty'),'pd-muted'));
  body.append(sections);
  if((sheet.stock_products||[]).length){
   const other=el('section',undefined,'pd-stock-section'),count=btn(tr('optional_count_title'),optionalStockCount,!writable());
@@ -1283,10 +1345,10 @@ kind=({damage:'box',other_waste:'other',unsatisfactory_quality:'quality',samples
 const paths={box:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v11l9 5 9-5V8M12 13v11"/>',produce:'<path d="M3 22V11l6 3V8l6 4V3h4v19H3Z"/><path d="M7 18h1m4 0h1m4 0h1"/>',waste:'<path d="M3 7h18M9 7V3h6v4M5 7l1 16h12l1-16M10 11v8m4-8v8"/>',expiration:'<rect x="3" y="5" width="18" height="18" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>',quality:'<path d="M9 3h10v12h-6l-2 8-4-2v-9H3V3h6Zm-2 0v9"/>',tasting:'<path d="M8 2h8l1 8a5 5 0 0 1-10 0l1-8Zm4 13v8m-4 0h8"/>',other:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>',camera:'<path d="M3 7h4l2-4h6l2 4h4v15H3V7Z"/><circle cx="12" cy="14" r="4"/>'};
 const node=el('span',undefined,'pd-adjust-icon');node.innerHTML='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[kind]||paths.box)+'</svg>';return node;
 }
-function adjust(p,{addOnly=false,onBack=null,initialMode='produce'}={}){let mode=initialMode,qty,reason=null,update,recover;
+function adjust(p,{addOnly=false,onBack=null,initialMode='produce',rebake=null}={}){let mode=initialMode,qty,reason=null,update,recover;
 const evidence={photo_ids:[]},existing=addOnly&&stock(p)>0,context=productionDayKey();
 let stale=false;
-modal(tr('adjust_title'),container=>{
+modal(tr(rebake?'rebake_title':'adjust_title'),container=>{
  dialog.classList.add('pd-adjust-dialog');
  if(onBack){
   const back=$('pd-dialog-back');back.hidden=false;back.textContent=tr('back');
@@ -1302,7 +1364,7 @@ modal(tr('adjust_title'),container=>{
  const photoSection=el('section',undefined,'pd-adjust-photo-section'),photoTitle=el('h3','4. '+tr('adjust_photo'));photoTitle.append(el('small',' · '+tr('adjust_required')));photoSection.append(photoTitle);let photosWereReady=false;
  const photos=wastePhotos(photoSection,p,evidence,()=>{update?.();const ready=photosReady(evidence);if(ready&&!photosWereReady)afterPhotos();photosWereReady=ready;});photos.querySelector('.pd-photo-controls').prepend(adjustIcon('camera'));
  const qlabel=el('section',undefined,'pd-modal-quantity'),caption=el('label','2. '+tr(existing?'add_wizard_increment':'adjust_quantity')+' ('+unit(p)+')'),limit=el('p',undefined,'pd-adjust-limit');
- qty=localCountInput(quantity(weighted(p)?'0.1':1,false,p));qty.max=mode==='waste'?String(stock(p)):'99999999';caption.htmlFor=qty.id;
+ qty=localCountInput(quantity(rebake?rebake.quantity:weighted(p)?'0.1':1,false,p));qty.max=mode==='waste'?String(stock(p)):'99999999';caption.htmlFor=qty.id;
  const control=el('div',undefined,'pd-stepper pd-carry-stepper pd-adjust-native-stepper');
  function refreshQuantity(){
   const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
@@ -1312,6 +1374,23 @@ modal(tr('adjust_title'),container=>{
  }
  refreshQuantity();
  qlabel.append(caption,control,limit);qty.addEventListener('input',()=>update());
+ // A rebake proposal from « Manque » or « Va manquer »: the quantity starts at the proposal, ± one batch, and the line under it
+ // says whether the stock then lasts until the chosen window ends. Saved like any production added.
+ let rebakeBox=null,rebakeAfter=null;const batchButtons=[];
+ if(rebake){
+  rebakeBox=el('section',undefined,'pd-rebake');rebakeBox.dataset.rebake='';
+  rebakeBox.append(el('p',rebake.batch?format('rebake_proposal_batch',{quantity:amountText(rebake.quantity,p),batches:batchText(rebake.batches),size:amountText(rebake.batch,p)}):format('rebake_proposal_unit',{quantity:amountText(rebake.quantity,p)}),'pd-rebake-proposal'),
+   el('p',format('rebake_need',{time:rebake.time,quantity:amountText(rebake.need,p)}),'pd-rebake-need'));
+  if(rebake.batch){
+   const steps=el('div',undefined,'pd-rebake-steps');
+   for(const sign of [-1,1]){
+    const b=btn(tr(sign<0?'rebake_minus':'rebake_plus'),()=>{const next=(scale(qty.value)||0)+sign*Math.round(rebake.batch*10000);if(next<=0)return;qty.value=countInputFormatter.format(next/10000);qty.dispatchEvent(new Event('input'));b.focus({preventScroll:true});});
+    b.dataset.rebakeStep=String(sign);batchButtons.push(b);steps.append(b);
+   }
+   qlabel.append(steps);
+  }
+  rebakeAfter=el('p',undefined,'pd-gauge-status');rebakeAfter.dataset.rebakeAfter='';rebakeAfter.setAttribute('aria-live','polite');qlabel.append(rebakeAfter);
+ }
  const footer=el('div',undefined,'pd-adjust-footer'),hint=el('p',undefined,'pd-adjust-validation'),cancel=btn(tr('cancel'),()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();});hint.setAttribute('role','status');footer.append(hint,cancel);dialog.querySelector('footer').prepend(footer);
  update=()=>{
  if(!summary.isConnected)return;
@@ -1320,6 +1399,15 @@ modal(tr('adjust_title'),container=>{
  beforeValue.textContent=countQuantityText(p.stock_quantity,p);
  fields.hidden=mode!=='waste';photoSection.hidden=mode!=='waste';after.classList.toggle('is-waste',mode==='waste');afterValue.textContent=good&&!stale?countQuantityText(total,p):'—';
  control.querySelectorAll('[data-quantity-delta]').forEach(button=>{const delta=Math.round(Number(button.dataset.quantityDelta)*10000);button.disabled=!good||amount+delta<minimum||amount+delta>max;});
+ if(rebake){
+  const shown=mode==='produce';rebakeBox.hidden=!shown;rebakeAfter.hidden=!shown||!good;
+  for(const b of batchButtons){b.hidden=!shown;b.disabled=!good||amount+Number(b.dataset.rebakeStep)*Math.round(rebake.batch*10000)<Math.max(minimum,1);}
+  if(shown&&good){
+   const left=rebake.end+amount/10000,short=left<-1e-9;
+   rebakeAfter.className='pd-gauge-status pd-gauge-status-'+(short?'short':'ok');
+   rebakeAfter.replaceChildren(closeIcon(short?'quality':'check'),el('span',short?format('rebake_after_short',{time:rebake.time,quantity:amountText(-left,p)}):format('rebake_after_ok',{time:rebake.time})));
+  }
+ }
  limit.hidden=mode!=='waste';limit.textContent=tr('adjust_max').replace('%s',countQuantityText(p.stock_quantity,p)).replace(/\.\.$/,'.');
  const error=!good?tr('invalid'):mode==='waste'&&!reason?tr('reason_required'):mode==='waste'&&!photosReady(evidence)?tr('adjust_missing_photo'):'';
  const save=$('pd-dialog-save'),blocked=!!error||stale||!writable();
@@ -1335,7 +1423,7 @@ modal(tr('adjust_title'),container=>{
   return !stale;
  };
  for(const value of addOnly||stock(p)===0?['produce']:['produce','waste']){const badge=btn('',()=>{mode=value;operations.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));qty.max=mode==='waste'?String(stock(p)):'99999999';refreshQuantity();update();focusStep(qlabel,qty);});const text=el('span');text.append(el('strong',tr('adjust_'+value)),el('small',tr('adjust_'+value+'_help')));badge.append(adjustIcon(value),text);badge.dataset.adjustMode=value;badge.setAttribute('aria-pressed',String(value===mode));operations.append(badge);}
- container.append(el('h3','1. '+tr('adjust_operation')),operations,qlabel,fields,photoSection);update();
+ container.append(el('h3','1. '+tr('adjust_operation')),operations,...(rebakeBox?[rebakeBox]:[]),qlabel,fields,photoSection);update();
  // Each choice leads to the next numbered step: operation → quantity → reason → photo → save.
  function afterReason(){if(!photoSection.hidden&&!photosReady(evidence))focusStep(photoSection,photoSection.querySelector('.pd-photo-picker input'));else focusSave();}
  function afterPhotos(){if(mode!=='waste')return;if(!reason)focusStep(fields,badges.querySelector('button'));else focusSave();}
