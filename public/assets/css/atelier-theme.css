@@ -48,6 +48,10 @@ h1,h2,h3,h4,h5,.card-title,.page-heading h3 {
   font-family:var(--font-display); font-weight:400; letter-spacing:.01em; color:var(--c-ink);
 }
 h6 { font-family:var(--font-ui); color:var(--c-ink); }
+/* Vank n'a pas les lettres polonaises (ą, ę, ł, ś…) : en polonais, les titres passent en Gotham
+   pour qu'un même mot ne mélange jamais deux polices (« kategorię », « produkcję »). */
+html:lang(pl) { --font-display:var(--font-ui); }
+html:lang(pl) :where(h1,h2,h3,h4,h5,.card-title,.page-heading h3) { font-weight:600; letter-spacing:0; }
 .text-muted,.text-secondary,.text-subtitle { color:var(--c-muted) !important; }
 .text-gray-600,.text-gray-500 { color:var(--c-muted) !important; }
 .text-dark { color:var(--c-ink) !important; }

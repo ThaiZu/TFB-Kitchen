@@ -71,7 +71,7 @@ const cases = [
             const row = page.locator(`[data-stock-product="${801 + index}"]`);
             const distance = row.locator('[data-bake-window="first"] .pd-window-detail');
             await distance.waitFor();
-            assert.equal((await distance.innerText()).split(':').at(-1).trim(), expected, name);
+            assert.equal((await distance.innerText()).split(' · ').at(-1).trim(), expected, name);
             await row.locator('.pd-stock-forecast summary').click();
             assert.equal((await row.locator('[data-bake-window="second"]').innerText()).split(' · ').at(-1),value===null?'—':Number(value).toLocaleString('pl',{maximumFractionDigits:4}));
         }

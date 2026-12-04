@@ -65,7 +65,7 @@ assert.equal(await page.locator('.pd-photo-controls').isVisible(),true);
 assert.equal(await page.locator('#pd-close-save').isDisabled(),true);
 await page.locator('[data-portion-id="7"]').click();
 await page.locator('.kp-portion-editor input:visible').fill('7');
-assert.equal(await mediumInput.inputValue(),'3.5');
+assert.equal(await mediumInput.inputValue(),'3,5','The closing field shows the local decimal separator, like the opening cards');
 await page.locator('[data-closing-reason="damage"]').click();
 await page.locator('[data-waste-photo-input="gallery"]').setInputFiles({name:'cake-waste.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
 await page.waitForFunction(()=>!document.getElementById('pd-close-save').disabled);
