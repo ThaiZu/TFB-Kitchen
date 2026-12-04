@@ -12,7 +12,7 @@ function elDock(){const node=document.createElement('div');node.className='pd-bo
 function sizeFooter(){const height=dock.getBoundingClientRect().height;root.style.paddingBottom=(height+24)+'px';root.style.setProperty('--pd-dock-height',height+'px');root.style.setProperty('--pd-topbar-height',(document.querySelector('.app-topbar')?.getBoundingClientRect().height||80)+'px');}
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sizeFooter);observer.observe(dock);}window.addEventListener('resize',sizeFooter);window.visualViewport?.addEventListener('resize',sizeFooter);
 
-const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0;
+const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0;
 const nightConfirmed=new Set();
 const overdue=()=>!!sheet.late_closing||sheet.opening_blocker?.reason==='previous_open';
 const wizard=()=>sheet.wizard_version===2,closingWizard=()=>sheet.closing_wizard_version===1,prepCatalog=()=>sheet.preparation_products||sheet.products,prepWritable=()=>!overdue()&&root.dataset.shift==='1'&&(sheet.can_prepare??(sheet.status==='OPEN'&&!sheet.late_closing));
@@ -137,7 +137,7 @@ let closingRender=null, stockCountDraft=null;
 function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks||pending)return;try{await modalSave();}catch(error){$('pd-dialog-error').textContent=error.message;}});
-async function refresh(){bakeWindows=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));sheet=j.data;needsRefresh=false;defaults();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+async function refresh(){bakeWindows=null;stockValues=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));sheet=j.data;needsRefresh=false;defaults();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
@@ -922,7 +922,7 @@ function preparationBatch(preselectedId){
  });
 }
 function filteredStockProducts(){return sheet.products.filter(p=>(stock(p)>0||canPickProduct(p))&&matchesOpeningFilters(p,stockFilters)).sort(productOrder);}
-function stockWindows(){if(bakeWindows===null){bakeWindows={status:'loading',windows:[]};const generation=bakeGeneration;fetch(root.dataset.root+'/production-day/windows?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{const j=await r.json();if(!r.ok||!j.success)throw Error();return j.data;}).catch(()=>({status:'unavailable',windows:[]})).then(data=>{if(generation!==bakeGeneration)return;bakeWindows=data&&typeof data.status==='string'&&Array.isArray(data.windows)?data:{status:'unavailable',windows:[]};if(page==='stock'&&!dialog.open&&!sending&&!loading)render();});}if(bakeWindows.status==='available'||bakeWindows.status==='not_configured')pageHelp(bakeWindows.status==='available'?'windows_hint':'windows_not_configured');else{const hint=el('p',tr(bakeWindows.status==='loading'?'windows_loading':'windows_unavailable'),'pd-muted');hint.id='pd-windows-status';hint.setAttribute('role','status');body.append(hint);}return bakeWindows.windows||[];}
+function stockWindows(){if(bakeWindows===null){bakeWindows={status:'loading',windows:[]};const generation=bakeGeneration;fetch(root.dataset.root+'/production-day/windows?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{const j=await r.json();if(!r.ok||!j.success)throw Error();return j.data;}).catch(()=>({status:'unavailable',windows:[]})).then(data=>{if(generation!==bakeGeneration)return;bakeWindows=data&&typeof data.status==='string'&&Array.isArray(data.windows)?data:{status:'unavailable',windows:[]};if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});}if(bakeWindows.status==='available'||bakeWindows.status==='not_configured')pageHelp(bakeWindows.status==='available'?'windows_hint':'windows_not_configured');else{const hint=el('p',tr(bakeWindows.status==='loading'?'windows_loading':'windows_unavailable'),'pd-muted');hint.id='pd-windows-status';hint.setAttribute('role','status');body.append(hint);}return bakeWindows.windows||[];}
 function countQuantityText(value,p){
  return remainingFormatter.format(scale(value)/10000)+' '+unit(p,value);
 }
@@ -1062,61 +1062,156 @@ const remainingFormatter = new Intl.NumberFormat(document.documentElement.lang |
  maximumFractionDigits: 4,
  useGrouping: false,
 });
-function forecastAverage(value){
- return value===null||value===undefined||String(value).trim()===''||!Number.isFinite(Number(value))?'—':remainingFormatter.format(Number(value));
+// Stock actuel (option D) : prix et ventes du jour lus par la route Kitchen /production-day/stock-values,
+// qui ne relaie que des routes du swagger TFBuddy (catalogue du magasin et statistiques tirées des transactions).
+function stockValueData(){
+ if(stockValues===null){
+  stockValues={status:'loading'};const generation=bakeGeneration;
+  fetch(root.dataset.root+'/production-day/stock-values?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{
+   const j=await r.json(),d=j?.data;
+   if(!r.ok||j.success!==true||!d||typeof d.prices!=='object'||d.prices===null)throw Error();
+   return {status:'available',prices:d.prices,sold:d.sold&&typeof d.sold==='object'?d.sold:null,currency:typeof d.currency==='string'&&/^[A-Z]{3}$/.test(d.currency)?d.currency:'EUR'};
+  }).catch(()=>({status:'unavailable'})).then(data=>{if(generation!==bakeGeneration)return;stockValues=data;if(page==='stock'&&!dialog.open&&!sending&&!loading)stockRender();});
+ }
+ return stockValues;
 }
-
-function remainingSalesText(value, p) {
- if ((typeof value !== 'string' && typeof value !== 'number') || String(value).trim() === '') return '—';
- const amount = Number(value);
- if (!Number.isFinite(amount)) return '—';
+// Data that arrives later redraws the list without moving the person: same scroll, same focused search field or window tile.
+function stockRender(){
+ const active=document.activeElement,search=active?.dataset?.filterSearch,tile=active?.dataset?.windowTile,caret=search?active.selectionStart:null,y=window.scrollY;
+ render();window.scrollTo(0,y);
+ const next=search?body.querySelector('[data-filter-search="'+CSS.escape(search)+'"]'):tile?body.querySelector('[data-window-tile="'+CSS.escape(tile)+'"]'):null;
+ if(next){next.focus({preventScroll:true});if(search&&caret!==null)next.setSelectionRange(caret,caret);}
+}
+const gaugeFormatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{maximumFractionDigits:2,useGrouping:false});
+let moneyFormatter=null;
+function money(value,currency){
+ if(moneyFormatter?.currency!==currency){
+  let formatter;try{formatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{style:'currency',currency});}catch(_){formatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+  moneyFormatter={currency,formatter};
+ }
+ return moneyFormatter.formatter.format(value);
+}
+const finite=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value));
+// Whole pieces are forecast in whole pieces (rounded up); weighted products and products sold by portions keep decimals.
+function wholePieces(p){
  // The stock editor also includes generic halves/quarters/eighths (id=null).
- const configured = Array.isArray(p.portions) ? p.portions : p.stock_portions;
- const sellsPortions = (configured || []).some(portion => Number(portion?.id) > 0);
- return remainingFormatter.format(amount > 0 && !weighted(p) && !sellsPortions ? Math.ceil(amount) : amount);
+ const configured=Array.isArray(p.portions)?p.portions:p.stock_portions;
+ return !weighted(p)&&!(configured||[]).some(portion=>Number(portion?.id)>0);
+}
+const gaugeAmount=(value,p)=>gaugeFormatter.format(value)+(weighted(p)?' kg':'');
+const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
+// End of a window, read from its label (« 10:00–14:00 », « ≤ 10:00 »).
+const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);return times?times[times.length-1]:label;};
+// Sales expected from now to the end of the chosen window: the rest of the current window (as the API projects it),
+// then the average of each later window up to the chosen one. Null when one of these averages is unknown.
+function stockForecast(p,windows,currentIndex,horizonIndex){
+ const id=p.id_product,now=stock(p),current=windows[currentIndex];
+ const projected=finite(current.projected_stock?.[id])?Number(current.projected_stock[id]):finite(current.remaining_average?.[id])?now-Number(current.remaining_average[id]):null;
+ if(projected===null)return null;
+ let left=projected,shortIndex=left<-1e-9?currentIndex:null;
+ for(let i=currentIndex+1;i<=horizonIndex;i++){
+  const average=windows[i].average?.[id];
+  if(!finite(average))return null;
+  left-=Math.max(0,Number(average));
+  if(shortIndex===null&&left<-1e-9)shortIndex=i;
+ }
+ const round=value=>Math.max(0,wholePieces(p)?Math.ceil(value-1e-9):value);
+ const sales=round(now-left);
+ return {sales,end:now-sales,shortIndex,currentSales:Math.min(sales,round(now-projected))};
+}
+function gaugeStatus(p,forecast,windows,horizonIndex,price,currency){
+ const icon=(name,kind,text)=>{const line=el('p',undefined,'pd-gauge-status pd-gauge-status-'+kind);line.append(closeIcon(name),el('span',text));return line;};
+ if(stock(p)<=0)return icon('quality','out',tr('gauge_out'));
+ if(!forecast)return null;
+ const last=horizonIndex===windows.length-1,time=windowEnd(windows[horizonIndex]);
+ if(forecast.end<0)return icon('quality','short',format('gauge_short',{time:windowEnd(windows[forecast.shortIndex??horizonIndex])}));
+ if(last&&p.shelf_life_category==='SSL'&&forecast.end>Math.max(wholePieces(p)?1:0,forecast.sales*.1)){
+  let text=format('gauge_waste_status',{time,quantity:amountText(forecast.end,p)});
+  if(price!==null)text+=' · '+money(forecast.end*price,currency);
+  return icon('stock','waste',text);
+ }
+ return icon('check','ok',format('gauge_ok',{time}));
+}
+// Gauge: sold today | sales expected until the chosen window ends | left (or missing) at that time.
+function stockGauge(p,forecast,sold,status,tick){
+ const box=el('div',undefined,'pd-gauge'),track=el('div',undefined,'pd-gauge-track'),caption=el('p',undefined,'pd-gauge-caption'),now=Math.max(0,stock(p)),done=sold!==null&&sold>0?sold:0;
+ track.setAttribute('aria-hidden','true');
+ const segments=forecast?[[done,'sold'],[forecast.end>=0?now-forecast.end:now,'forecast'],[Math.max(0,forecast.end),status?.classList.contains('pd-gauge-status-waste')?'waste':'rest'],[Math.max(0,-forecast.end),'missing']]:[[done,'sold'],[now,'stock']];
+ const total=segments.reduce((sum,[value])=>sum+value,0);
+ for(const [value,kind]of segments)if(value>0){const part=el('span',undefined,'pd-gauge-'+kind);part.style.flexGrow=String(value);track.append(part);}
+ if(!total)track.classList.add('pd-gauge-empty');
+ if(forecast&&tick&&total){const mark=el('i',undefined,'pd-gauge-tick');mark.style.left=((done+forecast.currentSales)/total*100).toFixed(2)+'%';track.append(mark);}
+ if(sold!==null)caption.append(el('span',format('gauge_sold_n',{n:gaugeAmount(sold,p)})));
+ if(forecast)caption.append(el('span',format('gauge_forecast_n',{n:gaugeAmount(forecast.sales,p)})),el('span',format(forecast.end<0?'gauge_missing_n':'gauge_rest_n',{n:gaugeAmount(Math.abs(forecast.end),p)})));
+ else caption.append(el('span',format('gauge_stock_n',{n:gaugeAmount(now,p)})));
+ box.append(track,caption);
+ if(status)box.append(status);
+ else if(!forecast)box.append(el('p',tr('gauge_no_forecast'),'pd-gauge-note'));
+ return box;
+}
+// Window tiles choose the forecast horizon; past windows are done. The legend explains the gauge once for the list.
+function gaugeControls(panel,windows,currentIndex,horizonIndex,values,plain){
+ const box=el('div',undefined,'pd-gauge-controls');
+ if(currentIndex>=0){
+  const tiles=el('div',undefined,'pd-window-tiles');tiles.setAttribute('role','group');tiles.setAttribute('aria-label',tr('gauge_horizon'));
+  tiles.style.setProperty('--pd-window-count',String(windows.length));tiles.style.setProperty('--pd-window-columns-narrow',String(windows.length<=3?windows.length:windows.length===4?2:3));
+  windows.forEach((w,i)=>{
+   const tile=btn('',()=>{stockHorizon=w.key;tile.focus({preventScroll:true});stockRender();},i<currentIndex);
+   tile.className='pd-window-tile';tile.dataset.windowTile=w.key;tile.setAttribute('aria-pressed',String(i===horizonIndex));
+   tile.append(el('strong',format('gauge_window',{n:i+1})),el('span',w.label),el('small',tr(i<currentIndex?'gauge_window_done':i===currentIndex?'gauge_window_current':'gauge_window_next')));
+   tiles.append(tile);
+  });
+  box.append(tiles);
+ }
+ const legend=el('div',undefined,'pd-gauge-legend'),last=horizonIndex===windows.length-1;
+ const kinds=[['sold','gauge_sold'],...(currentIndex>=0?[['forecast','gauge_forecast'],['rest','gauge_rest'],...(last?[['waste','gauge_waste']]:[]),['missing','gauge_missing']]:[]),...(plain||currentIndex<0?[['stock','gauge_stock']]:[])];
+ for(const [kind,key]of kinds){const item=el('span'),swatch=el('i',undefined,'pd-gauge-swatch pd-gauge-'+kind);swatch.setAttribute('aria-hidden','true');item.append(swatch,tr(key));legend.append(item);}
+ if(currentIndex>=0&&horizonIndex>currentIndex){const item=el('span'),swatch=el('i',undefined,'pd-gauge-swatch-tick');swatch.setAttribute('aria-hidden','true');item.append(swatch,format('gauge_tick',{time:windowEnd(windows[currentIndex])}));legend.append(item);}
+ box.append(legend);
+ if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'gauge_values_loading':'gauge_values_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');box.append(hint);}
+ panel.append(box);
 }
 function stockView(){
  if(sheet.late_closing){body.append(el('p',tr('late_closing_hint'),'pd-warning'));return;}
  if(sheet.status==='NOT_OPEN'){body.append(el('p',tr('open_first')));return;}
  if(sheet.status==='CLOSED'||sheet.date!==sheet.today){history();return;}
- const windows=stockWindows(),current=windows.find(w=>w.current),catalog=sheet.products.filter(p=>stock(p)>0||canPickProduct(p));
- if(current){
-  const summary=el('div',undefined,'pd-opening-facts'),watch=catalog.filter(p=>Number(current.projected_stock?.[p.id_product])<0);
-  summary.append(quantitySummary('windows_current',current.label,'window'),quantitySummary('windows_watch',el('strong',watch.map(p=>p.name).join(' · ')||'—'),'watch'));
-  body.append(summary);
- }
+ const windows=stockWindows(),values=stockValueData(),catalog=sheet.products.filter(p=>stock(p)>0||canPickProduct(p));
+ const currentIndex=windows.findIndex(w=>w.current);
+ let horizonIndex=windows.findIndex(w=>w.key===stockHorizon);if(horizonIndex<currentIndex||horizonIndex<0)horizonIndex=windows.length-1;
+ const prices=values.status==='available'?values.prices:null,soldToday=values.status==='available'?values.sold:null,currency=values.currency||'EUR';
  openingFilterControls(stockFilters,'stock',catalog);
- const sections=el('div',undefined,'pd-stock-sections'),groups=new Map();
+ const filterPanel=body.lastElementChild,sections=el('div',undefined,'pd-stock-sections'),groups=new Map();let plain=false;
  for(const p of filteredStockProducts()){
   const groupName=p.sector_name||tr('unassigned');
   if(!groups.has(groupName)){
-   const section=el('section',undefined,'pd-stock-section');
-   section.append(el('h2',groupName));groups.set(groupName,section);sections.append(section);
+   const section=el('section',undefined,'pd-stock-section'),head=el('div',undefined,'pd-stock-section-head'),total=el('p',undefined,'pd-stock-section-total');
+   head.append(el('h2',groupName),total);section.append(head);groups.set(groupName,{section,total,stock:0,sold:0,priced:false});sections.append(section);
   }
-  const row=el('article',undefined,'pd-stock-row'),description=el('div'),count=el('strong',countQuantityText(p.stock_quantity,p));
-  row.dataset.stockProduct=String(p.id_product);count.dataset.stockQuantity='';row.classList.toggle('pd-stock-empty',stock(p)===0);
-  description.append(el('h3',p.name),el('p',[p.category_name,p.shelf_life_category&&tr(p.shelf_life_category.toLowerCase())].filter(Boolean).join(' · ')));
-  const forecast=el('div',undefined,'pd-stock-forecast');
-  if(current){
-   const currentForecast=el('div');currentForecast.dataset.bakeWindow=current.key;
-   const avg=current.average?.[p.id_product];
-   if(avg!=null)currentForecast.append(el('span',tr('windows_average')+' · '+forecastAverage(avg)));
-   const remaining=current.remaining_average?.[p.id_product],projected=current.projected_stock?.[p.id_product];
-   currentForecast.append(el('p',tr('windows_remaining')+' · '+remainingSalesText(remaining,p),'pd-window-detail'));
-   if(projected!=null)currentForecast.append(el('strong',tr(Number(projected)<0?'windows_watch':'windows_projected')+' · '+(Number(projected)<0?'−':'')+countQuantityText(String(Math.abs(Number(projected))),p)));
-   if(currentForecast.childNodes.length)forecast.append(currentForecast);
-  }
-  const other=windows.filter(w=>!w.current);
-  if(other.length){
-   const detail=el('details');detail.append(el('summary',tr('windows_average')));
-   for(const w of other){const value=el('p',w.label+' · '+forecastAverage(w.average?.[p.id_product]));value.dataset.bakeWindow=w.key;detail.append(value);}
-   forecast.append(detail);
-  }
+  const group=groups.get(groupName),price=finite(prices?.[p.id_product])&&Number(prices[p.id_product])>0?Number(prices[p.id_product]):null;
+  const sold=soldToday===null?null:finite(soldToday[p.id_product])?Math.max(0,Number(soldToday[p.id_product])):0;
+  const row=el('article',undefined,'pd-stock-row'),description=el('div');
+  row.dataset.stockProduct=String(p.id_product);row.classList.toggle('pd-stock-empty',stock(p)===0);
+  description.append(el('h3',p.name),el('p',[p.category_name,p.shelf_life_category&&tr(p.shelf_life_category.toLowerCase()),price!==null&&money(price,currency)].filter(Boolean).join(' · ')));
+  const numbers=el('div',undefined,'pd-stock-numbers'),stockCell=el('div'),soldCell=el('div'),count=el('strong',countQuantityText(p.stock_quantity,p));
+  count.dataset.stockQuantity='';stockCell.append(el('span',tr('gauge_stock_label')),count);
+  soldCell.dataset.stockSold='';soldCell.append(el('span',tr('gauge_sold_label')),el('strong',sold===null?'—':amountText(sold,p)));
+  if(price!==null){stockCell.append(el('small',money(Math.max(0,stock(p))*price,currency)));if(sold!==null)soldCell.append(el('small',money(sold*price,currency)));group.stock+=Math.max(0,stock(p))*price;group.sold+=(sold||0)*price;group.priced=true;}
+  numbers.append(stockCell,soldCell);
+  const forecast=currentIndex>=0?stockForecast(p,windows,currentIndex,horizonIndex):null,status=gaugeStatus(p,forecast,windows,horizonIndex,price,currency);
+  if(!forecast&&stock(p)>0)plain=true;
+  const gauge=el('div',undefined,'pd-stock-forecast');
+  if(currentIndex>=0)gauge.dataset.bakeWindow=windows[horizonIndex].key;
+  gauge.append(stockGauge(p,forecast,sold,status,horizonIndex>currentIndex));
   const actions=el('div',undefined,'pd-stock-actions');
   const remove=btn(tr('adjust_waste'),()=>adjust(p,{initialMode:'waste'}),!writable()||!p.supported||stock(p)===0);
   const add=btn(tr('adjust_produce'),()=>adjust(p),!writable()||!p.supported||!canPickProduct(p));
   remove.classList.add('pd-stock-remove');add.classList.add('pd-stock-increase');actions.append(remove,add);
-  row.append(description,count,forecast,actions);groups.get(groupName).append(row);
+  row.append(description,numbers,gauge,actions);group.section.append(row);
+ }
+ gaugeControls(filterPanel,windows,currentIndex,horizonIndex,values,plain);
+ for(const group of groups.values()){
+  if(group.priced)group.total.textContent=soldToday===null?format('gauge_section_stock',{stock:money(group.stock,currency)}):format('gauge_section_totals',{stock:money(group.stock,currency),sold:money(group.sold,currency)});
+  else group.total.remove();
  }
  if(!groups.size)sections.append(el('p',tr(catalog.length?'filter_empty':'empty'),'pd-muted'));
  body.append(sections);

@@ -561,13 +561,10 @@ body.pd-modal-open{overflow:hidden}
 .pd-stock-row { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(72px,.45fr) minmax(0,1fr) max-content; align-items: center; gap: 8px; border-top: 1px solid #eee6de; padding: 10px 0; }
 .pd-stock-row > div { min-width: 0; overflow-wrap: anywhere; }
 .pd-stock-row p { color: #665c54; font-size: .85rem; margin: 0; }
-.pd-stock-row > strong { font-size: 1.18rem; white-space: nowrap; }
-.pd-stock-empty > strong { color: #8d1d2c; }
 .pd-stock-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
 #production-day .pd-stock-remove, #production-day .pd-stock-increase { min-height: 48px; padding: 6px 10px; }
 #production-day .pd-stock-remove { color: #8d1d2c; border-color: #b56672; }
 #production-day .pd-stock-increase { color: #245c34; border-color: #6a9274; }
-.pd-stock-forecast strong { font-size: .84rem; }
 #production-day #pd-dialog.pd-action-drawer {
   position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; width: min(520px,96vw);
   max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden; border-radius: 12px 0 0 12px;
@@ -580,11 +577,6 @@ body.pd-modal-open{overflow:hidden}
 #production-day .pd-action-drawer .pd-adjust-native-stepper { flex-wrap: wrap; }
 .pd-close-review { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .pd-close-review-row { display: grid; gap: 3px; border-top: 1px solid #e8dfd7; padding: 6px 0; overflow-wrap: anywhere; }
-@media (max-width: 740px) {
-  .pd-stock-row { grid-template-columns: minmax(0,1fr) auto; }
-  .pd-stock-forecast, .pd-stock-actions { grid-column: 1 / -1; }
-  .pd-stock-row > strong { justify-self: end; }
-}
 
 .pd-close-waste { color: #8d1d2c; background: #f5e6e8; }
 .pd-bottom-dock .pd-opening-facts { margin: 0 0 7px; }

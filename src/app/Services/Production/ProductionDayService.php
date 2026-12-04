@@ -42,6 +42,73 @@ class ProductionDayService
         }catch(\Throwable){return ['success'=>false,'code'=>503];}
     }
     public function windows(string $date): array {if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date))return ['success'=>false,'code'=>422];return $this->repository->windows((int)(GlobalRegistry::get('user')['shop_id']??0),$date);}
+    /**
+     * Prix et ventes du jour pour l'étape « Stock actuel ».
+     *
+     * Deux routes existantes de l'API, rien de nouveau côté serveur :
+     * le catalogue du magasin donne le prix de vente (portion_price_gross ;
+     * suggested_sale_price n'est qu'un repli, beaucoup de fiches y portent
+     * 1,00 en attente), les statistiques de production donnent les quantités
+     * vendues dans la journée, calculées par l'API à partir des transactions.
+     * Ces statistiques nomment le produit sans son id : on le retrouve par son
+     * nom ou son nom de base dans le catalogue, et un nom porté par deux
+     * produits est écarté plutôt que d'attribuer ses ventes au hasard.
+     *
+     * sold vaut null quand les ventes ne sont pas servies : « inconnu » et
+     * « rien vendu » ne s'affichent pas pareil.
+     */
+    public function stockValues(string $date): array
+    {
+        if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date))return ['success'=>false,'code'=>422];
+        $shop=(int)(GlobalRegistry::get('user')['shop_id']??0);
+        if($shop<1)return ['success'=>false,'code'=>422];
+        try{$catalog=$this->repository->catalog($shop);}catch(\Throwable){$catalog=[];}
+        $rows=$catalog['data']??null;
+        if(is_array($rows)&&isset($rows['data'])&&is_array($rows['data']))$rows=$rows['data'];
+        if(!($catalog['success']??false)||!is_array($rows)||!array_is_list($rows))return ['success'=>false,'code'=>503];
+        $prices=[];$names=[];
+        foreach($rows as $row){
+            if(!is_array($row)||!is_numeric($row['id']??null))continue;
+            $id=(int)$row['id'];$price=self::salePrice($row);
+            if($price!==null)$prices[$id]=$price;
+            foreach(array_unique(array_filter([self::nameKey($row['name']??null),self::nameKey($row['base_name']??null)])) as $name)
+                $names[$name]=isset($names[$name])&&$names[$name]!==$id?0:$id;
+        }
+        $sold=null;
+        try{
+            $sales=$this->repository->sales($shop,$date);$data=$sales['data']??null;
+            if(($sales['success']??false)&&is_array($data)&&is_array($data['products']??null)){
+                $sold=[];
+                foreach($data['products'] as $group)foreach((array)($group['categories']??[]) as $category)foreach((array)($category['products']??[]) as $line){
+                    $id=$names[self::nameKey($line['product_name']??null)]??0;
+                    $quantity=$line['full_product_equivalent']??$line['quantity']??null;
+                    if($id>0&&is_numeric($quantity))$sold[$id]=round(($sold[$id]??0)+(float)$quantity,4);
+                }
+            }
+        }catch(\Throwable){$sold=null;}
+        $currency=defined('CURRENCY')&&is_string(CURRENCY)&&preg_match('/^[A-Z]{3}$/D',CURRENCY)?CURRENCY:'EUR';
+        return ['success'=>true,'data'=>['date'=>$date,'currency'=>$currency,'prices'=>(object)$prices,'sold'=>$sold===null?null:(object)$sold]];
+    }
+    /**
+     * Prix de vente TTC d'un produit du catalogue : portion_price_gross, sinon portion_price, sinon suggested_sale_price.
+     * Le catalogue met 1.00 par défaut dans suggested_sale_price (298 produits sur 497 relevés) : cette valeur-là n'est pas un prix.
+     */
+    private static function salePrice(array $row): ?float
+    {
+        foreach(['portion_price_gross','portion_price','suggested_sale_price'] as $key){
+            if(!is_numeric($row[$key]??null)||(float)$row[$key]<=0)continue;
+            $price=round((float)$row[$key],2);
+            if($key==='suggested_sale_price'&&$price===1.0)return null;
+            return $price;
+        }
+        return null;
+    }
+    private static function nameKey(mixed $name): string
+    {
+        if(!is_string($name))return '';
+        $name=class_exists(\Normalizer::class)?(\Normalizer::normalize($name,\Normalizer::FORM_C)?:$name):$name;
+        return mb_strtolower(trim(preg_replace('/\s+/u',' ',$name)??''));
+    }
     public function sectors(): array
     {
         $shop=(int)(GlobalRegistry::get('user')['shop_id']??0);
