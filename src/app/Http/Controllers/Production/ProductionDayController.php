@@ -34,6 +34,13 @@ final class ProductionDayController extends Controller
         return $this->json(['success'=>$screen['available'],'data'=>$screen['sheet']??null],$screen['available']?200:503);
     }
     public function windows(): JsonResponse {if(($_SERVER['HTTP_X_REQUESTED_WITH']??'')!=='XMLHttpRequest'||($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')return $this->json(['success'=>false],403);$result=$this->service->windows(is_string($_GET['date']??null)?$_GET['date']:'');return $this->json($result,($result['success']??false)?200:503);}
+    public function batches(): JsonResponse
+    {
+        if(($_SERVER['HTTP_X_REQUESTED_WITH']??'')!=='XMLHttpRequest'||($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')return $this->json(['success'=>false],403);
+        header('Cache-Control: private, no-store');
+        $result=$this->service->batches();
+        return $this->json($result,($result['success']??false)?200:($result['code']??503));
+    }
     public function stockValues(): JsonResponse
     {
         if(($_SERVER['HTTP_X_REQUESTED_WITH']??'')!=='XMLHttpRequest'||($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')return $this->json(['success'=>false],403);

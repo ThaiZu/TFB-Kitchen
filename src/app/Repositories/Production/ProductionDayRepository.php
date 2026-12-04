@@ -14,6 +14,8 @@ class ProductionDayRepository
     public function catalog(int $shop): array {return $this->apiClient->get('/shops/'.$shop.'/products/available');}
     /** Ventes d'une journée par produit, tirées des transactions (swagger : GET /shops/{id}/statistics/production-planning). */
     public function sales(int $shop,string $date): array {return $this->apiClient->get('/shops/'.$shop.'/statistics/production-planning?'.http_build_query(['date_from'=>$date,'date_to'=>$date]));}
+    /** Catalogue de production (route déjà lue par le module Production) : la taille de fournée de chaque produit. */
+    public function productionProducts(int $shop): array {return $this->apiClient->get('/shops/'.$shop.'/production/products');}
     public function command(int $shop,string $operation,array $input): array
     { return $this->apiClient->post('/shops/'.$shop.'/production-day/'.$operation,$input); }
 }

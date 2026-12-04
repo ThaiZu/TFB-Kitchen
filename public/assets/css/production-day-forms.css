@@ -273,7 +273,6 @@
   text-align: left;
   line-height: 1.2;
 }
-#production-day .pd-wizard-nav > button:disabled { background: transparent !important; color: #9a8e84 !important; }
 #production-day .pd-wizard-nav > button[aria-current="step"] {
   border-color: var(--pd-count-accent) !important;
   background: var(--pd-count-accent) !important;
@@ -358,17 +357,53 @@
 #production-day .pd-window-tile small { font-size: .78rem; color: #6b5f56; }
 #production-day .pd-window-tile[aria-pressed=true] { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
 #production-day .pd-window-tile[aria-pressed=true] :is(strong, small) { color: #fff; }
-#production-day .pd-window-tile:disabled { opacity: 1; background: #f5f0ea; border-color: #e2d7cc; color: #6b5f56; }
-#production-day .pd-gauge-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .8rem; color: #5d524a; }
+/* Légende : vendu aujourd'hui, la barre des ventes prévues, puis l'échelle des écarts (vert, orange, rouges de plus en plus foncés, noir). */
+#production-day .pd-gauge-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: .8rem; color: #5d524a; }
 #production-day .pd-gauge-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-#production-day .pd-gauge-swatch { display: inline-block; flex: none; width: 18px; height: 10px; border-radius: 3px; }
-#production-day .pd-gauge-swatch-tick { display: inline-block; flex: none; width: 2px; height: 14px; background: #2f2925; border-radius: 1px; }
-#production-day .pd-gauge-sold { background: #8c7b6e; }
-#production-day .pd-gauge-forecast { background: repeating-linear-gradient(135deg, #8c7b6e 0 3px, #e6ddd5 3px 6px); }
-#production-day .pd-gauge-rest { background: #5b9e68; }
-#production-day .pd-gauge-waste { background: #c77700; }
-#production-day .pd-gauge-missing { background: repeating-linear-gradient(135deg, #b3261e 0 4px, #eba7a0 4px 6px); }
-#production-day .pd-gauge-stock { background: #cbb8a6; }
+#production-day .pd-gauge-legend > .pd-gauge-levels { flex-wrap: wrap; gap: 4px 12px; }
+#production-day .pd-gauge-levels > span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#production-day .pd-gauge-swatch { display: inline-block; flex: none; width: 18px; height: 6px; border-radius: 3px; }
+#production-day .pd-gauge-swatch-marker { display: inline-block; flex: none; width: 3px; height: 16px; background: #2f2925; border-radius: 2px; }
+#production-day .pd-gauge-swatch-tick { display: inline-block; flex: none; width: 2px; height: 8px; margin-top: 8px; background: #8c7b6e; border-radius: 1px; }
+/* Jauge : barre pleine et fine, sans hachures. La couleur du stock dit l'écart avec les ventes prévues. */
+#production-day .pd-gauge-sold { background: #d9cbbd; }
+#production-day .pd-gauge-stock { background: #8c7b6e; }
+#production-day :is(.pd-gauge[data-gauge-level="0"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="0"]) { background: #2e7d32; }
+#production-day :is(.pd-gauge[data-gauge-level="1"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="1"]) { background: #e08a00; }
+#production-day :is(.pd-gauge[data-gauge-level="2"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="2"]) { background: #d32f2f; }
+#production-day :is(.pd-gauge[data-gauge-level="3"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="3"]) { background: #9e1b1b; }
+#production-day :is(.pd-gauge[data-gauge-level="4"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="4"]) { background: #5e1212; }
+#production-day :is(.pd-gauge[data-gauge-level="5"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="5"]) { background: #1c1412; }
+
+/* Filtres rapides (stock actuel et production du matin) : tuiles égales, le nombre au-dessus du nom, au centre. Le nombre prend la couleur
+   de son état ; la tuile choisie se teinte de cette couleur avec une bordure plus forte. */
+#production-day .pd-quick-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#production-day .pd-quick-tile {
+  display: grid; gap: 2px; justify-items: center; align-content: center; min-height: 60px; margin: 0; padding: 8px 10px;
+  border: 1px solid #cdbeb1; border-radius: 8px; background: #fff; color: #4d3f36; text-align: center; box-shadow: none; hyphens: manual;
+}
+#production-day .pd-quick-tile strong { font-size: 1.25rem; font-weight: 600; line-height: 1.1; color: #2f2925; font-variant-numeric: tabular-nums; }
+#production-day .pd-quick-tile span { font-size: .9rem; line-height: 1.2; overflow-wrap: normal; }
+#production-day :is(.pd-quick-short, .pd-quick-gap) strong { color: #b3261e; }
+#production-day .pd-quick-soon strong { color: #8a5300; }
+#production-day :is(.pd-quick-ok, .pd-quick-done) strong { color: #276b2b; }
+#production-day .pd-quick-gap strong { color: #8a5300; }
+#production-day .pd-quick-tile[aria-pressed=true] { border-color: #2f2925; background: #efe7df; box-shadow: inset 0 0 0 1px #2f2925; color: #2f2925; font-weight: 600; }
+#production-day .pd-quick-short[aria-pressed=true] { border-color: #b3261e; background: #fdecec; box-shadow: inset 0 0 0 1px #b3261e; color: #8d1d2c; }
+#production-day :is(.pd-quick-soon, .pd-quick-gap)[aria-pressed=true] { border-color: #c98a2b; background: #fdf0d9; box-shadow: inset 0 0 0 1px #c98a2b; color: #7a4a00; }
+#production-day :is(.pd-quick-ok, .pd-quick-done)[aria-pressed=true] { border-color: #2e7d32; background: #e9f4ea; box-shadow: inset 0 0 0 1px #2e7d32; color: #1f5f24; }
+#production-day .pd-quick-tile[aria-pressed=true] span { font-weight: 600; }
+/* Recuisson proposée : la quantité en gras, la fournée (ou « à l'unité ») dessous. */
+#production-day .pd-stock-rebake { display: grid; gap: 1px; justify-items: center; align-content: center; text-align: center; }
+#production-day .pd-stock-rebake strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+#production-day .pd-stock-rebake small { font-size: .78rem; font-weight: 400; }
+#production-day .pd-rebake { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e2d7cc; border-radius: 10px; background: #faf6f2; }
+#production-day .pd-rebake p { margin: 0; }
+#production-day .pd-rebake-proposal { font-weight: 600; color: #2f2925; }
+#production-day .pd-rebake-need { font-size: .9rem; color: #5d524a; }
+#production-day .pd-rebake-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#production-day .pd-rebake-steps button { min-height: 48px; margin: 0; }
+#production-day .pd-modal-quantity > .pd-gauge-status { margin-top: 10px; }
 
 #production-day .pd-stock-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
 #production-day .pd-stock-section-head h2 { margin: 0; }
@@ -386,13 +421,13 @@
 #production-day .pd-stock-empty .pd-stock-numbers [data-stock-quantity] { color: #8d1d2c; }
 #production-day .pd-stock-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 #production-day .pd-gauge { display: grid; gap: 6px; min-width: 0; }
-#production-day .pd-gauge-track { position: relative; display: flex; gap: 2px; height: 14px; margin-top: 4px; }
-#production-day .pd-gauge-track > span { flex: 1 1 0; min-width: 4px; height: 100%; }
-#production-day .pd-gauge-track > span:first-child { border-radius: 4px 0 0 4px; }
-#production-day .pd-gauge-track > span:last-of-type { border-radius: 0 4px 4px 0; }
-#production-day .pd-gauge-track > span:only-of-type { border-radius: 4px; }
-#production-day .pd-gauge-track.pd-gauge-empty { background: #efe7df; border-radius: 4px; }
-#production-day .pd-gauge-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #2f2925; border-radius: 1px; }
+#production-day .pd-gauge-track { position: relative; height: 8px; margin: 8px 0 6px; border-radius: 4px; background: #efe7df; }
+#production-day .pd-gauge-track > span { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; }
+#production-day .pd-gauge-track > .pd-gauge-sold + span { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+#production-day .pd-gauge-track > .pd-gauge-sold:not(:last-of-type) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* Ventes prévues : une barre verticale qui dépasse la jauge, cerclée de blanc pour rester lisible sur le noir. */
+#production-day .pd-gauge-marker { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #2f2925; box-shadow: 0 0 0 1.5px #fff; }
+#production-day .pd-gauge-tick { position: absolute; top: calc(100% + 2px); height: 6px; width: 2px; margin-left: -1px; border-radius: 1px; background: #8c7b6e; }
 #production-day .pd-gauge-caption { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .78rem; color: #665c54; font-variant-numeric: tabular-nums; }
 #production-day .pd-gauge-caption span { white-space: nowrap; }
 #production-day .pd-gauge-status { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.25; }
@@ -416,6 +451,9 @@
   #production-day .pd-window-tile span { font-size: .76rem; }
   #production-day .pd-window-tile small { font-size: .72rem; }
   #production-day .pd-gauge-legend { gap: 4px 12px; font-size: .74rem; }
+  #production-day .pd-quick-tiles { gap: 6px; }
+  #production-day .pd-quick-tile { min-height: 60px; padding: 8px; }
+  #production-day .pd-quick-tile span { font-size: .76rem; }
 }
 
 /* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */
@@ -556,3 +594,136 @@
   #production-day .pd-wizard-nav { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
   #production-day .pd-wizard-nav > button { min-height: 48px; font-size: .88rem !important; }
 }
+
+/* ---------- Matin / Journée / Soir, puis les étapes du moment (maquette B) ----------
+   Première rangée : les trois moments, le moment en cours en sombre. Deuxième rangée : les étapes du moment, l'étape en cours en
+   bordeaux, une étape faite avec sa case verte cochée. Mêmes tuiles égales sur tablette et téléphone. */
+#production-day .pd-wizard-nav.pd-moment-nav { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; margin-bottom: 18px !important; }
+#production-day .pd-moments, #production-day .pd-moment-steps { display: grid; gap: 8px; }
+#production-day .pd-moments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#production-day .pd-moment-steps { grid-template-columns: repeat(var(--pd-step-count, 3), minmax(0, 1fr)); }
+#production-day .pd-moment-steps[hidden], #production-day .pd-moment-steps > button[hidden] { display: none !important; }
+#production-day .pd-moment-nav button {
+  display: flex !important; align-items: center; justify-content: center; gap: 8px !important; min-width: 0; min-height: 44px; margin: 0;
+  padding: 6px 10px !important; border: 1px solid #cdbeb1 !important; border-radius: 8px !important; background: #fff !important;
+  color: #2f2925 !important; font-size: .95rem !important; font-weight: 400; line-height: 1.2; text-align: left; box-shadow: none; hyphens: manual;
+}
+#production-day .pd-moments > button { font-weight: 600; }
+#production-day .pd-moments > button[aria-current] { border-color: #2f2925 !important; background: #2f2925 !important; color: #fff !important; }
+#production-day .pd-moment-steps > button { justify-content: flex-start; }
+#production-day .pd-moment-steps > button[aria-current="step"] { border-color: #8d1d2c !important; background: #8d1d2c !important; color: #fff !important; font-weight: 600; }
+#production-day .pd-moment-nav .pd-wizard-number {
+  display: grid !important; place-items: center; flex: none; width: 24px !important; height: 24px !important; border: 0; border-radius: 5px !important;
+  background: #efe7df !important; color: #5d524a !important; font-size: .82rem !important; font-weight: 600; line-height: 1;
+}
+#production-day .pd-moment-steps > button[aria-current="step"] .pd-wizard-number { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
+#production-day .pd-moment-steps > button.is-done .pd-wizard-number { background: #2e7d32 !important; color: #fff !important; }
+#production-day .pd-moment-steps > button.is-done:not([aria-current]) { color: #276b2b !important; }
+#production-day .pd-moment-nav .pd-wizard-number svg { width: 16px; height: 16px; stroke-width: 2.6; }
+#production-day .pd-moment-nav .pd-wizard-label { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip: auto !important; white-space: normal !important; min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 600px) {
+  #production-day .pd-wizard-nav.pd-moment-nav { gap: 6px !important; }
+  #production-day .pd-moments, #production-day .pd-moment-steps { gap: 6px; }
+  #production-day .pd-moment-nav button { gap: 6px !important; padding: 6px 8px !important; font-size: .86rem !important; }
+  /* Trois étapes sur 390 px : le numéro laisse la place au nom, qui tient alors sans être coupé ; une étape faite garde sa case verte. */
+  #production-day .pd-moment-steps > button { justify-content: center; text-align: center; }
+  #production-day .pd-moment-steps > button:not(.is-done) .pd-wizard-number { display: none !important; }
+  #production-day .pd-moment-steps > button.is-done .pd-wizard-number { width: 20px !important; height: 20px !important; }
+}
+
+/* ---------- Matin : chaque catégorie dans un panneau blanc, une ligne par produit avec sa quantité et sa coche « vérifié » ----------
+   Mêmes colonnes pour l'en-tête du panneau et ses lignes : le nom, les nombres (restes, plaques), la quantité à saisir, la coche.
+   Une ligne cochée a sa coche verte ; un écart (reste plus petit qu'hier soir) passe en orange jusqu'au motif et à la photo. */
+#production-day .pd-morning-head { display: grid; gap: 10px; margin-bottom: 12px; }
+#production-day .pd-morning-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+#production-day .pd-morning-title h2 { margin: 0; font-family: inherit; font-size: 1.15rem; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#production-day .pd-morning-tools button { min-height: 44px; margin: 0; }
+#production-day .pd-morning-head p { margin: 0; max-width: 68ch; color: #4d3f36; font-size: .95rem; line-height: 1.45; }
+#production-day .pd-morning-head progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: #efe7df; overflow: hidden; }
+#production-day .pd-morning-head progress::-webkit-progress-bar { background: #efe7df; border-radius: 4px; }
+#production-day .pd-morning-head progress::-webkit-progress-value { background: #8d1d2c; border-radius: 4px; }
+#production-day .pd-morning-head progress::-moz-progress-bar { background: #8d1d2c; border-radius: 4px; }
+#production-day .pd-morning-quick { grid-template-columns: repeat(var(--pd-quick-count, 4), minmax(0, 1fr)); margin-top: 10px; }
+#production-day .pd-morning-sort { margin: 0; padding: 0 0 8px; color: #5d524a; font-size: .88rem; }
+#production-day .pd-morning-list { display: grid; gap: 14px; margin-top: 14px; }
+#production-day .pd-morning-group { display: grid; padding: 4px 14px 8px; border: 1px solid #eadfd5; border-radius: 12px; background: #fff; }
+#production-day .pd-morning-grid { display: grid; grid-template-columns: minmax(0, 1fr) 96px 48px; align-items: center; gap: 8px 12px; }
+#production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 56px 56px 96px 48px; }
+#production-day .pd-morning-group-head { padding: 10px 0 8px; }
+#production-day .pd-morning-group-head h3 { margin: 0; font-family: inherit; font-size: 1.03rem; font-weight: 600; letter-spacing: 0; }
+#production-day .pd-morning-group-head p { margin: 2px 0 0; color: #665c54; font-size: .82rem; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-col { color: #665c54; font-size: .78rem; line-height: 1.2; text-align: center; overflow-wrap: normal; }
+/* 477 produits : le navigateur ne met en page que les lignes proches de l'écran. */
+#production-day .pd-morning-row {
+  content-visibility: auto; contain-intrinsic-size: auto 66px;
+  display: grid; gap: 8px; margin: 0 -8px; padding: 8px; border-top: 1px solid #eee6de; border-radius: 0;
+}
+#production-day .pd-morning-row:has(.pd-morning-gauge) { contain-intrinsic-size: auto 136px; }
+/* La ligne en cours de saisie est entourée, comme dans la maquette. */
+#production-day .pd-morning-row:focus-within { border-top-color: transparent; border-radius: 10px; box-shadow: 0 0 0 2px #e3a9b3; }
+#production-day .pd-morning-row:focus-within + .pd-morning-row { border-top-color: transparent; }
+#production-day .pd-morning-name {
+  display: grid; gap: 2px; justify-items: start; min-width: 0; min-height: 48px; margin: 0; padding: 2px 0;
+  border: 0; background: none; color: #2f2925; text-align: left; box-shadow: none; hyphens: manual;
+}
+#production-day .pd-morning-name strong { font-size: 1rem; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+#production-day .pd-morning-name small { font-size: .82rem; font-weight: 400; line-height: 1.25; color: #665c54; }
+#production-day .pd-morning-name small.pd-morning-warning { color: #8a5300; font-weight: 600; }
+#production-day .pd-morning-name small.pd-morning-error { color: #b3261e; font-weight: 600; }
+#production-day .pd-morning-num { color: #5d524a; font-size: 1rem; text-align: center; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-row input {
+  width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 4px 6px; border: 1px solid #cdbeb1; border-radius: 8px;
+  background: #fff; color: #2f2925; font-size: 1.1rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
+}
+#production-day .pd-morning-step-carry .pd-morning-row input, #production-day .pd-morning-step-night .pd-morning-row input { border-color: #e2d7cc; background: #f8f4ef; }
+#production-day .pd-morning-step-production .pd-morning-row input { border-color: #8d1d2c; }
+#production-day .pd-morning-row.is-gap input { border-color: #e0a548 !important; background: #fdf0d9 !important; }
+#production-day .pd-morning-row.is-invalid input { border-color: #b3261e !important; background: #fff !important; }
+#production-day .pd-morning-tick {
+  display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0;
+  border: 1px solid #cdbeb1; border-radius: 8px; background: #fff; color: #b9aa9c; box-shadow: none;
+}
+#production-day .pd-morning-tick svg { width: 24px; height: 24px; stroke-width: 2.4; }
+#production-day .pd-morning-tick[aria-pressed=true] { border-color: #2e7d32; background: #2e7d32; color: #fff; }
+#production-day .pd-morning-row.is-gap .pd-morning-tick:not([aria-pressed=true]),
+#production-day .pd-morning-row:has(.pd-morning-warning) .pd-morning-tick:not([aria-pressed=true]) { border-color: #e0a548; background: #fdf0d9; color: #8a5300; }
+/* Production : la jauge sur toute la largeur, puis l'état à gauche et la quantité proposée à droite. */
+#production-day .pd-morning-gauge { display: grid; gap: 6px; }
+#production-day .pd-morning-gauge:empty { display: none; }
+#production-day .pd-morning-quick + .pd-gauge-legend { margin-top: 10px; }
+#production-day .pd-morning-gauge-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+#production-day .pd-morning-gauge-foot .pd-gauge-status { flex: 1 1 220px; }
+#production-day .pd-morning-add {
+  display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; margin: 0 0 0 auto; padding: 8px 14px;
+  border: 1px solid #2e7d32; border-radius: 8px; background: #fff; color: #276b2b; box-shadow: none; white-space: nowrap;
+}
+#production-day .pd-morning-add strong { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-add small { font-size: .8rem; font-weight: 400; }
+/* Bas de l'écran : « Suivant à vérifier » et le bouton de l'étape, ce qui reste à faire écrit dessous, au centre. */
+#production-day .pd-morning-actions { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+#production-day .pd-morning-actions > button { min-width: 0; margin: 0; }
+#production-day .pd-morning-hint { margin: 8px 0 0; color: #5d524a; font-size: .88rem; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  #production-day .pd-morning-group { padding: 2px 10px 6px; }
+  #production-day .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 84px 48px; gap: 6px 8px; }
+  /* Production sur téléphone : le nom sur sa ligne, puis restes, plaques, la quantité et la coche ; chaque nombre porte son nom. */
+  #production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px 48px; }
+  #production-day .pd-morning-step-production .pd-morning-row .pd-morning-name { grid-column: 1 / -1; min-height: 0; }
+  #production-day .pd-morning-step-production .pd-morning-group-head { grid-template-columns: minmax(0, 1fr) 48px; }
+  #production-day .pd-morning-step-production .pd-morning-col { display: none; }
+  #production-day .pd-morning-step-production .pd-morning-num { display: grid; gap: 1px; justify-items: start; text-align: left; }
+  #production-day .pd-morning-step-production .pd-morning-num::before { content: attr(data-label); color: #665c54; font-size: .74rem; }
+  #production-day .pd-morning-row:has(.pd-morning-gauge) { contain-intrinsic-size: auto 190px; }
+  #production-day .pd-morning-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  /* Sur téléphone, le reste à faire reste écrit : c'est lui qui dit pourquoi le bouton attend. */
+  #production-day .pd-morning-hint { display: block; margin-top: 6px; font-size: .8rem; }
+}
+
+/* ---------- Boutons désactivés ou déjà validés : leur aspect normal à 50 % ----------
+   Un bouton qu'on ne peut pas encore toucher garde ses couleurs, à moitié transparent : on lit ce qu'il fera, et qu'il attend.
+   Une étape ou un moment déjà validés passent aussi à 50 % pour que l'étape en cours ressorte ; ils restent touchables et
+   reprennent leur plein aspect sous le doigt ou au clavier. */
+#production-day button:disabled { opacity: .5 !important; cursor: not-allowed; box-shadow: none; }
+#production-day .pd-moment-nav button.is-done:not([aria-current]):not(:disabled) { opacity: .5; }
+#production-day .pd-moment-nav button.is-done:is(:hover, :focus-visible) { opacity: 1; }

@@ -5,7 +5,7 @@ const {chromium} = require('playwright');
 
 const dir = process.env.KITCHEN_DAY_FIXTURE_DIR;
 const root = path.resolve(__dirname, '..');
-const fixture = fs.readFileSync(path.join(dir, 'kitchen-runtime-day.html'), 'utf8');
+const fixture = fs.readFileSync(path.join(dir, 'kitchen-runtime-day.html'), 'utf8').replace('id="production-day"', 'id="production-day" data-walk-mode="card"')/* the morning walked as product cards */;
 const seedPattern = /(<script id="pd-seed"[^>]*>)([\s\S]*?)(<\/script>)/;
 const sheet = JSON.parse(fixture.match(seedPattern)[2]);
 const base = sheet.products[0];
