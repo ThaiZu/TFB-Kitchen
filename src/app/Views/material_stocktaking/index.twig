@@ -1,7 +1,7 @@
 {% extends 'layouts/base.twig' %}
 
 {% block title %}{{ translations.title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/material-stocktaking.css?v=1">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/material-stocktaking.css?v=2">{% endblock %}
 
 {% block content %}
 <section class="ms-head"><div><h1>{{ translations.title }}</h1><p>{{ translations.subtitle }}</p></div></section>
@@ -44,5 +44,5 @@
 
 {% block scripts %}{% if available %}
 <script type="application/json" id="msData">{{ {root: ROOT, messages: translations, screen: {lines: lines, has_shift: has_shift}}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
-<script src="{{ ROOT }}/assets/js/material-stocktaking.js?v=1"></script>
+<script src="{{ ROOT }}/assets/js/material-stocktaking.js?v=2"></script>
 {% endif %}{% endblock %}

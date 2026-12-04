@@ -83,5 +83,6 @@
     "outcome_question": "Is de taak uitgevoerd?",
     "modal_photo_taken": "Foto genomen",
     "modal_photo_retake": "Foto opnieuw maken",
-    "modal_photo_optional_label": "Foto (optioneel)"
+    "modal_photo_optional_label": "Foto (optioneel)",
+    "wizard_task_list": "Alle taken"
 }

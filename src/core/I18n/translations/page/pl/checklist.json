@@ -83,5 +83,6 @@
     "outcome_question": "Czy zadanie zostało wykonane?",
     "modal_photo_taken": "Zdjęcie zrobione",
     "modal_photo_retake": "Zrób zdjęcie ponownie",
-    "modal_photo_optional_label": "Zdjęcie (opcjonalnie)"
+    "modal_photo_optional_label": "Zdjęcie (opcjonalnie)",
+    "wizard_task_list": "Wszystkie zadania"
 }

@@ -83,5 +83,6 @@
     "outcome_question": "L'attività è stata eseguita?",
     "modal_photo_taken": "Foto scattata",
     "modal_photo_retake": "Rifai la foto",
-    "modal_photo_optional_label": "Foto (opzionale)"
+    "modal_photo_optional_label": "Foto (opzionale)",
+    "wizard_task_list": "Tutte le attività"
 }

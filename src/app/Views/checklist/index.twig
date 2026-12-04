@@ -3,7 +3,7 @@
 {% block title %}{{ translations.checklists_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/checklist-wizard.css?v=5">
+<link rel="stylesheet" href="{{ ROOT }}/assets/css/checklist-wizard.css?v=7">
 <style>
     /* L'état d'une tâche se lit en texte coloré, précédé d'une icône : ni
        pastille, ni fond. La couleur seule ne porte jamais le sens. */
@@ -366,7 +366,7 @@
                tuile : ce qu'il y a à faire en tête, l'état sur le côté, les
                horaires en dessous, et le bouton d'exécution à portée du pouce. #}
             <section id="checklist-wizard" class="cw-active" data-back-url="{{ ROOT }}/checklists?date={{ selected_date }}" data-checklist-id="{{ selected_checklist_id }}" data-date="{{ selected_date }}"
-                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-task-list="{{ translations.tasks_done_of }}" data-work-done="{{ translations.status_done }}" data-work-failed="{{ translations.btn_not_done }}" data-pending="{{ translations.wizard_pending }}">
+                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-task-list="{{ translations.wizard_task_list|default(translations.tasks_done_of) }}" data-work-done="{{ translations.status_done }}" data-work-failed="{{ translations.btn_not_done }}" data-pending="{{ translations.wizard_pending }}">
                 <div class="cw-toolbar"><h2>{{ progress.checklist.name }}</h2></div>
                 <div id="cw-progress" hidden><p id="cw-progress-text" role="status" aria-live="polite"></p><progress id="cw-progress-bar"></progress></div>
                 <div id="cw-summary" hidden></div>
@@ -533,7 +533,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=5"></script>
+<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=6"></script>
 
 {# ── Modal potwierdzenia wykonania zadania ── #}
 {# ── La prise de poste ──

@@ -83,5 +83,6 @@
     "outcome_question": "La tâche a-t-elle été effectuée ?",
     "modal_photo_taken": "Photo prise",
     "modal_photo_retake": "Reprendre la photo",
-    "modal_photo_optional_label": "Photo (optionnelle)"
+    "modal_photo_optional_label": "Photo (optionnelle)",
+    "wizard_task_list": "Toutes les tâches"
 }

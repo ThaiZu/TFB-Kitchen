@@ -92,7 +92,7 @@
 /* ── Reasons for « Non effectuée » ──
    Equal tiles, two per row over the full width; an odd last one takes the row. */
 .cw-failure-reasons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.cw-failure-reasons .btn { min-height:52px; white-space:normal; text-align:left; border-radius:10px; }
+.cw-failure-reasons .btn { display:flex; align-items:center; justify-content:center; min-height:52px; white-space:normal; text-align:center; border-radius:10px; }
 .cw-failure-reasons .btn:last-child:nth-child(odd) { grid-column:1 / -1; }
 .cw-failure-reasons .btn[aria-pressed="true"] { background:var(--c-primary, #8d1d2c); color:#fff; border-color:var(--c-primary, #8d1d2c); }
 /* Hover and focus must not look like a choice already made. */
@@ -106,7 +106,7 @@
    thumb). On a phone, « Valider » takes its own full row below. */
 #checklist-wizard #cw-navigation{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px;margin-top:16px}
 #checklist-wizard #cw-navigation>button{flex:1 1 0;min-width:0;min-height:52px;margin:0;padding:8px 10px;white-space:normal;line-height:1.25}
-#checklist-wizard #cw-navigation>button{overflow-wrap:break-word;hyphens:auto}
+#checklist-wizard #cw-navigation>button{overflow-wrap:break-word}
 @media(max-width:600px){
  #checklist-wizard #cw-navigation{flex-wrap:wrap;gap:8px;padding:10px}
  #checklist-wizard #cw-navigation>button{padding:6px;font-size:.85rem}
