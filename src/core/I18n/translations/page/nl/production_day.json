@@ -364,6 +364,7 @@
   "day_morning_head_night": "Platen van gisteren: {done} van {total} gecontroleerd",
   "day_morning_head_production": "Productie van vandaag: {done} van {total} gecontroleerd",
   "day_morning_intro_carry": "Wat van gisteren over is en nog verkocht kan worden. Klopt de hoeveelheid, tik dan op het vinkje. Is ze lager, kies dan de reden en neem de foto.",
+  "day_morning_moved": "De voorraad is gewijzigd sinds uw controle. Opnieuw controleren: {names}.",
   "day_morning_intro_night": "De platen die gisteren zijn klaargezet en vannacht gebakken. Klopt de hoeveelheid, tik dan op het vinkje; anders eerst corrigeren.",
   "day_morning_intro_production": "Al ingevuld met het plan. De meter vergelijkt live de opening met de verwachte verkoop van de dag: toont hij een tekort, verhoog dan de productie en tik daarna op het vinkje.",
   "day_morning_quick_todo": "Te controleren",

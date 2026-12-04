@@ -364,6 +364,7 @@
   "day_morning_head_night": "Plaques d’hier : {done} sur {total} vérifiées",
   "day_morning_head_production": "Production du jour : {done} sur {total} vérifiés",
   "day_morning_intro_carry": "Ce qui reste d’hier et peut encore être vendu. Si la quantité est juste, touchez la coche. Si elle baisse, choisissez le motif et prenez la photo.",
+  "day_morning_moved": "Le stock a changé depuis votre vérification. À vérifier à nouveau : {names}.",
   "day_morning_intro_night": "Les plaques préparées hier et cuites cette nuit. Si la quantité est juste, touchez la coche ; sinon corrigez-la d’abord.",
   "day_morning_intro_production": "Déjà remplie avec le plan. La jauge compare en direct l’ouverture aux ventes prévues de la journée : si elle annonce un manque, augmentez la production, puis touchez la coche.",
   "day_morning_quick_todo": "À vérifier",

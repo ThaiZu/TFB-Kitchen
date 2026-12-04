@@ -138,7 +138,7 @@ let closingRender=null, stockCountDraft=null;
 function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks||pending)return;try{await modalSave();}catch(error){$('pd-dialog-error').textContent=error.message;}});
-async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));sheet=j.data;needsRefresh=false;defaults();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;needsRefresh=false;defaults();restoreMorning(kept);keepMorning();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
@@ -463,7 +463,7 @@ function openingEntries(){return [...opening].sort(([a],[b])=>productOrder(produ
 function openingGroup(rows,p){group(rows,p);const key=String(p.sector_id??'none')+':'+String(p.category_id??'none');if(rows.dataset.category===key)return;rows.dataset.category=key;const row=el('tr',undefined,'pd-category-heading'),th=el('th',p.category_name||tr('uncategorized'));th.colSpan=rows.closest('table').tHead.rows[0].cells.length;th.scope='rowgroup';row.dataset.categoryId=String(p.category_id??'none');row.append(th);rows.append(row);}
 // The plan may arrive as a number or as a string with more than four decimals: keep its value, written as Kitchen reads it.
 function plannedQuantity(p){const n=Number(p.planned_production_quantity??0);return Number.isFinite(n)&&n>0?decimal(Math.round(n*10000)):'0';}
-function newOpeningDraft(p){return {carried_quantity:String(stock(p)),overnight_quantity:'0',production_quantity:plannedQuantity(p),stock_checked:false,absence_reason:null,absence_comment:null};}
+function newOpeningDraft(p){return {base:morningStock(p),carried_quantity:String(stock(p)),overnight_quantity:'0',production_quantity:plannedQuantity(p),stock_checked:false,absence_reason:null,absence_comment:null};}
 function updateOpeningTotal(d){const values=[d.carried_quantity,d.overnight_quantity,d.production_quantity].map(scale);d.quantity=values.every(v=>v!==null)?decimal(values.reduce((a,b)=>a+b,0)):'invalid';}
 function wizardOpeningLine(id,d){const line={...pre(product(id)),quantity:String(d.quantity),reason:d.reason,comment:d.comment,discard_confirmed:d.discard_confirmed,opening_details:{carried_quantity:d.carried_quantity,overnight_quantity:d.overnight_quantity,production_quantity:d.production_quantity,stock_checked:d.stock_checked,absence_reason:d.absence_reason,absence_comment:d.absence_comment}};if(d.portion_details&&Object.keys(d.portion_details).length)line.opening_details.portion_details=d.portion_details;if(d.photo_ids?.length)line.photo_ids=d.photo_ids;if(d.waste_allocations?.length)line.waste_allocations=d.waste_allocations;return line;}
 function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=product(id);return d.stock_checked&&[d.quantity,d.carried_quantity,d.overnight_quantity,d.production_quantity].every(v=>valid(v,p))&&Number(d.carried_quantity)<=stock(p)&&(!p.is_mandatory_assortment||!Number(p.is_active)||!Number(p.sale_enabled)||Number(d.quantity)>0||((sheet.absence_reasons||[]).includes(d.absence_reason)&&(d.absence_reason!=='other'||(d.absence_comment||'').trim().length>0)));});}
@@ -732,6 +732,39 @@ const pluralRule=new Intl.PluralRules(document.documentElement.lang||undefined);
 // « 1 produit », « 2 produits », and the Polish few / many forms: key_one, key_few, key_many, key_other.
 const plural=(key,n)=>{const form=key+'_'+pluralRule.select(n);return format(t['day_'+form]!==undefined?form:key+'_other',{n});};
 let morningRefresh=null;
+// The morning in progress (ticks, quantities typed in, step reached) outlives a new read of the day (after a save or a refused opening)
+// and a reload of the page (another worker, another page and back, a tablet asleep): the tablet keeps it for this shop, date and sector
+// until the day opens. A product whose stock moved since it was checked is the only one to check again; the leftovers say which.
+let morningMoved=[];
+const morningKey=()=>productionDayKey()+':morning';
+function morningStock(p){return String(p?.stock_quantity??'')+'|'+String(p?.in_stock??'');}
+function morningKept(){return wizard()&&sheet.status==='NOT_OPEN'&&opening.size?{date:sheet.date,step:openingStep,reached:openingReached,night:[...nightConfirmed],production:[...productionConfirmed],drafts:[...opening]}:null;}
+function keepMorning(){try{const kept=morningKept();if(kept)localStorage.setItem(morningKey(),JSON.stringify(kept));else localStorage.removeItem(morningKey());}catch(_){}}
+function storedMorning(){try{for(const key of Object.keys(localStorage))if(key.startsWith('kitchen-production-day:')&&key.endsWith(':morning')&&key!==morningKey())localStorage.removeItem(key);return JSON.parse(localStorage.getItem(morningKey()));}catch(_){return null;}}
+function restoreMorning(kept){
+ morningMoved=[];
+ if(!wizard()||sheet.status!=='NOT_OPEN'){try{localStorage.removeItem(morningKey());}catch(_){}return;}
+ if(!kept||kept.date!==sheet.date||!Array.isArray(kept.drafts))return;
+ for(const [id,saved] of kept.drafts){
+  const p=sheet.products.find(item=>item.id_product===Number(id));
+  if(!p||!saved||typeof saved!=='object')continue;
+  const d={reason:null,comment:null,discard_confirmed:false,...newOpeningDraft(p),...(opening.get(p.id_product)||{}),...saved};
+  if(saved.base!==morningStock(p)){
+   // Sold, counted or corrected meanwhile: its leftover proposes the new stock and is checked again; nothing to check without stock.
+   Object.assign(d,{base:morningStock(p),carried_quantity:String(stock(p)),stock_checked:stock(p)>0?false:!!saved.stock_checked,discard_confirmed:false,reason:null,comment:null,photo_ids:[]});
+   delete d.waste_allocations;
+   if(stock(p)>0)morningMoved.push(p.id_product);
+  }
+  updateOpeningTotal(d);
+  if(Number(d.quantity)>0){d.absence_reason=null;d.absence_comment=null;}
+  opening.set(p.id_product,d);
+ }
+ for(const id of kept.night||[])if(opening.has(Number(id)))nightConfirmed.add(Number(id));
+ for(const id of kept.production||[])if(opening.has(Number(id)))productionConfirmed.add(Number(id));
+ let reached=Math.min(2,Math.max(0,Number(kept.reached)||0));
+ if(!morningReady(0))reached=0;else if(reached>1&&!morningReady(1))reached=1;
+ openingReached=reached;openingStep=Math.min(Math.max(0,Number(kept.step)||0),reached);
+}
 function morningEntries(step){return step===0?carryEntries():step===1?overnightEntries():openingEntries();}
 function morningChecked(step,id,d){return step===0?!!d.stock_checked:(step===1?nightConfirmed:productionConfirmed).has(id);}
 function morningValid(step,id,d){const p=product(id),value=d[morningFields[step]];return valid(value,p)&&(step!==0||scale(value)<=scale(p.stock_quantity));}
@@ -773,6 +806,9 @@ function morningListView(step){
  walk.id='pd-walk-mode';bar.max=entries.length||1;bar.setAttribute('aria-hidden','true');
  const top=el('div',undefined,'pd-morning-title'),tools=el('div',undefined,'pd-morning-tools');tools.append(walk);top.append(title,tools);
  head.append(top,el('p',tr('morning_intro_'+name),'pd-morning-intro'),bar);body.append(head);
+ // After a new read of the day: the leftovers whose stock moved since they were checked, named at the top until they are checked again.
+ const moved=step===0?morningMoved.filter(id=>opening.get(id)&&!opening.get(id).stock_checked).map(id=>product(id)?.name).filter(Boolean):[];
+ let movedNote=null;if(moved.length){const note=movedNote=el('p',format('morning_moved',{names:moved.slice(0,5).join(', ')+(moved.length>5?' …':'')}),'pd-warning pd-morning-moved');note.setAttribute('role','status');head.append(note);}
  pageHelp('wizard_'+name+'_hint');
  // The forecast and the batch sizes load from the first step, so that the production list is drawn once with its gauges.
  const windows=step===2?stockWindows():(loadWindows(),[]),currentIndex=windows.findIndex(w=>w.current);
@@ -896,6 +932,7 @@ function morningListView(step){
  function update(){
   const done=entries.filter(([id,d])=>morningDone(step,id,d)).length;
   title.textContent=format('morning_head_'+name,{done,total:entries.length});
+  if(movedNote)movedNote.hidden=!morningMoved.some(id=>opening.get(id)&&!opening.get(id).stock_checked);
   bar.value=done;
   if(tiles)for(const tile of tiles.children){const key=tile.dataset.morningQuick,amount=step===2&&currentIndex<0?'…':String(rowsInfo.filter(info=>matchesOpeningFilters(info.p,openingFilters)&&inQuick(info,key)).length);tile.firstChild.textContent=amount;}
   for(const group of groups.values()){
@@ -2083,7 +2120,7 @@ const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!he
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
 root.addEventListener('click',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly)input.select();});
-defaults();try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
+defaults();restoreMorning(storedMorning());keepMorning();addEventListener('pagehide',keepMorning);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepMorning();});try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
 // « Ajouter en production » (accueil) : ?view=stock&add=1 ouvre une fois le tiroir « Ajouter un produit ».
 {const url=new URL(location.href);if(url.searchParams.get('add')==='1'){url.searchParams.delete('add');window.history.replaceState(window.history.state,'',url);if(page==='stock'&&addProductAction&&!addProductAction.disabled)stockProductPicker();}}
 })();
