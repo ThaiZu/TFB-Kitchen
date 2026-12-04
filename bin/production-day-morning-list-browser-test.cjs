@@ -12,7 +12,8 @@ const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'
 const seedPattern = /(<script id="pd-seed"[^>]*>)([\s\S]*?)(<\/script>)/;
 const textPattern = /(<script id="pd-translations"[^>]*>)([\s\S]*?)(<\/script>)/;
 const original = JSON.parse(fixture.match(seedPattern)[2]);
-const french = { ...JSON.parse(fixture.match(textPattern)[2]), ...JSON.parse(fs.readFileSync(path.join(root, 'src/core/I18n/translations/page/fr/production_day.json'), 'utf8')) };
+// The fixture is in Polish: its own wordings for « closing » (*_closing) do not belong in French, which says « la fermeture » in the main text.
+const french = { ...Object.fromEntries(Object.entries(JSON.parse(fixture.match(textPattern)[2])).filter(([key]) => !key.endsWith('_closing'))), ...JSON.parse(fs.readFileSync(path.join(root, 'src/core/I18n/translations/page/fr/production_day.json'), 'utf8')) };
 
 const CROISSANT = 1, PAIN_CHOCOLAT = 2, BAGUETTE = 3, QUICHE = 4, TARTE = 5, ECLAIR = 6;
 // [id, name, stock, PDM, mandatory, unit, category]
@@ -40,7 +41,7 @@ function products(many = 0) {
     return rows;
 }
 
-async function open(browser, { width = 1024, height = 900, many = 0, edit = () => {} } = {}) {
+async function open(browser, { width = 1024, height = 900, many = 0, edit = () => {}, windows = null, sold = null, shift = true, ready = '[data-morning-product]' } = {}) {
     const page = await browser.newPage({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
     const errors = [], writes = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -52,7 +53,7 @@ async function open(browser, { width = 1024, height = 900, many = 0, edit = () =
         absence_reasons: ['missing_ingredients', 'other'], reconciliation_pilot: true, products: rows, prepared_for_today: { lines: [{ id_product: CROISSANT, quantity: '24' }] },
     };
     const average = value => Object.fromEntries(rows.map(p => [p.id_product, value(p)]));
-    const forecast = [
+    const forecast = windows ? windows(average) : [
         { key: 'morning', label: '07:00–11:00', current: true, average: average(p => p.id_product === TARTE ? '0' : '6'), remaining_average: average(p => p.id_product === TARTE ? '0' : '6') },
         { key: 'noon', label: '11:00–14:00', current: false, average: average(p => p.id_product === CROISSANT ? '30' : '2') },
         { key: 'afternoon', label: '14:00–19:00', current: false, average: average(() => '1') },
@@ -68,16 +69,18 @@ async function open(browser, { width = 1024, height = 900, many = 0, edit = () =
             return route.fulfill({ status: 500, json: { success: false } });
         }
         if (url.pathname === '/kitchen/production-day/windows') return route.fulfill({ json: { success: true, data: { status: 'available', windows: forecast } } });
+        if (url.pathname === '/kitchen/production-day/stock-values' && sold) return route.fulfill({ json: { success: true, data: { date: sheet.date, currency: 'EUR', prices: {}, sold } } });
         if (url.pathname === '/kitchen/production-day/batches') return route.fulfill({ json: { success: true, data: { sizes: { [CROISSANT]: 24 } } } });
         if (url.pathname.startsWith('/kitchen/ajax/')) return route.fulfill({ json: { success: true, count: 0, total: 0 } });
         if (url.pathname !== '/kitchen/production-day') return route.fulfill({ status: 404, json: { success: false } });
         return route.fulfill({ contentType: 'text/html', body: fixture
             .replace(/<html lang="[^"]*"/, '<html lang="fr"')
+            .replace('data-shift="1"', 'data-shift="' + (shift ? '1' : '0') + '"')
             .replace(textPattern, (_, before, _text, after) => before + JSON.stringify(french).replace(/</g, '\\u003c') + after)
             .replace(seedPattern, (_, before, _seed, after) => before + JSON.stringify(sheet).replace(/</g, '\\u003c') + after) });
     });
     await page.goto('http://kitchen.test/kitchen/production-day');
-    await page.waitForSelector('[data-morning-product]');
+    await page.waitForSelector(ready);
     return { page, errors, writes };
 }
 
@@ -227,6 +230,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         eq(await text(page, '.pd-morning-title h2'), 'Production du jour : 0 sur 6 vérifiés');
         eq(await page.locator('[data-morning-product] .pd-gauge').count(), 6, 'Every row shows its stock gauge');
         ok((await text(page, '[data-morning-product="1"] .pd-gauge-caption')).startsWith('Ouverture 34'), 'The gauge starts from the opening');
+        eq(await page.locator('.pd-gauge-sold').count(), 0, 'No sales yet today: the gauge has no sold part');
         const before = await tiles(page);
         ok(Number(before.short) + Number(before.soon) + Number(before.ok) <= 6 && before.all === '6', 'The day’s tiles count the opening stock');
         // The croissant runs out in the noon rush: the suggestion is rounded to its batch of 24.
@@ -303,6 +307,39 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             await page.close();
         }
 
+        // ---------- Checked late: today's sales and the last window, open until closing ----------
+        {
+            const late = average => [{ key: 'evening', label: '14:00 +', start: '14:00:00', end: '24:00:00', current: true, average: average(() => '5'), remaining_average: average(() => '2') }];
+            const { page, errors } = await open(browser, { windows: late, sold: { [CROISSANT]: '12', [BAGUETTE]: '3.0000' } });
+            const groups = page.locator('[data-morning-check-group]');
+            for (let i = 0; i < await groups.count(); i++) await groups.nth(i).click();
+            await page.locator('#pd-wizard-next').click();
+            await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
+            for (let i = 0; i < await groups.count(); i++) await groups.nth(i).click();
+            await page.locator('#pd-wizard-next').click();
+            await page.locator('[data-morning-product="1"] .pd-gauge-sold').waitFor();
+            const caption = await row(page, CROISSANT).locator('.pd-gauge-caption span').allInnerTexts();
+            eq(caption.slice(0, 2), ['Vendu 12', 'Ouverture 10'], 'Sales made today come first, then the opening');
+            ok(caption[2].startsWith('Prévu '), 'Then the sales still expected');
+            eq(await row(page, BAGUETTE).locator('.pd-gauge-caption span').first().innerText(), 'Vendu 3', 'Each product shows its own sales');
+            eq(await page.locator('.pd-gauge-legend .pd-gauge-sold').count(), 1, 'The legend explains the sold part');
+            const statuses = await page.locator('[data-morning-product] .pd-gauge-status').allInnerTexts();
+            ok(statuses.some(line => line.includes('la fermeture')), 'A window open until closing says « la fermeture »: ' + statuses.join(' | '));
+            eq(statuses.filter(line => line.includes('14:00')), [], 'No status ends at the start of the last window');
+            eq(errors, []);
+            await page.close();
+        }
+
+        // ---------- Without an employee: one line, no second employee list ----------
+        {
+            const { page, errors } = await open(browser, { shift: false, ready: '#pd-worker-hint' });
+            eq(await page.locator('#pd-worker-required, #pd-body .tablet-worker-grid, #pd-body [data-shift-action]').count(), 0, 'No employee list on the page: the header drawer is the only one');
+            eq(await text(page, '#pd-worker-hint'), 'Commencez le service, en haut de l’écran, pour saisir et ouvrir la journée.');
+            eq(await page.locator('[data-morning-product] input').count(), 0, 'Nothing to enter before an employee starts');
+            eq(errors, []);
+            await page.close();
+        }
+
         // ---------- 477 products ----------
         {
             const { page, errors } = await open(browser, { width: 1024, height: 900, many: 471 });
@@ -332,7 +369,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             eq(errors, []);
             await page.close();
         }
-        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, ticks, category tick, filters, gaps, kg, cards on demand, production ticks, open payload, 2 layouts, 477 products)');
+        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, ticks, category tick, filters, gaps, kg, cards on demand, production ticks, open payload, today’s sales, window until closing, no employee list, 2 layouts, 477 products)');
     } finally {
         await browser.close();
     }

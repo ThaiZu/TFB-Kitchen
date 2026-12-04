@@ -5,7 +5,7 @@
   "day_show": "Afficher",
   "day_unavailable": "Impossible de charger la journée de production.",
   "day_migration": "Les migrations de la journée de production et de l’assortiment obligatoire sont nécessaires.",
-  "day_shift": "Prenez votre poste pour enregistrer des modifications.",
+  "day_shift": "Commencez le service, en haut de l’écran, pour enregistrer des modifications.",
   "day_shift_open": "Prendre son poste",
   "day_refresh": "Actualiser le stock",
   "day_opening": "Ouverture",
@@ -300,8 +300,6 @@
   "day_plan_unavailable": "Impossible de charger le plan. Saisissez la production du jour manuellement ou rechargez la page.",
   "day_whole_product": "Produit entier",
   "day_portion": "Portion",
-  "day_worker_opening_required": "Pour ouvrir la journée, sélectionnez un employé et confirmez son PIN.",
-  "day_select_employee": "Choisir un employé",
   "day_set_quantity": "Définir la quantité",
   "day_portion_hint": "Choisissez la taille de la portion, puis indiquez le nombre de ces portions. Le stock du produit est converti automatiquement.",
   "day_carry_walk_progress": "{done} produits confirmés sur {total}",
@@ -413,5 +411,7 @@
   "day_morning_invalid": "Quantité invalide : pièces entières ou poids en kg",
   "day_gauge_levels": "Écart stock / ventes prévues :",
   "day_gauge_level_within": "±{n}",
-  "day_gauge_level_beyond": "au-delà"
+  "day_gauge_level_beyond": "au-delà",
+  "day_gauge_closing": "la fermeture",
+  "day_worker_hint": "Commencez le service, en haut de l’écran, pour saisir et ouvrir la journée."
 }

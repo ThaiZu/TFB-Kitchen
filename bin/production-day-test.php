@@ -58,7 +58,7 @@ $service->plan(2);$check(str_contains(end($api->calls)[1],'offset=2'),'Plan uses
 $api->planProducts=[];$api->planFailed=true;$failedPlan=$service->screen();$check($failedPlan['available']&&$failedPlan['sheet']['production_plan_available']===false,'Unavailable planning does not block the production day or silently claim a valid plan');$api->planFailed=false;
 if(!defined('ROOT'))define('ROOT','/kitchen');
 $checklists=new ChecklistService(new ChecklistRepository($api), new StaffService(new StaffRepository($api)));
-$controller=new \App\Kitchen\app\Http\Controllers\Production\ProductionDayController($service, $checklists);
+$controller=new \App\Kitchen\app\Http\Controllers\Production\ProductionDayController($service);
 foreach(['2020-01-01','2099-12-31',['invalid']] as $requested){
     $_GET=['date'=>$requested];$before=count($api->calls);ob_start();$controller->index();$output=ob_get_clean();
     $check($output===''&&count($api->calls)===$before,'Dated page redirects without querying a chosen date');
@@ -73,8 +73,9 @@ foreach(['pl','en','fr','it','nl'] as $lang){
  foreach([[false,'NOT_OPEN',true],[true,'NOT_OPEN',false],[false,'CLOSED',false]] as [$active,$status,$visible]){
   $html=$twig->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>true,'has_shift'=>$active,'view'=>'opening','sheet'=>array_replace($sheet,['status'=>$status])]);
   $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
-  $check(($xp->query('//*[@id="pd-worker-required" and not(@hidden)]')->length===1)===$visible,'Worker guidance visibility matches employee/day state in '.$lang);
-  $check($xp->query('//*[@id="pd-worker-required"]//button[@data-shift-action="login"]')->length===1,'Guidance reuses existing employee/PIN picker in '.$lang);
+  // The employee drawer of the header is the only picker: the page repeats neither its list nor its button, only one line.
+  $check(($xp->query('//*[@id="pd-worker-hint" and not(@hidden)]')->length===1)===$visible,'Worker hint visibility matches employee/day state in '.$lang);
+  $check($xp->query('//*[@id="pd-worker-required"] | //*[contains(@class,"tablet-worker-grid")] | //*[@data-shift-action]')->length===0,'No second employee picker on the page ('.$status.($active?', employee':'').') in '.$lang);
  }
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
