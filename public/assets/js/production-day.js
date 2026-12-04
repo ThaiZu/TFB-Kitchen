@@ -463,7 +463,7 @@ function openingEntries(){return [...opening].sort(([a],[b])=>productOrder(produ
 function openingGroup(rows,p){group(rows,p);const key=String(p.sector_id??'none')+':'+String(p.category_id??'none');if(rows.dataset.category===key)return;rows.dataset.category=key;const row=el('tr',undefined,'pd-category-heading'),th=el('th',p.category_name||tr('uncategorized'));th.colSpan=rows.closest('table').tHead.rows[0].cells.length;th.scope='rowgroup';row.dataset.categoryId=String(p.category_id??'none');row.append(th);rows.append(row);}
 // The plan may arrive as a number or as a string with more than four decimals: keep its value, written as Kitchen reads it.
 function plannedQuantity(p){const n=Number(p.planned_production_quantity??0);return Number.isFinite(n)&&n>0?decimal(Math.round(n*10000)):'0';}
-function newOpeningDraft(p){return {base:morningStock(p),carried_quantity:String(stock(p)),overnight_quantity:'0',production_quantity:plannedQuantity(p),stock_checked:false,absence_reason:null,absence_comment:null};}
+function newOpeningDraft(p){return {base:morningStock(p),carried_quantity:String(stock(p)),overnight_quantity:preparedQuantity(p),production_quantity:plannedQuantity(p),stock_checked:false,absence_reason:null,absence_comment:null};}
 function updateOpeningTotal(d){const values=[d.carried_quantity,d.overnight_quantity,d.production_quantity].map(scale);d.quantity=values.every(v=>v!==null)?decimal(values.reduce((a,b)=>a+b,0)):'invalid';}
 function wizardOpeningLine(id,d){const line={...pre(product(id)),quantity:String(d.quantity),reason:d.reason,comment:d.comment,discard_confirmed:d.discard_confirmed,opening_details:{carried_quantity:d.carried_quantity,overnight_quantity:d.overnight_quantity,production_quantity:d.production_quantity,stock_checked:d.stock_checked,absence_reason:d.absence_reason,absence_comment:d.absence_comment}};if(d.portion_details&&Object.keys(d.portion_details).length)line.opening_details.portion_details=d.portion_details;if(d.photo_ids?.length)line.photo_ids=d.photo_ids;if(d.waste_allocations?.length)line.waste_allocations=d.waste_allocations;return line;}
 function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=product(id);return d.stock_checked&&[d.quantity,d.carried_quantity,d.overnight_quantity,d.production_quantity].every(v=>valid(v,p))&&Number(d.carried_quantity)<=stock(p)&&(!p.is_mandatory_assortment||!Number(p.is_active)||!Number(p.sale_enabled)||Number(d.quantity)>0||((sheet.absence_reasons||[]).includes(d.absence_reason)&&(d.absence_reason!=='other'||(d.absence_comment||'').trim().length>0)));});}
@@ -789,8 +789,8 @@ function morningDone(step,id,d){return morningComplete(step,id,d)&&morningChecke
 function morningReady(step){return morningEntries(step).every(([id,d])=>morningDone(step,id,d));}
 function morningOpenReady(){return wizardOpeningValid()&&carryEntries().every(([id,d])=>morningGapReady(id,d));}
 function setMorningChecked(step,id,d,on){if(step===0)d.stock_checked=on;else{const set=step===1?nightConfirmed:productionConfirmed;if(on)set.add(id);else set.delete(id);}}
-// Last night's trays, as prepared yesterday for today: shown under each product of the night step, never counted as baked by
-// themselves (what came out of the oven starts at 0 and is typed in); a product baked otherwise is named in the opening review.
+// Last night's trays, as prepared yesterday for today: the night step starts from them, as on the approved mockup, and the worker
+// corrects what was not baked as planned; a product baked otherwise is named in the opening review.
 function preparedQuantity(p){const line=isPdm(p)?(sheet.prepared_for_today?.lines||[]).find(item=>Number(item.id_product)===p.id_product&&Number(item.quantity)>0):null;return line?decimal(scale(String(line.quantity))):'0';}
 function nightChanged(id,d){const p=product(id);return valid(d.overnight_quantity,p)&&scale(d.overnight_quantity)!==scale(preparedQuantity(p));}
 const morningWasteOrder=['expiration','damage','quality','tasting','other_waste'];
@@ -1021,7 +1021,7 @@ function morningReviewView(){
  const tiles=el('div',undefined,'pd-morning-review');
  for(const [label,count,note] of [
   ['wizard_carry',carry.length,fixed.length?plural('morning_review_fixed',fixed.length):tr('morning_review_none')],
-  ['wizard_night',night.length,changed.length?plural('morning_summary_changed',changed.length):tr('morning_review_none')],
+  ['wizard_night',night.length,changed.length?plural('morning_review_fixed',changed.length):tr('morning_review_none')],
   ['wizard_production_short',made.length,plural('morning_review_made',made.length)]]){
   const tile=el('div',undefined,'pd-morning-review-tile');tile.append(el('span',tr(label)),el('strong',String(count)),el('small',note));tiles.append(tile);
  }
