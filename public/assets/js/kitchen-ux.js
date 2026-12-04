@@ -101,6 +101,15 @@
             }
         };
         amount.addEventListener('input', scale);
+        // − and + change the count by one piece, never below 1.
+        const steps=[...document.querySelectorAll('[data-kux-step]')];
+        const syncSteps=()=>{for(const button of steps)button.disabled=Number(button.dataset.kuxStep)<0&&Number(amount.value)<=Number(amount.min||1);};
+        for(const button of steps)button.addEventListener('click',()=>{
+            const current=Math.round(Number(amount.value))||Number(amount.min||1);
+            amount.value=String(Math.min(Number(amount.max||1000000),Math.max(Number(amount.min||1),current+Number(button.dataset.kuxStep))));
+            amount.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        amount.addEventListener('input',syncSteps);syncSteps();
         // The field shows whole pieces; a fractional yield is rescaled once.
         if (Number(amount.value)!==original) scale();
     }

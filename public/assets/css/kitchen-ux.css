@@ -174,8 +174,14 @@
   .kux-check-sidebar summary { display: none; }
 }
 .fiche-hero:has(.kux-compact-photo), .fiche-hero .kux-compact-photo { min-height: 64px; height: auto; }
-.kux-yield { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid #ded4ca; border-radius: 8px; margin-bottom: 8px; }
-.kux-yield input { min-height: 44px; width: 120px; border: 1px solid #ded4ca; border-radius: 8px; padding: 5px 8px; }
+.kux-yield { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid #ded4ca; border-radius: 8px; margin-bottom: 8px; }
+.kux-yield label { font-weight: 600; margin: 0; }
+.kux-step { display: grid; grid-template-columns: 48px 76px 48px; gap: 6px; }
+.kux-step :is(button, input) { min-height: 48px; min-width: 0; border: 1px solid #cfc5bb; border-radius: 8px; background: #fff; }
+.kux-step button { padding: 0; font-size: 1.35rem; line-height: 1; color: var(--c-primary, #8d1d2c); touch-action: manipulation; }
+.kux-step button:disabled { opacity: .45; }
+.kux-step input { width: 100%; padding: 4px; text-align: center; font-size: 1.1rem; font-weight: 800; appearance: textfield; -moz-appearance: textfield; }
+.kux-step input::-webkit-inner-spin-button, .kux-step input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .kux-allergens { display: block; color: #8d1d2c; }
 .kux-complaint-qty { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 5px; }
 .kux-complaint-qty :is(button,input) { min-height: 44px; min-width: 0; }

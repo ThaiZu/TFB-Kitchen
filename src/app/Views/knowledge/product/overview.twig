@@ -1,7 +1,7 @@
 {% extends 'layouts/base.twig' %}
 {% import 'components/_icons.twig' as icons %}
 {% block title %}{{ translations.products }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/knowledge-products.css?v={{ knowledge_css_version }}-ux1">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/knowledge-products.css?v={{ knowledge_css_version }}-ux2">{% endblock %}
 {% block page_heading %}<div class="page-heading kp-page-heading"><h3>{{ translations.products }}</h3><p class="text-subtitle text-muted">{{ translations.products_overview_subtitle }}</p></div>{% endblock %}
 {% block content %}
 {% if catalog_unavailable|default(false) %}<p role="alert">{{ translations.cards_catalog_unavailable }}</p><a href="{{ ROOT }}/knowledge/products">{{ translations.cards_retry }}</a>{% else %}

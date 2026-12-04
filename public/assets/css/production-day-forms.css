@@ -1,0 +1,394 @@
+/* Sous-formulaires de la journée de production.
+   Un seul modèle de quantité partout (ajout, clôture, modification du stock) :
+   le grand champ d'abord, puis six boutons égaux, comme sur les fiches d'ouverture.
+   Les portions passent en une ligne de tuiles égales au-dessus du champ.
+   Formes : rectangles arrondis, jamais de pastilles. */
+
+/* ---------- En-tête des fiches : nom à gauche, photo carrée en haut à droite ---------- */
+#production-day .pd-walk-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+#production-day .pd-walk-title { min-width: 0; }
+#production-day .pd-walk-head .pd-muted { margin: 0; }
+#production-day .pd-product-walk .pd-walk-head .pd-product-photo {
+  width: 112px;
+  height: 112px;
+  margin: 0 !important;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #faf7f3;
+}
+@media (max-width: 600px) {
+  #production-day .pd-product-walk .pd-walk-head .pd-product-photo { width: 80px; height: 80px; }
+}
+
+/* Modification du stock : même en-tête dans le tiroir. */
+#production-day #pd-dialog .pd-adjust-head { align-items: center; }
+#production-day #pd-dialog .pd-adjust-head .pd-adjust-product { margin: 0; font-size: 1.25rem; font-weight: 600; }
+#production-day #pd-dialog .pd-adjust-head .pd-product-photo {
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* Ajout d'un produit, étape 3 : même en-tête (nom à gauche, photo à droite). */
+#production-day #pd-dialog.pd-add-wizard .pc-card-panel {
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  column-gap: 16px;
+}
+#production-day #pd-dialog.pd-add-wizard .pc-card-panel > * { grid-column: 1 / -1; }
+#production-day #pd-dialog.pd-add-wizard .pc-card-panel > strong:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  font-size: 1.25rem;
+}
+#production-day #pd-dialog.pd-add-wizard .pc-card-panel > .pd-product-photo {
+  grid-column: 2;
+  grid-row: 1;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* ---------- Quantité : grand champ, puis 6 boutons égaux ---------- */
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper, .pd-quantity-control) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper, .pd-quantity-control) :is(.pd-stepper-buttons, .pd-quantity-buttons) {
+  display: contents;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper, .pd-quantity-control) > :is(.pd-portion-holder, .kp-portion-editor, input) {
+  grid-column: 1 / -1;
+  order: -1;
+  min-width: 0;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper-buttons, .pd-quantity-buttons) button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 52px !important;
+  flex: none;
+  padding: 2px !important;
+  border: 1px solid var(--pd-count-border) !important;
+  border-radius: 8px;
+  background: #fff;
+  color: #2f2925;
+  font-size: 1rem !important;
+  font-weight: 400;
+  white-space: nowrap;
+  box-shadow: none;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper-buttons, .pd-quantity-buttons) button:hover:not(:disabled) {
+  background: var(--pd-count-neutral);
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper, .pd-quantity-control) input,
+#production-day .pd-count-card[data-closing-card] > input[readonly] {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 60px;
+  flex: none;
+  padding: 6px 14px !important;
+  border: 1px solid var(--pd-count-accent) !important;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.6rem !important;
+  font-weight: 700;
+  text-align: left;
+}
+/* Produit SSL à la clôture : la valeur est fixée, on l'affiche comme une valeur, pas comme un champ. */
+#production-day .pd-count-card[data-closing-card] > input[readonly] {
+  border-color: var(--pd-count-border) !important;
+  background: var(--pd-count-neutral);
+  color: #4a3f37;
+}
+@media (max-width: 600px) {
+  #production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) :is(.pd-stepper, .pd-quantity-control) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Avec une fraction, les boutons se lisent dans l'ordre : −10 −1 −1/8 +1/8 +1 +10. */
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:first-of-type:has(.pd-fraction-delta) > button:nth-child(1) { order: 3; }
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:first-of-type:has(.pd-fraction-delta) > button:nth-child(2) { order: 1; }
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:first-of-type:has(.pd-fraction-delta) > button:nth-child(3) { order: 2; }
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:last-of-type:has(.pd-fraction-delta) > button:nth-child(1) { order: 5; }
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:last-of-type:has(.pd-fraction-delta) > button:nth-child(2) { order: 6; }
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .pd-carry-stepper > .pd-stepper-buttons:last-of-type:has(.pd-fraction-delta) > button:nth-child(3) { order: 4; }
+
+/* Portions : une ligne de tuiles égales au-dessus du champ, sur toute la largeur. */
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-editor {
+  width: 100%;
+  max-width: none;
+  align-items: stretch;
+  gap: 8px;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options {
+  display: flex;
+  gap: 8px;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options button {
+  flex: 1 1 0;
+  min-width: 0 !important;
+  min-height: 52px !important;
+  padding: 6px 8px !important;
+  border: 1px solid var(--pd-count-border) !important;
+  background: #fff;
+  color: #2f2925;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.15;
+  box-shadow: none;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options button[aria-pressed="true"] {
+  border-color: var(--pd-count-accent) !important;
+  background: var(--pd-count-accent);
+  color: #fff;
+}
+@media (max-width: 600px) {
+  /* Sur téléphone, « Produit entier » prend sa ligne, les fractions se partagent la suivante. */
+  #production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options { flex-wrap: wrap; }
+  #production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options button:first-child { flex-basis: 100%; }
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-editor :is(.kp-portion-caption, small) {
+  text-align: left;
+}
+#production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-editor small {
+  font-size: .9rem;
+}
+
+/* ---------- Tuiles de faits : libellé au-dessus, valeur dessous, mêmes tailles ---------- */
+#production-day #pd-body .pd-opening-facts .pd-add-total {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--pd-count-neutral);
+}
+#production-day #pd-body .pd-opening-facts .pd-add-total span { color: #665c54; font-size: .85rem; }
+#production-day #pd-body .pd-opening-facts .pd-add-total strong { font-size: 1rem; overflow-wrap: anywhere; }
+
+/* ---------- Motifs : chaque ligne remplit la largeur, tuiles égales dans la ligne ---------- */
+#production-day .pd-count-card .pd-stock-reason-badges,
+#production-day .pd-shortage-wizard .pd-stock-reason-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#production-day .pd-count-card .pd-stock-reason-badges > button,
+#production-day .pd-shortage-wizard .pd-stock-reason-badges > button {
+  flex: 1 1 calc(33.333% - 8px);
+  min-width: 0;
+  min-height: 52px;
+  border-radius: 8px;
+}
+@media (max-width: 600px) {
+  #production-day .pd-count-card .pd-stock-reason-badges > button,
+  #production-day .pd-shortage-wizard .pd-stock-reason-badges > button { flex-basis: calc(50% - 8px); }
+}
+
+/* ---------- Filtres : rectangles arrondis, plus de pastilles ---------- */
+#production-day .pd-filter-badges button,
+.pd-filter-disclosure summary {
+  border-radius: 10px;
+}
+/* Ajout d'un produit, étape 1 : SSL / MSL / LSL en trois tuiles égales sur toute la largeur. */
+#production-day .pd-add-life-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+#production-day .pd-add-life-filters button {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  font-size: .95rem;
+}
+
+/* ---------- Titres des étapes dans les tiroirs : police d'interface (lettres polonaises ę, ą, ł complètes) ---------- */
+#production-day #pd-dialog :is(#pd-dialog-title, h3, legend) {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ---------- Modification du stock : résumé compact en bas du tiroir ---------- */
+#production-day .pd-action-drawer footer .pd-adjust-summary {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+#production-day .pd-action-drawer footer .pd-adjust-state { gap: 10px; }
+#production-day .pd-action-drawer footer .pd-adjust-state > .pd-adjust-icon { width: 36px; height: 36px; padding: 6px; }
+#production-day .pd-action-drawer footer .pd-adjust-state span { font-size: .8rem; }
+#production-day .pd-action-drawer footer .pd-adjust-state strong { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; }
+
+/* ---------- Barre d'onglets déplacée dans le dock : l'onglet « Plus » garde le style des autres onglets ---------- */
+#production-day .app-tabbar-bar .app-tab-more:not(.is-active) {
+  min-height: 52px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: .79rem;
+  color: #675b51;
+}
+
+/* Produit SSL à la clôture : le champ verrouillé dit déjà « À jeter », la ligne répétée en dessous disparaît. */
+#production-day .pd-count-card[data-closing-card]:has(> input[readonly]) > [data-add-total="waste"] { display: none; }
+
+/* ---------- Barre des 6 étapes : tuiles égales, sans rond ni trait de soulignement ---------- */
+#production-day .pd-wizard-nav > button {
+  position: relative;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px !important;
+  border: 1px solid var(--pd-count-border) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #5d524a !important;
+  text-align: left;
+  line-height: 1.2;
+}
+#production-day .pd-wizard-nav > button:disabled { background: transparent !important; color: #9a8e84 !important; }
+#production-day .pd-wizard-nav > button[aria-current="step"] {
+  border-color: var(--pd-count-accent) !important;
+  background: var(--pd-count-accent) !important;
+  color: #fff !important;
+}
+#production-day .pd-wizard-nav .pd-wizard-number {
+  display: inline;
+  flex: none;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  color: inherit !important;
+  font-weight: 700;
+  font-size: .95rem;
+}
+.pd-wizard-caption { display: none; }
+@media (max-width: 600px) {
+  #production-day .pd-wizard-nav { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 6px !important; }
+  #production-day .pd-wizard-nav > button { justify-content: center; min-height: 44px; padding: 4px !important; }
+  #production-day .pd-wizard-nav .pd-wizard-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  #production-day .pd-wizard-caption {
+    display: block;
+    margin: 6px 0 10px;
+    color: var(--pd-count-accent);
+    font-weight: 600;
+    font-size: .92rem;
+  }
+}
+
+/* ---------- Plus de ronds : bouton d'aide, coches, pastilles d'erreur ---------- */
+#production-day .pd-help > summary { border-radius: 10px; }
+#production-day #pd-dialog.pd-adjust-dialog button[aria-pressed="true"]::after { border-radius: 8px; }
+#production-day .pd-adjust-validation.is-error::before { border-radius: 6px; }
+#production-day .pd-closing-dialog .pc-confirmed .pc-status-icon { border-radius: 6px; }
+
+/* ---------- Onglets du module : trois tuiles égales sur toute la largeur ---------- */
+#production-day .pd-module-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#production-day .pd-module-nav a { min-width: 0; text-align: center; line-height: 1.2; }
+
+/* ---------- Téléphone : moins de hauteur prise par l'en-tête et le bas de l'écran ---------- */
+@media (max-width: 600px) {
+  #production-day:not(.pd-inline-count) .pd-title-line { grid-template-columns: minmax(0, 1fr) 44px auto; }
+  #production-day .pd-title-line h1 { font-size: 1.1rem; }
+  #production-day:not(.pd-inline-count) .pd-title-line .pd-business-date { min-height: 44px; padding: 6px 8px; font-size: .85rem; white-space: nowrap; }
+  #production-day .pd-module-nav { gap: 6px; margin: 0 0 10px; }
+  #production-day .pd-module-nav a { min-height: 44px; padding: 5px 6px; font-size: .84rem; }
+  #production-day.pd-inline-count .pd-module-nav { display: none; }
+  #production-day .pd-footer { padding-top: 8px; padding-bottom: 8px; }
+  #production-day .pd-footer-actions button,
+  #production-day .pd-wizard-actions > button { min-height: 44px; padding: 5px 6px !important; font-size: .8rem !important; line-height: 1.15; }
+  #production-day .pd-missing-guide { min-height: 44px; padding: 6px 10px !important; font-size: .82rem; line-height: 1.2; }
+  /* L'étape et sa consigne sont déjà dans la barre d'étapes et l'aide « i ». */
+  #production-day .pd-wizard-footer-hint { display: none; }
+}
+/* Un champ qui prend le focus défile au-dessus du bas de l'écran fixe, jamais dessous. */
+#production-day :is(input, select, textarea, button) {
+  scroll-margin-top: calc(var(--pd-topbar-height, 80px) + 16px);
+  scroll-margin-bottom: calc(var(--pd-dock-height, 180px) + 16px);
+}
+
+/* ---------- Stock actuel : chiffres de chaque ligne lisibles, même taille, sans triangle ---------- */
+#production-day .pd-stock-forecast > div { display: grid; gap: 2px; }
+#production-day .pd-stock-forecast :is(span, .pd-window-detail, strong) {
+  display: block;
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.3;
+  white-space: normal;
+}
+#production-day .pd-stock-forecast :is(span, .pd-window-detail) { color: #665c54; font-weight: 400; }
+#production-day .pd-stock-forecast strong { color: #2f2925; font-weight: 600; }
+#production-day .pd-stock-forecast details { margin-top: 4px; }
+#production-day .pd-stock-forecast summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--pd-count-accent);
+  font-size: .82rem;
+  font-weight: 600;
+}
+#production-day .pd-stock-forecast summary::-webkit-details-marker { display: none; }
+#production-day .pd-stock-forecast summary::after { content: "⌄"; }
+#production-day .pd-stock-forecast details[open] summary::after { content: "⌃"; }
+#production-day .pd-stock-forecast details p { font-size: .82rem; }
+
+/* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */
+#production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges > button { font-size: .9rem !important; line-height: 1.2; }
+#production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges:has(> button:nth-child(4):last-child) > button { flex-basis: calc(25% - 8px); }
+@media (max-width: 600px) {
+  #production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges:has(> button:nth-child(4):last-child) > button { flex-basis: calc(50% - 8px); }
+}
+
+/* Barre du bas sur téléphone : les deux totaux restent des tuiles égales (libellé au-dessus de la valeur)
+   mais en petit, et les boutons tiennent sur deux lignes au plus, pour laisser la place au formulaire. */
+@media (max-width: 600px) {
+  #production-day #pd-footer .pd-opening-facts { gap: 6px; margin: 0 0 6px; }
+  #production-day #pd-footer .pd-opening-facts .pd-add-total {
+    display: grid;
+    align-content: center;
+    gap: 1px;
+    min-height: 0;
+    padding: 4px 8px;
+  }
+  #production-day #pd-footer .pd-opening-facts .pd-add-total span { font-size: .74rem; line-height: 1.2; }
+  #production-day #pd-footer .pd-opening-facts .pd-add-total strong { font-size: .86rem; line-height: 1.2; }
+  #production-day #pd-footer :is(.pd-count-actions, .pd-wizard-actions) button { font-size: .8rem; line-height: 1.15; }
+}

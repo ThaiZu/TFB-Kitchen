@@ -265,7 +265,7 @@ function pickerShelfLifeButtons(active,onChange){
  filters.setAttribute('aria-label',tr('filter_shelf_life'));
  for(const code of ['SSL','MSL','LSL']){
   const label=tr(code.toLowerCase());
-  const filter=btn(code,()=>{if(code!==active)onChange(code);});
+  const filter=btn(label,()=>{if(code!==active)onChange(code);});
   filter.title=label;
   filter.setAttribute('aria-label',label);
   filter.setAttribute('aria-pressed',String(active===code));
@@ -419,7 +419,7 @@ function wizardOpeningLine(id,d){const line={...pre(product(id)),quantity:String
 function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=product(id);return d.stock_checked&&[d.quantity,d.carried_quantity,d.overnight_quantity,d.production_quantity].every(v=>valid(v,p))&&Number(d.carried_quantity)<=stock(p)&&(!p.is_mandatory_assortment||!Number(p.is_active)||!Number(p.sale_enabled)||Number(d.quantity)>0||((sheet.absence_reasons||[]).includes(d.absence_reason)&&(d.absence_reason!=='other'||(d.absence_comment||'').trim().length>0)));});}
 function wizardFocus(){const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});body.scrollIntoView({block:'start'});}
 function finishCarryReview(){for(const d of opening.values())d.stock_checked=true;openingStep=1;openingFilters={life:'',group:'',category:''};openingReached=Math.max(openingReached,1);render();wizardFocus();}
-function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();body.scrollIntoView({block:'start'});});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label)));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}}
+function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();body.scrollIntoView({block:'start'});});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label),'pd-wizard-label'));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}wizardCaption(nav,active+1,['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][active]);}
 function wizardNavigation(){
  if(sheet.preparation_revision===undefined)return wizardNavigationLegacy();
  const nav=root.querySelector('.pd-tabs');
@@ -433,12 +433,19 @@ function wizardNavigation(){
    render();body.scrollIntoView({block:'start'});
   });
   const done=sheet.status==='CLOSED'||step<3&&step<active||step===3&&page==='closing';
-  button.append(el('span',done?'✓':String(position+1),'pd-wizard-number'),el('span',tr(labels[step])));
+  button.append(el('span',done?'✓':String(position+1),'pd-wizard-number'),el('span',tr(labels[step]),'pd-wizard-label'));
   button.dataset.wizardStep=String(step);
   button.disabled=overdue()?step!==4:(sheet.opening_blocker||sheet.stock_check?.can_count)&&sheet.can_prepare&&step!==5?true:step===5?false:sheet.status==='NOT_OPEN'?step>openingReached:(step<3||(sheet.status==='CLOSED'&&step!==4)||(sheet.late_closing&&step!==4));
   if(step===active)button.setAttribute('aria-current','step');
   nav.append(button);
  }
+ wizardCaption(nav,[0,1,2,3,5,4].indexOf(active)+1,labels[active]);
+}
+// Phones show the six steps as number tiles; the current step is named once below them.
+function wizardCaption(nav,number,label){
+ let caption=nav.nextElementSibling;
+ if(!caption?.classList.contains('pd-wizard-caption')){caption=el('p',undefined,'pd-wizard-caption');caption.setAttribute('aria-hidden','true');nav.after(caption);}
+ caption.textContent=number+' · '+tr(label);
 }
 function pageHelp(key){const content=$('pd-help-content');if(!content||content.querySelector('[data-help-key="'+key+'"]'))return;const text=el('p',tr(key));text.dataset.helpKey=key;content.append(text);}
 function resetHelp(){const content=$('pd-help-content');if(content)content.replaceChildren();pageHelp('hint');}
@@ -487,11 +494,14 @@ function productWalk(entries,cursor,select,{quantityOf,confirmed,selector,groupO
  };
 }
 
+// Name and labels on the left, product photo at the top right of the card.
 function productWalkHeading(card,p){
- card.append(el('h2',p.name));
+ const head=el('div',undefined,'pd-walk-head'),text=el('div',undefined,'pd-walk-title');
+ text.append(el('h2',p.name));
  const labels=[p.sector_name,p.category_name,p.shelf_life_category&&tr(p.shelf_life_category.toLowerCase())].filter(Boolean);
- if(labels.length)card.append(el('p',labels.join(' · '),'pd-muted'));
- card.append(productPhoto(p));
+ if(labels.length)text.append(el('p',labels.join(' · '),'pd-muted'));
+ head.append(text,productPhoto(p));
+ card.append(head);
 }
 
 function carryReviewView(){
@@ -740,7 +750,7 @@ function preparationView(){
   log.append(row);
  }
  if(!log.children.length)log.append(el('p',tr('preparation_log_empty'),'pd-muted'));
- card.append(label,countQuantityControl(input,p),log,btn(tr('batch_start'),()=>preparationBatch(id),!prepWritable()));
+ card.append(label,countQuantityControl(input,p),log); // « Ajouter une préparation pour demain » stays in the dock only.
  walk.append(card);
 }
 function openingView(){if(wizard()&&sheet.status==='NOT_OPEN'){wizardOpeningView();return;}if(wizard()&&sheet.opening?.lines?.some(l=>l.opening_details)){const rows=table([tr('product'),tr('wizard_available'),tr('wizard_night_quantity'),tr('wizard_produced_quantity'),tr('opening_quantity')]);for(const p of sheet.opening.lines){const row=el('tr'),cell=nameCell(p),d=p.opening_details;if(d?.absence_reason)cell.append(el('p',tr('wizard_absence_'+d.absence_reason)+(d.absence_comment?' · '+d.absence_comment:''),'pd-wizard-absence-receipt'));row.append(cell);for(const value of [d?.carried_quantity??p.previous_quantity,d?.overnight_quantity??0,d?.production_quantity??p.produced_quantity,p.opening_quantity])row.append(stockCell(Number(value),p));rows.append(row);}return;}if(sheet.status!=='NOT_OPEN'){body.append(el('p',tr('already_open')));const rows=table([tr('product'),tr('carry'),tr('produced'),tr('opening_quantity')]);for(const p of sheet.opening?.lines||[]){const row=el('tr');row.append(nameCell(p));[Number(p.previous_quantity),Number(p.produced_quantity),Number(p.opening_quantity)].forEach(v=>row.append(stockCell(v,p)));rows.append(row);}return;}
@@ -871,6 +881,13 @@ function countQuantityText(value,p){
 }
 
 const countInputFormatter=new Intl.NumberFormat(document.documentElement.lang||undefined,{useGrouping:false,maximumFractionDigits:4});
+// Shows a quantity the way the opening cards do (« 1,8 », not « 1.8 »), also after a button changes it.
+function localCountInput(input){
+ input.type='text';input.autocomplete='off';
+ const format=()=>{const scaled=scale(input.value);if(scaled!==null)input.value=countInputFormatter.format(scaled/10000);};
+ format();input.addEventListener('input',event=>{if(!event.isTrusted)format();});
+ return input;
+}
 function countInput(value,p){
  const input=quantity(value,false,p);
  input.type='text';
@@ -1038,7 +1055,7 @@ function stockView(){
    const avg=current.average?.[p.id_product];
    if(avg!=null)currentForecast.append(el('span',tr('windows_average')+' · '+forecastAverage(avg)));
    const remaining=current.remaining_average?.[p.id_product],projected=current.projected_stock?.[p.id_product];
-   currentForecast.append(el('p',tr('windows_remaining')+': '+remainingSalesText(remaining,p),'pd-window-detail'));
+   currentForecast.append(el('p',tr('windows_remaining')+' · '+remainingSalesText(remaining,p),'pd-window-detail'));
    if(projected!=null)currentForecast.append(el('strong',tr(Number(projected)<0?'windows_watch':'windows_projected')+' · '+(Number(projected)<0?'−':'')+countQuantityText(String(Math.abs(Number(projected))),p)));
    if(currentForecast.childNodes.length)forecast.append(currentForecast);
   }
@@ -1114,7 +1131,7 @@ modal(tr('adjust_title'),container=>{
  dialog.classList.add('pd-action-drawer');
  const name=el('p',p.name,'pd-adjust-product'),summary=el('div',undefined,'pd-adjust-summary'),before=el('div',undefined,'pd-adjust-state'),after=el('div',undefined,'pd-adjust-state pd-adjust-after'),beforeText=el('div'),afterText=el('div'),beforeValue=el('strong'),afterValue=el('strong');
  before.dataset.addTotal='current';after.dataset.addTotal='after';
- beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');container.append(name,productPhoto(p));$('pd-dialog-save').before(summary);
+ beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');const head=el('div',undefined,'pd-walk-head pd-adjust-head');head.append(name,productPhoto(p));container.append(head);$('pd-dialog-save').before(summary);
  const operations=el('div',undefined,'pd-operation-badges');operations.setAttribute('role','group');operations.setAttribute('aria-label',tr('operation'));
  const fields=el('section',undefined,'pd-stock-reasons'),badges=el('div',undefined,'pd-stock-reason-badges'),reasonTitle=el('h3','3. '+tr('adjust_reason'));reasonTitle.append(el('small',' • '+tr('adjust_required')));fields.append(reasonTitle,badges);fields.hidden=true;
  for(const item of [...sheet.waste_reasons].sort((a,b)=>['expiration','damage','quality','tasting','other_waste'].indexOf(a.key)-['expiration','damage','quality','tasting','other_waste'].indexOf(b.key))){const badge=btn('',()=>{reason=item.key;badges.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));update();});badge.append(adjustIcon(item.key),el('span',item.label));badge.dataset.adjustReason=item.key;badge.setAttribute('aria-pressed','false');badges.append(badge);}
@@ -1242,6 +1259,7 @@ function beginClose(cursor){
   const remaining=()=>validDraft(p,d)?difference(p.stock_quantity,d.quantity):null;
   const input=quantity(keep?remaining()??'':d.quantity,!keep,p),label=el('label',tr(keep?'keep':'waste'));
   input.readOnly=!keep;input.disabled=!writable();input.max=String(stock(p));input.dataset.walkQuantity=String(id);label.htmlFor=input.id;
+  localCountInput(input);
   const labels=el('div',undefined,'pd-count-labels');
   labels.append(label,el('span',tr('closing_before')+' · '+countQuantityText(p.stock_quantity,p)));
   if(!keep)card.append(el('p',tr('ssl_hint'),'pd-recovery-notice'));
