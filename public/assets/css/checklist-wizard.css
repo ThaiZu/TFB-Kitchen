@@ -1,26 +1,118 @@
-#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font-size:1.3rem;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#cw-navigation button{flex:1}#checklist-wizard.cw-active .tk-list{max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}#cw-navigation button{flex-basis:calc(50% - 10px)}#cw-exit{flex-basis:100%!important}.cw-active .tk-head{flex-wrap:wrap}}
+#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font-size:1.3rem;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#checklist-wizard.cw-active .tk-list{width:100%;max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}.cw-active .tk-head{flex-wrap:wrap}}
 
-.cw-active .tk-title{overflow-wrap:anywhere}.cw-summary-task.is-done{border-left:4px solid #2d7a3e}.cw-summary-task.is-failed{border-left:4px solid #8d1d2c}.cw-summary-task.is-skipped{border-left:4px solid #c17a2a}
+.cw-active .tk-title{overflow-wrap:anywhere}
+
+/* Progress bar: a rounded rectangle, not a pill. */
+#cw-progress-bar{appearance:none;-webkit-appearance:none;border:0;border-radius:4px;background:#e6ded3;overflow:hidden}
+#cw-progress-bar::-webkit-progress-bar{background:#e6ded3;border-radius:4px}
+#cw-progress-bar::-webkit-progress-value{background:var(--c-primary,#8d1d2c);border-radius:4px}
+#cw-progress-bar::-moz-progress-bar{background:var(--c-primary,#8d1d2c);border-radius:4px}
+
+/* Task list and summary: name, then the status as coloured text with an icon.
+   No coloured stripe on the edge. */
+.cw-summary-task{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cw-summary-name{display:block;color:var(--c-ink,#241f1c);line-height:1.3}
+.cw-summary-status{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;line-height:1.3}
+.cw-summary-status[data-status="done"]{color:#2d7a3e}
+.cw-summary-status[data-status="pending"]{color:#1f4f6b}
+.cw-summary-status[data-status="failed"]{color:#8d1d2c}
+.cw-summary-status[data-status="skipped"]{color:#8a5a12}
+
+/* The current task and the step that waits for an answer show where the focus is. */
+.cw-active .tk-item:focus{outline:2px solid var(--c-secondary,#f2c9a0);outline-offset:2px}
+#checklist-wizard .cw-step:focus{outline:2px solid var(--c-secondary,#f2c9a0);outline-offset:4px;border-radius:10px}
 
 /* Task evidence is available immediately inside the wizard card. */
-.cw-task-form { margin-top:1rem; }
+.cw-task-form { margin-top:0; }
 .cw-task-form .modal-dialog { margin:0; max-width:none; }
-.cw-task-form .modal-content { border:0; box-shadow:none; }
-.cw-task-form .modal-header, .cw-task-form #modalTaskName { display:none; }
-.cw-task-form .modal-body { padding:1rem 0; }
-.cw-task-form .modal-footer { padding:1rem 0 0; }
+.cw-task-form .modal-content { border:0; box-shadow:none; background:transparent; }
+.cw-task-form .modal-header, .cw-task-form #modalTaskName, .cw-task-form .modal-footer { display:none; }
+.cw-task-form .modal-body { padding:0; }
+/* Bootstrap's mb-* utilities are !important: same gap between every step. */
+.cw-task-form .modal-body > :not(.d-none) { margin:16px 0 0 !important; }
 .cw-task-form #modalConfirmBtn { width:100%; min-height:48px; }
-.cw-task-form #modalPhotoPreviewImg { max-height:220px; object-fit:contain; }
 
-#checklist-wizard .tk-do[aria-pressed="true"],
-#checklist-wizard .tk-fail[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:2px; }
+/* One label per step, same size and spacing for every step. */
+#checklist-wizard .cw-step-label,
+#checklist-wizard .cw-task-form .form-label{display:block;margin:0 0 8px;font-size:.92rem;font-weight:600;color:var(--c-ink,#241f1c);line-height:1.35}
+#checklist-wizard .tk-outcome{margin-top:16px}
 
+/* ── Effectuée / Non effectuée ──
+   Equal width. The chosen answer is filled, the other one is outlined. */
 #checklist-wizard .tk-acts { display:flex; gap:12px; }
 #checklist-wizard .tk-acts .tk-do,
-#checklist-wizard .tk-acts .tk-fail { flex:1; width:auto; min-height:48px; }
+#checklist-wizard .tk-acts .tk-fail { flex:1 1 0; min-width:0; width:auto; min-height:52px; padding:0 12px; }
 #checklist-wizard .tk-acts .tk-fail span { display:inline; }
+#checklist-wizard .tk-acts i, .tk-status i, .cw-summary-status i, .cw-photo-state i { width:auto; height:auto; line-height:1; }
+#checklist-wizard .tk-do[aria-pressed="false"]{background:#fff;color:#2d7a3e;box-shadow:none}
+#checklist-wizard .tk-do[aria-pressed="false"]:hover{background:#eef6f0}
+#checklist-wizard .tk-fail[aria-pressed="true"]{background:var(--c-primary,#8d1d2c);color:#fff}
 
-.cw-failure-reasons { display:flex; flex-wrap:wrap; gap:10px; }
-.cw-failure-reasons .btn { min-height:48px; white-space:normal; text-align:left; }
+/* ── Photo step ──
+   Left: what you look at (instruction, live camera, thumbnail).
+   Right: what you touch, under the right thumb on a tablet held in portrait. */
+.cw-photo .cw-step-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-bottom:8px}
+.cw-photo .cw-step-head .cw-step-label{margin:0}
+.cw-photo-state{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.88rem;font-weight:700;line-height:1.3}
+.cw-photo-state[hidden]{display:none}
+.cw-photo-state.is-missing{color:#8a5a12}
+.cw-photo-state.is-taken{color:#2d7a3e}
+.cw-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.cw-photo-view{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.cw-photo-hint{margin:0;font-size:.9rem;line-height:1.45;color:var(--c-muted,#7a7168)}
+#modalCameraVideo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:10px}
+#modalPhotoPreviewImg{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--c-line,#dfd4c9);background:#f4efe8}
+.cw-photo-actions{display:flex;flex-direction:column;gap:10px;min-width:0}
+#checklist-wizard .cw-photo-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:8px 12px;border:2px solid #1f4f6b;border-radius:12px;background:#1f4f6b;color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;line-height:1.25;text-align:center;-webkit-tap-highlight-color:transparent}
+/* app.css pins .bi to 1rem × 1rem: let the bigger icons keep their own box. */
+#checklist-wizard .cw-photo-btn i{width:auto;height:auto;font-size:1.15rem;line-height:1}
+#checklist-wizard .cw-photo-btn:active{transform:scale(.99)}
+#checklist-wizard .cw-photo-btn:focus-visible{outline:3px solid var(--c-secondary,#f2c9a0);outline-offset:2px}
+#checklist-wizard .cw-photo-btn.is-secondary,
+.cw-photo[data-state="taken"] #modalOpenCameraBtn,
+.cw-photo.is-optional #modalOpenCameraBtn{background:#fff;color:#1f4f6b}
+#checklist-wizard .cw-photo-btn.is-secondary{border-color:var(--c-line-2,#cfc5bb);color:var(--c-ink,#241f1c)}
+/* Photo required, nothing taken yet: one big button that fills the right
+   column. Same size and place for the shutter once the camera is open. */
+#checklist-wizard .cw-photo.is-first[data-state="empty"] #modalOpenCameraBtn,
+#checklist-wizard .cw-photo.is-first #modalTakePhotoBtn{flex:1 1 auto;flex-direction:column;min-height:132px;font-size:1.05rem}
+#checklist-wizard .cw-photo.is-first[data-state="empty"] #modalOpenCameraBtn i,
+#checklist-wizard .cw-photo.is-first #modalTakePhotoBtn i{font-size:2rem}
+#checklist-wizard .cw-photo.is-first[data-state="taken"] .cw-photo-actions{justify-content:center}
+/* Which controls each state shows. */
+.cw-photo[data-state="empty"] :is(#modalTakePhotoBtn,#modalCloseCameraBtn,#modalClearPhotoBtn){display:none}
+.cw-photo[data-state="camera"] :is(#modalOpenCameraBtn,#modalClearPhotoBtn,.cw-photo-hint,#modalPhotoPreview){display:none}
+.cw-photo[data-state="taken"] :is(#modalTakePhotoBtn,#modalCloseCameraBtn,.cw-photo-hint){display:none}
+/* In first place, the photo step sits between the task header and the question. */
+.cw-photo.is-first{margin-top:16px}
+@media(max-width:359px){.cw-photo-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ── Reasons for « Non effectuée » ──
+   Equal tiles, two per row over the full width; an odd last one takes the row. */
+.cw-failure-reasons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.cw-failure-reasons .btn { min-height:52px; white-space:normal; text-align:left; border-radius:10px; }
+.cw-failure-reasons .btn:last-child:nth-child(odd) { grid-column:1 / -1; }
 .cw-failure-reasons .btn[aria-pressed="true"] { background:var(--c-primary, #8d1d2c); color:#fff; border-color:var(--c-primary, #8d1d2c); }
-@media(max-width:575px) { .cw-failure-reasons .btn { flex:1 1 100%; } }
+/* Hover and focus must not look like a choice already made. */
+.cw-failure-reasons .btn:not([aria-pressed="true"]):is(:hover,:focus,:focus-visible) { background:#f5e6e8; color:var(--c-primary, #8d1d2c); }
+@media(max-width:575px) { .cw-failure-reasons { grid-template-columns:minmax(0,1fr); } }
+
+/* ── Action bar ──
+   Overrides the 4-column grid of the shared sheet, which left an empty column
+   when only three buttons are shown. Every visible button has the same width
+   and the row is filled. Order: back (left) … « Valider » (right, under the
+   thumb). On a phone, « Valider » takes its own full row below. */
+#checklist-wizard #cw-navigation{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px;margin-top:16px}
+#checklist-wizard #cw-navigation>button{flex:1 1 0;min-width:0;min-height:52px;margin:0;padding:8px 10px;white-space:normal;line-height:1.25}
+#checklist-wizard #cw-navigation>button{overflow-wrap:break-word;hyphens:auto}
+@media(max-width:600px){
+ #checklist-wizard #cw-navigation{flex-wrap:wrap;gap:8px;padding:10px}
+ #checklist-wizard #cw-navigation>button{padding:6px;font-size:.85rem}
+ #checklist-wizard #cw-navigation>#modalConfirmBtn{flex:1 1 100%;font-size:.95rem}
+}
+
+/* « Rester connecté » (no open shift): the switch and its knob are rounded
+   rectangles, not a pill and a dot. */
+#modalStayLoggedBlock .form-check-input{border-radius:6px;background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3crect x='-3' y='-3' width='6' height='6' rx='1.5' fill='rgba%280,0,0,.25%29'/%3e%3c/svg%3e")}
+#modalStayLoggedBlock .form-check-input:focus{background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3crect x='-3' y='-3' width='6' height='6' rx='1.5' fill='%23c98f97'/%3e%3c/svg%3e")}
+#modalStayLoggedBlock .form-check-input:checked{background-color:var(--c-primary,#8d1d2c);border-color:var(--c-primary,#8d1d2c);background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3crect x='-3' y='-3' width='6' height='6' rx='1.5' fill='%23fff'/%3e%3c/svg%3e")}

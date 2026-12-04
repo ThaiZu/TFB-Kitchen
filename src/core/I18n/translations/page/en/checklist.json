@@ -79,5 +79,9 @@
     "failure_reason_materials": "Missing materials or supplies",
     "failure_reason_equipment": "Equipment failure",
     "failure_reason_not_applicable": "Task does not apply today",
-    "failure_reason_other": "Other reason"
+    "failure_reason_other": "Other reason",
+    "outcome_question": "Was the task done?",
+    "modal_photo_taken": "Photo taken",
+    "modal_photo_retake": "Retake the photo",
+    "modal_photo_optional_label": "Photo (optional)"
 }

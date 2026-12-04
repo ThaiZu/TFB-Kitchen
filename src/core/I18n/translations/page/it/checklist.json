@@ -79,5 +79,9 @@
     "failure_reason_materials": "Materiali o forniture mancanti",
     "failure_reason_equipment": "Guasto alle attrezzature",
     "failure_reason_not_applicable": "Attività non applicabile oggi",
-    "failure_reason_other": "Altro motivo"
+    "failure_reason_other": "Altro motivo",
+    "outcome_question": "L'attività è stata eseguita?",
+    "modal_photo_taken": "Foto scattata",
+    "modal_photo_retake": "Rifai la foto",
+    "modal_photo_optional_label": "Foto (opzionale)"
 }

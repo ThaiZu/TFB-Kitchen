@@ -1,0 +1,113 @@
+/* Inventaire des matières premières (/material-stocktaking). Loaded after kitchen-ux.css, so the
+   #msManual rules below win over the older ones kept there. */
+.ms-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.ms-head h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
+.ms-head p { margin: 4px 0 0; color: var(--c-muted, #766f68); font-size: .9rem; }
+.ms-card { padding: 15px; background: #fff; border: 1px solid rgba(36,26,22,.12); border-radius: 16px; }
+.ms-notice { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #fff1f1; color: #98262a; }
+.ms-notice--success { background: #edf7ee; color: #236c35; }
+.ms-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.ms-tab, .ms-button { min-height: 48px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; font: 800 .95rem/1 inherit; color: #403831; cursor: pointer; }
+.ms-tab.is-active, .ms-button--primary { border-color: var(--c-primary, #8d1d2c); background: var(--c-primary, #8d1d2c); color: #fff; }
+.ms-button--primary:disabled, .ms-tab:disabled, .ms-button:disabled { opacity: .55; cursor: not-allowed; }
+.ms-pane[hidden] { display: none; }
+.ms-field { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; color: #302923; font: inherit; }
+.ms-stack { display: grid; gap: 10px; }
+.ms-help { margin: 0; color: #766f68; font-size: .86rem; }
+.ms-actions { display: grid; gap: 9px; margin-top: 16px; }
+/* Scanned codes: rounded rectangles, never pills. */
+.ms-code-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-code { display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; border: 1px solid #cfc5bb; border-radius: 8px; background: #f8f6f3; font-size: .8rem; }
+.ms-code button { min-width: 44px; min-height: 44px; border: 0; background: transparent; font-weight: 800; cursor: pointer; }
+.ms-summary { margin-top: 12px; border-top: 1px solid rgba(36,26,22,.12); padding-top: 12px; }
+.ms-summary table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.ms-summary th, .ms-summary td { padding: 8px 4px; border-bottom: 1px solid rgba(36,26,22,.08); text-align: left; }
+.ms-summary th:last-child, .ms-summary td:last-child { text-align: right; }
+
+/* ── Manual count ─────────────────────────────────────────────────────── */
+.ms-progress { margin: 6px 0 12px; font-weight: 700; }
+/* --ms-top / --ms-bottom: height of the sticky top bar, and of the sticky footer plus the tab bar (set by the page script).
+   A focused row or heading always lands between them, never under one of them. */
+#msManual { --ms-top: 64px; --ms-bottom: 200px; }
+#msManual :is(.ms-row, .ms-group-title, .ms-filter-bar) { scroll-margin-top: calc(var(--ms-top) + 12px); scroll-margin-bottom: calc(var(--ms-bottom) + 12px); }
+.ms-group-title { margin: 18px 0 4px; }
+.ms-group-title:focus { outline: none; }
+.ms-group-title:focus-visible { outline: 3px solid #a96d33; outline-offset: 3px; border-radius: 6px; }
+.ms-row { display: grid; grid-template-columns: minmax(0,1fr) 176px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(36,26,22,.09); }
+.ms-row:last-child { border-bottom: 0; }
+.ms-name { min-width: 0; overflow-wrap: anywhere; }
+.ms-name strong { font-weight: 800; }
+.ms-meta { display: block; margin-top: 2px; color: #766f68; font-size: .78rem; }
+/* Row status: coloured text with an icon, never a colour alone. */
+.ms-state { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: .8rem; font-weight: 700; }
+.ms-state svg, .ms-filter-tile-label svg, .ms-search svg, .ms-filter-open svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ms-state svg { width: 16px; height: 16px; }
+.ms-state[data-state="todo"] { color: #6b5d52; }
+.ms-state[data-state="ok"] { color: #236c35; }
+.ms-state[data-state="diff"] { color: #8a4b00; }
+/* Each stepper track is as wide as its 44 px button, so nothing sticks out of the row on the right. */
+#msManual .ms-quantity { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 5px; }
+#msManual .ms-quantity button { min-width: 0; width: 100%; height: 48px; border: 1px solid #cfc5bb; background: #fff; border-radius: 8px; font-size: 1.35rem; color: #403831; touch-action: manipulation; }
+#msManual .ms-quantity input { width: 100%; min-width: 0; height: 48px; text-align: center; border: 1px solid #cfc5bb; border-radius: 8px; font: 700 1.08rem/1 inherit; }
+#msManual .ms-quantity .ms-expected { grid-column: 1 / -1; height: auto; min-height: 44px; font-size: .9rem; }
+.ms-empty { margin: 16px 0; padding: 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; color: #4d3f36; }
+
+/* Search + « Filtres » */
+.ms-filter-bar { display: grid; gap: 10px; margin-bottom: 4px; }
+.ms-filter-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+.ms-search { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; margin: 0; padding: 0 14px; border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #7a6a5e; }
+.ms-search:focus-within { border-color: #94182e; box-shadow: 0 0 0 3px rgba(148,24,46,.18); }
+.ms-search svg, .ms-filter-open svg { width: 20px; height: 20px; }
+.ms-search input { flex: 1 1 auto; width: auto; min-width: 0; min-height: 48px; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 1rem; color: #2f2925; }
+.ms-search input::placeholder { color: #8b7d72; }
+.ms-filter-open { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 0 18px; border: 1px solid #94182e; border-radius: 10px; background: #fff; color: #94182e; font: inherit; font-size: .95rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.ms-filter-open[data-active="true"] { background: #f5e6e8; }
+.ms-filter-result { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 6px 6px 6px 12px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; }
+.ms-filter-result[hidden] { display: none; }
+.ms-filter-result p { flex: 1 1 200px; min-width: 0; margin: 0; font-size: .92rem; color: #4d3f36; overflow-wrap: anywhere; }
+.ms-filter-result strong { color: #2f2925; }
+.ms-filter-clear { flex: none; min-height: 44px; margin: 0; padding: 8px 14px; border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #94182e; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+
+/* Sticky footer: opaque, as wide as the card (it hides the card's side padding too), flush on the tab bar. */
+#msManual .ms-actions { position: sticky; bottom: var(--app-tabbar-h, 72px); z-index: 5; gap: 8px; margin: 12px -15px -15px; padding: 10px 15px 12px; background: #fff; border-top: 1px solid #ded4ca; border-radius: 0 0 15px 15px; box-shadow: 0 -10px 18px -14px rgba(36,26,22,.45); }
+#msManual .ms-actions .ms-help { font-size: .8rem; line-height: 1.3; }
+.ms-action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.ms-action-buttons .ms-button { min-width: 0; padding: 6px 10px; line-height: 1.2; white-space: normal; overflow-wrap: break-word; }
+
+/* ── Filter drawer (same look and behaviour as the production-day « Filtres » drawer) ── */
+.ms-drawer { position: fixed; inset: 0 0 0 auto; width: min(520px, 96vw); max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 1px solid #d4c6b9; border-radius: 12px 0 0 12px; background: #fff; color: #292521; overflow: hidden; }
+.ms-drawer::backdrop { background: #201a16a6; }
+.ms-drawer-frame { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ms-drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e5d7cc; }
+.ms-drawer-head h2 { min-width: 0; margin: 0; font-size: 1.3rem; font-weight: 800; }
+.ms-drawer-close { flex: none; width: 48px; height: 48px; padding: 0; border: 1px solid #d0c2b8; border-radius: 10px; background: #fff; color: #222; font-size: 1.7rem; line-height: 1; cursor: pointer; }
+.ms-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 24px; align-content: start; padding: 16px; }
+.ms-filter-section { display: grid; gap: 8px; scroll-margin-top: 12px; }
+.ms-filter-section h3 { margin: 0; min-height: 28px; display: flex; align-items: center; font-size: .95rem; font-weight: 700; color: #4d3f36; }
+.ms-filter-section h3:focus { outline: none; }
+/* Equal tiles: three per row (two on a phone). A short last row shares the full width evenly. */
+.ms-filter-grid { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.ms-filter-grid > .ms-filter-tile { grid-column: span 2; }
+.ms-filter-grid > .ms-filter-tile:nth-child(3n+1):last-child { grid-column: span 6; }
+.ms-filter-grid > .ms-filter-tile:nth-child(3n+1):nth-last-child(2), .ms-filter-grid > .ms-filter-tile:nth-child(3n+2):last-child { grid-column: span 3; }
+.ms-filter-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 8px 6px; border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #4d3f36; font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.2; text-align: center; white-space: normal; overflow-wrap: break-word; hyphens: auto; cursor: pointer; touch-action: manipulation; }
+/* Icon and words side by side; when the words do not fit beside the icon they go under it, centred. */
+.ms-filter-tile-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px; max-width: 100%; }
+.ms-filter-tile-label > span { min-width: 0; }
+.ms-filter-tile-label svg { width: 16px; height: 16px; }
+.ms-filter-tile small { font-size: .8rem; font-weight: 400; color: #6f6157; }
+.ms-filter-tile[aria-pressed="true"] { border-color: #94182e; background: #94182e; color: #fff; }
+.ms-filter-tile[aria-pressed="true"] small { color: #f6dfe3; }
+.ms-drawer-foot { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e5d7cc; }
+.ms-drawer-foot .ms-button { min-width: 0; min-height: 52px; padding: 6px 10px; line-height: 1.2; white-space: normal; }
+:is(.ms-filter-tile, .ms-filter-open, .ms-filter-clear, .ms-drawer-close, .ms-drawer-foot .ms-button):focus-visible { outline: 3px solid #a96d33; outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .ms-filter-open { padding: 0 14px; }
+  .ms-filter-grid--categories > .ms-filter-tile:nth-child(n):nth-last-child(n) { grid-column: span 3; }
+  .ms-filter-grid--categories > .ms-filter-tile:nth-child(2n+1):last-child { grid-column: span 6; }
+}
+@media (max-width: 460px) {
+  .ms-head h1 { font-size: 1.25rem; }
+  .ms-row { grid-template-columns: minmax(0,1fr) 160px; }
+}

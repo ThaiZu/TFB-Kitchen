@@ -79,5 +79,9 @@
     "failure_reason_materials": "Materialen of middelen ontbreken",
     "failure_reason_equipment": "Defecte apparatuur",
     "failure_reason_not_applicable": "Taak is vandaag niet van toepassing",
-    "failure_reason_other": "Andere reden"
+    "failure_reason_other": "Andere reden",
+    "outcome_question": "Is de taak uitgevoerd?",
+    "modal_photo_taken": "Foto genomen",
+    "modal_photo_retake": "Foto opnieuw maken",
+    "modal_photo_optional_label": "Foto (optioneel)"
 }

@@ -12,16 +12,48 @@
  if(index<0&&new URL(location.href).searchParams.get('wizard')!=='1')index=cards.findIndex(card=>card.dataset.cwStatus==='FAILED');
  if(index<0)index=cards.length;
  const url=new URL(location.href);url.searchParams.set('wizard','1');url.searchParams.set('checklist_id',root.dataset.checklistId);url.searchParams.set('date',root.dataset.date);history.replaceState(null,'',url);
- function focusCurrent(){const target=index===cards.length?summary:cards[index];target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center',behavior:'instant'});}
+ // Bring an element into the band left free by the sticky top bar, the sticky
+ // action bar and the fixed tab bar, then move focus to it (or to focusEl).
+ // Fits: minimal scroll. Taller than the band: its top is aligned, so the first
+ // step of a task (the photo, when one is required) is always on screen.
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ function reveal(el,focusEl,smooth){
+  if(!el)return;
+  const topBar=document.querySelector('.app-topbar'),tabBar=document.querySelector('.app-tabbar-bar');
+  const top=(topBar?Math.max(0,topBar.getBoundingClientRect().bottom):0)+12;
+  let bottom=innerHeight;
+  if(!navigation.hidden)bottom=Math.min(bottom,navigation.getBoundingClientRect().top);
+  if(tabBar&&tabBar.getClientRects().length)bottom=Math.min(bottom,tabBar.getBoundingClientRect().top);
+  bottom-=12;
+  const r=el.getBoundingClientRect();let dy=0;
+  if(r.top<top||r.height>bottom-top)dy=r.top-top;else if(r.bottom>bottom)dy=r.bottom-bottom;
+  if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:smooth&&!reduceMotion.matches?'smooth':'instant'});
+  (focusEl||el).focus({preventScroll:true});
+ }
+ function focusCurrent(){const target=index===cards.length?summary:cards[index];target.tabIndex=-1;reveal(target);}
+ // Status is coloured text with an icon, copied from the task card.
+ function statusOf(card){
+  const source=card.querySelector('.tk-status'),status=document.createElement('span');
+  status.className='cw-summary-status';status.dataset.status=card.dataset.cwStatus.toLowerCase();
+  const icon=source?.querySelector('i');if(icon)status.append(icon.cloneNode(true));
+  status.append(document.createTextNode(source?.textContent.trim()||root.dataset.pending));
+  return status;
+ }
+ function taskButton(card,separator){
+  const button=document.createElement('button'),name=document.createElement('span');
+  button.type='button';button.className='cw-summary-task is-'+card.dataset.cwStatus.toLowerCase();button.disabled=busy;
+  name.className='cw-summary-name';name.textContent=card.querySelector('.tk-title')?.textContent.trim()||'';
+  // The separator stays in the accessible text, hidden on screen by the layout.
+  const sep=document.createElement('span');sep.className='visually-hidden';sep.textContent=separator;
+  button.append(name,sep,statusOf(card));
+  return button;
+ }
  function render(){
   navigation.hidden=false;progress.hidden=false;summary.hidden=index!==cards.length;
   cards.forEach((card,i)=>card.hidden=i!==index);tasks.hidden=false;
   sidebar.hidden=index===cards.length;list.replaceChildren();
   for(const [position,card] of cards.entries()){
-   const button=document.createElement('button'),name=card.querySelector('.tk-title')?.textContent.trim()||'';
-   const status=card.querySelector('.task-badge')?.textContent.trim()||root.dataset.pending;
-   button.type='button';button.className='cw-summary-task is-'+card.dataset.cwStatus.toLowerCase();button.disabled=busy;
-   button.textContent=name+' · '+status;
+   const button=taskButton(card,' · ');
    if(position===index)button.setAttribute('aria-current','step');
    button.onclick=()=>{if(!busy){index=position;render();focusCurrent();}};
    list.append(button);
@@ -31,11 +63,11 @@
   const completed=cards.filter(card=>card.dataset.cwStatus==='DONE').length,failed=cards.filter(card=>card.dataset.cwStatus==='FAILED').length;
   text.textContent=root.dataset.progress.replace('{done}',String(done)).replace('{total}',String(cards.length));
   if(failed&&root.dataset.workFailed)text.textContent+=' · '+root.dataset.workDone+': '+completed+' · '+root.dataset.workFailed+': '+failed;bar.max=cards.length;bar.value=done;
-  if(index===cards.length){summary.replaceChildren();const heading=document.createElement('h3');heading.textContent=root.dataset.summary;summary.append(heading);for(const [i,card]of cards.entries()){const button=document.createElement('button');button.type='button';button.className='cw-summary-task is-'+card.dataset.cwStatus.toLowerCase();button.dataset.cwReview=card.dataset.cwTaskId;const name=card.querySelector('.tk-title')?.textContent.trim()||'',status=card.querySelector('.task-badge')?.textContent.trim()||root.dataset.pending;button.textContent=name+' — '+status;button.disabled=busy;button.onclick=()=>{if(busy)return;index=i;render();focusCurrent();};summary.append(button);}}
+  if(index===cards.length){summary.replaceChildren();const heading=document.createElement('h3');heading.textContent=root.dataset.summary;summary.append(heading);for(const [i,card]of cards.entries()){const button=taskButton(card,' — ');button.dataset.cwReview=card.dataset.cwTaskId;button.onclick=()=>{if(busy)return;index=i;render();focusCurrent();};summary.append(button);}}
  }
  previous.onclick=()=>{if(!busy&&index>0){index--;render();focusCurrent();}};
  next.onclick=()=>{if(!busy&&index<cards.length&&answered(cards[index])){index++;render();focusCurrent();}};
  exit.onclick=()=>{if(!busy)location.assign(root.dataset.backUrl);};
- const originals=new Map();window.ChecklistWizard={setBusy(value){busy=value;root.setAttribute('aria-busy',String(value));for(const button of root.querySelectorAll('.btn-complete-task,.btn-fail-task')){if(value){originals.set(button,button.disabled);button.disabled=true;}else button.disabled=originals.get(button)||false;}if(!value)originals.clear();render();}};
+ const originals=new Map();window.ChecklistWizard={reveal,focusCurrent,setBusy(value){busy=value;root.setAttribute('aria-busy',String(value));for(const button of root.querySelectorAll('.btn-complete-task,.btn-fail-task')){if(value){originals.set(button,button.disabled);button.disabled=true;}else button.disabled=originals.get(button)||false;}if(!value)originals.clear();render();}};
  render();focusCurrent();
 })();
