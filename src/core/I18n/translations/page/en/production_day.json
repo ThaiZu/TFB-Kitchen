@@ -364,6 +364,7 @@
   "day_morning_head_night": "Yesterday’s trays: {done} of {total} checked",
   "day_morning_head_production": "Today’s production: {done} of {total} checked",
   "day_morning_intro_carry": "What is left from yesterday and can still be sold. If the quantity is right, tap the tick. If it is lower, choose the reason and take the photo.",
+  "day_morning_moved": "The stock changed since you checked it. Check again: {names}.",
   "day_morning_intro_night": "The trays prepared yesterday and baked overnight. If the quantity is right, tap the tick; otherwise correct it first.",
   "day_morning_intro_production": "Already filled in from the plan. The gauge compares the opening with the day’s expected sales live: if it shows a shortage, raise the production, then tap the tick.",
   "day_morning_quick_todo": "To check",

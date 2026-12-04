@@ -364,6 +364,7 @@
   "day_morning_head_night": "Teglie di ieri: {done} su {total} verificate",
   "day_morning_head_production": "Produzione del giorno: {done} su {total} verificati",
   "day_morning_intro_carry": "Ciò che resta di ieri e si può ancora vendere. Se la quantità è giusta, tocca la spunta. Se è più bassa, scegli il motivo e scatta la foto.",
+  "day_morning_moved": "Lo stock è cambiato dopo la verifica. Da verificare di nuovo: {names}.",
   "day_morning_intro_night": "Le teglie preparate ieri e cotte stanotte. Se la quantità è giusta, tocca la spunta; altrimenti correggila prima.",
   "day_morning_intro_production": "Già compilata con il piano. L’indicatore confronta in tempo reale l’apertura con le vendite previste della giornata: se segnala una mancanza, aumenta la produzione, poi tocca la spunta.",
   "day_morning_quick_todo": "Da verificare",

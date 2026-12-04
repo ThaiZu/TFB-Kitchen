@@ -364,6 +364,7 @@
   "day_morning_head_night": "Blachy z wczoraj: sprawdzono {done} z {total}",
   "day_morning_head_production": "Produkcja dnia: sprawdzono {done} z {total}",
   "day_morning_intro_carry": "To, co zostało z wczoraj i nadal nadaje się do sprzedaży. Jeśli ilość się zgadza, dotknij znacznika. Jeśli jest mniejsza, wybierz powód i zrób zdjęcie.",
+  "day_morning_moved": "Stan zmienił się od sprawdzenia. Sprawdź ponownie: {names}.",
   "day_morning_intro_night": "Blachy przygotowane wczoraj i upieczone w nocy. Jeśli ilość się zgadza, dotknij znacznika; w przeciwnym razie najpierw ją popraw.",
   "day_morning_intro_production": "Już wypełniona według planu. Wskaźnik porównuje na bieżąco ilość na otwarcie z przewidywaną sprzedażą dnia: jeśli pokazuje brak, zwiększ produkcję, a potem dotknij znacznika.",
   "day_morning_quick_todo": "Do sprawdzenia",
