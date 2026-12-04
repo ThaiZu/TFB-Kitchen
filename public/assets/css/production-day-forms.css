@@ -629,27 +629,26 @@
   #production-day .pd-moment-steps > button { justify-content: center; text-align: center; }
   #production-day .pd-moment-steps > button:not(.is-done) .pd-wizard-number { display: none !important; }
   #production-day .pd-moment-steps > button.is-done .pd-wizard-number { width: 20px !important; height: 20px !important; }
+  /* Quatre étapes (le matin) : deux rangées de deux tuiles, assez larges pour le numéro et le nom entier. */
+  #production-day .pd-moment-steps[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #production-day .pd-moment-steps[data-count="4"] > button { justify-content: flex-start; text-align: left; }
+  #production-day .pd-moment-steps[data-count="4"] > button .pd-wizard-number { display: grid !important; width: 20px !important; height: 20px !important; }
 }
 
-/* ---------- Matin : chaque catégorie dans un panneau blanc, une ligne par produit avec sa quantité et sa coche « vérifié » ----------
-   Mêmes colonnes pour l'en-tête du panneau et ses lignes : le nom, les nombres (restes, plaques), la quantité à saisir, la coche.
-   Une ligne cochée a sa coche verte ; un écart (reste plus petit qu'hier soir) passe en orange jusqu'au motif et à la photo. */
-#production-day .pd-morning-head { display: grid; gap: 10px; margin-bottom: 12px; }
+/* ---------- Matin : chaque catégorie dans un panneau blanc, une ligne par produit avec sa quantité ----------
+   Mêmes colonnes pour l'en-tête du panneau et ses lignes : le nom, les nombres (restes, plaques), la quantité à saisir.
+   Pas de coche : « Suivant » valide tout l'écran. Un écart (reste plus petit qu'hier soir, plaques changées, produit obligatoire à 0)
+   teinte sa ligne en orange ; le motif se choisit dans la ligne, en tuiles égales, avec la photo pour une perte. */
+#production-day .pd-morning-head { display: grid; gap: 8px; margin-bottom: 12px; }
 #production-day .pd-morning-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-#production-day .pd-morning-title h2 { margin: 0; font-family: inherit; font-size: 1.15rem; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-title h2 { margin: 0; font-family: inherit; font-size: 1.6rem; font-weight: 600; letter-spacing: 0; line-height: 1.2; }
 #production-day .pd-morning-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 #production-day .pd-morning-tools button { min-height: 44px; margin: 0; }
-#production-day .pd-morning-head p { margin: 0; max-width: 68ch; color: #4d3f36; font-size: .95rem; line-height: 1.45; }
-#production-day .pd-morning-head progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: #efe7df; overflow: hidden; }
-#production-day .pd-morning-head progress::-webkit-progress-bar { background: #efe7df; border-radius: 4px; }
-#production-day .pd-morning-head progress::-webkit-progress-value { background: #8d1d2c; border-radius: 4px; }
-#production-day .pd-morning-head progress::-moz-progress-bar { background: #8d1d2c; border-radius: 4px; }
-#production-day .pd-morning-quick { grid-template-columns: repeat(var(--pd-quick-count, 4), minmax(0, 1fr)); margin-top: 10px; }
-#production-day .pd-morning-sort { margin: 0; padding: 0 0 8px; color: #5d524a; font-size: .88rem; }
+#production-day .pd-morning-head p { margin: 0; max-width: 72ch; color: #4d3f36; font-size: 1rem; line-height: 1.45; }
 #production-day .pd-morning-list { display: grid; gap: 14px; margin-top: 14px; }
 #production-day .pd-morning-group { display: grid; padding: 4px 14px 8px; border: 1px solid #eadfd5; border-radius: 12px; background: #fff; }
-#production-day .pd-morning-grid { display: grid; grid-template-columns: minmax(0, 1fr) 96px 48px; align-items: center; gap: 8px 12px; }
-#production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 56px 56px 96px 48px; }
+#production-day .pd-morning-grid { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 8px 12px; }
+#production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 64px 64px 112px; }
 #production-day .pd-morning-group-head { padding: 10px 0 8px; }
 #production-day .pd-morning-group-head h3 { margin: 0; font-family: inherit; font-size: 1.03rem; font-weight: 600; letter-spacing: 0; }
 #production-day .pd-morning-group-head p { margin: 2px 0 0; color: #665c54; font-size: .82rem; font-variant-numeric: tabular-nums; }
@@ -660,6 +659,8 @@
   display: grid; gap: 8px; margin: 0 -8px; padding: 8px; border-top: 1px solid #eee6de; border-radius: 0;
 }
 #production-day .pd-morning-row:has(.pd-morning-gauge) { contain-intrinsic-size: auto 136px; }
+#production-day .pd-morning-row.is-gap { border-top-color: transparent; border-radius: 10px; background: #fff8ec; }
+#production-day .pd-morning-row.is-gap + .pd-morning-row { border-top-color: transparent; }
 /* La ligne en cours de saisie est entourée, comme dans la maquette. */
 #production-day .pd-morning-row:focus-within { border-top-color: transparent; border-radius: 10px; box-shadow: 0 0 0 2px #e3a9b3; }
 #production-day .pd-morning-row:focus-within + .pd-morning-row { border-top-color: transparent; }
@@ -667,31 +668,44 @@
   display: grid; gap: 2px; justify-items: start; min-width: 0; min-height: 48px; margin: 0; padding: 2px 0;
   border: 0; background: none; color: #2f2925; text-align: left; box-shadow: none; hyphens: manual;
 }
-#production-day .pd-morning-name strong { font-size: 1rem; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
-#production-day .pd-morning-name small { font-size: .82rem; font-weight: 400; line-height: 1.25; color: #665c54; }
+#production-day .pd-morning-name strong { font-size: 1.05rem; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+#production-day .pd-morning-name small { font-size: .86rem; font-weight: 400; line-height: 1.3; color: #665c54; }
 #production-day .pd-morning-name small.pd-morning-warning { color: #8a5300; font-weight: 600; }
 #production-day .pd-morning-name small.pd-morning-error { color: #b3261e; font-weight: 600; }
+#production-day .pd-morning-row.is-gap .pd-morning-name small { color: #8a5300; }
 #production-day .pd-morning-num { color: #5d524a; font-size: 1rem; text-align: center; font-variant-numeric: tabular-nums; }
 #production-day .pd-morning-row input {
-  width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 4px 6px; border: 1px solid #cdbeb1; border-radius: 8px;
-  background: #fff; color: #2f2925; font-size: 1.1rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
+  width: 100%; min-width: 0; min-height: 52px; margin: 0; padding: 4px 6px; border: 1px solid #cdbeb1; border-radius: 10px;
+  background: #faf6f1; color: #2f2925; font-size: 1.2rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
 }
-#production-day .pd-morning-step-carry .pd-morning-row input, #production-day .pd-morning-step-night .pd-morning-row input { border-color: #e2d7cc; background: #f8f4ef; }
-#production-day .pd-morning-step-production .pd-morning-row input { border-color: #8d1d2c; }
-#production-day .pd-morning-row.is-gap input { border-color: #e0a548 !important; background: #fdf0d9 !important; }
-#production-day .pd-morning-row.is-invalid input { border-color: #b3261e !important; background: #fff !important; }
-#production-day .pd-morning-tick {
-  display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0;
-  border: 1px solid #cdbeb1; border-radius: 8px; background: #fff; color: #b9aa9c; box-shadow: none;
+#production-day .pd-morning-step-production .pd-morning-row input { border-color: #8d1d2c; background: #fff; }
+#production-day .pd-morning-row.is-gap input { border: 2px solid #e08a00 !important; background: #fff !important; }
+#production-day .pd-morning-row.is-invalid input { border: 2px solid #b3261e !important; background: #fff !important; }
+/* Le motif dans la ligne : des tuiles égales sur toute la largeur, la choisie en bordeaux ; la photo dessous. */
+#production-day .pd-morning-fix { display: grid; gap: 10px; }
+#production-day .pd-morning-fix[hidden] { display: none; }
+#production-day .pd-morning-reasons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+#production-day .pd-morning-reasons > button {
+  min-width: 0; min-height: 46px; margin: 0; padding: 6px 8px; border: 1px solid #cdbeb1; border-radius: 10px;
+  background: #fff; color: #2f2925; font-size: .92rem; font-weight: 400; line-height: 1.2; text-align: center; box-shadow: none; hyphens: manual;
 }
-#production-day .pd-morning-tick svg { width: 24px; height: 24px; stroke-width: 2.4; }
-#production-day .pd-morning-tick[aria-pressed=true] { border-color: #2e7d32; background: #2e7d32; color: #fff; }
-#production-day .pd-morning-row.is-gap .pd-morning-tick:not([aria-pressed=true]),
-#production-day .pd-morning-row:has(.pd-morning-warning) .pd-morning-tick:not([aria-pressed=true]) { border-color: #e0a548; background: #fdf0d9; color: #8a5300; }
+#production-day .pd-morning-reasons > button[aria-pressed=true] { border: 2px solid #8d1d2c; color: #8d1d2c; font-weight: 600; }
+#production-day .pd-morning-fix .pd-waste-photos { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin: 0; }
+#production-day .pd-morning-fix .pd-waste-photos > p { margin: 0; color: #5d524a; font-size: .86rem; }
+#production-day .pd-morning-fix .pd-photo-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#production-day .pd-morning-fix .pd-photo-picker {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; padding: 6px 14px;
+  border: 1px solid #b9a99b; border-radius: 10px; background: #fff; color: #8d1d2c; font-size: .92rem; font-weight: 600; box-shadow: none;
+}
+#production-day .pd-morning-fix .pd-photo-list { grid-column: 1 / -1; }
+#production-day .pd-morning-fix .pd-photo-list:empty, #production-day .pd-morning-fix .pd-waste-photos > p.pd-warning:empty { display: none; }
+#production-day .pd-morning-fix .pd-photo-item { margin: 0; }
+#production-day .pd-morning-comment { display: grid; gap: 6px; color: #4d3f36; font-size: .9rem; }
+#production-day .pd-morning-comment[hidden] { display: none; }
+#production-day .pd-morning-comment textarea { min-height: 64px; border: 1px solid #cdbeb1; border-radius: 10px; padding: 8px 10px; font: inherit; }
 /* Production : la jauge sur toute la largeur, puis l'état à gauche et la quantité proposée à droite. */
 #production-day .pd-morning-gauge { display: grid; gap: 6px; }
 #production-day .pd-morning-gauge:empty { display: none; }
-#production-day .pd-morning-quick + .pd-gauge-legend { margin-top: 10px; }
 #production-day .pd-morning-gauge-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 #production-day .pd-morning-gauge-foot .pd-gauge-status { flex: 1 1 220px; }
 #production-day .pd-morning-add {
@@ -700,23 +714,51 @@
 }
 #production-day .pd-morning-add strong { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 #production-day .pd-morning-add small { font-size: .8rem; font-weight: 400; }
-/* Bas de l'écran : « Suivant à vérifier » et le bouton de l'étape, ce qui reste à faire écrit dessous, au centre. */
-#production-day .pd-morning-actions { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+/* Ce qui a assez pour la journée reste replié sur une ligne. */
+#production-day .pd-morning-enough {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px;
+  border: 1px solid #eadfd5; border-radius: 12px; background: #fff;
+}
+#production-day .pd-morning-enough strong { color: #2e7d32; font-weight: 600; }
+#production-day .pd-morning-enough button { min-height: 44px; margin: 0; }
+/* Dernier écran : trois tuiles égales, puis ce qui est à noter avec un lien vers son étape. */
+#production-day .pd-morning-review { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 4px 0 18px; }
+#production-day .pd-morning-review-tile { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid #eadfd5; border-radius: 12px; background: #fff; }
+#production-day .pd-morning-review-tile span { color: #665c54; font-size: .92rem; }
+#production-day .pd-morning-review-tile strong { font-size: 2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-review-tile small { color: #4d3f36; font-size: .9rem; }
+#production-day .pd-morning-notes { display: grid; padding: 4px 16px 6px; border: 1px solid #eadfd5; border-radius: 12px; background: #fff; }
+#production-day .pd-morning-notes h3 { margin: 10px 0 6px; font-family: inherit; font-size: 1.05rem; font-weight: 600; letter-spacing: 0; }
+#production-day .pd-morning-notes > p { margin: 4px 0 10px; }
+#production-day .pd-morning-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #eee6de; }
+#production-day .pd-morning-note strong { display: block; font-weight: 600; }
+#production-day .pd-morning-note small { display: block; margin-top: 2px; color: #5d524a; font-size: .88rem; line-height: 1.3; }
+#production-day .pd-morning-note button { min-height: 44px; margin: 0; border: 0; background: none; color: #8d1d2c; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+/* Bas de l'écran : « Précédent » et « Suivant » de même largeur, ce qui reste à faire écrit dessous, au centre. */
+#production-day .pd-morning-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #production-day .pd-morning-actions > button { min-width: 0; margin: 0; }
 #production-day .pd-morning-hint { margin: 8px 0 0; color: #5d524a; font-size: .88rem; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }
+#production-day .pd-morning-hint.is-left { color: #8a5300; font-weight: 600; }
 @media (max-width: 600px) {
+  #production-day .pd-morning-title h2 { font-size: 1.3rem; }
   #production-day .pd-morning-group { padding: 2px 10px 6px; }
-  #production-day .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 84px 48px; gap: 6px 8px; }
-  /* Production sur téléphone : le nom sur sa ligne, puis restes, plaques, la quantité et la coche ; chaque nombre porte son nom. */
-  #production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px 48px; }
+  #production-day .pd-morning-grid { grid-template-columns: minmax(0, 1fr) 92px; gap: 6px 8px; }
+  /* Production sur téléphone : le nom sur sa ligne, puis restes, plaques et la quantité ; chaque nombre porte son nom. */
+  #production-day .pd-morning-step-production .pd-morning-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px; }
   #production-day .pd-morning-step-production .pd-morning-row .pd-morning-name { grid-column: 1 / -1; min-height: 0; }
-  #production-day .pd-morning-step-production .pd-morning-group-head { grid-template-columns: minmax(0, 1fr) 48px; }
+  #production-day .pd-morning-step-production .pd-morning-group-head { grid-template-columns: minmax(0, 1fr); }
   #production-day .pd-morning-step-production .pd-morning-col { display: none; }
   #production-day .pd-morning-step-production .pd-morning-num { display: grid; gap: 1px; justify-items: start; text-align: left; }
   #production-day .pd-morning-step-production .pd-morning-num::before { content: attr(data-label); color: #665c54; font-size: .74rem; }
   #production-day .pd-morning-row:has(.pd-morning-gauge) { contain-intrinsic-size: auto 190px; }
-  #production-day .pd-morning-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-  /* Sur téléphone, le reste à faire reste écrit : c'est lui qui dit pourquoi le bouton attend. */
+  /* Motifs sur téléphone : deux par ligne ; un motif seul sur sa ligne en prend toute la largeur. */
+  #production-day .pd-morning-reasons { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #production-day .pd-morning-reasons > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #production-day .pd-morning-fix .pd-waste-photos { grid-template-columns: minmax(0, 1fr); }
+  #production-day .pd-morning-review { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #production-day .pd-morning-review-tile { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: 12px 14px; }
+  #production-day .pd-morning-review-tile strong { grid-row: 1 / span 2; grid-column: 2; font-size: 1.6rem; }
+  #production-day .pd-morning-actions { gap: 8px; }
   #production-day .pd-morning-hint { display: block; margin-top: 6px; font-size: .8rem; }
 }
 
