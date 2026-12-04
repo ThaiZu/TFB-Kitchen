@@ -1087,12 +1087,13 @@ function stockProductPicker(){
   modal(tr('add_product_button'),container=>{
    dialog.classList.add('pd-action-drawer','pd-add-wizard');
    $('pd-dialog-save').hidden=true;
-   const label=el('label',tr('search_products')),search=el('input');search.type='search';search.value=term;label.append(search);
-   const filters=el('div',undefined,'pd-filter-badges'),list=el('div',undefined,'pd-stock-picker');
+   const label=el('label',tr('search_products').replace(/\s*(…|\.\.\.)$/,''),'pd-picker-search'),search=el('input');search.type='search';search.value=term;label.append(search);
+   const filters=el('div',undefined,'pd-filter-badges pd-picker-life'),list=el('div',undefined,'pd-stock-picker');
    const options=['','SSL','MSL','LSL'];
    for(const key of options){
     const button=btn(tr(key?key.toLowerCase():'filter_all'),()=>{
      life=key;filters.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));draw();
+     $('pd-dialog-body').scrollTop=0;list.querySelector('button')?.focus({preventScroll:true});
     });
     button.dataset.addShelfLife=key;button.setAttribute('aria-pressed',String(key===life));filters.append(button);
    }
@@ -1109,10 +1110,27 @@ function stockProductPicker(){
    }
    search.oninput=()=>{term=search.value;draw();};
    search.onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
-   container.append(label,filters,list);draw();
+   const top=el('div',undefined,'pd-picker-top');top.append(label,filters);
+   container.append(top,list);draw();
   },()=>{});
  }
  show();
+}
+// A text field (shown « 1,5 ») no longer checks its step natively: same rule as a number field, counted from its minimum.
+function onStep(input){const value=scale(input.value),step=scale(input.step),base=scale(input.min)||0;return value===null||!step||(value-base)%step===0;}
+// Moves focus to the next step of a drawer. On touch screens the step title takes focus, so no keyboard pops up over the buttons.
+function stepFocus(section,input){
+ if(!section||section.hidden)return null;
+ const target=input&&!matchMedia('(pointer: coarse)').matches?input:section.querySelector('h3,label,legend')||section;
+ if(!target.matches('input,button,select,textarea,a[href]'))target.tabIndex=-1;
+ target.focus({preventScroll:true});if(target===input&&input.select)input.select();
+ return target;
+}
+// Same, after a choice inside a scrolling drawer: the next step is scrolled to the top of the drawer first.
+function focusStep(section,input){
+ if(!section||section.hidden)return;
+ section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ stepFocus(section,input);
 }
 function adjustIcon(kind){
 kind=({damage:'box',other_waste:'other',unsatisfactory_quality:'quality',samples:'tasting',expired:'expiration'})[kind]||kind;
@@ -1133,11 +1151,12 @@ modal(tr('adjust_title'),container=>{
  before.dataset.addTotal='current';after.dataset.addTotal='after';
  beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');const head=el('div',undefined,'pd-walk-head pd-adjust-head');head.append(name,productPhoto(p));container.append(head);$('pd-dialog-save').before(summary);
  const operations=el('div',undefined,'pd-operation-badges');operations.setAttribute('role','group');operations.setAttribute('aria-label',tr('operation'));
- const fields=el('section',undefined,'pd-stock-reasons'),badges=el('div',undefined,'pd-stock-reason-badges'),reasonTitle=el('h3','3. '+tr('adjust_reason'));reasonTitle.append(el('small',' • '+tr('adjust_required')));fields.append(reasonTitle,badges);fields.hidden=true;
- for(const item of [...sheet.waste_reasons].sort((a,b)=>['expiration','damage','quality','tasting','other_waste'].indexOf(a.key)-['expiration','damage','quality','tasting','other_waste'].indexOf(b.key))){const badge=btn('',()=>{reason=item.key;badges.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));update();});badge.append(adjustIcon(item.key),el('span',item.label));badge.dataset.adjustReason=item.key;badge.setAttribute('aria-pressed','false');badges.append(badge);}
- const photoSection=el('section',undefined,'pd-adjust-photo-section'),photoTitle=el('h3','4. '+tr('adjust_photo'));photoTitle.append(el('small',' • '+tr('adjust_required')));photoSection.append(photoTitle);const photos=wastePhotos(photoSection,p,evidence,()=>update?.());photos.querySelector('.pd-photo-controls').prepend(adjustIcon('camera'));
+ const fields=el('section',undefined,'pd-stock-reasons'),badges=el('div',undefined,'pd-stock-reason-badges'),reasonTitle=el('h3','3. '+tr('adjust_reason'));reasonTitle.append(el('small',' · '+tr('adjust_required')));fields.append(reasonTitle,badges);fields.hidden=true;
+ for(const item of [...sheet.waste_reasons].sort((a,b)=>['expiration','damage','quality','tasting','other_waste'].indexOf(a.key)-['expiration','damage','quality','tasting','other_waste'].indexOf(b.key))){const badge=btn('',()=>{reason=item.key;badges.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));update();afterReason();});badge.append(adjustIcon(item.key),el('span',item.label));badge.dataset.adjustReason=item.key;badge.setAttribute('aria-pressed','false');badges.append(badge);}
+ const photoSection=el('section',undefined,'pd-adjust-photo-section'),photoTitle=el('h3','4. '+tr('adjust_photo'));photoTitle.append(el('small',' · '+tr('adjust_required')));photoSection.append(photoTitle);let photosWereReady=false;
+ const photos=wastePhotos(photoSection,p,evidence,()=>{update?.();const ready=photosReady(evidence);if(ready&&!photosWereReady)afterPhotos();photosWereReady=ready;});photos.querySelector('.pd-photo-controls').prepend(adjustIcon('camera'));
  const qlabel=el('section',undefined,'pd-modal-quantity'),caption=el('label','2. '+tr(existing?'add_wizard_increment':'adjust_quantity')+' ('+unit(p)+')'),limit=el('p',undefined,'pd-adjust-limit');
- qty=quantity(weighted(p)?'0.1':1,false,p);qty.max=mode==='waste'?String(stock(p)):'99999999';caption.htmlFor=qty.id;
+ qty=localCountInput(quantity(weighted(p)?'0.1':1,false,p));qty.max=mode==='waste'?String(stock(p)):'99999999';caption.htmlFor=qty.id;
  const control=el('div',undefined,'pd-stepper pd-carry-stepper pd-adjust-native-stepper');
  function refreshQuantity(){
   const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
@@ -1151,14 +1170,14 @@ modal(tr('adjust_title'),container=>{
  update=()=>{
  if(!summary.isConnected)return;
  const amount=scale(qty.value),max=scale(qty.max),minimum=scale(qty.min),total=decimal(scale(p.stock_quantity)+(mode==='waste'?-amount:amount));
- const good=valid(qty.value,p)&&qty.checkValidity()&&amount>=minimum&&amount<=max&&valid(total,p);
- beforeValue.textContent=decimal(scale(p.stock_quantity))+' '+unit(p);
- fields.hidden=mode!=='waste';photoSection.hidden=mode!=='waste';after.classList.toggle('is-waste',mode==='waste');afterValue.textContent=good&&!stale?total+' '+unit(p):'—';
+ const good=valid(qty.value,p)&&qty.checkValidity()&&amount>=minimum&&amount<=max&&valid(total,p)&&onStep(qty);
+ beforeValue.textContent=countQuantityText(p.stock_quantity,p);
+ fields.hidden=mode!=='waste';photoSection.hidden=mode!=='waste';after.classList.toggle('is-waste',mode==='waste');afterValue.textContent=good&&!stale?countQuantityText(total,p):'—';
  control.querySelectorAll('[data-quantity-delta]').forEach(button=>{const delta=Math.round(Number(button.dataset.quantityDelta)*10000);button.disabled=!good||amount+delta<minimum||amount+delta>max;});
- limit.hidden=mode!=='waste';limit.textContent=tr('adjust_max').replace('%s',decimal(scale(p.stock_quantity))+' '+unit(p));
+ limit.hidden=mode!=='waste';limit.textContent=tr('adjust_max').replace('%s',countQuantityText(p.stock_quantity,p)).replace(/\.\.$/,'.');
  const error=!good?tr('invalid'):mode==='waste'&&!reason?tr('reason_required'):mode==='waste'&&!photosReady(evidence)?tr('adjust_missing_photo'):'';
  const save=$('pd-dialog-save'),blocked=!!error||stale||!writable();
- hint.textContent=error;hint.classList.toggle('is-error',!!error);save.dataset.baseDisabled=blocked?'1':'0';save.disabled=blocked||sending||loading||!!pending;save.textContent=tr(mode==='waste'?'adjust_save_waste':'adjust_save_produce')+' · '+(good?decimal(amount):'—')+' '+unit(p);
+ hint.textContent=error;hint.classList.toggle('is-error',!!error);save.dataset.baseDisabled=blocked?'1':'0';save.disabled=blocked||sending||loading||!!pending;save.textContent=tr(mode==='waste'?'adjust_save_waste':'adjust_save_produce')+' · '+(good?countQuantityText(decimal(amount),p):'— '+unit(p));
  };
  if(addOnly)recover=refreshed=>{
   const updated=refreshed&&productionDayKey()===context&&sheet.status==='OPEN'&&writable()
@@ -1169,13 +1188,19 @@ modal(tr('adjust_title'),container=>{
   update();
   return !stale;
  };
- for(const value of addOnly||stock(p)===0?['produce']:['produce','waste']){const badge=btn('',()=>{mode=value;operations.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));qty.max=mode==='waste'?String(stock(p)):'99999999';refreshQuantity();update();});const text=el('span');text.append(el('strong',tr('adjust_'+value)),el('small',tr('adjust_'+value+'_help')));badge.append(adjustIcon(value),text);badge.dataset.adjustMode=value;badge.setAttribute('aria-pressed',String(value===mode));operations.append(badge);}
+ for(const value of addOnly||stock(p)===0?['produce']:['produce','waste']){const badge=btn('',()=>{mode=value;operations.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));qty.max=mode==='waste'?String(stock(p)):'99999999';refreshQuantity();update();focusStep(qlabel,qty);});const text=el('span');text.append(el('strong',tr('adjust_'+value)),el('small',tr('adjust_'+value+'_help')));badge.append(adjustIcon(value),text);badge.dataset.adjustMode=value;badge.setAttribute('aria-pressed',String(value===mode));operations.append(badge);}
  container.append(el('h3','1. '+tr('adjust_operation')),operations,qlabel,fields,photoSection);update();
-},async()=>{if($('pd-dialog-save').disabled||stale||!writable())return;if(!qty.checkValidity()||!valid(qty.value,p)||Number(qty.value)===0||(mode==='waste'&&Number(qty.value)>stock(p)))throw Error(tr('invalid'));if(mode==='waste'&&!reason)throw Error(tr('reason_required'));if(mode==='waste'&&!photosReady(evidence))throw Error(tr('photos_required'));await write('adjust',[{...pre(p),mode,...portionEvidence(qty),quantity:String(qty.value).replace(',','.'),reason:mode==='waste'?reason:null,comment:null,photo_ids:mode==='waste'?evidence.photo_ids:[],discard_confirmed:mode==='waste'}],{},recover);});
+ // Each choice leads to the next numbered step: operation → quantity → reason → photo → save.
+ function afterReason(){if(!photoSection.hidden&&!photosReady(evidence))focusStep(photoSection,photoSection.querySelector('.pd-photo-picker input'));else focusSave();}
+ function afterPhotos(){if(mode!=='waste')return;if(!reason)focusStep(fields,badges.querySelector('button'));else focusSave();}
+ function focusSave(){const save=$('pd-dialog-save');if(!save.disabled)save.focus({preventScroll:true});}
+ if(!onBack)queueMicrotask(()=>stepFocus(qlabel,qty)); // after showModal, which focuses the first button
+},async()=>{if($('pd-dialog-save').disabled||stale||!writable())return;if(!qty.checkValidity()||!onStep(qty)||!valid(qty.value,p)||!scale(qty.value)||(mode==='waste'&&scale(qty.value)>scale(p.stock_quantity)))throw Error(tr('invalid'));if(mode==='waste'&&!reason)throw Error(tr('reason_required'));if(mode==='waste'&&!photosReady(evidence))throw Error(tr('photos_required'));await write('adjust',[{...pre(p),mode,...portionEvidence(qty),quantity:String(qty.value).replace(',','.'),reason:mode==='waste'?reason:null,comment:null,photo_ids:mode==='waste'?evidence.photo_ids:[],discard_confirmed:mode==='waste'}],{},recover);});
  if(onBack){
   $('pd-dialog-body').scrollTop=0;
   const name=dialog.querySelector('.pd-adjust-product');
-  name.dataset.addStage='3';name.tabIndex=-1;name.focus({preventScroll:true});
+  name.dataset.addStage='3';name.tabIndex=-1;
+  const quantityStep=dialog.querySelector('.pd-modal-quantity');stepFocus(quantityStep,quantityStep?.querySelector('input'));
  }
 }
 
