@@ -3,20 +3,21 @@
 {% block title %}{{ translations.checklists_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/checklist-wizard.css?v=4">
+<link rel="stylesheet" href="{{ ROOT }}/assets/css/checklist-wizard.css?v=7">
 <style>
-    .task-badge {
-        display: inline-block;
-        padding: .25rem .65rem;
-        border-radius: 999px;
-        font-size: .75rem;
-        font-weight: 600;
+    /* L'état d'une tâche se lit en texte coloré, précédé d'une icône : ni
+       pastille, ni fond. La couleur seule ne porte jamais le sens. */
+    .tk-status {
+        display: inline-flex; align-items: center; gap: 6px;
+        flex: 0 0 auto; padding-top: 2px;
+        font-size: .85rem; font-weight: 700; line-height: 1.3;
         white-space: nowrap;
     }
-    .badge-done    { background: #d1e7dd; color: #0f5132; }
-    .badge-pending { background: #e2e3e5; color: #41464b; }
-    .badge-skipped { background: #fff3cd; color: #664d03; }
-    .badge-failed  { background: #f8d7da; color: #842029; }
+    .tk-status i { font-size: .95rem; }
+    .tk-status.is-done    { color: #2D7A3E; }
+    .tk-status.is-pending { color: #1F4F6B; }
+    .tk-status.is-skipped { color: #8A5A12; }
+    .tk-status.is-failed  { color: #8D1D2C; }
 
     .checklist-section { margin-bottom: 2rem; }
 
@@ -104,25 +105,19 @@
 
     /* ── Tuiles de tâches ── */
     .tk-list { display: flex; flex-direction: column; gap: 10px; }
+    /* Pas de liseré coloré sur la tranche : l'état est écrit en tête de tuile. */
     .tk-item {
         background: var(--c-surface, #fff);
         border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-left: 4px solid var(--c-muted, #7a7168);
         border-radius: var(--r-lg, 18px);
         box-shadow: var(--sh-2);
         padding: 14px 16px;
     }
-    /* L'état se lit au liseré avant même le badge : en parcourant la liste,
-       on voit ce qui reste à faire sans lire un mot. */
-    .tk-item.is-done    { border-left-color: #2D7A3E; }
-    .tk-item.is-pending { border-left-color: var(--c-primary, #8D1D2C); }
-    .tk-item.is-skipped { border-left-color: #C17A2A; }
-    .tk-item.is-failed  { border-left-color: #8D1D2C; }
     .tk-item.is-done { background: #fcfbf9; }
 
     .tk-head { display: flex; align-items: flex-start; gap: 11px; }
     .tk-num {
-        width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+        width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
         background: var(--c-bg-2, #F4EFE8); color: var(--c-muted, #7a7168);
         font-size: .78rem; font-weight: 700;
@@ -136,15 +131,16 @@
     }
     .tk-photo-icon { color: #1F4F6B; font-size: .8rem; }
 
-    .tk-meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 11px 0 0 37px; }
-    .tk-chip {
-        display: inline-flex; align-items: center; gap: 5px;
-        font-size: .78rem; color: var(--c-muted, #7a7168);
-        background: var(--c-bg-2, #F4EFE8);
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: 999px; padding: 5px 11px;
+    /* Heure prévue, heure de réalisation, auteur : du texte simple précédé
+       d'une icône, sans fond ni contour — ce sont des informations, pas des
+       boutons. */
+    .tk-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0 37px; }
+    .tk-meta-item {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: .85rem; color: var(--c-muted, #7a7168); line-height: 1.4;
     }
-    .tk-chip strong { color: var(--c-ink, #241f1c); font-weight: 700; }
+    .tk-meta-item i { font-size: .95rem; }
+    .tk-meta-item strong { color: var(--c-ink, #241f1c); font-weight: 700; }
 
     .tk-note {
         display: flex; gap: 7px; margin: 10px 0 0 37px;
@@ -158,17 +154,17 @@
        c'est-à-dire en ne disant rien — et celui qui relit la checklist ne
        distingue pas l'oubli du problème constaté.
 
-       Les deux boutons ne pèsent pas pareil : « Effectuer » prend la place, le
-       refus reste à côté, plus étroit, mais rouge et aussi haut — 48 px. Ce
-       n'est pas un geste qu'on doit viser. */
+       Les deux réponses ont la même largeur et la même hauteur (52 px). La
+       réponse retenue est pleine, l'autre reste en contour : voir
+       checklist-wizard.css, aria-pressed. */
     .tk-acts {
         display: flex; gap: 8px;
-        width: calc(100% - 37px); margin: 12px 0 0 37px;
+        width: 100%; margin: 0;
     }
     .tk-do {
         display: flex; align-items: center; justify-content: center; gap: 8px;
         flex: 1 1 auto; min-height: 48px;
-        border: 0; border-radius: var(--r-md, 13px);
+        border: 2px solid #2D7A3E; border-radius: var(--r-md, 13px);
         background: #2D7A3E; color: #fff;
         font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
         box-shadow: 0 8px 18px -10px rgba(45,122,62,.6);
@@ -192,7 +188,6 @@
 
     @media (max-width: 520px) {
         .tk-meta, .tk-note { margin-left: 0; }
-        .tk-acts { width: 100%; margin-left: 0; }
         /* Sous 520 px les deux libellés ne tiennent plus côte à côte : le refus
            garde sa couleur et sa hauteur, et perd son mot. */
         .tk-fail span { display: none; }
@@ -216,7 +211,7 @@
         background: var(--c-primary-soft, #f4dfe2);
     }
     .emp-initials {
-        width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+        width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
         background: var(--c-primary, #8D1D2C); color: #fff;
         font-family: var(--font-display); font-size: .8rem; line-height: 1;
@@ -245,7 +240,7 @@
         padding: 11px 16px; margin-bottom: 14px;
     }
     .shift-av {
-        width: 38px; height: 38px; flex: none; border-radius: 50%;
+        width: 38px; height: 38px; flex: none; border-radius: 8px;
         background: var(--c-vert, #2D7A3E); color: #fff;
         display: flex; align-items: center; justify-content: center;
         font-size: .84rem; font-weight: 800;
@@ -255,7 +250,7 @@
     .shift-txt small { display: block; font-size: .76rem; color: var(--c-muted, #7a7168); }
     .shift-x {
         flex: none; min-height: 44px; padding: 0 17px;
-        border: 1px solid var(--c-line, rgba(36,26,22,.15)); border-radius: 999px;
+        border: 1px solid var(--c-line, rgba(36,26,22,.15)); border-radius: 10px;
         background: #fff; color: var(--c-primary, #8D1D2C);
         font-size: .82rem; font-weight: 700;
     }
@@ -371,7 +366,7 @@
                tuile : ce qu'il y a à faire en tête, l'état sur le côté, les
                horaires en dessous, et le bouton d'exécution à portée du pouce. #}
             <section id="checklist-wizard" class="cw-active" data-back-url="{{ ROOT }}/checklists?date={{ selected_date }}" data-checklist-id="{{ selected_checklist_id }}" data-date="{{ selected_date }}"
-                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-task-list="{{ translations.tasks_done_of }}" data-work-done="{{ translations.status_done }}" data-work-failed="{{ translations.btn_not_done }}" data-pending="{{ translations.wizard_pending }}">
+                     data-progress="{{ translations.wizard_progress }}" data-summary="{{ translations.wizard_summary }}" data-task-list="{{ translations.wizard_task_list|default(translations.tasks_done_of) }}" data-work-done="{{ translations.status_done }}" data-work-failed="{{ translations.btn_not_done }}" data-pending="{{ translations.wizard_pending }}">
                 <div class="cw-toolbar"><h2>{{ progress.checklist.name }}</h2></div>
                 <div id="cw-progress" hidden><p id="cw-progress-text" role="status" aria-live="polite"></p><progress id="cw-progress-bar"></progress></div>
                 <div id="cw-summary" hidden></div>
@@ -393,29 +388,30 @@
                                        title="{{ translations.photo_required }}"></i>
                                 {% endif %}
                             </div>
+                            {# L'état : texte coloré et icône, jamais une pastille. #}
                             {% if status == 'DONE' %}
-                                <span class="task-badge badge-done">
-                                    <i class="bi bi-check-circle-fill me-1"></i>{{ translations.status_done }}
+                                <span class="tk-status is-done">
+                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ translations.status_done }}
                                 </span>
                             {% elseif status == 'SKIPPED' %}
-                                <span class="task-badge badge-skipped">
-                                    <i class="bi bi-skip-forward-fill me-1"></i>{{ translations.status_skipped }}
+                                <span class="tk-status is-skipped">
+                                    <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>{{ translations.status_skipped }}
                                 </span>
                             {% elseif status == 'FAILED' %}
-                                <span class="task-badge badge-failed">
-                                    <i class="bi bi-x-circle-fill me-1"></i>{{ translations.status_failed }}
+                                <span class="tk-status is-failed">
+                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>{{ translations.status_failed }}
                                 </span>
                             {% else %}
-                                <span class="task-badge badge-pending">
-                                    <i class="bi bi-circle me-1"></i>{{ translations.status_pending }}
+                                <span class="tk-status is-pending">
+                                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ translations.status_pending }}
                                 </span>
                             {% endif %}
                         </div>
 
                         <div class="tk-meta">
                             {% if task.execution_time %}
-                                <span class="tk-chip">
-                                    <i class="bi bi-clock"></i>
+                                <span class="tk-meta-item">
+                                    <i class="bi bi-clock" aria-hidden="true"></i>
                                     {{ translations.col_planned_time }}
                                     <strong>{{ task.execution_time|slice(0,5) }}</strong>
                                 </span>
@@ -426,8 +422,8 @@
                                    « Non effectuée » juste au-dessus : ce n'est
                                    pas l'heure d'une réalisation, c'est celle
                                    d'un constat. #}
-                                <span class="tk-chip">
-                                    <i class="bi bi-{{ status == 'FAILED' ? 'x-circle' : 'check2' }}"></i>
+                                <span class="tk-meta-item">
+                                    <i class="bi bi-{{ status == 'FAILED' ? 'x-circle' : 'check2' }}" aria-hidden="true"></i>
                                     {{ status == 'FAILED'
                                        ? (translations.col_reported_at)
                                        : (translations.col_completed_at) }}
@@ -435,8 +431,8 @@
                                 </span>
                             {% endif %}
                             {% if task.completed_by %}
-                                <span class="tk-chip">
-                                    <i class="bi bi-person"></i><strong>{{ task.completed_by }}</strong>
+                                <span class="tk-meta-item">
+                                    <i class="bi bi-person" aria-hidden="true"></i><strong>{{ task.completed_by }}</strong>
                                 </span>
                             {% endif %}
                         </div>
@@ -448,35 +444,48 @@
                         {% endif %}
 
                         {% if status != 'DONE' and status != 'SKIPPED' %}
-                            {# Outcome selection; evidence and save are always inline. #}
-                            <div class="tk-acts">
-                                <button type="button"
-                                        class="tk-do btn-complete-task"
-                                        data-task-id="{{ task.task_id }}"
-                                        data-task-name="{{ task.name }}"
-                                        data-date="{{ selected_date }}"
-                                        data-requires-photo="{{ task.requires_photo ? '1' : '0' }}">
-                                    <i class="bi bi-check2"></i>{{ translations.status_done }}
-                                </button>
-                                {# Le refus, lui, passe TOUJOURS par la fenêtre :
-                                   il exige une raison écrite. #}
-                                <button type="button"
-                                        class="tk-fail btn-fail-task"
-                                        data-task-id="{{ task.task_id }}"
-                                        data-task-name="{{ task.name }}"
-                                        data-date="{{ selected_date }}"
-                                        aria-label="{{ translations.btn_not_done }}">
-                                    <i class="bi bi-x-circle"></i><span>{{ translations.btn_not_done }}</span>
-                                </button>
+                            {# La question « effectuée ou non ». Quand la tâche
+                               exige une photo, le script place l'étape photo
+                               juste AVANT ce bloc : on photographie d'abord ce
+                               qu'on constate, puis on répond. Sans photo
+                               exigée, la question vient en premier. #}
+                            <div class="tk-outcome cw-step" data-cw-step="outcome" tabindex="-1"
+                                 role="group" aria-labelledby="tk-outcome-q-{{ task.task_id }}">
+                                <p class="cw-step-label" id="tk-outcome-q-{{ task.task_id }}">{{ translations.outcome_question }}</p>
+                                <div class="tk-acts">
+                                    <button type="button"
+                                            class="tk-do btn-complete-task"
+                                            data-task-id="{{ task.task_id }}"
+                                            data-task-name="{{ task.name }}"
+                                            data-date="{{ selected_date }}"
+                                            data-requires-photo="{{ task.requires_photo ? '1' : '0' }}"
+                                            aria-pressed="false">
+                                        <i class="bi bi-check2" aria-hidden="true"></i>{{ translations.status_done }}
+                                    </button>
+                                    {# Le refus exige une raison : il ouvre la
+                                       liste des raisons, pas la photo. #}
+                                    <button type="button"
+                                            class="tk-fail btn-fail-task"
+                                            data-task-id="{{ task.task_id }}"
+                                            data-task-name="{{ task.name }}"
+                                            data-date="{{ selected_date }}"
+                                            aria-label="{{ translations.btn_not_done }}"
+                                            aria-pressed="false">
+                                        <i class="bi bi-x-circle" aria-hidden="true"></i><span>{{ translations.btn_not_done }}</span>
+                                    </button>
+                                </div>
                             </div>
                         {% endif %}
                     </div>
                 {% endfor %}
             </div>
+                {# Le retour à gauche, loin du pouce ; « Valider et passer à la
+                   suite » (ajouté par le script) en dernier, à droite, sous le
+                   pouce droit. Tous de même largeur, sur toute la ligne. #}
                 <nav id="cw-navigation" aria-label="{{ translations.wizard_navigation }}" hidden>
+                    <button type="button" id="cw-exit" class="btn btn-outline-secondary">{{ translations.wizard_exit }}</button>
                     <button type="button" id="cw-previous" class="btn btn-outline-secondary">{{ translations.wizard_previous }}</button>
                     <button type="button" id="cw-next" class="btn btn-primary">{{ translations.wizard_next }}</button>
-                    <button type="button" id="cw-exit" class="btn btn-outline-secondary">{{ translations.wizard_exit }}</button>
                 </nav>
             </section>
         {% endif %}
@@ -524,7 +533,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=4"></script>
+<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=6"></script>
 
 {# ── Modal potwierdzenia wykonania zadania ── #}
 {# ── La prise de poste ──
@@ -575,8 +584,8 @@
                 {# Poste ouvert : ni nom, ni code. C'est tout l'objet de la
                    prise de poste — la tâche se valide d'un geste, et reste
                    attribuée à la personne déclarée en haut de l'écran. #}
-                <div class="mb-3{{ shift ? ' d-none' : '' }}" id="modalWhoBlock">
-                    <label class="form-label fw-semibold">
+                <div class="cw-step mb-3{{ shift ? ' d-none' : '' }}" id="modalWhoBlock" tabindex="-1" role="group" aria-labelledby="modalWhoLabel">
+                    <label class="form-label fw-semibold" id="modalWhoLabel">
                         {{ translations.modal_employee_label }} <span class="text-danger">*</span>
                     </label>
 
@@ -634,9 +643,9 @@
                 {# La note passe AVANT le PIN : on écrit ce qu'on a constaté,
                    puis on signe. Le PIN en dernier, juste avant le bouton de
                    validation, fait de la saisie du code le geste qui conclut. #}
-                <div id="checklistFailureReasons" class="mb-3 d-none">
-                    <p class="form-label fw-semibold">{{ translations.modal_reason_label }} <span class="text-danger">*</span></p>
-                    <div class="cw-failure-reasons" role="group" aria-label="{{ translations.modal_reason_label }}">
+                <div id="checklistFailureReasons" class="cw-step mb-3 d-none" tabindex="-1" role="group" aria-labelledby="checklistFailureReasonsLabel">
+                    <p class="form-label fw-semibold" id="checklistFailureReasonsLabel">{{ translations.modal_reason_label }} <span class="text-danger">*</span></p>
+                    <div class="cw-failure-reasons">
                         {% for reason in ['time', 'materials', 'equipment', 'not_applicable', 'other'] %}
                             <button type="button" class="btn btn-outline-primary" data-failure-reason="{{ reason }}" aria-pressed="false">{{ attribute(translations, 'failure_reason_' ~ reason) }}</button>
                         {% endfor %}
@@ -682,18 +691,59 @@
                     </label>
                 </div>
 
-                <div id="modalPhotoSection" class="mb-1 d-none">
-                    <label class="form-label fw-semibold">
-                        {{ translations.modal_photo_label }}
-                        <span class="text-danger">*</span>
-                    </label>
-                    <div class="d-flex gap-2 mb-2">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" id="modalOpenCameraBtn">
-                            <i class="bi bi-camera me-1"></i>{{ translations.modal_photo_take }}
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" id="modalClearPhotoBtn">
-                            <i class="bi bi-trash me-1"></i>{{ translations.modal_photo_clear }}
-                        </button>
+                {# ── La photo ──
+                   Tâche à photo exigée : le script déplace ce bloc en tête de
+                   la tuile, avant « Effectuée / Non effectuée » (classe
+                   is-first). Sinon il reste ici, après la note, facultatif
+                   (classe is-optional).
+
+                   Deux colonnes : à gauche ce qu'on voit (consigne, caméra,
+                   vignette), à droite ce qu'on touche — sous le pouce droit
+                   quand la tablette est tenue en portrait. data-state :
+                   empty (rien), camera (visée en cours), taken (photo prise). #}
+                <div id="modalPhotoSection" class="cw-photo cw-step d-none" data-state="empty"
+                     role="group" aria-labelledby="modalPhotoLabel">
+                    <div class="cw-step-head">
+                        <p class="cw-step-label" id="modalPhotoLabel">
+                            <span id="modalPhotoLabelText"
+                                  data-label-required="{{ translations.modal_photo_label }}"
+                                  data-label-optional="{{ translations.modal_photo_optional_label }}">{{ translations.modal_photo_label }}</span>
+                            <span class="text-danger">*</span>
+                        </p>
+                        <p class="cw-photo-state" id="modalPhotoState" role="status" aria-live="polite"
+                           data-missing="{{ translations.photo_required }}"
+                           data-taken="{{ translations.modal_photo_taken }}" hidden>
+                            <i class="bi" aria-hidden="true"></i><span></span>
+                        </p>
+                    </div>
+                    <div class="cw-photo-grid">
+                        <div class="cw-photo-view">
+                            <p class="cw-photo-hint">{{ translations.modal_photo_hint }}</p>
+                            <div id="modalCameraWrap" class="d-none">
+                                <video id="modalCameraVideo" playsinline autoplay muted></video>
+                                <canvas id="modalPhotoCanvas" hidden></canvas>
+                            </div>
+                            <div id="modalPhotoPreview" class="d-none">
+                                <img id="modalPhotoPreviewImg" alt="{{ translations.modal_photo_label }}">
+                            </div>
+                        </div>
+                        <div class="cw-photo-actions">
+                            <button type="button" class="cw-photo-btn" id="modalOpenCameraBtn">
+                                <i class="bi bi-camera" aria-hidden="true"></i>
+                                <span id="modalOpenCameraLabel"
+                                      data-label-take="{{ translations.modal_photo_take }}"
+                                      data-label-retake="{{ translations.modal_photo_retake }}">{{ translations.modal_photo_take }}</span>
+                            </button>
+                            <button type="button" class="cw-photo-btn" id="modalTakePhotoBtn">
+                                <i class="bi bi-camera-fill" aria-hidden="true"></i><span>{{ translations.modal_photo_shoot }}</span>
+                            </button>
+                            <button type="button" class="cw-photo-btn is-secondary" id="modalCloseCameraBtn">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i><span>{{ translations.modal_photo_close }}</span>
+                            </button>
+                            <button type="button" class="cw-photo-btn is-secondary" id="modalClearPhotoBtn">
+                                <i class="bi bi-trash" aria-hidden="true"></i><span>{{ translations.modal_photo_clear }}</span>
+                            </button>
+                        </div>
                     </div>
                     {# ── Pas de « choisir un fichier » ──
                        Le champ était visible et proposait la galerie : on
@@ -708,26 +758,6 @@
                        galerie. #}
                     <input type="file" id="modalPhotoInput" class="visually-hidden"
                            tabindex="-1" accept="image/*" capture="environment">
-                    <div id="modalCameraWrap" class="mt-2 d-none">
-                        <video id="modalCameraVideo" playsinline autoplay
-                               style="width:100%;border-radius:8px;background:#000;max-height:220px;object-fit:cover;"></video>
-                        <div class="d-flex gap-2 mt-1">
-                            <button type="button" class="btn btn-sm btn-primary" id="modalTakePhotoBtn">
-                                <i class="bi bi-camera me-1"></i>{{ translations.modal_photo_shoot }}
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="modalCloseCameraBtn">
-                                <i class="bi bi-x-circle me-1"></i>{{ translations.modal_photo_close }}
-                            </button>
-                        </div>
-                        <canvas id="modalPhotoCanvas" style="display:none;"></canvas>
-                    </div>
-                    <div id="modalPhotoPreview" class="mt-2 d-none">
-                        <img id="modalPhotoPreviewImg" alt="{{ translations.modal_photo_label }}"
-                             style="max-width:100%;border-radius:8px;border:1px solid rgba(0,0,0,.1);">
-                    </div>
-                    <div class="text-muted small mt-1">
-                        {{ translations.modal_photo_hint }}
-                    </div>
                 </div>
 
                 <div id="modalAlertBox" class="alert mt-3 d-none"></div>
@@ -785,8 +815,8 @@
     if (inlineForm) { modal.className='cw-task-form'; modal.removeAttribute('aria-hidden'); modal.removeAttribute('tabindex'); modal.querySelectorAll('[data-bs-dismiss]').forEach(button=>button.hidden=true); }
     const wizardConfirm=document.getElementById('modalConfirmBtn');
     if(inlineForm){
-        const nav=document.getElementById('cw-navigation');
-        nav.insertBefore(wizardConfirm,document.getElementById('cw-exit'));
+        // En dernier, donc à droite : le geste qui conclut tombe sous le pouce.
+        document.getElementById('cw-navigation').append(wizardConfirm);
         wizardConfirm.hidden=true;
     }
     const taskNameEl     = document.getElementById('modalTaskName');
@@ -809,16 +839,11 @@
                 b.classList.add('is-active');
                 sel.value = b.dataset.empId;
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
-                // Focus sur la première case du PIN. Différé d'un tour de
-                // boucle : Bootstrap replace le focus dans la modale au moment
-                // du clic, et le prendrait sinon de vitesse.
-                var first = document.querySelector('.pin-box');
-                if (first) {
-                    setTimeout(function () {
-                        first.focus();
-                        first.select && first.select();
-                    }, 0);
-                }
+                // Étape suivante (la raison si la tâche est déclarée non
+                // effectuée et qu'elle manque, sinon le PIN). Différé d'un
+                // tour de boucle : Bootstrap replace le focus dans la modale au
+                // moment du clic, et le prendrait sinon de vitesse.
+                setTimeout(function () { advance('who'); }, 0);
             });
         }
 
@@ -836,6 +861,8 @@
                 box.value = box.value.replace(/\D/g, '').slice(0, 1);
                 sync();
                 if (box.value && boxes[i + 1]) boxes[i + 1].focus();
+                // Quatrième chiffre : il ne reste qu'à valider.
+                else if (box.value && hidden.value.length === boxes.length) advance('pin');
             });
             // Retour arrière sur une case vide : on remonte, sinon on reste
             // coincé au bout du champ.
@@ -886,6 +913,104 @@
     const closeCameraBtn = document.getElementById('modalCloseCameraBtn');
     const takePhotoBtn   = document.getElementById('modalTakePhotoBtn');
     const clearPhotoBtn  = document.getElementById('modalClearPhotoBtn');
+    const photoLabelText = document.getElementById('modalPhotoLabelText');
+    const photoState     = document.getElementById('modalPhotoState');
+    const openCameraLabel = document.getElementById('modalOpenCameraLabel');
+    const whoBlock       = document.getElementById('modalWhoBlock');
+    const pinBlock       = document.getElementById('modalPinBlock');
+    // Place d'origine du bloc photo, dans le formulaire, après la note : il y
+    // revient pour les tâches qui n'exigent pas de photo.
+    const photoHome      = photoSection ? photoSection.parentNode : null;
+    const photoHomeNext  = photoSection ? photoSection.nextSibling : null;
+
+    const hasPhoto = () => !!(photoInput && photoInput.files && photoInput.files[0]);
+
+    /**
+     * L'étape photo se dessine d'après trois faits : la caméra est-elle
+     * ouverte, une photo est-elle prise, est-elle exigée pour l'issue choisie.
+     * Les boutons visibles en découlent (voir data-state dans la feuille).
+     */
+    function syncPhotoState() {
+        if (!photoSection) return;
+        const taken = hasPhoto();
+        const camera = cameraWrap && !cameraWrap.classList.contains('d-none');
+        photoSection.dataset.state = camera ? 'camera' : (taken ? 'taken' : 'empty');
+        photoSection.querySelector('.text-danger')?.classList.toggle('d-none', !currentRequiresPhoto);
+        if (photoLabelText) {
+            photoLabelText.textContent = currentRequiresPhoto
+                ? photoLabelText.dataset.labelRequired
+                : photoLabelText.dataset.labelOptional;
+        }
+        if (openCameraLabel) {
+            openCameraLabel.textContent = taken ? openCameraLabel.dataset.labelRetake : openCameraLabel.dataset.labelTake;
+        }
+        if (photoState) {
+            // Texte coloré + icône : « Photo prise » en vert, « Photo requise »
+            // en ocre tant qu'elle manque et qu'elle est exigée.
+            const show = taken || currentRequiresPhoto;
+            photoState.hidden = !show;
+            photoState.className = 'cw-photo-state ' + (taken ? 'is-taken' : 'is-missing');
+            photoState.querySelector('i').className = 'bi ' + (taken ? 'bi-check-circle-fill' : 'bi-exclamation-circle');
+            photoState.querySelector('span').textContent = taken ? photoState.dataset.taken : photoState.dataset.missing;
+        }
+    }
+
+    // ── D'une étape à la suivante ─────────────────────────────────────────
+    // Chaque réponse amène l'étape suivante à l'écran, dégagée de la barre du
+    // haut et de la barre d'actions collante, et y place le focus. Un groupe
+    // de choix (réponse, raison, employé) reçoit le focus en entier : placé
+    // sur sa première option, il la ferait paraître déjà choisie. Un champ à
+    // remplir (note exigée, PIN) reçoit le focus lui-même.
+    function revealStep(el, focusEl) {
+        if (!el) return;
+        if (inlineForm && window.ChecklistWizard?.reveal) {
+            window.ChecklistWizard.reveal(el, focusEl, true);
+            return;
+        }
+        (focusEl || el).focus({ preventScroll: !inlineForm });
+    }
+    const isShown = el => !!el && !el.closest('.d-none,[hidden]') && el.getClientRects().length > 0;
+
+    function advance(from) {
+        if (!modal || modal.hidden) return;
+        const card     = modal.closest('[data-cw-task-id]');
+        const outcome  = card ? card.querySelector('.tk-outcome') : null;
+        const failed   = currentStatus === 'FAILED';
+        const whoTodo  = !SHIFT_OPEN && isShown(whoBlock) && !employeeSel.value;
+        const pinTodo  = !SHIFT_OPEN && isShown(pinBlock) && pinInput.value.length < 4;
+        const firstPin = () => [...document.querySelectorAll('.pin-box')].find(box => !box.value) || document.querySelector('.pin-box');
+        const photoFirst = photoSection && photoSection.classList.contains('is-first');
+
+        // Photo prise en tête de tuile → la question « effectuée ou non ».
+        if (from === 'photo' && photoFirst && outcome) return revealStep(outcome);
+        // « Effectuée » sans la photo exigée : on remonte la chercher.
+        if (from === 'outcome' && currentRequiresPhoto && !hasPhoto()) {
+            return revealStep(photoSection, openCameraBtn);
+        }
+        const order = ['outcome', 'who', 'reasons', 'note', 'pin', 'confirm'];
+        // La photo facultative est la dernière étape du formulaire, après la note.
+        const start = from === 'photo' ? order.indexOf('note') : order.indexOf(from);
+        for (const step of order.slice(start + 1)) {
+            if (step === 'who' && whoTodo) {
+                return revealStep(whoBlock);
+            }
+            if (step === 'reasons' && failed && !selectedFailureReason) {
+                return revealStep(failureReasons);
+            }
+            // La note n'arrête le parcours que lorsqu'elle est exigée (« Autre
+            // raison ») : on ouvre alors le clavier. Facultative, elle reste à
+            // l'écran sans que le clavier ne vienne couvrir « Valider ».
+            if (step === 'note' && failed && selectedFailureReason === 'other' && !noteInput.value.trim()) {
+                return revealStep(noteSection, noteInput);
+            }
+            if (step === 'pin' && pinTodo) {
+                return revealStep(pinBlock, firstPin());
+            }
+        }
+        const context = from === 'photo' ? photoSection
+            : (isShown(noteSection) ? noteSection : (isShown(failureReasons) ? failureReasons : outcome));
+        revealStep(context, confirmBtn && !confirmBtn.hidden ? confirmBtn : null);
+    }
 
     function showAlert(message, type) {
         alertBox.className = 'alert alert-' + type + ' mt-3';
@@ -902,9 +1027,11 @@
         }
         if (cameraVideo) cameraVideo.srcObject = null;
         if (cameraWrap) cameraWrap.classList.add('d-none');
+        syncPhotoState();
     }
 
     function showPhotoPreview(file) {
+        if (photoPreviewImg.src && photoPreviewImg.src.startsWith('blob:')) URL.revokeObjectURL(photoPreviewImg.src);
         if (file) {
             photoPreviewImg.src = URL.createObjectURL(file);
             photoPreview.classList.remove('d-none');
@@ -912,6 +1039,7 @@
             photoPreview.classList.add('d-none');
             photoPreviewImg.removeAttribute('src');
         }
+        syncPhotoState();
     }
 
     function setInputFile(file) {
@@ -938,6 +1066,7 @@
         if (taskSaving || taskNavigating) return;
         selectedFailureReason=button.dataset.failureReason;
         updateFailureReason();
+        advance('reasons');
     }));
     noteInput.addEventListener('input',updateFailureReason);
 
@@ -1068,9 +1197,11 @@
                 ? (titleEl.dataset.titleFail || titleEl.textContent)
                 : (titleEl.dataset.titleDone || titleEl.textContent);
         }
-        // Une tâche non faite n'a pas de photo à montrer : le bloc disparaît.
-        photoSection?.querySelector('.text-danger')?.classList.toggle('d-none', !currentRequiresPhoto);
+        // Une tâche non faite n'exige pas de photo : l'astérisque disparaît et
+        // le libellé dit « facultative ». Dans la checklist, le bloc reste à sa
+        // place pour ne rien déplacer sous le doigt.
         if (photoSection) photoSection.classList.toggle('d-none', !inlineForm && !currentRequiresPhoto);
+        syncPhotoState();
         // La raison, elle, devient obligatoire — et le dit.
         if (noteLabel && noteInput) {
             noteLabel.textContent = mode === 'fail'
@@ -1125,7 +1256,9 @@
     document.addEventListener('click', function (e) {
         if (taskSaving || taskNavigating) return;
         const fail = e.target.closest('.btn-fail-task');
-        if (fail) { openModal(fail, 'fail'); return; }
+        // Une réponse choisie amène l'étape suivante (raison, note, PIN ou
+        // « Valider »).
+        if (fail) { Promise.resolve(openModal(fail, 'fail')).then(()=>advance('outcome')); return; }
 
         const btn = e.target.closest('.btn-complete-task');
         if (!btn) return;
@@ -1143,23 +1276,46 @@
             return;
         }
 
-        openModal(btn, 'done');
+        Promise.resolve(openModal(btn, 'done')).then(()=>advance('outcome'));
     });
 
     if (inlineForm) {
         let displayedTask = null;
+        // Tâche à photo exigée : l'étape photo passe en tête, juste avant la
+        // question « effectuée ou non ». Sinon elle reprend sa place,
+        // facultative, après la note.
+        const placePhoto = card => {
+            if (!photoSection) return;
+            const outcome = card.querySelector('.tk-outcome');
+            const first = card.querySelector('.btn-complete-task')?.dataset.requiresPhoto === '1' && !!outcome;
+            photoSection.classList.toggle('is-first', first);
+            photoSection.classList.toggle('is-optional', !first);
+            if (first) outcome.before(photoSection);
+            else if (photoHome) photoHome.insertBefore(photoSection, photoHomeNext);
+        };
         const showTask = card => {
             const button = card?.querySelector('.btn-complete-task');
             if (!button) { displayedTask=null; modal.hidden=true; wizardConfirm.hidden=true; stopCamera(); return; }
             if (displayedTask === card) return;
             displayedTask = card;
             card.append(modal);
+            placePhoto(card);
             modal.hidden=false;
             openModal(button, 'done');
             wizardConfirm.hidden=false;
         };
         wizardRoot.addEventListener('checklist:task', event=>showTask(event.detail.card));
         showTask([...wizardRoot.querySelectorAll('[data-cw-task-id]')].find(card=>!card.hidden));
+        // Le formulaire vient d'être ajouté à la tuile : on la recadre une fois
+        // à sa taille réelle, pour que l'étape photo, en tête, soit à l'écran.
+        window.ChecklistWizard?.focusCurrent?.();
+    }
+
+    // Une photo arrive (déclencheur de la caméra, ou appareil photo du système
+    // quand la caméra intégrée est refusée) : on passe à l'étape suivante.
+    function photoTaken() {
+        syncPhotoState();
+        if (hasPhoto()) advance('photo');
     }
 
     // Zmiana pliku przez file input
@@ -1167,6 +1323,7 @@
         photoInput.addEventListener('change', function () {
             const file = photoInput.files && photoInput.files[0];
             showPhotoPreview(file || null);
+            photoTaken();
         });
     }
 
@@ -1184,6 +1341,10 @@
                 });
                 cameraVideo.srcObject = cameraStream;
                 cameraWrap.classList.remove('d-none');
+                syncPhotoState();
+                // Le déclencheur prend la place de « Prendre la photo », sous
+                // le même pouce.
+                takePhotoBtn?.focus({ preventScroll: true });
             } catch (err) {
                 photoInput.click();
             }
@@ -1192,7 +1353,10 @@
 
     // Kamera — zamknij
     if (closeCameraBtn) {
-        closeCameraBtn.addEventListener('click', stopCamera);
+        closeCameraBtn.addEventListener('click', function () {
+            stopCamera();
+            openCameraBtn?.focus({ preventScroll: true });
+        });
     }
 
     // Kamera — zrób zdjęcie
@@ -1210,6 +1374,7 @@
                 const file = new File([blob], 'task_photo_' + Date.now() + '.jpg', { type: 'image/jpeg' });
                 setInputFile(file);
                 stopCamera();
+                photoTaken();
             }, 'image/jpeg', 0.9);
         });
     }
@@ -1220,6 +1385,8 @@
             if (photoInput) photoInput.value = '';
             showPhotoPreview(null);
             stopCamera();
+            // Photo effacée : on revient au bouton qui en prend une autre.
+            openCameraBtn?.focus({ preventScroll: true });
         });
     }
 
@@ -1256,15 +1423,19 @@
         if (!SHIFT_OPEN) {
             if (!employeeId) {
                 showAlert(translations.complete_error_employee_required, 'warning');
+                revealStep(whoBlock);
                 return;
             }
             if (!pin) {
                 showAlert(translations.complete_error_pin_required, 'warning');
+                revealStep(pinBlock, document.querySelector('.pin-box'));
                 return;
             }
         }
         if (currentRequiresPhoto && !photoFile) {
             showAlert(translations.complete_error_photo_required, 'warning');
+            // La photo est en tête de tuile : on y ramène l'écran et le focus.
+            revealStep(photoSection, openCameraBtn);
             return;
         }
         // Déclarer une tâche non faite sans dire pourquoi n'apprend rien à
@@ -1272,6 +1443,8 @@
         // exigée, et le serveur le refuse aussi de son côté.
         if (currentStatus === 'FAILED' && (!selectedFailureReason || (selectedFailureReason==='other' && !noteInput.value.trim()))) {
             showAlert(translations.complete_error_note_required, 'warning');
+            if (!selectedFailureReason) revealStep(failureReasons);
+            else revealStep(noteSection, noteInput);
             return;
         }
 

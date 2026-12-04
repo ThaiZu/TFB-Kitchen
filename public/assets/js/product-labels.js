@@ -41,16 +41,24 @@ async function request(action,body){
  }
  return result.data;
 }
-// Product list: one tap adds a label of the whole product to the queue.
+// Product list: one tap on the name adds a label of the whole product; +5 and +10 add more at once.
+const QUICK=[5,10];
 function products(){
  const term=search.value.trim().toLocaleLowerCase();
  const matches=catalog.filter(item=>item.name.toLocaleLowerCase().includes(term));
  list.replaceChildren();
  for(const item of matches){
-  const button=el('button','lp-product');button.type='button';button.dataset.productId=String(item.id);
+  const row=el('div','lp-product-row'),button=el('button','lp-product');button.type='button';button.dataset.productId=String(item.id);
   button.append(el('span','lp-product-name',item.name));
   button.onclick=()=>add(item);
-  list.append(button);
+  row.append(button);
+  for(const amount of QUICK){
+   const quick=el('button','lp-product-quick','+'+amount);quick.type='button';quick.dataset.quick=String(amount);
+   quick.setAttribute('aria-label','+'+amount+' · '+item.name);
+   quick.onclick=()=>add(item,amount);
+   row.append(quick);
+  }
+  list.append(row);
  }
  noMatch.hidden=!catalog.length||matches.length>0;
  paintProducts();
@@ -58,20 +66,25 @@ function products(){
 function paintProducts(){
  const counts=new Map(),byId=new Map(catalog.map(product=>[String(product.id),product]));
  for(const line of lines)counts.set(line.product_id,(counts.get(line.product_id)??0)+line.count);
- for(const button of list.children){
-  const item=byId.get(button.dataset.productId),count=counts.get(item?.id);
-  button.disabled=busy;button.classList.toggle('is-queued',Boolean(count));
+ for(const row of list.children){
+  const button=row.querySelector('.lp-product'),item=byId.get(button.dataset.productId),count=counts.get(item?.id);
+  for(const quick of row.querySelectorAll('.lp-product-quick'))quick.disabled=busy||!canAdd(item,Number(quick.dataset.quick));
+  button.disabled=busy;row.classList.toggle('is-queued',Boolean(count));button.classList.toggle('is-queued',Boolean(count));
   button.querySelector('.lp-product-count, i')?.remove();
-  button.append(count?el('span','lp-product-count','× '+count):icon('bi-plus-lg'));
+  button.append(count?el('span','lp-product-count','× '+count):el('span','lp-product-count lp-product-add','+1'));
   button.setAttribute('aria-label',t.lp_add+' · '+(item?.name??'')+(count?' · '+count:''));
  }
 }
-function add(item){
+function canAdd(item,amount){
+ const line=lines.find(entry=>entry.product_id===item?.id&&entry.portion_id===null);
+ return total()+amount<=MAX_TOTAL&&(line?line.count+amount<=MAX_LINE:lines.length<MAX_LINES&&amount<=MAX_LINE);
+}
+function add(item,amount=1){
  if(busy)return;
  const line=lines.find(entry=>entry.product_id===item.id&&entry.portion_id===null);
- if(total()+1>MAX_TOTAL||(line?line.count+1>MAX_LINE:lines.length>=MAX_LINES)){say(t.lp_invalid,'error');return;}
- if(line)line.count++;
- else lines.push({product_id:item.id,portion_id:null,count:1,name:item.name,portionName:t.lp_whole});
+ if(!canAdd(item,amount)){say(t.lp_invalid,'error');return;}
+ if(line)line.count+=amount;
+ else lines.push({product_id:item.id,portion_id:null,count:amount,name:item.name,portionName:t.lp_whole});
  pending=null;say('');render();
 }
 function render(){
@@ -99,12 +112,13 @@ function render(){
   input.oninput=()=>{const n=Number(input.value);if(Number.isInteger(n)&&n>=1&&n<=MAX_LINE&&total()-line.count+n<=MAX_TOTAL){line.count=n;pending=null;summary();}};
   input.onchange=()=>{if(Number(input.value)!==line.count)say(t.lp_invalid,'error');render();};
   function step(label,delta){
-   const button=el('button','',label);button.type='button';button.dataset.focus=(delta<0?'minus-':'plus-')+index;
-   button.setAttribute('aria-label',(delta<0?'−1':'+1')+' · '+line.name);
+   const button=el('button','',label);button.type='button';button.dataset.focus=(delta<0?'minus':'plus')+Math.abs(delta)+'-'+index;
+   button.setAttribute('aria-label',label+' · '+line.name);
    button.disabled=busy||line.count+delta<1||line.count+delta>MAX_LINE||sum+delta>MAX_TOTAL;
    button.onclick=()=>{line.count+=delta;pending=null;render();};return button;
   }
-  stepper.append(step('−',-1),input,step('+',1));
+  // −1 · nombre · +1 +5 +10 : les ajouts courants en un geste.
+  stepper.append(step('−1',-1),input,step('+1',1),step('+5',5),step('+10',10));
   const remove=el('button','lp-remove');remove.type='button';remove.append(icon('bi-trash'));remove.dataset.focus='remove-'+index;
   remove.setAttribute('aria-label',t.lp_remove+' · '+line.name);remove.disabled=busy;
   remove.onclick=()=>{lines.splice(index,1);pending=null;render();if(!lines.length)search.focus();};

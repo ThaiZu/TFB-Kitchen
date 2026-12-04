@@ -176,5 +176,7 @@
   "kux_complaints_closed": "Clôturées",
   "kux_signed_in_since": "En poste depuis",
   "kux_recipe_pieces": "Nombre de pièces",
-  "kux_shift_latest": "Au plus tard à"
+  "kux_shift_latest": "Au plus tard à",
+  "kux_quick_add_production": "Ajouter en production",
+  "kux_quick_production_today": "Production du jour"
 }

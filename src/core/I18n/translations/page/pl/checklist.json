@@ -79,5 +79,10 @@
     "failure_reason_materials": "Brak materiałów lub środków",
     "failure_reason_equipment": "Awaria sprzętu",
     "failure_reason_not_applicable": "Zadanie nie dotyczy dzisiejszej sytuacji",
-    "failure_reason_other": "Inny powód"
+    "failure_reason_other": "Inny powód",
+    "outcome_question": "Czy zadanie zostało wykonane?",
+    "modal_photo_taken": "Zdjęcie zrobione",
+    "modal_photo_retake": "Zrób zdjęcie ponownie",
+    "modal_photo_optional_label": "Zdjęcie (opcjonalnie)",
+    "wizard_task_list": "Wszystkie zadania"
 }

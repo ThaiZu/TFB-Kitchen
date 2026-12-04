@@ -530,8 +530,9 @@ function productWalk(entries,cursor,select,{quantityOf,confirmed,selector,groupO
   const done=entries.filter(([id,draft])=>confirmed(id,draft)).length;
   progress.value=done;status.textContent=format('count_progress',{done,total:entries.length});
   for(const [index,[id,draft]] of entries.entries()){
-   const value=quantityOf(draft),verified=confirmed(id,draft),cell=totals.get(id);
-   cell.textContent=(index===cursor||verified)&&valid(value,product(id))?countQuantityText(value,product(id)):'';
+   // The current row repeats its quantity only once it differs from the stock shown under the name.
+   const value=quantityOf(draft),verified=confirmed(id,draft),cell=totals.get(id),p=product(id),text=valid(value,p)?countQuantityText(value,p):'';
+   cell.textContent=verified||index===cursor&&text!==countQuantityText(p.stock_quantity,p)?text:'';
    cell.classList.toggle('pd-count-verified',verified);
   }
  }
@@ -1628,7 +1629,8 @@ function stockCheckGate(){
   progressText.textContent=format('count_progress',{done,total:items.length});
   for(const [i,item] of items.entries()){
    const count=rows[i];
-   count.textContent=item.confirmed||i===at&&valid(item.quantity,item.p)?countQuantityText(item.quantity,item.p):'';
+   const text=valid(item.quantity,item.p)?countQuantityText(item.quantity,item.p):'';
+   count.textContent=item.confirmed?countQuantityText(item.quantity,item.p):i===at&&text!==countQuantityText(item.p.in_stock,item.p)?text:'';
    count.classList.toggle('pd-count-verified',item.confirmed);
    if(item.confirmed)count.append(el('span',' · '+tr('closing_done'),'pd-sr-only'));
   }
@@ -1702,4 +1704,6 @@ root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.pa
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
 root.addEventListener('click',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly)input.select();});
 defaults();try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
+// « Ajouter en production » (accueil) : ?view=stock&add=1 ouvre une fois le tiroir « Ajouter un produit ».
+{const url=new URL(location.href);if(url.searchParams.get('add')==='1'){url.searchParams.delete('add');window.history.replaceState(window.history.state,'',url);if(page==='stock'&&addProductAction&&!addProductAction.disabled)stockProductPicker();}}
 })();
