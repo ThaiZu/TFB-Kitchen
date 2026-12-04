@@ -176,5 +176,7 @@
   "kux_complaints_closed": "Gesloten",
   "kux_signed_in_since": "In dienst sinds",
   "kux_recipe_pieces": "Aantal stuks",
-  "kux_shift_latest": "Uiterlijk tot"
+  "kux_shift_latest": "Uiterlijk tot",
+  "kux_quick_add_production": "Toevoegen aan productie",
+  "kux_quick_production_today": "Productie van vandaag"
 }

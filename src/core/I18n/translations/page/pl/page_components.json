@@ -176,5 +176,7 @@
   "kux_complaints_closed": "Zamknięte",
   "kux_signed_in_since": "Zmiana od",
   "kux_recipe_pieces": "Liczba sztuk",
-  "kux_shift_latest": "Najpóźniej do"
+  "kux_shift_latest": "Najpóźniej do",
+  "kux_quick_add_production": "Dodaj do produkcji",
+  "kux_quick_production_today": "Produkcja dnia"
 }

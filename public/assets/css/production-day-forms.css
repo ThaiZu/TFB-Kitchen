@@ -534,7 +534,7 @@
 /* La fiche se mesure elle-même : étroite, elle passe les boutons en 2 rangées de 3 et réduit la photo. */
 #production-day .pd-count-card { container: pd-count-card / inline-size; }
 #production-day .pd-count-card h2,
-#production-day .pd-count-list button strong { overflow-wrap: break-word; hyphens: auto; }
+#production-day .pd-count-list button strong { overflow-wrap: break-word; }
 @container pd-count-card (max-width: 440px) {
   #production-day .pd-count-steps,
   #production-day .pd-count-card :is(.pd-stepper, .pd-quantity-control) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -551,7 +551,7 @@
 #production-day .pd-count-list button > span:last-child:empty { display: none; }
 #production-day .pd-count-list .pd-count-verified::before { content: "✓ "; }
 /* Les 6 étapes : sur tablette en portrait, 2 rangées de 3 tuiles égales au lieu de 6 tuiles illisibles. */
-#production-day .pd-wizard-nav .pd-wizard-label { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+#production-day .pd-wizard-nav .pd-wizard-label { min-width: 0; overflow-wrap: break-word; }
 @media (min-width: 601px) and (max-width: 900px) {
   #production-day .pd-wizard-nav { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
   #production-day .pd-wizard-nav > button { min-height: 48px; font-size: .88rem !important; }

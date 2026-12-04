@@ -147,9 +147,21 @@
         </a>
     </div>
 
+    {# Boutons rapides : 6 tuiles égales à icône (3 × 2). « Ajouter en production » ouvre
+       directement le tiroir « Ajouter un produit » du stock actuel (?add=1). #}
     <nav class="kux-dashboard-tools" aria-label="{{ translations.kux_sections }}">
-        {% for path,label in {'deliveries':translations.nav_deliveries,'product-labels':translations.lp_title,'production-plan':translations.nav_production_plan,'material-stocktaking':translations.nav_material_stocktaking} %}
-            <a class="kux-panel" href="{{ ROOT }}/{{ path }}">{{ label }}</a>
+        {% for tool in [
+            {path:'production-day?view=stock&add=1', label:translations.kux_quick_add_production, icon:'plus', tone:'primary', shift:true},
+            {path:'production-day?view=stock', label:translations.kux_quick_production_today, icon:'flame', tone:'ruby'},
+            {path:'product-labels', label:translations.lp_title, icon:'tag', tone:'ambre'},
+            {path:'deliveries', label:translations.nav_deliveries, icon:'truck', tone:'brun'},
+            {path:'production-plan', label:translations.nav_production_plan, icon:'calendar-days', tone:'encre'},
+            {path:'material-stocktaking', label:translations.nav_material_stocktaking, icon:'layers', tone:'encre'}
+        ] %}
+            <a class="kux-tool kux-tool-{{ tool.tone }}" href="{{ ROOT }}/{{ tool.path }}"{% if tool.shift|default(false) %} data-shift-required-link{% endif %}>
+                <span class="kux-tool-ic">{{ icons.svg(tool.icon, 24) }}</span>
+                <span class="kux-tool-label">{{ tool.label }}</span>
+            </a>
         {% endfor %}
     </nav>
 
