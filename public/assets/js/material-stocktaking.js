@@ -152,7 +152,7 @@
       }
       section.append(buildRow(line));
     }
-    if (!shownLines.length) { const empty = document.createElement('p'); empty.className = 'ms-empty'; empty.setAttribute('role', 'status'); empty.textContent = messages.filter_empty; fragment.append(empty); }
+    if (!shownLines.length) { const empty = document.createElement('p'); empty.className = 'ms-empty'; empty.tabIndex = -1; empty.setAttribute('role', 'status'); empty.textContent = messages.filter_empty; fragment.append(empty); }
     manualLines.replaceChildren(fragment);
     renderFilterState(); updateManualProgress();
   }

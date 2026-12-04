@@ -20,7 +20,9 @@
 
 /* The current task and the step that waits for an answer show where the focus is. */
 .cw-active .tk-item:focus{outline:2px solid var(--c-secondary,#f2c9a0);outline-offset:2px}
-#checklist-wizard .cw-step:focus{outline:2px solid var(--c-secondary,#f2c9a0);outline-offset:4px;border-radius:10px}
+/* !important: Bootstrap's reboot drops the outline of [tabindex="-1"] after a tap,
+   and the step that waits for an answer must stay visible after a tap too. */
+#checklist-wizard .cw-step:focus{outline:2px solid var(--c-secondary,#f2c9a0)!important;outline-offset:4px;border-radius:10px}
 
 /* Task evidence is available immediately inside the wizard card. */
 .cw-task-form { margin-top:0; }

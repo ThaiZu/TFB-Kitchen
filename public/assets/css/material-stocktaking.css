@@ -50,6 +50,7 @@
 #msManual .ms-quantity button { min-width: 0; width: 100%; height: 48px; border: 1px solid #cfc5bb; background: #fff; border-radius: 8px; font-size: 1.35rem; color: #403831; touch-action: manipulation; }
 #msManual .ms-quantity input { width: 100%; min-width: 0; height: 48px; text-align: center; border: 1px solid #cfc5bb; border-radius: 8px; font: 700 1.08rem/1 inherit; }
 #msManual .ms-quantity .ms-expected { grid-column: 1 / -1; height: auto; min-height: 44px; font-size: .9rem; }
+.ms-empty:focus { outline: none; }
 .ms-empty { margin: 16px 0; padding: 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; color: #4d3f36; }
 
 /* Search + « Filtres » */
