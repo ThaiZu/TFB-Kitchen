@@ -121,7 +121,10 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
 
         await tick(page, CROISSANT).click();
         eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'true');
-        eq(await focused(page), 'morningCheck=1', 'Focus stays on the tick');
+        eq(await focused(page), 'morningCheck=2', 'A tick sends the focus to the next row to check');
+        await tick(page, CROISSANT).click();
+        eq(await focused(page), 'morningCheck=1', 'Unticking keeps the focus on the same tick');
+        await tick(page, CROISSANT).click();
         eq(await text(page, '.pd-morning-title h2'), 'Restes d’hier : 1 sur 4 vérifiés');
         eq(await tiles(page), { todo: '3', gap: '0', done: '1', all: '4' });
         eq(await text(page, '.pd-morning-hint'), '3 produits à vérifier');
@@ -173,14 +176,18 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         await viennoiserie.click();
         eq(await viennoiserie.getAttribute('aria-pressed'), 'true');
         eq(await viennoiserie.getAttribute('aria-label'), 'Tout décocher (2)');
-        eq(await focused(page), 'morningCheckGroup=1:10');
+        eq(await focused(page), 'morningCheck=3', 'A category ticked sends the focus to the next row to check, from the top');
         eq(await tick(page, PAIN_CHOCOLAT).getAttribute('aria-pressed'), 'true');
         eq(await text(page, '.pd-morning-group:has([data-morning-check-group="1:10"]) .pd-morning-group-head p'), '2 sur 2');
         await viennoiserie.click();
         eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'false', 'A second tap unticks the category');
         await viennoiserie.click();
+        await viennoiserie.click();
+        eq(await focused(page), 'morningCheckGroup=1:10', 'Unticking a category keeps the focus on its tick');
+        await viennoiserie.click();
         for (const id of [BAGUETTE, QUICHE]) await tick(page, id).click();
         eq(await page.locator('#pd-wizard-next').isEnabled(), true, 'Every row checked: the step can be left');
+        eq(await page.evaluate(() => document.activeElement?.id), 'pd-wizard-next', 'Last row checked: the focus goes to the step button');
         eq(await text(page, '.pd-morning-hint'), '1 écart à justifier');
 
         // The gap still needs its reason and photo before the next step.
@@ -248,6 +255,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         // The mandatory tart at 0 still needs its reason: its tick opens its card.
         eq(await text(page, '[data-morning-open="5"] small'), 'Produit obligatoire à 0 : ouvrez la fiche pour donner le motif');
         for (const id of [BAGUETTE, ECLAIR, QUICHE, CROISSANT, PAIN_CHOCOLAT]) await tick(page, id).click();
+        eq(await focused(page), 'morningOpen=5', 'Only a decision left: the focus goes to the name that opens its card');
         eq(await page.locator('#pd-wizard-next').isDisabled(), true);
         eq(await text(page, '.pd-morning-hint'), '1 produit à vérifier et 1 décision avant d’ouvrir');
         await tick(page, TARTE).click();
@@ -259,6 +267,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         eq(await text(page, '[data-morning-open="5"] small'), 'À l’ouverture : 0 pièces');
         await tick(page, TARTE).click();
         eq(await page.locator('#pd-wizard-next').isEnabled(), true, 'All set: the day can open');
+        eq(await page.evaluate(() => document.activeElement?.id), 'pd-wizard-next', 'All set: the focus is on « Ouvrir »');
         eq(await text(page, '.pd-morning-hint'), 'Tout est vérifié : la journée peut ouvrir');
 
         // The opening sent is the cards' one.
@@ -330,6 +339,28 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             await page.close();
         }
 
+        // ---------- Phone: one tap per row, the next row shows clear of the sticky bars ----------
+        {
+            const { page, errors } = await open(browser, { width: 390, height: 740, many: 24 });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            const first = await page.locator('[data-morning-product]').first().getAttribute('data-morning-product');
+            await tick(page, first).click();
+            for (let i = 0; i < 12; i++) {
+                const shown = await page.evaluate(() => {
+                    const active = document.activeElement, rowNode = active?.closest('[data-morning-product]');
+                    const top = document.querySelector('.app-topbar')?.getBoundingClientRect().bottom || 0, bottom = document.querySelector('.pd-bottom-dock').getBoundingClientRect().top;
+                    const box = rowNode?.getBoundingClientRect();
+                    return { tick: active?.dataset.morningCheck || '', clear: !!box && box.top >= top - 1 && box.bottom <= bottom + 1 };
+                });
+                ok(shown.tick !== '' && shown.clear, 'Row ' + (i + 2) + ' to check has the focus, clear of the sticky bars (' + JSON.stringify(shown) + ')');
+                await page.keyboard.press('Enter');
+            }
+            await page.screenshot({ path: path.join(fixtureDir, 'production-morning-next-390.png') });
+            eq(await page.locator('[data-morning-check][aria-pressed="true"]').count(), 13, 'Thirteen rows checked with one tap each');
+            eq(errors, []);
+            await page.close();
+        }
+
         // ---------- Without an employee: one line, no second employee list ----------
         {
             const { page, errors } = await open(browser, { shift: false, ready: '#pd-worker-hint' });
@@ -369,7 +400,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             eq(errors, []);
             await page.close();
         }
-        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, ticks, category tick, filters, gaps, kg, cards on demand, production ticks, open payload, today’s sales, window until closing, no employee list, 2 layouts, 477 products)');
+        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, ticks, category tick, filters, gaps, kg, cards on demand, focus to the next row, production ticks, open payload, today’s sales, window until closing, no employee list, 2 layouts, 477 products)');
     } finally {
         await browser.close();
     }

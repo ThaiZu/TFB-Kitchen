@@ -336,8 +336,8 @@
   /* L'étape et sa consigne sont déjà dans la barre d'étapes et l'aide « i ». */
   #production-day .pd-wizard-footer-hint { display: none; }
 }
-/* Un champ qui prend le focus défile au-dessus du bas de l'écran fixe, jamais dessous. */
-#production-day :is(input, select, textarea, button) {
+/* Un champ qui prend le focus, ou la ligne du matin suivante à vérifier, défile au-dessus du bas de l'écran fixe, jamais dessous. */
+#production-day :is(input, select, textarea, button, .pd-morning-row) {
   scroll-margin-top: calc(var(--pd-topbar-height, 80px) + 16px);
   scroll-margin-bottom: calc(var(--pd-dock-height, 180px) + 16px);
 }

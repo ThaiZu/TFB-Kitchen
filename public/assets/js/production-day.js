@@ -797,6 +797,18 @@ function morningNextTodo(step,cleared=false){
  const id=Number(target.dataset.morningProduct),d=opening.get(id);
  (!morningValid(step,id,d)?target.querySelector('input'):step===2&&morningDecision(id,d)?target.querySelector('[data-morning-open]'):target.querySelector('[data-morning-check]'))?.focus({preventScroll:true});
 }
+// After a row or a category is checked, the next row still to check (below it, then from the top) takes the focus, shown clear of the
+// sticky bars: its tick, its quantity when the quantity is wrong, its name when a decision is left. Nothing left: the step's button.
+function morningFocusAfter(step,from){
+ const rows=[...body.querySelectorAll('[data-morning-product]')],at=rows.indexOf(from),order=at<0?rows:[...rows.slice(at+1),...rows.slice(0,at)];
+ const target=order.find(row=>{const id=Number(row.dataset.morningProduct),d=opening.get(id);return d&&!morningDone(step,id,d);});
+ const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+ if(!target){const next=$('pd-wizard-next');if(!next||next.disabled)return false;next.focus({preventScroll:true});return true;}
+ const id=Number(target.dataset.morningProduct),d=opening.get(id);
+ const control=!morningValid(step,id,d)?target.querySelector('input'):step===2&&morningDecision(id,d)?target.querySelector('[data-morning-open]'):target.querySelector('[data-morning-check]');
+ if(!control||control.disabled)return false;
+ control.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior});return true;
+}
 function morningListView(step){
  const entries=morningEntries(step),name=morningNames[step];
  if(step===2&&sheet.production_plan_available===false){const warning=el('p',tr('plan_unavailable'),'pd-warning');warning.setAttribute('role','status');body.append(warning);}
@@ -854,7 +866,8 @@ function morningListView(step){
     const open=group.ids.filter(gid=>{const gd=opening.get(gid);return gd&&morningValid(step,gid,gd)&&!morningChecked(step,gid,gd);});
     const on=open.length>0;
     for(const gid of on?open:group.ids){const gd=opening.get(gid);if(gd&&morningValid(step,gid,gd))setMorningChecked(step,gid,gd,on);}
-    group.ids.forEach(gid=>rowUpdates.get(gid)?.());update();group.tick.focus({preventScroll:true});
+    group.ids.forEach(gid=>rowUpdates.get(gid)?.());update();
+    if(!on||!morningFocusAfter(step,[...group.section.querySelectorAll('[data-morning-product]')].pop()))group.tick.focus({preventScroll:true});
    },!writable());
    group.tick.className='pd-morning-tick pd-morning-group-check';group.tick.dataset.morningCheckGroup=key;group.tick.append(closeIcon('check'));
    header.append(group.tick);section.append(header);list.append(section);
@@ -873,7 +886,8 @@ function morningListView(step){
   const tick=btn('',()=>{
    if(!morningValid(step,id,d)){input.focus();return;}
    if(step===2&&morningDecision(id,d)){openMorningCard(2,id);return;}
-   setMorningChecked(step,id,d,!morningChecked(step,id,d));updateRow();update();tick.focus({preventScroll:true});
+   const on=!morningChecked(step,id,d);setMorningChecked(step,id,d,on);updateRow();update();
+   if(!on||!morningFocusAfter(step,row))tick.focus({preventScroll:true});
   },input.disabled);
   tick.className='pd-morning-tick';tick.dataset.morningCheck=String(id);tick.setAttribute('aria-label',format('morning_check',{name:p.name}));
   line.append(input,tick);row.append(line);
