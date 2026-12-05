@@ -86,19 +86,23 @@
         addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(updateSections);},{passive:true});
         updateSections();
     }
+    // Recipe quantities: the server gives each one for the recipe's yield, a sub-recipe's elements already brought to what the product
+    // needs (detail.twig). « Nombre de pièces » multiplies them all; grams are shown whole, small amounts with up to 3 decimals.
     const amount = document.getElementById('ficheRecipePieces');
+    const quantities = [...document.querySelectorAll('[data-kux-ingredient]')];
+    const showQuantities = factor => {
+        for (const element of quantities) {
+            if (element.dataset.kuxIngredient==='') continue;
+            const value=Number(element.dataset.kuxIngredient)*factor;
+            if (Number.isFinite(value)) element.textContent=new Intl.NumberFormat(locale,{maximumFractionDigits:value>=100?0:value>=10?1:3}).format(value);
+        }
+    };
     if (amount) {
         const original = Number(amount.dataset.originalYield);
-        const quantities = [...document.querySelectorAll('[data-kux-ingredient]')];
-        const quantityFormatter = new Intl.NumberFormat(locale, {maximumFractionDigits:4});
         const scale = () => {
             const requested = Number(amount.value);
             if (!amount.validity.valid || !Number.isInteger(requested) || requested<=0 || original<=0) return;
-            for (const element of quantities) {
-                if (element.dataset.kuxIngredient==='') continue;
-                const value=Number(element.dataset.kuxIngredient);
-                if (Number.isFinite(value)) element.textContent=quantityFormatter.format(value*requested/original);
-            }
+            showQuantities(requested/original);
         };
         amount.addEventListener('input', scale);
         // − and + change the count by one piece, never below 1.
@@ -110,9 +114,9 @@
             amount.dispatchEvent(new Event('input',{bubbles:true}));
         });
         amount.addEventListener('input',syncSteps);syncSteps();
-        // The field shows whole pieces; a fractional yield is rescaled once.
-        if (Number(amount.value)!==original) scale();
-    }
+        // The field shows whole pieces (a fractional yield is rounded): the quantities follow it from the start.
+        scale();
+    } else showQuantities(1);
     const clock = new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit'});
     for (const time of document.querySelectorAll('time[data-kux-time]')) {
         const value = new Date(time.dateTime);

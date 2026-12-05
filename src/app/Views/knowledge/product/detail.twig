@@ -111,6 +111,8 @@
         border-radius: 4px;
         color: #212529;
     }
+    .kux-recipe-sub { background: #fff8e1; border-radius: 4px; padding: 6px 8px; }
+    .kux-recipe-child { font-size: .8rem; }
     .ingredient-chip.subrecipe {
         background: #fff8e1;
         border-color: #ffe082;
@@ -649,29 +651,8 @@
                             <small>{{ translations.yield }} · {{ recipePieces }}</small>
                         </div>
                     {% endif %}
-                    {% for element in recipe.getElements() %}
-                        {% if element.getType() == 'ingredient' %}
-                            <div class="fiche-info-row">
-                                <span class="fiche-info-label">{{ element.getName() }}{% if element.hasAllergens() %}<small class="kux-allergens">{{ element.getAllergens()|join(', ') }}</small>{% endif %}</span>
-                                <span class="fiche-info-value"><span data-kux-ingredient="{{ element.getRecipeQuantity() }}">{{ element.getRecipeQuantity() }}</span> {{ element.getUnitName() }}</span>
-                            </div>
-                        {% elseif element.getType() == 'sub-recipe' %}
-                            <div class="fiche-info-row" style="background:#fff8e1; border-radius:4px; padding:6px 8px;">
-                                <span class="fiche-info-label fw-bold">
-                                    <i class="bi bi-layers me-1 text-warning"></i>{{ element.getName() }}
-                                </span>
-                                <span class="fiche-info-value"><span data-kux-ingredient="{{ element.getRecipeQuantity() }}">{{ element.getRecipeQuantity() }}</span> {{ element.getUnitName() }}</span>
-                            </div>
-                            {% if element.hasElements() %}
-                                {% for sub in element.getElements() %}
-                                    <div class="fiche-info-row" style="padding-left:20px; font-size:0.8rem;">
-                                        <span class="fiche-info-label text-muted">↳ {{ sub.getName() }}{% if sub.getType() == 'ingredient' and sub.hasAllergens() %}<small class="kux-allergens">{{ sub.getAllergens()|join(', ') }}</small>{% endif %}</span>
-                                        <span class="fiche-info-value text-muted">{{ sub.getRecipeQuantity() }} {{ sub.getUnitName() }}</span>
-                                    </div>
-                                {% endfor %}
-                            {% endif %}
-                        {% endif %}
-                    {% endfor %}
+                    {% import _self as recipeRows %}
+                    {{ recipeRows.rows(recipe.getElements(), 1, 0) }}
                 {% endif %}
 
                 {# WYMAGANE KOMPETENCJE #}
@@ -918,3 +899,35 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 {% endblock %}
+
+{# Recipe rows. Quantities are for the recipe's yield; « Nombre de pièces » scales them in kitchen-ux.js. A sub-recipe's own elements
+   make one batch of its yield (recipe_quantity), so each is shown for what this product needs: the API's required_quantity
+   (1000 g × 130 g needed ÷ 1365 g batch = 95,238 g), or, without it, the same ratio worked out here. Without a sub-recipe yield, the
+   elements in its unit add up to the batch; when even that is unknown they stay as entered. #}
+{% macro rows(elements, ratio, depth) %}
+    {% import _self as recipeRows %}
+    {% for element in elements %}
+        {% set sub = element.getType() == 'sub-recipe' %}
+        {% set required = not sub and depth > 0 and element.getRequiredQuantity() is not null and element.getRequiredQuantity() is not same as('') ? element.getRequiredQuantity() + 0 : null %}
+        {% set quantity = required is not null ? required : (ratio is null ? null : (element.getRecipeQuantity() ?: 0) * ratio) %}
+        <div class="fiche-info-row{{ sub ? ' kux-recipe-sub' }}{{ depth > 0 ? ' kux-recipe-child' }}" data-kux-depth="{{ depth }}"{% if depth > 0 %} style="padding-left:{{ 20 * depth }}px"{% endif %}>
+            <span class="fiche-info-label{{ sub ? ' fw-bold' : (depth > 0 ? ' text-muted') }}">
+                {%- if sub %}<i class="bi bi-layers me-1 text-warning"></i>{% elseif depth > 0 %}↳ {% endif -%}
+                {{ element.getName() }}
+                {%- if not sub and element.hasAllergens() %}<small class="kux-allergens">{{ element.getAllergens()|join(', ') }}</small>{% endif -%}
+            </span>
+            {% if quantity is null %}
+                <span class="fiche-info-value text-muted">{{ element.getRecipeQuantity() }} {{ element.getUnitName() }}</span>
+            {% else %}
+                <span class="fiche-info-value"><span data-kux-ingredient="{{ quantity }}">{{ quantity|round(3) }}</span> {{ element.getUnitName() }}</span>
+            {% endif %}
+        </div>
+        {% if sub and element.hasElements() %}
+            {% set batch = element.getYieldQuantity() ?: 0 %}
+            {% if batch <= 0 %}
+                {% set batch = element.getElements()|filter(child => child.getUnitName() == element.getUnitName())|reduce((total, child) => total + (child.getRecipeQuantity() ?: 0), 0) %}
+            {% endif %}
+            {{ recipeRows.rows(element.getElements(), quantity is not null and batch > 0 ? quantity / batch : null, depth + 1) }}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
