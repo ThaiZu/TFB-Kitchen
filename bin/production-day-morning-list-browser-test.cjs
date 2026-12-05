@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-// Matin en listes (maquette B) : restes d'hier, plaques d'hier et production du jour se valident ligne par ligne (la quantité et une coche),
-// une catégorie entière se coche d'un geste, les tuiles filtrent, et l'ouverture envoyée est celle des fiches produit.
+// Matin en quatre écrans (option A) : restes d'hier, plaques d'hier, production, puis ouverture. Pas de coche : « Suivant » valide tout
+// l'écran, ou amène à la première ligne à compléter (quantité, motif et photo d'un reste plus petit, motif d'un produit obligatoire à 0).
+// L'ouverture envoyée est celle des fiches produit.
 const root = path.resolve(__dirname, '..');
 const fixtureDir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(os.tmpdir(), 'kitchen-day-mvp');
 const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8');
@@ -51,6 +52,7 @@ async function open(browser, { width = 1024, height = 900, many = 0, edit = () =
         ...structuredClone(original), wizard_version: 2, status: 'NOT_OPEN', revision: 0, read_only: false, default_view: 'opening', opening_blocker: null,
         stock_check: null, production_issue: null, late_closing: false, scope_conflict: false, overview_only: false, preparation_revision: 0, can_prepare: true,
         absence_reasons: ['missing_ingredients', 'other'], reconciliation_pilot: true, products: rows, prepared_for_today: { lines: [{ id_product: CROISSANT, quantity: '24' }] },
+        waste_reasons: [{ key: 'expiration', label: 'Périmé' }, { key: 'damage', label: 'Abîmé' }, { key: 'tasting', label: 'Dégustation' }, { key: 'quality', label: 'Qualité' }, { key: 'other_waste', label: 'Autre' }],
     };
     const average = value => Object.fromEntries(rows.map(p => [p.id_product, value(p)]));
     const forecast = windows ? windows(average) : [
@@ -64,6 +66,7 @@ async function open(browser, { width = 1024, height = 900, many = 0, edit = () =
             const file = path.join(root, 'public', url.pathname.slice('/kitchen/'.length));
             return route.fulfill({ contentType: file.endsWith('.js') ? 'application/javascript' : 'text/css', body: fs.existsSync(file) ? fs.readFileSync(file) : '' });
         }
+        if (request.method() === 'POST' && url.pathname === '/kitchen/production-day/photos') return route.fulfill({ json: { success: true, data: { id: request.postDataJSON().upload_id } } });
         if (request.method() === 'POST' && url.pathname.startsWith('/kitchen/production-day/')) {
             writes.push({ path: url.pathname, body: request.postDataJSON() });
             return route.fulfill({ status: 500, json: { success: false } });
@@ -85,12 +88,19 @@ async function open(browser, { width = 1024, height = 900, many = 0, edit = () =
 }
 
 const row = (page, id) => page.locator(`[data-morning-product="${id}"]`);
-const tick = (page, id) => page.locator(`[data-morning-check="${id}"]`);
-const input = (page, id) => row(page, id).locator('input');
+const input = (page, id) => row(page, id).locator('input[data-opening-field]');
 const ids = page => page.locator('[data-morning-product]').evaluateAll(rows => rows.map(r => Number(r.dataset.morningProduct)));
-const tiles = page => page.locator('[data-morning-quick]').evaluateAll(tiles => Object.fromEntries(tiles.map(t => [t.dataset.morningQuick, t.querySelector('strong').textContent])));
 const focused = page => page.evaluate(() => { const a = document.activeElement; return a ? Object.entries(a.dataset).map(([k, v]) => k + '=' + v).join(' ') || a.id : ''; });
 const text = async (page, selector) => (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
+const texts = async (page, selector) => (await page.locator(selector).allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+const next = page => page.locator('#pd-wizard-next');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
+// The main day: the croissant runs out in the noon rush; the pain au chocolat and the quiche have enough for the day.
+const day = average => [
+    { key: 'morning', label: '07:00–11:00', current: true, average: average(p => ({ [TARTE]: '0', [PAIN_CHOCOLAT]: '1', [QUICHE]: '0.3' })[p.id_product] || '6'), remaining_average: average(p => ({ [TARTE]: '0', [PAIN_CHOCOLAT]: '1', [QUICHE]: '0.3' })[p.id_product] || '6') },
+    { key: 'noon', label: '11:00–14:00', current: false, average: average(p => ({ [CROISSANT]: '30', [PAIN_CHOCOLAT]: '1', [QUICHE]: '0.3' })[p.id_product] || '2') },
+    { key: 'afternoon', label: '14:00–19:00', current: false, average: average(p => p.id_product === QUICHE ? '0.2' : '1') },
+];
 
 (async () => {
     const browser = await chromium.launch({ headless: true, executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
@@ -99,100 +109,75 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
     const eq = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
     try {
         // ---------- Restes d'hier ----------
-        const { page, errors, writes } = await open(browser);
+        const { page, errors, writes } = await open(browser, { windows: day });
         eq(await page.locator('[data-carry-card]').count(), 0, 'The morning opens as a list, not as product cards');
         eq(await ids(page), [BAGUETTE, QUICHE, CROISSANT, PAIN_CHOCOLAT], 'Step 1 lists every product left from yesterday, by category');
-        eq(await text(page, '.pd-morning-title h2'), 'Restes d’hier : 0 sur 4 vérifiés');
-        eq(await tiles(page), { todo: '4', gap: '0', done: '0', all: '4' });
-        eq(await page.locator('#pd-wizard-next').isDisabled(), true, 'The step cannot be left before every row is checked');
-        eq(await text(page, '.pd-morning-hint'), '4 produits à vérifier');
-        eq(await page.locator('.pd-morning-actions > button').evaluateAll(b => b.map(x => x.id)), ['pd-morning-todo', 'pd-wizard-next'], 'Two buttons at the bottom, like the mockup');
-        // Matin / Journée / Soir, then the steps of the moment.
+        eq(await text(page, '.pd-morning-title h2'), 'Ce qui reste d’hier');
+        eq(await page.locator('[data-morning-check], [data-morning-check-group], [data-morning-quick], #pd-morning-todo, #pd-walk-mode, .pd-morning-head progress').count(), 0, 'No ticks, quick tiles, walk button or progress bar');
+        eq(await page.locator('.pd-morning-actions > button').evaluateAll(b => b.map(x => x.id)), ['pd-morning-back', 'pd-wizard-next'], 'Two buttons at the bottom: Précédent and Suivant');
+        eq(await page.locator('#pd-morning-back').isDisabled(), true, 'Nothing before the first step');
+        eq(await next(page).innerText(), 'Suivant : plaques d’hier');
+        eq(await next(page).isEnabled(), true, '« Suivant » is always there to press');
+        eq(await text(page, '.pd-morning-hint'), '4 produits');
+        // Matin / Journée / Soir, then the four steps of the morning.
         eq(await page.locator('[data-wizard-moment]').allInnerTexts(), ['Matin', 'Journée', 'Soir']);
         eq(await page.locator('[data-wizard-moment="morning"]').getAttribute('aria-current'), 'true');
         eq(await page.locator('[data-wizard-moment="day"]').isDisabled(), true, 'The day is reached by opening it');
-        eq(await page.locator('[data-wizard-step]').count(), 6, 'The six steps stay in the page');
-        eq(await page.locator('[data-wizard-step]:visible').allInnerTexts().then(t => t.map(x => x.replace(/\s+/g, ' ').trim())), ['1 Restes d’hier', '2 Plaques d’hier', '3 Production']);
+        eq(await page.locator('[data-wizard-step]').count(), 7, 'The six steps of the day and the opening review stay in the page');
+        eq(await texts(page, '[data-wizard-step]:visible'), ['1 Restes d’hier', '2 Plaques d’hier', '3 Production', '4 Ouverture']);
         eq(await page.locator('[data-wizard-step="0"]').getAttribute('aria-current'), 'step');
         eq(await page.locator('[data-wizard-step="1"]').isDisabled(), true);
+        eq(await page.locator('[data-wizard-step="6"]').isDisabled(), true);
         eq(await text(page, '[data-morning-open="1"] small'), 'Hier soir : 10 pièces');
         eq(await page.locator('.pd-morning-group-head .pd-morning-col').first().innerText(), 'Encore vendable', 'The panel names the quantity column');
-        eq(await row(page, CROISSANT).locator('button').count(), 2, 'A row is its name, its quantity and its tick: no − / +');
+        eq(await texts(page, '.pd-morning-group-head p'), ['1 produit', '1 produit', '2 produits'], 'Each panel counts its products');
+        eq(await row(page, CROISSANT).locator('button:visible').count(), 1, 'A row is its name and its quantity: no tick, no − / +');
 
-        await tick(page, CROISSANT).click();
-        eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'true');
-        eq(await focused(page), 'morningCheck=1', 'Focus stays on the tick');
-        eq(await text(page, '.pd-morning-title h2'), 'Restes d’hier : 1 sur 4 vérifiés');
-        eq(await tiles(page), { todo: '3', gap: '0', done: '1', all: '4' });
-        eq(await text(page, '.pd-morning-hint'), '3 produits à vérifier');
-        eq(await page.locator('.pd-morning-head progress').evaluate(p => [p.value, p.max]), [1, 4]);
-
-        // A smaller leftover turns the row orange: its reason and photo come before the trays.
+        // A smaller leftover turns the row orange and asks its reason and its photo on the row.
         await input(page, PAIN_CHOCOLAT).fill('5');
         eq(await focused(page), 'openingProduct=2 openingField=carried_quantity', 'Typing keeps the cursor in the field');
-        eq(await text(page, '[data-morning-open="2"] small'), '1 pièce de moins : motif et photo avant de continuer');
+        eq(await text(page, '[data-morning-open="2"] small'), 'Hier soir : 6 pièces. 1 pièce de moins : pourquoi ?');
         ok(await row(page, PAIN_CHOCOLAT).evaluate(r => r.classList.contains('is-gap')), 'The gap row is marked');
-        eq(await tick(page, PAIN_CHOCOLAT).locator('svg').count(), 1);
-        eq((await tiles(page)).gap, '1', 'A smaller leftover counts as a gap');
-        eq(await text(page, '.pd-morning-hint'), '3 produits à vérifier et 1 écart à justifier');
+        eq(await texts(page, '[data-morning-product="2"] [data-morning-reason]'), ['Périmé', 'Abîmé', 'Qualité', 'Dégustation', 'Autre'], 'The waste reasons as tiles, in the mockup order');
+        eq(await row(page, PAIN_CHOCOLAT).locator('[data-waste-photo-input]').count(), 2, 'The photo is taken on the row');
+        eq(await text(page, '.pd-morning-hint'), '1 écart à justifier. Suivant vous y amène.');
+        ok(await page.locator('.pd-morning-hint').evaluate(h => h.classList.contains('is-left')), 'What is left is written in amber');
         await input(page, QUICHE).fill('1,1');
-        eq(await text(page, '[data-morning-open="4"] small'), '0,1 kg de moins : motif et photo avant de continuer');
+        eq(await text(page, '[data-morning-open="4"] small'), 'Hier soir : 1,2 kg. 0,1 kg de moins : pourquoi ?');
         await input(page, QUICHE).fill('1,2');
+        eq(await row(page, QUICHE).locator('.pd-morning-fix').isHidden(), true, 'No difference left: the reason goes');
         await input(page, CROISSANT).fill('11');
         ok(await row(page, CROISSANT).evaluate(r => r.classList.contains('is-invalid')), 'More than yesterday’s stock is refused');
-        eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'false', 'A changed quantity must be checked again');
+        eq(await text(page, '[data-morning-open="1"] small'), 'Quantité invalide : entre 0 et 10 pièces');
+        eq(await text(page, '.pd-morning-hint'), '1 quantité à corriger et 1 écart à justifier. Suivant vous y amène.');
+
+        // « Suivant » goes to the first row to complete, in the order of the list.
+        await next(page).click();
+        eq(await focused(page), 'openingProduct=1 openingField=carried_quantity', '« Suivant » takes the cursor to the invalid quantity first');
+        eq(await page.locator('[data-wizard-step="0"]').getAttribute('aria-current'), 'step', 'The step stays');
         await input(page, CROISSANT).fill('10');
-
-        // An invalid quantity cannot be ticked: the tick sends the cursor to the field.
-        await input(page, BAGUETTE).fill('abc');
-        ok(await row(page, BAGUETTE).evaluate(r => r.classList.contains('is-invalid')), 'Invalid row is marked');
-        await tick(page, BAGUETTE).click();
-        eq(await tick(page, BAGUETTE).getAttribute('aria-pressed'), 'false');
-        eq(await focused(page), 'openingProduct=3 openingField=carried_quantity', 'The tick of an invalid row focuses its quantity');
-        await input(page, BAGUETTE).fill('4');
-
-        // Quick filters, then « Suivant à vérifier ».
-        await page.locator('[data-morning-quick="todo"]').click();
-        eq(await ids(page), [BAGUETTE, QUICHE, CROISSANT, PAIN_CHOCOLAT]);
-        eq(await focused(page), 'morningQuick=todo', 'Focus follows the chosen filter');
-        await page.locator('[data-morning-quick="gap"]').click();
-        eq(await ids(page), [PAIN_CHOCOLAT]);
-        await page.locator('[data-morning-quick="all"]').click();
-        await page.locator('#pd-morning-todo').click();
-        eq(await focused(page), 'morningCheck=3', '« Suivant à vérifier » goes to the first row left');
-
-        // Search narrows the list, and the tiles count within it.
+        // A search that hides the row: « Suivant » clears it and shows the row.
         await page.locator('.pd-opening-filters input').first().fill('quiche');
         eq(await ids(page), [QUICHE]);
-        eq(await tiles(page), { todo: '1', gap: '0', done: '0', all: '1' });
-        await page.locator('.pd-opening-filters input').first().fill('');
-
-        // The heading tick of a panel ticks the whole category, and unticks it again.
-        const viennoiserie = page.locator('[data-morning-check-group="1:10"]');
-        eq(await viennoiserie.getAttribute('aria-label'), 'Tout cocher (2)');
-        await viennoiserie.click();
-        eq(await viennoiserie.getAttribute('aria-pressed'), 'true');
-        eq(await viennoiserie.getAttribute('aria-label'), 'Tout décocher (2)');
-        eq(await focused(page), 'morningCheckGroup=1:10');
-        eq(await tick(page, PAIN_CHOCOLAT).getAttribute('aria-pressed'), 'true');
-        eq(await text(page, '.pd-morning-group:has([data-morning-check-group="1:10"]) .pd-morning-group-head p'), '2 sur 2');
-        await viennoiserie.click();
-        eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'false', 'A second tap unticks the category');
-        await viennoiserie.click();
-        for (const id of [BAGUETTE, QUICHE]) await tick(page, id).click();
-        eq(await page.locator('#pd-wizard-next').isEnabled(), true, 'Every row checked: the step can be left');
-        eq(await text(page, '.pd-morning-hint'), '1 écart à justifier');
-
-        // The gap still needs its reason and photo before the next step.
-        await page.locator('#pd-wizard-next').click();
-        await page.locator('.pd-decision:visible').waitFor();
-        ok((await page.locator('.pd-decision:visible').innerText()).includes('Pain au chocolat'), 'The shortage wizard opens for the gap');
-        eq(writes.length, 0);
-        await page.locator('#pd-dialog-cancel').click();
-        await input(page, PAIN_CHOCOLAT).fill('6');
-        eq(await tick(page, PAIN_CHOCOLAT).getAttribute('aria-pressed'), 'false', 'A changed quantity must be checked again');
-        await tick(page, PAIN_CHOCOLAT).click();
-        eq(await text(page, '.pd-morning-hint'), 'Tout est vérifié');
+        await next(page).click();
+        eq(await page.locator('.pd-opening-filters input').first().inputValue(), '', 'The search is cleared to show the row');
+        eq(await focused(page), 'morningReason=2:expiration', '« Suivant » takes the focus to the first reason of the gap');
+        await page.locator('[data-morning-reason="2:damage"]').click();
+        eq(await page.locator('[data-morning-reason="2:damage"]').getAttribute('aria-pressed'), 'true');
+        eq(await focused(page), 'wastePhotoInput=camera', 'The reason chosen: the focus goes to the photo');
+        eq(await text(page, '.pd-morning-hint'), '1 écart à justifier. Suivant vous y amène.', 'Still a photo to add');
+        await page.locator('[data-morning-reason="2:expiration"]').focus();
+        await next(page).click();
+        eq(await focused(page), 'wastePhotoInput=camera', '« Suivant » with the reason given: the photo is next');
+        await row(page, PAIN_CHOCOLAT).locator('[data-waste-photo-input="gallery"]').setInputFiles({ name: 'vitrine.png', mimeType: 'image/png', buffer: png });
+        await page.waitForFunction(() => document.querySelector('.pd-morning-hint')?.textContent === '4 produits, 1 corrigé avec son motif');
+        eq(await text(page, '[data-morning-open="2"] small'), 'Hier soir : 6 pièces. 1 pièce de moins : Abîmé, photo jointe.');
+        eq(await page.locator('.pd-morning-hint').evaluate(h => h.classList.contains('is-left')), false);
+        // A new count keeps the reason and the photo while a difference is left.
+        await input(page, PAIN_CHOCOLAT).fill('4');
+        eq(await text(page, '[data-morning-open="2"] small'), 'Hier soir : 6 pièces. 2 pièces de moins : Abîmé, photo jointe.');
+        await input(page, PAIN_CHOCOLAT).fill('5');
+        eq(writes.length, 0, 'Nothing is written before the opening');
 
         // Cards stay one tap away: the name opens its card, « Voir la liste » comes back to the same row.
         await page.locator('[data-morning-open="3"]').click();
@@ -200,95 +185,145 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         ok((await page.locator('[data-carry-card]').innerText()).includes('Baguette tradition'), 'The name opens the product card');
         await page.locator('#pd-list-mode').click();
         await page.locator('[data-morning-product]').first().waitFor();
-        eq(await focused(page), 'morningCheck=3', 'Back to the list on the same product');
-        await page.locator('#pd-walk-mode').click();
-        await page.locator('[data-carry-card]').waitFor();
-        await page.locator('#pd-list-mode').click();
+        eq(await focused(page), 'openingProduct=3 openingField=carried_quantity', 'Back to the list on the same product');
 
-        await page.locator('#pd-wizard-next').click();
+        await next(page).click();
         // ---------- Plaques d'hier ----------
         await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
         eq(await ids(page), [BAGUETTE, ECLAIR, CROISSANT], 'Step 2 lists PDM products only');
-        eq(await tiles(page), { todo: '3', done: '0', all: '3' }, 'No gap tile for the trays');
-        eq(await text(page, '[data-morning-open="1"] small'), 'Préparé hier : 24 pièces');
-        eq(await text(page, '.pd-morning-title h2'), 'Plaques d’hier : 0 sur 3 vérifiées');
+        eq(await text(page, '.pd-morning-title h2'), 'Ce qui a été cuit cette nuit');
+        eq(await input(page, CROISSANT).inputValue(), '24', 'Last night’s trays are filled in, as on the approved mockup');
+        eq(await text(page, '[data-morning-open="1"] small'), 'Sur plaques hier soir : 24 pièces');
+        eq(await row(page, CROISSANT).evaluate(r => r.classList.contains('is-gap')), false, 'Baked as on the trays: nothing to note');
+        eq(await text(page, '[data-morning-open="3"] small'), 'Rien sur plaques hier soir');
         eq(await page.locator('.pd-morning-group-head .pd-morning-col').first().innerText(), 'Cuit cette nuit');
         eq(await page.locator('[data-wizard-step="0"]').evaluate(b => b.classList.contains('is-done')), true, 'The leftovers step shows its green tick');
         eq(await page.locator('#pd-add-toggle').evaluate(b => !!b.closest('.pd-morning-tools')), true, '« Ajouter un produit » sits with the list, not in the footer');
-        await input(page, CROISSANT).fill('24');
-        for (const id of [CROISSANT, BAGUETTE, ECLAIR]) await tick(page, id).click();
-        eq(await page.locator('#pd-wizard-next').innerText(), 'Passer à la production');
-        await page.locator('#pd-wizard-next').click();
+        eq(await page.locator('#pd-morning-back').isEnabled(), true);
+        eq(await text(page, '.pd-morning-hint'), '3 produits');
+        await input(page, CROISSANT).fill('20');
+        ok(await row(page, CROISSANT).evaluate(r => r.classList.contains('is-gap')), 'Trays changed: the row is marked');
+        eq(await text(page, '[data-morning-open="1"] small'), 'Sur plaques hier soir : 24 pièces. Cuit : 20 pièces.');
+        eq(await text(page, '.pd-morning-hint'), '3 produits, 1 corrigé');
+        // « Précédent » keeps everything typed in.
+        await page.locator('#pd-morning-back').click();
+        await page.locator('[data-opening-field="carried_quantity"]').first().waitFor();
+        eq(await input(page, PAIN_CHOCOLAT).inputValue(), '5');
+        eq(await page.locator('[data-morning-reason="2:damage"]').getAttribute('aria-pressed'), 'true');
+        eq(await text(page, '.pd-morning-hint'), '4 produits, 1 corrigé avec son motif');
+        await next(page).click();
+        await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
+        eq(await input(page, CROISSANT).inputValue(), '20');
+        eq(await next(page).innerText(), 'Suivant : production');
+        await next(page).click();
 
-        // ---------- Production du jour ----------
+        // ---------- Production ----------
         await page.locator('[data-opening-field="production_quantity"]').first().waitFor();
         await page.waitForSelector('[data-morning-add]');
-        eq(await ids(page), [BAGUETTE, ECLAIR, TARTE, QUICHE, CROISSANT, PAIN_CHOCOLAT], 'Step 3 lists every product');
+        eq(await text(page, '.pd-morning-title h2'), 'Ce qu’il faut produire');
+        eq(await texts(page, '.pd-morning-group h3'), ['À produire'], 'What to make comes first, in one panel');
+        const make = await ids(page);
+        eq([...make].sort((a, b) => a - b), [CROISSANT, BAGUETTE, TARTE, ECLAIR], 'What runs short and the mandatory tart are listed: ' + make.join(','));
+        eq(make[make.length - 1], CROISSANT, 'The croissant, short only at noon, comes after what is short this morning: ' + make.join(','));
+        eq(await text(page, '.pd-morning-enough strong'), '2 produits ont assez pour la journée');
+        const fold = page.locator('[data-morning-show]');
+        eq([await fold.innerText(), await fold.getAttribute('aria-expanded')], ['Afficher', 'false']);
+        await fold.click();
+        eq(await texts(page, '.pd-morning-group h3'), ['À produire', 'Assez pour la journée']);
+        eq((await ids(page)).slice(make.length).sort((a, b) => a - b), [PAIN_CHOCOLAT, QUICHE], 'The products with enough, once shown');
+        eq([await page.locator('[data-morning-show]').innerText(), await focused(page)], ['Masquer', 'morningShow=1'], 'The focus stays on the toggle');
+        await page.locator('[data-morning-show]').click();
         eq(await page.locator('.pd-morning-group-head').first().locator('.pd-morning-col').allInnerTexts(), ['Restes', 'Plaques', 'Production']);
-        eq(await row(page, CROISSANT).locator('.pd-morning-num').allInnerTexts(), ['10', '24'], 'Leftovers and trays sit in their columns');
-        eq(await text(page, '[data-morning-open="1"] small'), 'À l’ouverture : 34 pièces');
-        eq(await text(page, '.pd-morning-title h2'), 'Production du jour : 0 sur 6 vérifiés');
-        eq(await page.locator('[data-morning-product] .pd-gauge').count(), 6, 'Every row shows its stock gauge');
-        ok((await text(page, '[data-morning-product="1"] .pd-gauge-caption')).startsWith('Ouverture 34'), 'The gauge starts from the opening');
+        eq(await row(page, CROISSANT).locator('.pd-morning-num').allInnerTexts(), ['10', '20'], 'Leftovers and trays sit in their columns');
+        eq(await text(page, '[data-morning-open="1"] small'), 'À l’ouverture : 30 pièces');
+        eq(await page.locator('[data-morning-product] .pd-gauge').count(), make.length, 'Every row shows its stock gauge');
+        ok((await text(page, '[data-morning-product="1"] .pd-gauge-caption')).startsWith('Ouverture 30'), 'The gauge starts from the opening');
         eq(await page.locator('.pd-gauge-sold').count(), 0, 'No sales yet today: the gauge has no sold part');
-        const before = await tiles(page);
-        ok(Number(before.short) + Number(before.soon) + Number(before.ok) <= 6 && before.all === '6', 'The day’s tiles count the opening stock');
         // The croissant runs out in the noon rush: the suggestion is rounded to its batch of 24.
         eq(await text(page, '[data-morning-add="1"]'), '+24 1 fournée');
         eq(await page.locator('[data-morning-add="1"]').getAttribute('aria-label'), 'Ajouter 24 pièces — Croissant');
         await page.locator('[data-morning-add="1"]').click();
         eq(await input(page, CROISSANT).inputValue(), '24', 'The suggestion is added to today’s production');
-        eq(await focused(page), 'morningCheck=1', 'The next gesture is the tick of the same row');
-        eq(await text(page, '[data-morning-open="1"] small'), 'À l’ouverture : 58 pièces');
-        await tick(page, CROISSANT).click();
-        await input(page, CROISSANT).fill('25');
-        eq(await tick(page, CROISSANT).getAttribute('aria-pressed'), 'false', 'A changed production must be checked again');
-        await input(page, CROISSANT).fill('24');
+        eq(await focused(page), 'openingProduct=1 openingField=production_quantity', 'The cursor stays on the same row');
+        eq(await text(page, '[data-morning-open="1"] small'), 'À l’ouverture : 54 pièces');
 
-        // The mandatory tart at 0 still needs its reason: its tick opens its card.
-        eq(await text(page, '[data-morning-open="5"] small'), 'Produit obligatoire à 0 : ouvrez la fiche pour donner le motif');
-        for (const id of [BAGUETTE, ECLAIR, QUICHE, CROISSANT, PAIN_CHOCOLAT]) await tick(page, id).click();
-        eq(await page.locator('#pd-wizard-next').isDisabled(), true);
-        eq(await text(page, '.pd-morning-hint'), '1 produit à vérifier et 1 décision avant d’ouvrir');
-        await tick(page, TARTE).click();
-        const absence = page.locator('[data-absence-product="5"]');
-        await absence.waitFor();
-        await absence.locator('[data-absence-reason="missing_ingredients"]').click();
-        await page.locator('#pd-list-mode').click();
-        await page.locator('[data-morning-product]').first().waitFor();
-        eq(await text(page, '[data-morning-open="5"] small'), 'À l’ouverture : 0 pièces');
-        await tick(page, TARTE).click();
-        eq(await page.locator('#pd-wizard-next').isEnabled(), true, 'All set: the day can open');
-        eq(await text(page, '.pd-morning-hint'), 'Tout est vérifié : la journée peut ouvrir');
+        // The mandatory tart at 0 asks its reason on its row.
+        eq(await text(page, '[data-morning-open="5"] small'), 'Obligatoire, rien à l’ouverture : pourquoi ?');
+        eq(await texts(page, '[data-morning-product="5"] [data-morning-absence]'), ['Ingrédients manquants', 'Autre motif']);
+        eq(await text(page, '.pd-morning-hint'), '1 produit obligatoire à justifier. Suivant vous y amène.');
+        eq(await next(page).innerText(), 'Suivant : ouverture');
+        await next(page).click();
+        eq(await focused(page), 'morningAbsence=5:missing_ingredients', '« Suivant » takes the focus to the first reason');
+        await page.locator('[data-morning-absence="5:other"]').click();
+        eq(await focused(page), 'morningComment=5', '« Autre motif » takes the focus to its comment');
+        eq(await text(page, '.pd-morning-hint'), '1 produit obligatoire à justifier. Suivant vous y amène.', 'The comment is still missing');
+        await input(page, CROISSANT).focus();
+        await next(page).click();
+        eq(await focused(page), 'morningComment=5', '« Suivant » goes back to the comment');
+        await page.locator('[data-morning-comment="5"]').fill('Four en panne');
+        ok((await text(page, '.pd-morning-hint')).startsWith('Production pour 1 produit'), 'Nothing left: the hint says what is made');
+        await page.locator('[data-morning-absence="5:missing_ingredients"]').click();
+        eq(await page.locator('[data-morning-comment="5"]').isHidden(), true, 'Another reason: no comment');
+        eq(await page.locator('[data-morning-absence="5:missing_ingredients"]').getAttribute('aria-pressed'), 'true');
+        await next(page).click();
+
+        // ---------- Ouverture ----------
+        await page.locator('.pd-morning-review').waitFor();
+        eq(await text(page, '.pd-morning-title h2'), 'Vérifier et ouvrir la journée');
+        eq(await page.locator('[data-wizard-step="6"]').getAttribute('aria-current'), 'step');
+        eq(await page.locator('[data-wizard-step="2"]').evaluate(b => b.classList.contains('is-done')), true);
+        eq(await texts(page, '.pd-morning-review-tile'), ['Restes d’hier 4 1 corrigé', 'Plaques d’hier 3 1 corrigé', 'Production 1 produit à produire']);
+        const notes = async () => page.locator('.pd-morning-note').evaluateAll(n => n.map(x => [x.querySelector('strong').textContent, x.querySelector('small').textContent]));
+        const reviewed = await notes();
+        eq(reviewed.slice(0, 3), [
+            ['Pain au chocolat', '5 pièces au lieu de 6 pièces hier soir. Abîmé, photo jointe.'],
+            ['Croissant', 'Cuit cette nuit : 20 pièces au lieu de 24 pièces sur plaques.'],
+            ['Tarte au sucre', 'Rien à l’ouverture. Motif : Ingrédients manquants.'],
+        ]);
+        ok(reviewed.slice(3).every(([, note]) => note === 'Pas assez pour toute la journée avec cette production.'), 'Then what stays short: ' + JSON.stringify(reviewed.slice(3)));
+        eq(await next(page).innerText(), 'Ouvrir la journée');
+        eq(await text(page, '.pd-morning-hint'), 'Tout est prêt : la journée peut ouvrir');
+        // A note takes the worker back to its row, and the opening review is one tap away again.
+        await page.locator('[data-morning-note="1:1"]').click();
+        await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
+        eq(await focused(page), 'openingProduct=1 openingField=overnight_quantity', 'The note opens its step on its row');
+        eq(await page.locator('[data-wizard-step="6"]').isEnabled(), true, 'The opening review stays reachable');
+        await page.locator('[data-wizard-step="6"]').click();
+        await page.locator('.pd-morning-review').waitFor();
 
         // The opening sent is the cards' one.
-        await page.locator('#pd-wizard-next').click();
+        await next(page).click();
         await page.waitForFunction(() => document.querySelector('#pd-wizard-next') !== null);
         await page.waitForTimeout(200);
         eq(writes.map(w => w.path), ['/kitchen/production-day/open']);
         const lines = Object.fromEntries(writes[0].body.lines.map(line => [line.id_product, line]));
         eq(Object.keys(lines).map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
-        eq(lines[CROISSANT].quantity, '58');
-        eq(lines[CROISSANT].opening_details, { carried_quantity: '10', overnight_quantity: '24', production_quantity: '24', stock_checked: true, absence_reason: null, absence_comment: null });
+        eq(lines[CROISSANT].quantity, '54');
+        eq(lines[CROISSANT].opening_details, { carried_quantity: '10', overnight_quantity: '20', production_quantity: '24', stock_checked: true, absence_reason: null, absence_comment: null });
         eq(lines[QUICHE].opening_details.carried_quantity, '1.2');
-        eq(lines[PAIN_CHOCOLAT].opening_details.carried_quantity, '6');
+        eq(lines[PAIN_CHOCOLAT].opening_details.carried_quantity, '5');
+        eq(lines[PAIN_CHOCOLAT].waste_allocations, [{ reason: 'damage', quantity: '1', comment: null }], 'The gap’s reason, for the whole difference');
+        eq([lines[PAIN_CHOCOLAT].photo_ids.length, lines[PAIN_CHOCOLAT].discard_confirmed], [1, true], 'With its photo');
         eq(lines[TARTE].opening_details.absence_reason, 'missing_ingredients');
         eq(Object.values(lines).every(line => line.opening_details.stock_checked === true), true);
         eq(writes[0].body.workflow_version, 2);
         eq(errors, [], 'No page errors');
         await page.close();
 
-        // ---------- Layouts: nothing wider than the screen, whole step names, finger-sized ticks ----------
+        // ---------- Layouts: nothing wider than the screen, whole step names, reason tiles inside the row ----------
         for (const width of [768, 390]) {
             const { page, errors } = await open(browser, { width, height: 860 });
             eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, width + ' px: no sideways scroll');
-            for (const id of [CROISSANT, QUICHE]) {
-                const box = await row(page, id).boundingBox(), t = await tick(page, id).boundingBox(), q = await input(page, id).boundingBox();
-                ok(t.x + t.width <= box.x + box.width + 1 && q.x >= box.x - 1, width + ' px: quantity and tick stay inside the row');
-                ok(t.height >= 44 && t.width >= 44, width + ' px: the tick is a finger-sized target');
+            await input(page, PAIN_CHOCOLAT).fill('5');
+            for (const id of [CROISSANT, QUICHE, PAIN_CHOCOLAT]) {
+                const box = await row(page, id).boundingBox(), q = await input(page, id).boundingBox();
+                ok(q.x >= box.x - 1 && q.x + q.width <= box.x + box.width + 1 && q.height >= 44, width + ' px: the quantity is a finger-sized field inside the row');
             }
-            const labels = await page.locator('[data-wizard-step]:visible .pd-wizard-label').evaluateAll(l => l.map(x => x.scrollWidth <= x.clientWidth + 1));
-            eq(labels, [true, true, true], width + ' px: step names are never cut inside a word');
+            const box = await row(page, PAIN_CHOCOLAT).boundingBox();
+            const reasons = await page.locator('[data-morning-product="2"] [data-morning-reason]').evaluateAll(b => b.map(x => { const r = x.getBoundingClientRect(); return { left: r.left, right: r.right, height: r.height, cut: x.scrollWidth > x.clientWidth + 1 }; }));
+            ok(reasons.every(r => r.left >= box.x - 1 && r.right <= box.x + box.width + 1 && r.height >= 44 && !r.cut), width + ' px: the reason tiles fit in the row, finger-sized: ' + JSON.stringify(reasons));
+            const labels = await page.locator('[data-wizard-step]:visible .pd-wizard-label').evaluateAll(l => l.map(x => x.scrollWidth <= x.clientWidth + 1 && x.getClientRects().length <= Math.max(1, x.textContent.split(' ').length)));
+            eq(labels, [true, true, true, true], width + ' px: step names are never cut inside a word');
             eq(await page.locator('.pd-morning-hint').isVisible(), true, width + ' px: what is left stays written under the buttons');
             const [a, b] = await page.locator('.pd-morning-actions > button').evaluateAll(x => x.map(y => y.getBoundingClientRect().top));
             eq(Math.round(a), Math.round(b), width + ' px: the two buttons share one line');
@@ -302,7 +337,7 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             const { page, errors } = await open(browser, { edit: rows => { rows.find(p => p.id_product === CROISSANT).portions = [half, quarter]; } });
             await input(page, CROISSANT).fill('9,75');
             eq(await row(page, CROISSANT).evaluate(r => r.classList.contains('is-invalid')), false, 'A product sold in quarters takes a quarter');
-            eq(await text(page, '[data-morning-open="1"] small'), '0,25 pièces de moins : motif et photo avant de continuer');
+            eq(await text(page, '[data-morning-open="1"] small'), 'Hier soir : 10 pièces. 0,25 pièces de moins : pourquoi ?');
             eq(errors, []);
             await page.close();
         }
@@ -311,21 +346,41 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
         {
             const late = average => [{ key: 'evening', label: '14:00 +', start: '14:00:00', end: '24:00:00', current: true, average: average(() => '5'), remaining_average: average(() => '2') }];
             const { page, errors } = await open(browser, { windows: late, sold: { [CROISSANT]: '12', [BAGUETTE]: '3.0000' } });
-            const groups = page.locator('[data-morning-check-group]');
-            for (let i = 0; i < await groups.count(); i++) await groups.nth(i).click();
-            await page.locator('#pd-wizard-next').click();
+            await next(page).click();
             await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
-            for (let i = 0; i < await groups.count(); i++) await groups.nth(i).click();
-            await page.locator('#pd-wizard-next').click();
+            await next(page).click();
+            await page.locator('[data-opening-field="production_quantity"]').first().waitFor();
+            if (await page.locator('[data-morning-show][aria-expanded="false"]').count()) await page.locator('[data-morning-show]').click();
             await page.locator('[data-morning-product="1"] .pd-gauge-sold').waitFor();
             const caption = await row(page, CROISSANT).locator('.pd-gauge-caption span').allInnerTexts();
-            eq(caption.slice(0, 2), ['Vendu 12', 'Ouverture 10'], 'Sales made today come first, then the opening');
+            eq(caption.slice(0, 2), ['Vendu 12', 'Ouverture 34'], 'Sales made today come first, then the opening');
             ok(caption[2].startsWith('Prévu '), 'Then the sales still expected');
             eq(await row(page, BAGUETTE).locator('.pd-gauge-caption span').first().innerText(), 'Vendu 3', 'Each product shows its own sales');
             eq(await page.locator('.pd-gauge-legend .pd-gauge-sold').count(), 1, 'The legend explains the sold part');
             const statuses = await page.locator('[data-morning-product] .pd-gauge-status').allInnerTexts();
             ok(statuses.some(line => line.includes('la fermeture')), 'A window open until closing says « la fermeture »: ' + statuses.join(' | '));
             eq(statuses.filter(line => line.includes('14:00')), [], 'No status ends at the start of the last window');
+            eq(errors, []);
+            await page.close();
+        }
+
+        // ---------- Phone: « Suivant » shows the row to complete clear of the sticky bars ----------
+        {
+            const { page, errors } = await open(browser, { width: 390, height: 740, many: 24 });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            const all = await ids(page), last = all[all.length - 1];
+            const stock = Number(await input(page, last).inputValue().then(v => v.replace(',', '.')));
+            await input(page, last).fill(String(stock - 1));
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await next(page).click();
+            const shown = await page.evaluate(() => {
+                const active = document.activeElement, top = document.querySelector('.app-topbar')?.getBoundingClientRect().bottom || 0;
+                const bottom = document.querySelector('.pd-bottom-dock').getBoundingClientRect().top, box = active?.getBoundingClientRect();
+                return { reason: active?.dataset.morningReason || '', clear: !!box && box.top >= top - 1 && box.bottom <= bottom + 1 };
+            });
+            eq(shown, { reason: last + ':expiration', clear: true }, 'The last row’s reason has the focus, clear of the sticky bars');
+            await page.waitForTimeout(200);
+            await page.screenshot({ path: path.join(fixtureDir, 'production-morning-next-390.png') });
             eq(errors, []);
             await page.close();
         }
@@ -345,31 +400,24 @@ const text = async (page, selector) => (await page.locator(selector).innerText()
             const { page, errors } = await open(browser, { width: 1024, height: 900, many: 471 });
             const count = await page.locator('[data-morning-product]').count();
             ok(count > 400, 'Every product with stock is listed (' + count + ')');
-            const time = async action => page.evaluate(action => new Promise(resolve => {
+            const time = async selector => page.evaluate(selector => new Promise(resolve => {
                 const start = performance.now();
-                document.querySelector(action).click();
+                document.querySelector(selector).click();
                 requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - start)));
-            }), action);
-            const filter = await time('[data-morning-quick="todo"]');
-            ok(filter < 1500, '477 products: a filter redraws in ' + Math.round(filter) + ' ms');
-            await page.locator('[data-morning-quick="all"]').click();
-            const groups = page.locator('[data-morning-check-group]');
-            const n = await groups.count();
-            for (let i = 0; i < n; i++) await groups.nth(i).click();
-            eq(await groups.evaluateAll(g => g.every(b => b.getAttribute('aria-pressed') === 'true')), true);
-            eq(await page.locator('#pd-wizard-next').isEnabled(), true, '477 products: every category ticked in ' + n + ' taps');
-            await page.locator('#pd-wizard-next').click();
+            }), selector);
+            const step = await time('#pd-wizard-next');
+            ok(step < 1500, '477 products: « Suivant » draws the trays in ' + Math.round(step) + ' ms');
             await page.locator('[data-opening-field="overnight_quantity"]').first().waitFor();
-            for (let i = 0; i < await groups.count(); i++) await groups.nth(i).click();
             const start = Date.now();
-            await page.locator('#pd-wizard-next').click();
+            await next(page).click();
             await page.locator('[data-morning-product] .pd-gauge').first().waitFor();
             ok(Date.now() - start < 4000, '477 products: the production list with gauges opens in ' + (Date.now() - start) + ' ms');
-            eq(await page.locator('[data-morning-product]').count(), 477);
+            const listed = await page.locator('[data-morning-product]').count(), folded = Number((await page.locator('.pd-morning-enough strong').innerText().catch(() => '0')).match(/\d+/)?.[0] || 0);
+            eq(listed + folded, 477, '477 products: listed or folded with enough for the day (' + listed + ' + ' + folded + ')');
             eq(errors, []);
             await page.close();
         }
-        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, ticks, category tick, filters, gaps, kg, cards on demand, production ticks, open payload, today’s sales, window until closing, no employee list, 2 layouts, 477 products)');
+        console.log('Production-day morning list: ' + checks + ' checks PASS (list by default, moments, four steps, Suivant to the first row left, gap reason and photo on the row, last night’s trays filled in, Précédent keeps the input, production fold, absence on the row, opening review and its notes, open payload, today’s sales, window until closing, phone focus, no employee list, 2 layouts, 477 products)');
     } finally {
         await browser.close();
     }

@@ -25,7 +25,7 @@ const nightIds=[];
 while(await page.locator('[data-night-card]').count()){
  const input=page.locator('[data-opening-field="overnight_quantity"]');
  const id=Number(await input.getAttribute('data-opening-product'));nightIds.push(id);
- if(id===5)assert.equal(await input.inputValue(),'0','Previously prepared products do not receive unfinished quantities');
+ if(id===5)assert.equal(await input.inputValue(),'4','Last night’s trays are filled in, as on the approved mockup: the worker corrects what was not baked');
  else await input.fill(id===1?'3':'0.125');
  await page.locator('#pd-wizard-next').click();
 }

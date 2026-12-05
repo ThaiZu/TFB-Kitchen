@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-// Le matin en cours (coches, quantités saisies, étape atteinte) survit à un rechargement de la page et à une relecture de la journée
-// (par exemple après un refus d'ouverture) : seul un produit dont le stock a changé depuis sa vérification est à revérifier.
+// Le matin en cours (quantités saisies, écrans validés par « Suivant », étape atteinte) survit à un rechargement de la page et à une
+// relecture de la journée (par exemple après un refus d'ouverture) : seul un produit dont le stock a changé depuis sa vérification est à revérifier.
 const root = path.resolve(__dirname, '..');
 const fixtureDir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(os.tmpdir(), 'kitchen-day-mvp');
 const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8');
@@ -71,25 +71,21 @@ const same = (actual, expected, label) => { assert.deepEqual(actual, expected, l
         });
         const view = () => page.locator('#production-day').getAttribute('data-wizard-view');
         const row = id => page.locator('[data-morning-product="' + id + '"]');
-        const tick = id => row(id).locator('[data-morning-check]');
-        const ticked = async () => (await page.locator('[data-morning-check][aria-pressed="true"]').evaluateAll(nodes => nodes.map(node => Number(node.dataset.morningCheck)))).sort((a, b) => a - b);
-        const goStep = async index => { await page.locator('[data-wizard-step="' + index + '"]').click(); await page.waitForSelector('[data-morning-product]'); };
+        const step = index => page.locator('[data-wizard-step="' + index + '"]');
+        const done = async () => page.locator('[data-wizard-step]:visible').evaluateAll(nodes => nodes.filter(node => node.classList.contains('is-done')).map(node => Number(node.dataset.wizardStep)));
+        const goStep = async index => { await step(index).click(); await page.waitForSelector(index === 6 ? '.pd-morning-review' : '[data-morning-product]'); };
         const next = () => page.locator('#pd-wizard-next').click();
         const stored = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.endsWith(':morning')));
 
         await page.goto('http://kitchen.test/kitchen/production-day');
         await page.waitForSelector('[data-morning-product]');
         same(await view(), 'carry', 'The morning starts on the leftovers');
-        for (const id of [CROISSANT, PAIN_CHOCOLAT, BAGUETTE, QUICHE]) await tick(id).click();
         await next();
-        same(await view(), 'night', 'Leftovers checked: the trays of last night');
-        for (const id of [CROISSANT, BAGUETTE, ECLAIR]) await tick(id).click();
+        same(await view(), 'night', '« Suivant » confirms the leftovers: the trays of last night');
         await next();
-        same(await view(), 'production', 'Trays checked: the production of the day');
+        same(await view(), 'production', '« Suivant » confirms the trays: the production of the day');
         await row(BAGUETTE).locator('input').fill('7');
         await row(TARTE).locator('input').fill('2');
-        await tick(CROISSANT).click();
-        same(await ticked(), [CROISSANT], 'One production line checked');
 
         // 1. The page reloads (worker change, another page and back, a tablet asleep): the morning is where it was.
         await page.reload();
@@ -97,16 +93,21 @@ const same = (actual, expected, label) => { assert.deepEqual(actual, expected, l
         same(await view(), 'production', 'After a reload the morning stays on the production step');
         same(await row(BAGUETTE).locator('input').inputValue(), '7', 'The production typed in is kept');
         same(await row(TARTE).locator('input').inputValue(), '2', 'Every typed production is kept');
-        same(await ticked(), [CROISSANT], 'The production line checked stays checked');
+        same(await done(), [0, 1], 'The leftovers and the trays stay confirmed');
         await goStep(0);
-        same(await ticked(), [CROISSANT, PAIN_CHOCOLAT, BAGUETTE, QUICHE], 'The leftovers stay checked');
+        same(await view(), 'carry');
         await goStep(1);
-        same(await ticked(), [CROISSANT, BAGUETTE, ECLAIR], 'The trays stay checked');
+        same(await view(), 'night');
         await goStep(2);
         same(await view(), 'production', 'The production step stays reachable');
+        await next();
+        same(await view(), 'review', '« Suivant » confirms the production: the opening review');
+        await page.reload();
+        await page.waitForSelector('.pd-morning-review');
+        same(await view(), 'review', 'After a reload the morning stays on the opening review');
+        same(await done(), [0, 1, 2], 'Every step of the morning stays confirmed');
 
         // 2. The opening is refused because a pain au chocolat was sold meanwhile: the day is read again. Only that product is to check again.
-        for (const id of [PAIN_CHOCOLAT, BAGUETTE, QUICHE, TARTE, ECLAIR]) await tick(id).click();
         const sold = products();
         sold.find(p => p.id_product === PAIN_CHOCOLAT).stock_quantity = '5.0000';
         sold.find(p => p.id_product === PAIN_CHOCOLAT).in_stock = '5.0000';
@@ -116,25 +117,25 @@ const same = (actual, expected, label) => { assert.deepEqual(actual, expected, l
         await next();
         await page.waitForFunction(() => document.querySelector('#production-day')?.dataset.wizardView === 'carry');
         same(writes.length, 1, 'One opening sent');
-        same(await ticked(), [CROISSANT, BAGUETTE, QUICHE], 'Only the product whose stock changed is to check again');
         same(await row(PAIN_CHOCOLAT).locator('input').inputValue(), '5', 'Its leftover proposes the new stock');
-        same(await page.locator('.pd-morning-moved').innerText(), 'Le stock a changé depuis votre vérification. À vérifier à nouveau : Pain au chocolat.', 'The leftovers name the product to check again');
+        same(await page.locator('.pd-morning-moved').innerText(), 'Le stock a changé depuis votre vérification. À vérifier à nouveau : Pain au chocolat.', 'The leftovers name the only product to check again');
+        same(await step(1).isDisabled(), true, 'The leftovers are confirmed again before the trays');
+        const kept = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(key => key.endsWith(':morning')))));
+        same(kept.drafts.filter(([, draft]) => !draft.stock_checked).map(([id]) => Number(id)), [PAIN_CHOCOLAT], 'Only the product whose stock changed is to check again');
         await page.screenshot({ path: path.join(fixtureDir, 'production-morning-moved.png') });
-        await tick(PAIN_CHOCOLAT).click();
-        same(await page.locator('.pd-morning-moved').isVisible(), false, 'Checked again: the note goes');
         await next();
         same(await view(), 'night', 'Back to the trays');
-        same(await ticked(), [CROISSANT, BAGUETTE, ECLAIR], 'The trays are still checked');
         await next();
         same(await view(), 'production', 'Back to the production');
         same(await row(BAGUETTE).locator('input').inputValue(), '7', 'The production typed before the refusal is kept');
-        same(await ticked(), [CROISSANT, PAIN_CHOCOLAT, BAGUETTE, QUICHE, TARTE, ECLAIR], 'The production stays checked');
+        await next();
+        same(await view(), 'review', 'Back to the opening review');
 
         // 3. The opening goes through: what was kept is sent, then forgotten.
         answers.push({ status: 200, json: { success: true } });
         reread = sheetWith(sold, 'OPEN');
         await next();
-        await page.waitForFunction(() => document.querySelector('#production-day')?.dataset.wizardView !== 'production');
+        await page.waitForFunction(() => document.querySelector('#production-day')?.dataset.wizardView !== 'review');
         const sent = Object.fromEntries(writes[1].body.lines.map(line => [line.id_product, line.opening_details]));
         same(sent[BAGUETTE].production_quantity, '7', 'The opening sends the production typed in before the reload');
         same(sent[TARTE].production_quantity, '2', 'The opening sends every kept production');
