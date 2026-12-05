@@ -69,6 +69,7 @@ async function endpoint(route) {
     if (pathname.endsWith('/production-day/windows')) {
         return route.fulfill({json: {success: true, data: {status: 'not_configured', windows: []}}});
     }
+    if (pathname.includes('/production-day/')) return route.fulfill({status: 503, json: {success: false}});
     if (pathname.includes('/ajax/')) return route.fulfill({json: {success: true, items: [], count: 0, total: 0}});
     return route.fulfill({
         contentType: 'text/html',
@@ -77,17 +78,20 @@ async function endpoint(route) {
     });
 }
 
+// Journée: « + Cuisson » without a forecast starts from the list; the search finds the tart, a tap opens its form.
 async function chooseExisting(page) {
-    await page.locator('#pd-add-toggle').click();
+    await page.locator('#pd-day-bake').click();
     const dialog = page.locator('#pd-dialog');
-    const search = dialog.locator('input[type="search"]');
+    const search = dialog.locator('[data-day-picker-search]');
     await search.fill('cytrynowa');
-    assert.equal(await dialog.locator('[data-add-product]').count(), 1);
-    const tile = dialog.locator('[data-add-product="150"]');
-    assert.match(await tile.innerText(), /szt\./);
+    assert.equal(await dialog.locator('[data-day-pick]').count(), 1);
+    const tile = dialog.locator('[data-day-pick="150"]');
+    assert.match(await tile.innerText(), /: \d+$/);
     await tile.click();
-    return page.locator('.pd-adjust-native-stepper input');
+    return dialog.locator('[data-day-quantity="produce"]');
 }
+const shelf = page => page.locator('#pd-dialog [data-day-product="150"] small').innerText();
+const after = page => page.locator('#pd-dialog [data-day-result] span').innerText();
 
 (async () => {
     const browser = await chromium.launch({
@@ -104,13 +108,13 @@ async function chooseExisting(page) {
         assert.equal(await first.locator('[data-stock-product]').count(), 51);
         const firstQuantity = await chooseExisting(first);
         const secondQuantity = await chooseExisting(second);
-        assert.match(await first.locator('.pd-adjust-summary').innerText(), /12\s*szt/);
+        assert.match(await shelf(first), /: 12$/);
         await firstQuantity.fill('0.5');
         assert.equal(await first.locator('#pd-dialog-save').isDisabled(), true);
         assert.equal(writes.length, 0);
         await firstQuantity.fill('5');
         await secondQuantity.fill('3');
-        assert.match(await first.locator('.pd-adjust-after strong').innerText(), /17\s*szt/);
+        assert.match(await after(first), /: 17$/);
         await first.screenshot({path: path.join(dir, 'stock-increment-mobile.png')});
 
         rejectNext = true;
@@ -128,13 +132,14 @@ async function chooseExisting(page) {
         await first.reload();
         const row = first.locator('[data-stock-product="150"]');
         assert.equal(await row.count(), 1);
-        assert.match(await row.locator('[data-stock-quantity]').innerText(), /17\s*szt/);
+        assert.match(await row.locator('.pd-day-caption').evaluate(node => node.textContent), / 17$/);
 
         await second.locator('#pd-dialog-save').click();
-        await second.waitForFunction(() => /17\s*szt/.test(document.querySelector('.pd-adjust-summary')?.textContent || ''));
+        // The conflict reads the day again: the drawer stays open on the tart with its new stock and the same quantity.
+        await second.waitForFunction(() => /: 17$/.test(document.querySelector('#pd-dialog [data-day-product="150"] small')?.textContent || ''));
         assert.ok((await second.locator('#pd-dialog-error').innerText()).trim());
         assert.equal(await secondQuantity.inputValue(), '3');
-        assert.match(await second.locator('.pd-adjust-after strong').innerText(), /20\s*szt/);
+        assert.match(await after(second), /: 20$/);
         await second.locator('#pd-dialog-save').click();
         await second.locator('#pd-dialog[open]').waitFor({state: 'hidden'});
         assert.equal(writes.length, 4);
@@ -143,7 +148,7 @@ async function chooseExisting(page) {
 
         const cancelQuantity = await chooseExisting(second);
         await cancelQuantity.fill('4');
-        await second.locator('#pd-dialog-cancel').click();
+        await second.locator('#pd-dialog [data-day-cancel]').click();
         assert.equal(writes.length, 4);
         assert.equal(target.in_stock, '20');
         const retryQuantity = await chooseExisting(second);
@@ -159,7 +164,7 @@ async function chooseExisting(page) {
         assert.equal(writes.length, 6);
         assert.equal(writes[4].request_id, writes[5].request_id);
         assert.equal(target.in_stock, '22');
-        console.log('Mobile stock increment PASS (search, existing row, live preview, validation, save error, double submit, conflict, reload, cancel and lost-response retry)');
+        console.log('Mobile bake drawer PASS (search, existing row, live preview, validation, save error, double submit, conflict, reload, cancel and lost-response retry)');
     } finally {
         await browser.close();
     }

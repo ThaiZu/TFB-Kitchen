@@ -1,0 +1,33 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||path.join(require('node:os').tmpdir(),'kitchen-day-mvp'),root=path.resolve(__dirname,'..');
+const fixture=fs.readFileSync(path.join(dir,'kitchen-runtime-day.html'),'utf8').replace('id="production-day"','id="production-day" data-walk-mode="card"')/* the morning walked as product cards */,seed=JSON.parse(fixture.match(/<script id="pd-seed"[^>]*>([\s\S]*?)<\/script>/)[1]);
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;
+try{for(const width of [1024,768,390]){
+const sheet=structuredClone(seed);Object.assign(sheet,{wizard_version:2,status:'OPEN',default_view:'stock',read_only:false,late_closing:false,scope_conflict:false,opening_blocker:null,stock_check:null,production_issue:null,overview_only:false,preparation:{target_date:'2026-10-30',lines:[]}});
+const base=sheet.products[0];sheet.products=[
+{...base,id_product:101,name:'Alpha',stock_quantity:'2',in_stock:'2',sector_id:1,sector_name:'Bakery',category_id:10,category_name:'Bread',category_groups:[{id:1,name:'Baked'}],shelf_life_category:'SSL',is_prepared_before_sales:true},
+{...base,id_product:102,name:'Beta',stock_quantity:'3',in_stock:'3',sector_id:1,sector_name:'Bakery',category_id:20,category_name:'Cake',category_groups:[{id:2,name:'Sweet'}],shelf_life_category:'MSL',is_prepared_before_sales:true},
+{...base,id_product:103,name:'Gamma',stock_quantity:'4',in_stock:'4',sector_id:1,sector_name:'Bakery',category_id:10,category_name:'Bread',category_groups:[{id:1,name:'Baked'}],shelf_life_category:'LSL'},
+{...base,id_product:104,name:'Zero',stock_quantity:'0',in_stock:'0',sector_id:3,sector_name:'Empty sector',category_id:90,category_name:'Empty category',category_groups:[{id:99,name:'Empty group'}]}
+];
+const errors=[],posts=[];const page=await browser.newPage({viewport:{width,height:1000},isMobile:width<1000,hasTouch:width<1000});page.on('pageerror',e=>errors.push(e.message));
+await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());
+if(url.pathname.startsWith('/kitchen/assets/')){const f=path.join(root,'public',url.pathname.slice('/kitchen/'.length));return route.fulfill({contentType:f.endsWith('.js')?'application/javascript':'text/css',body:fs.existsSync(f)?fs.readFileSync(f):''});}
+if(req.method()==='POST'){posts.push(req.url());return route.fulfill({json:{success:true}});}
+if(url.pathname.startsWith('/kitchen/ajax/'))return route.fulfill({json:{success:true,total:0,count:0}});
+return route.fulfill({contentType:'text/html',body:fixture.replace('data-view="opening"','data-view="stock"').replace(/(<script id="pd-seed"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(sheet)+b)});
+});
+await page.goto('http://kitchen.test/kitchen/production-day');const ids=()=>page.locator('[data-stock-product]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.stockProduct)));
+/* Journée: no filter and no sort on the page. Without the day's forecast, what is in the shop window, by category then name. */
+await page.waitForSelector('.pd-day-list');assert.deepEqual(await ids(),[101,103,102]);assert.equal(await page.locator('[data-filter-open],[data-filter-search],[data-stock-filter],[data-stock-sort],[data-stock-direction],.pd-stock-sort').count(),0,'No filter or sort on the day screen');checks+=2;
+/* The removal drawer searches and narrows by shelf life itself, and works on the product tapped. */
+await page.locator('#pd-day-remove').click();const life=page.locator('#pd-dialog [data-day-picker-life]');assert.deepEqual(await life.evaluateAll(ns=>ns.map(n=>n.dataset.dayPickerLife)),['','SSL','MSL','LSL']);
+const picks=()=>page.locator('#pd-dialog [data-day-pick]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.dayPick)));assert.deepEqual(await picks(),[101,103,102],'Nothing to remove from an empty shop window');
+await page.locator('#pd-dialog [data-day-picker-life="LSL"]').click();assert.deepEqual(await picks(),[103]);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.dayPick),'103','The choice of a shelf life leads to the first product');
+await page.locator('#pd-dialog [data-day-picker-life=""]').click();await page.locator('#pd-dialog [data-day-picker-search]').fill('gam');assert.deepEqual(await picks(),[103],'Search narrows the list by name');
+await page.locator('#pd-dialog [data-day-pick="103"]').click();assert.ok((await page.locator('#pd-dialog [data-day-chosen]').innerText()).includes('Gamma'),'The drawer works on the product chosen');await page.locator('#pd-dialog [data-day-cancel]').click();checks+=6;
+await (async()=>{const step=page.locator('[data-wizard-step="4"]');/* steps of another moment are hidden: its moment first */if(await step.isHidden())await page.locator('[data-wizard-moment="evening"]').click();await step.click();})();assert.equal(await page.locator('[data-preparation-product]').count(),1);assert.equal(await page.locator('[data-prepare-jump]').count(),2);const background=await page.locator('#pd-body').evaluate(n=>getComputedStyle(n).backgroundColor);assert.notEqual(background,'rgb(238, 244, 250)');assert.equal(await page.locator('.pd-wizard-heading').count(),0);assert.equal(await page.locator('.pd-wizard-target').isVisible(),true);assert.equal(await page.locator('#productionSectorButton').evaluate(n=>getComputedStyle(n).borderRadius),'10px');assert.equal(await page.locator('#tabletWorkerStatus .app-shift-status').evaluate(n=>getComputedStyle(n).borderRadius),'10px');checks+=4;
+await page.screenshot({path:path.join(dir,'tomorrow-style-'+width+'.png')});await (async()=>{const step=page.locator('[data-wizard-step="3"]');/* steps of another moment are hidden: its moment first */if(await step.isHidden())await page.locator('[data-wizard-moment="day"]').click();await step.click();})();assert.deepEqual(await ids(),[101,103,102]);assert.equal(await page.locator('.pd-wizard-heading').count(),0,'Preparation accent is scoped to its view');assert.equal(posts.length,0,'Choosing never writes stock');assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=5;
+await page.screenshot({path:path.join(dir,'current-stock-day-'+width+'.png')});await page.close();}
+console.log('Day screen without filters: '+checks+' checks PASS (1024/768/390px, no filter on the page, search and shelf life in the drawer, correct product action, independent preparation colours and tablet selectors).');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
