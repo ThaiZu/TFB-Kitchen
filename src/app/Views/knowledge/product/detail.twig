@@ -440,7 +440,22 @@
     .kux-print-open:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 2px; }
     .kux-work-intro { margin: 0 0 14px; color: #6f665f; font-size: .92rem; }
     .kux-work-card { border: 1px solid #e6ddd4; border-radius: 12px; background: #fff; margin: 0 0 14px; overflow: hidden; color: #2b2623; }
-    .kux-work-card > header { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; background: #fff8e1; }
+    /* Liste déroulante : tout le bandeau ouvre ou ferme la préparation, la flèche montre son état. */
+    .kux-work-card > header { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 44px; gap: 12px; align-items: center; padding: 12px 14px; background: #fff8e1; cursor: pointer; }
+    .kux-work-chev { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid #e9d9a6; background: #fff; color: #2b2623; font-size: 1.05rem; }
+    .kux-work-chev i { transition: transform .15s ease; }
+    .kux-work-chev[aria-expanded="true"] i { transform: rotate(180deg); }
+    @media (prefers-reduced-motion: reduce) { .kux-work-chev i { transition: none; } }
+    .kux-work-chev:focus-visible, .kux-work-tabs button:focus-visible { outline: 2px solid #8d1d2c; outline-offset: 2px; }
+    .kux-work-card.is-final .kux-work-chev { border-color: #e6c3c8; }
+    .kux-work-card header small.kux-work-sum { margin-top: 4px; font-size: .78rem; }
+    /* « Recette » et « Mise en œuvre » : deux onglets égaux, une page par choix. */
+    .kux-work-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 14px 0; padding: 4px; border: 1px solid #e6ddd4; border-radius: 10px; background: #f7f2ed; }
+    .kux-work-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 52px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #4a423c; font: inherit; font-weight: 600; text-align: center; }
+    .kux-work-tabs button small { font-weight: 400; font-size: .76rem; color: #6f665f; }
+    .kux-work-tabs button[aria-selected="true"] { background: #fff; border-color: #8d1d2c; color: #8d1d2c; }
+    .kux-work-page { padding: 12px 14px 14px; }
+    .kux-work-page[hidden] { display: none; }
     .kux-work-card.is-final > header { background: #f6e5e7; }
     .kux-work-num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: #fff; border: 1px solid #e9d9a6; font-weight: 600; font-size: 1.1rem; }
     .kux-work-card.is-final .kux-work-num { border-color: #e6c3c8; color: #8d1d2c; }
@@ -448,12 +463,11 @@
     .kux-work-card header small { display: block; color: #6f665f; font-size: .8rem; margin-top: 2px; }
     .kux-work-amount { text-align: right; font-weight: 600; font-size: 1.15rem; line-height: 1.15; white-space: nowrap; }
     .kux-work-amount small { display: block; font-weight: 400; font-size: .78rem; color: #6f665f; margin: 2px 0 0; }
-    .kux-work-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; padding: 12px 14px 0; }
+    .kux-work-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; padding: 0 0 12px; }
     .kux-work-times div { border: 1px solid #e6ddd4; border-radius: 8px; padding: 8px 10px; background: #f7f2ed; text-align: center; min-width: 0; }
     .kux-work-times span { display: block; font-size: .78rem; color: #6f665f; }
     .kux-work-times strong { font-weight: 600; }
-    .kux-work-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; padding: 12px 14px 14px; }
-    .kux-work-cols h5 { margin: 0 0 6px; font-family: inherit; font-size: .82rem; font-weight: 600; color: #6f665f; letter-spacing: 0; text-transform: none; }
+    .kux-work-page h5 { margin: 0 0 6px; font-family: inherit; font-size: .82rem; font-weight: 600; color: #6f665f; letter-spacing: 0; text-transform: none; }
     .kux-work-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #e6ddd4; font-size: .92rem; }
     .kux-work-row:last-child { border-bottom: 0; }
     .kux-work-row > span { overflow-wrap: break-word; }
@@ -466,10 +480,10 @@
     .kux-work-steps li > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: #f7f2ed; border: 1px solid #e6ddd4; font-weight: 600; font-size: .82rem; }
     .kux-work-steps p { margin: 0; overflow-wrap: break-word; }
     .kux-work-empty { margin: 6px 0 0; color: #6f665f; font-size: .88rem; }
-    .kux-work-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 170px)); gap: 8px; padding: 0 14px 14px; }
+    .kux-work-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 170px)); gap: 8px; padding: 12px 0 0; }
     .kux-work-photos > div { display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: 8px; border: 1px solid #e6ddd4; background: #f7f2ed; overflow: hidden; }
     .kux-work-photos img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
-    .kux-work-skill { margin: 0; padding: 10px 14px; border-top: 1px solid #e6ddd4; font-size: .85rem; color: #6f665f; }
+    .kux-work-skill { margin: 12px -14px -14px; padding: 10px 14px; border-top: 1px solid #e6ddd4; font-size: .85rem; color: #6f665f; }
     .kux-work-skill b { color: #2b2623; font-weight: 600; }
 
     /* Aperçu du ticket : le papier de 80 mm à gauche, l'explication et les boutons à droite. */
@@ -524,17 +538,19 @@
         .fiche-section .bk-note { padding: 12px 16px; }
         .kux-work-top { grid-template-columns: minmax(0, 1fr); }
         .kux-print-open { min-height: 56px; }
-        .kux-work-card > header { grid-template-columns: 40px minmax(0, 1fr); padding: 10px 12px; }
-        .kux-work-num { width: 40px; height: 40px; }
-        .kux-work-amount { grid-column: 2; text-align: left; font-size: 1.05rem; }
-        .kux-work-amount small { display: inline; margin-left: 6px; }
+        .kux-work-card > header { grid-template-columns: 40px minmax(0, 1fr) 40px; padding: 10px 12px; }
+        .kux-work-num, .kux-work-chev { width: 40px; height: 40px; }
+        .kux-work-chev { grid-column: 3; grid-row: 1; }
+        .kux-work-amount { grid-column: 2; grid-row: 2; text-align: left; font-size: 1.05rem; }
+        .kux-work-card .kux-work-amount small { display: inline; margin: 0 0 0 6px; }
         /* Trois tuiles côte à côte couperaient « Foisonnement » : une ligne pleine largeur par temps, libellé puis durée. */
-        .kux-work-times { padding: 10px 12px 0; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        .kux-work-tabs { margin: 10px 12px 0; }
+        .kux-work-page { padding: 10px 12px 12px; }
+        .kux-work-times { padding: 0 0 10px; grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .kux-work-times div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 10px; text-align: left; }
         .kux-work-times span { font-size: .85rem; }
-        .kux-work-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 12px 12px; }
-        .kux-work-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 12px 12px; }
-        .kux-work-skill { padding: 10px 12px; }
+        .kux-work-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 0 0; }
+        .kux-work-skill { margin: 12px -12px -12px; padding: 10px 12px; }
         .kux-ticket-veil { padding: 0; }
         .kux-ticket-modal { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100dvh; border-radius: 0; }
         .kux-ticket-tray { padding: 14px; }
@@ -726,10 +742,18 @@
                 {% if cards|length > 1 %}
                     <p class="kux-work-intro">{{ translations.recipe_work_intro|e|replace({'%n': cards|length, '%p': piecesSpan})|raw }}</p>
                 {% endif %}
+                {# Chaque préparation est une liste déroulante : un appui sur son bandeau l'ouvre ou la ferme (la première est
+                   ouverte). Le bandeau garde la quantité et le résumé, même fermé. Dedans, « Recette » et « Mise en œuvre »
+                   montrent une page chacun. Le ticket imprimé reprend toujours tout. #}
+                {% import _self as workText %}
                 {% for card in cards %}
                     {% set user = card.used_by is defined and card.used_by ? cards[card.used_by - 1] : null %}
-                    <article class="kux-work-card{{ card.final ? ' is-final' }}" data-kux-work="{{ card.number }}" aria-labelledby="kuxWork{{ card.number }}">
-                        <header>
+                    {% set open = loop.first %}
+                    {% set nRows = card.rows|length %}{% set nSteps = card.steps|length %}{% set nTimes = card.times|length %}
+                    {% set rowsText = nRows ? workText.count(translations, 'recipe_work_n_ingredients', nRows) : translations.recipe_work_none_ingredients %}
+                    {% set stepsText = nSteps ? workText.count(translations, 'recipe_work_n_steps', nSteps) : translations.recipe_work_none_steps %}
+                    <article class="kux-work-card{{ card.final ? ' is-final' }}{{ open ? ' is-open' }}" data-kux-work="{{ card.number }}" aria-labelledby="kuxWork{{ card.number }}">
+                        <header data-kux-work-head>
                             <span class="kux-work-num" aria-hidden="true">{{ card.number }}</span>
                             <div>
                                 <h4 id="kuxWork{{ card.number }}">{{ card.final and cards|length > 1 ? translations.recipe_work_assembly|replace({'%s': card.name}) : card.name }}</h4>
@@ -737,30 +761,29 @@
                                     {%- if card.final -%}{{ translations.recipe_work_product }}
                                     {%- else -%}
                                         {{ user and not user.final ? translations.recipe_work_sub_of|replace({'%d': user.number}) : translations.recipe_work_sub }}
-                                        {%- if card.batch %}, {{ translations.recipe_work_batch|replace({'%s': card.batch|number_format(card.batch == card.batch|round ? 0 : 1, decimalSep, ' ') ~ ' ' ~ card.unit}) }}{% endif -%}
+                                        {%- if card.batch %}, {{ translations.recipe_work_batch|replace({'%s': card.batch|number_format(card.batch == card.batch|round ? 0 : 1, decimalSep, ' ') ~ ' ' ~ card.unit}) }}{% endif -%}
                                     {%- endif -%}
                                 </small>
+                                <small class="kux-work-sum">{{ rowsText }}, {{ stepsText }}</small>
                             </div>
                             <div class="kux-work-amount">
                                 {% if card.final %}
-                                    {% if recipePieces %}{{ piecesSpan }}<small>{{ translations.recipe_work_to_make }}</small>{% endif %}
+                                    {% if recipePieces %}{{ piecesSpan }} <small>{{ translations.recipe_work_to_make }}</small>{% endif %}
                                 {% elseif card.quantity is not null %}
-                                    <span data-kux-ingredient="{{ card.quantity }}">{{ card.quantity|round(3) }}</span> {{ card.unit }}
+                                    <span data-kux-ingredient="{{ card.quantity }}">{{ card.quantity|round(3) }}</span>&nbsp;{{ card.unit }}
                                     {% if recipePieces %}<small>{{ translations.recipe_work_for|e|replace({'%p': piecesSpan})|raw }}</small>{% endif %}
                                 {% else %}
-                                    <span class="text-muted">{{ card.raw }} {{ card.unit }}</span>
+                                    <span class="text-muted">{{ card.raw }}&nbsp;{{ card.unit }}</span>
                                 {% endif %}
                             </div>
+                            <button type="button" class="kux-work-chev" data-kux-work-toggle aria-expanded="{{ open ? 'true' : 'false' }}" aria-controls="kuxWorkBody{{ card.number }}" aria-labelledby="kuxWork{{ card.number }}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
                         </header>
-                        {% if card.times %}
-                            <div class="kux-work-times">
-                                {% for time in card.times %}
-                                    <div><span>{{ time[0] }}</span>{% if time[2] %}<strong>{{ time[2] }}</strong>{% endif %}</div>
-                                {% endfor %}
+                        <div class="kux-work-body" id="kuxWorkBody{{ card.number }}"{{ open ? '' : ' hidden' }}>
+                            <div class="kux-work-tabs" role="tablist" aria-labelledby="kuxWork{{ card.number }}">
+                                <button type="button" role="tab" id="kuxWorkTabRecipe{{ card.number }}" aria-controls="kuxWorkRecipe{{ card.number }}" aria-selected="true" tabindex="0"><span>{{ translations.recipe_work_tab_recipe }}</span> <small>{{ rowsText }}</small></button>
+                                <button type="button" role="tab" id="kuxWorkTabSteps{{ card.number }}" aria-controls="kuxWorkSteps{{ card.number }}" aria-selected="false" tabindex="-1"><span>{{ translations.recipe_work_tab_steps }}</span> <small>{{ stepsText }}{% if nTimes %}, {{ workText.count(translations, 'recipe_work_n_times', nTimes) }}{% endif %}</small></button>
                             </div>
-                        {% endif %}
-                        <div class="kux-work-cols">
-                            <section>
+                            <section class="kux-work-page" role="tabpanel" id="kuxWorkRecipe{{ card.number }}" aria-labelledby="kuxWorkTabRecipe{{ card.number }}">
                                 <h5>{{ recipePieces ? translations.recipe_work_ingredients|e|replace({'%p': piecesSpan})|raw : translations.recipe_work_ingredients_plain }}</h5>
                                 {% for row in card.rows %}
                                     <div class="kux-work-row{{ row.ref ? ' is-sub' }}">
@@ -769,36 +792,44 @@
                                             {%- elseif row.allergens %}<em>{{ row.allergens|join(', ') }}</em>{% endif -%}
                                         </span>
                                         {% if row.quantity is null %}
-                                            <b class="text-muted">{{ row.raw }} {{ row.unit }}</b>
+                                            <b class="text-muted">{{ row.raw }}&nbsp;{{ row.unit }}</b>
                                         {% else %}
-                                            <b><span data-kux-ingredient="{{ row.quantity }}">{{ row.quantity|round(3) }}</span> {{ row.unit }}</b>
+                                            <b><span data-kux-ingredient="{{ row.quantity }}">{{ row.quantity|round(3) }}</span>&nbsp;{{ row.unit }}</b>
                                         {% endif %}
                                     </div>
                                 {% else %}
                                     <p class="kux-work-empty">{{ translations.recipe_work_no_ingredients }}</p>
                                 {% endfor %}
                             </section>
-                            <section>
+                            <section class="kux-work-page" role="tabpanel" id="kuxWorkSteps{{ card.number }}" aria-labelledby="kuxWorkTabSteps{{ card.number }}" hidden>
+                                {% if card.times %}
+                                    <div class="kux-work-times">
+                                        {% for time in card.times %}
+                                            <div><span>{{ time[0] }}</span>{% if time[2] %}<strong>{{ time[2] }}</strong>{% endif %}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                                 <h5>{{ translations.recipe_work_steps }}</h5>
                                 {% if card.steps %}
                                     <ol class="kux-work-steps">
-                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step }}</p></li>{% endfor %}
+                                        {# « 150 °C », « 35 % » : le nombre garde son unité sur la même ligne. #}
+                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step|replace({' °': ' °', ' %': ' %'}) }}</p></li>{% endfor %}
                                     </ol>
                                 {% else %}
                                     <p class="kux-work-empty">{{ translations.recipe_work_no_steps }}</p>
                                 {% endif %}
+                                {% if card.photos %}
+                                    <div class="kux-work-photos">
+                                        {% for photo in card.photos %}
+                                            <div><img src="{{ photo }}" alt="{{ card.name }} – {{ translations.kux_photos|lower }} {{ loop.index }}" class="fiche-zoomable" loading="lazy" onclick="ficheLightboxOpen(this)" onerror="ficheImgErrorSmall(this)"></div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if card.competences %}
+                                    <p class="kux-work-skill">{{ card.competences|length > 1 ? translations.recipe_work_competences : translations.recipe_work_competence }} <b>{{ card.competences|join(', ') }}</b></p>
+                                {% endif %}
                             </section>
                         </div>
-                        {% if card.photos %}
-                            <div class="kux-work-photos">
-                                {% for photo in card.photos %}
-                                    <div><img src="{{ photo }}" alt="{{ card.name }} – {{ translations.kux_photos|lower }} {{ loop.index }}" class="fiche-zoomable" loading="lazy" onclick="ficheLightboxOpen(this)" onerror="ficheImgErrorSmall(this)"></div>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                        {% if card.competences %}
-                            <p class="kux-work-skill">{{ card.competences|length > 1 ? translations.recipe_work_competences : translations.recipe_work_competence }} <b>{{ card.competences|join(', ') }}</b></p>
-                        {% endif %}
                     </article>
                 {% endfor %}
 
@@ -1081,6 +1112,43 @@
         }
     });
 })();
+// Mises en œuvre : un appui sur le bandeau d'une préparation l'ouvre ou la ferme. À l'ouverture, le focus va à l'onglet choisi
+// et la carte remonte sous les barres si ses onglets sont cachés ; à la fermeture, il reste sur la flèche. « Recette » et
+// « Mise en œuvre » montrent une page chacun (au clavier : flèches gauche et droite, Début, Fin).
+(function(){
+    const topbar=document.querySelector('.app-topbar'),nav=document.querySelector('.fiche-section-nav'),tabbar=document.querySelector('.app-tabbar-bar');
+    const visibleTop=()=>Math.max(topbar?topbar.getBoundingClientRect().bottom:0,nav&&getComputedStyle(nav).position==='sticky'?nav.getBoundingClientRect().bottom:0)+8;
+    const visibleBottom=()=>innerHeight-(tabbar&&getComputedStyle(tabbar).position==='fixed'?tabbar.offsetHeight:0)-8;
+    for(const card of document.querySelectorAll('.kux-work-card')){
+        const head=card.querySelector('[data-kux-work-head]'),toggle=card.querySelector('[data-kux-work-toggle]');
+        const body=toggle&&document.getElementById(toggle.getAttribute('aria-controls'));
+        if(!head||!body)continue;
+        const tabs=[...body.querySelectorAll('[role="tab"]')];
+        const select=(tab,focus)=>{
+            for(const item of tabs){
+                const selected=item===tab;
+                item.setAttribute('aria-selected',String(selected));item.tabIndex=selected?0:-1;
+                document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
+            }
+            if(focus)tab.focus();
+        };
+        const setOpen=open=>{
+            body.hidden=!open;card.classList.toggle('is-open',open);toggle.setAttribute('aria-expanded',String(open));
+            if(!open){toggle.focus({preventScroll:true});return;}
+            const tab=tabs.find(item=>item.getAttribute('aria-selected')==='true')||tabs[0];
+            if(tab.parentElement.getBoundingClientRect().bottom>visibleBottom())scrollBy({top:head.getBoundingClientRect().top-visibleTop()});
+            tab.focus({preventScroll:true});
+        };
+        head.addEventListener('click',event=>{if(!event.target.closest('a'))setOpen(body.hidden);});
+        body.querySelector('[role="tablist"]').addEventListener('click',event=>{const tab=event.target.closest('[role="tab"]');if(tab)select(tab,true);});
+        body.querySelector('[role="tablist"]').addEventListener('keydown',event=>{
+            const index=tabs.indexOf(document.activeElement);
+            if(index<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+            event.preventDefault();
+            select(tabs[event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length],true);
+        });
+    }
+})();
 // Ce qui partira vers la caisse : chaque ligne du ticket tel qu'il est affiché (déjà au nombre de pièces choisi, dans la langue
 // de la tablette), avec sa mise en forme. Format décrit dans docs/recipe-ticket-pos.md.
 function recipeTicketPayload() {
@@ -1138,3 +1206,8 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 {% endblock %}
+
+{# « 2 ingrédients », « 1 étape » : _one pour 1, _few pour 2 à 4 (sauf 12 à 14, pour le polonais), _many sinon. #}
+{% macro count(translations, key, n) -%}
+    {{- attribute(translations, key ~ '_' ~ (n == 1 ? 'one' : (n % 10 in 2..4 and n % 100 not in 12..14 ? 'few' : 'many')))|replace({'%d': n}) -}}
+{%- endmacro %}

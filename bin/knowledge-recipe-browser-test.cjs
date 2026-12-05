@@ -1,5 +1,6 @@
 // Product sheet, « Quantités et mise en œuvre »: the piece count brings every card along (sub-recipes and their elements, the
-// « pour 7 pièces » texts, the ticket), and « Imprimer la recette » opens the ticket preview in one tap (focus on its title, Escape,
+// « pour 7 pièces » texts, the ticket), even closed ones. Each card is a drop-down that one tap on its band opens or closes (the
+// focus goes to its chosen tab), with « Recette » and « Mise en œuvre » as one page each. « Imprimer la recette » opens the ticket preview in one tap (focus on its title, Escape,
 // « Fermer » or a tap beside it close it and give the focus back). Fixture written by bin/knowledge-recipe-test.php (fictitious).
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..'), dir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(require('node:os').tmpdir(), 'kitchen-day-mvp');
@@ -35,14 +36,66 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             eq([clean(await card(3).locator('.kux-work-amount small').textContent()), clean(await card(5).locator('.kux-work-amount').innerText()), clean(await page.locator('.kux-work-intro').textContent())],
                 ['pour 7 pièces', '7 pièces à produire', '5 préparations, dans l’ordre du travail. Chaque carte montre ses quantités pour 7 pièces, ses temps, ses étapes et ses photos.'], width + ' px: the texts follow the count');
             eq(clean(await card(2).locator('header h4 + small').textContent()), 'Sous-recette de la préparation 3, lot de base 200 g');
-            eq(await card(1).locator('.kux-work-times > div').evaluateAll(tiles => new Set(tiles.map(t => Math.round(t.getBoundingClientRect().width))).size), 1, width + ' px: equal time tiles');
             eq(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + ' px: nothing wider than the screen');
-            eq(await page.locator('.kux-work-card').evaluateAll(list => list.every(c => { const h = c.querySelector('header'), n = h.querySelector('.kux-work-num').getBoundingClientRect(), t = h.querySelector('h4').getBoundingClientRect(), a = h.querySelector('.kux-work-amount').getBoundingClientRect(); return n.right <= t.left && (t.right <= a.left + 1 || t.bottom <= a.top + 1); })), true, width + ' px: number, title and amount do not collide');
+            // Number, title, amount and arrow never overlap, open or closed; nothing in the band is cut.
+            eq(await page.locator('.kux-work-card').evaluateAll(list => list.every(c => {
+                const h = c.querySelector('header'), boxes = [h.querySelector('.kux-work-num'), h.querySelector('h4').parentElement, h.querySelector('.kux-work-amount'), h.querySelector('.kux-work-chev')].map(e => e.getBoundingClientRect());
+                return boxes.every((a, i) => boxes.every((b, j) => j <= i || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)) && h.querySelector('.kux-work-amount').scrollWidth <= h.querySelector('.kux-work-amount').clientWidth + 1;
+            })), true, width + ' px: number, title, amount and arrow do not collide');
+            eq(await page.locator('.kux-work-card header h4 + small').evaluateAll(list => list.map(e => /\d\s*$/.test(e.innerText.split('\n')[0]))), [false, false, false, false, false], width + ' px: no unit left alone on a line');
+
+            // The drop-downs: the first preparation open on « Recette », the others closed but still summed up.
+            const toggles = page.locator('[data-kux-work-toggle]');
+            eq(await toggles.evaluateAll(list => list.map(b => b.getAttribute('aria-expanded'))), ['true', 'false', 'false', 'false', 'false'], width + ' px: the first preparation open, the others closed');
+            eq([await page.locator('#kuxWorkBody2').isVisible(), clean(await card(2).locator('.kux-work-sum').textContent()), clean(await card(4).locator('.kux-work-sum').textContent())], [false, '2 ingrédients, 3 étapes', '1 ingrédient, pas d’étape'], width + ' px: closed, the band still says what is inside');
+            eq(await page.locator('#kuxWorkSteps2 .kux-work-steps p').first().textContent(), 'Torréfier les noisettes 15 min à 150\u00a0°C.', width + ' px: « 150 °C » stays on one line');
+            eq(await page.locator('#kuxWorkBody1 [role="tab"]').evaluateAll(list => new Set(list.map(t => Math.round(t.getBoundingClientRect().width))).size), 1, width + ' px: two equal tabs');
+            eq([await page.locator('#kuxWorkRecipe1').isVisible(), await page.locator('#kuxWorkSteps1').isVisible()], [true, false], width + ' px: « Recette » shows its page alone');
+            // « Mise en œuvre »: its own page (times, steps, photos, competence), the focus stays on the chosen tab.
+            await page.locator('#kuxWorkTabSteps1').click();
+            eq([await page.locator('#kuxWorkRecipe1').isVisible(), await page.locator('#kuxWorkSteps1').isVisible(), await page.evaluate(() => document.activeElement.id), await page.locator('#kuxWorkTabSteps1').getAttribute('aria-selected')], [false, true, 'kuxWorkTabSteps1', 'true'], width + ' px: « Mise en œuvre » shows its page alone');
+            eq([await page.locator('#kuxWorkSteps1 .kux-work-steps li').count(), await page.locator('#kuxWorkSteps1 img').count(), (await page.locator('#kuxWorkSteps1 .kux-work-skill').count()) === 1], [4, 2, true], width + ' px: steps, photos and competence on that page');
+            eq(await card(1).locator('.kux-work-times > div').evaluateAll(tiles => new Set(tiles.map(t => Math.round(t.getBoundingClientRect().width))).size), 1, width + ' px: equal time tiles');
             // No word cut in two: every time label fits on its line.
-            eq(await page.locator('.kux-work-times span').evaluateAll(list => list.every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.8)), true, width + ' px: time labels on one line, no word cut');
-            await page.addStyleTag({ content: '.app-tabbar-bar{display:none!important}' });
+            eq(await page.locator('#kuxWorkSteps1 .kux-work-times span').evaluateAll(list => list.length === 3 && list.every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.8)), true, width + ' px: time labels on one line, no word cut');
+            await page.keyboard.press('ArrowLeft');
+            eq([await page.evaluate(() => document.activeElement.id), await page.locator('#kuxWorkRecipe1').isVisible()], ['kuxWorkTabRecipe1', true], width + ' px: arrow keys move between the tabs');
+            // One tap anywhere on a band opens it, the focus goes to its tab; one more tap closes it, the focus on its arrow.
+            await card(2).locator('header h4').click();
+            eq([await toggles.nth(1).getAttribute('aria-expanded'), await page.locator('#kuxWorkBody2').isVisible(), await page.evaluate(() => document.activeElement.id)], ['true', true, 'kuxWorkTabRecipe2'], width + ' px: one tap on the band opens it, focus on « Recette »');
+            await page.locator('#kuxWorkTabSteps2').click();
+            await card(2).locator('.kux-work-amount').click();
+            eq([await toggles.nth(1).getAttribute('aria-expanded'), await page.locator('#kuxWorkBody2').isVisible(), await page.evaluate(() => document.activeElement.getAttribute('aria-controls'))], ['false', false, 'kuxWorkBody2'], width + ' px: one more tap closes it, focus on its arrow');
+            await card(2).locator('header').click();
+            eq([await page.evaluate(() => document.activeElement.id), await page.locator('#kuxWorkSteps2').isVisible()], ['kuxWorkTabSteps2', true], width + ' px: reopened, it remembers the tab');
+            await card(2).locator('header').click();
+            // From the keyboard: the arrow is a button.
+            await toggles.nth(2).focus(); await page.keyboard.press('Enter');
+            eq([await toggles.nth(2).getAttribute('aria-expanded'), await page.evaluate(() => document.activeElement.id)], ['true', 'kuxWorkTabRecipe3'], width + ' px: Enter on the arrow opens it');
+            await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Space');
+            eq(await toggles.nth(2).getAttribute('aria-expanded'), 'false', width + ' px: Space on the arrow closes it');
+            // A band low on the screen: opened, its card comes up so that the tabs are in view.
+            await page.evaluate(() => { const bar = document.querySelector('.app-tabbar-bar'), h = document.querySelector('[data-kux-work="5"] header'); scrollBy(0, h.getBoundingClientRect().bottom - (innerHeight - (bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0) - 4)); });
+            await card(5).locator('header h4').click();
+            // The page scrolls smoothly: wait for the tabs to settle in view.
+            eq(await page.waitForFunction(() => { const bar = document.querySelector('.app-tabbar-bar'), r = document.querySelector('#kuxWorkBody5 [role="tablist"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - (bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0); }, null, { timeout: 3000 }).then(() => true, () => false), true, width + ' px: the opened card comes into view');
+            await card(5).locator('header h4').click();
+            // Closed cards follow the piece count too.
+            await page.locator('#ficheRecipePieces').fill('14');
+            eq([(await rows(3))['Noisettes concassées'], await amount(2)], ['485 g', '162 g'], width + ' px: closed cards follow the count');
+            await page.locator('#ficheRecipePieces').fill('7');
+            await page.addStyleTag({ content: '.app-tabbar-bar{display:none!important}html{scroll-behavior:auto!important}' });
+            await page.evaluate(() => scrollTo(0, 0));
             if (width === 1024) await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, 'recipe-work-1024.png') });
             else await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, 'recipe-work-390.png') });
+            // « Mise en œuvre » open: the ganache on the tablet, the praliné on the phone.
+            const shown = width < 1000 ? 2 : 1;
+            if (shown === 2) await card(2).locator('header h4').click();
+            await page.locator('#kuxWorkTabSteps' + shown).click();
+            await page.evaluate(() => scrollTo(0, 0));
+            await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, `recipe-work-steps-${width}.png`) });
+            await page.locator('#kuxWorkTabRecipe' + shown).click();
+            if (shown === 2) await card(2).locator('header h4').click();
 
             // The ticket.
             const open = page.locator('[data-kux-print-open]'), veil = page.locator('#kuxRecipeTicket');
@@ -75,9 +128,10 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             eq(clean(await card(5).locator('.kux-work-amount').innerText()), '1 pièce à produire', width + ' px: back to one piece, singular');
             await page.locator('#ficheRecipePieces').fill('14');
             eq((await rows(1))['Crème 35 %'], '538 g', 'Typing the count works too');
+            eq(await page.locator('[data-kux-ticket] [data-kux-line="step"]').count(), 14, width + ' px: the ticket keeps every step, open or closed');
             eq(errors, []);
             await page.close();
         }
-        console.log('Knowledge recipe browser: ' + checks + ' checks PASS (work cards follow the piece count, singular, ticket preview opens and closes with focus, payload for the till, 1024/390 px)');
+        console.log('Knowledge recipe browser: ' + checks + ' checks PASS (work cards follow the piece count, singular, one-tap drop-downs with Recette / Mise en œuvre tabs, ticket preview opens and closes with focus, payload for the till, 1024/390 px)');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

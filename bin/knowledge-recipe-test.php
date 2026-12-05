@@ -112,13 +112,24 @@ foreach(['fr','pl','en','nl','it'] as $lang){
  $check($xp->query('//div[@id="kuxRecipeTicket"][@hidden]//*[@role="dialog"][@aria-modal="true"]')->length===1,$lang.': the ticket is a modal, closed at first');
  $check($xp->query('//*[@data-kux-ticket]//*[@data-kux-line="preparation"]')->length===5&&$xp->query('//*[@data-kux-ticket]//*[@data-kux-line="step"]')->length===14,$lang.': the ticket lists the five preparations and their 14 steps');
  $check($xp->query('//div[@id="kuxRecipeTicket"]//button[@disabled][@aria-describedby="kuxRecipeTicketDev"]')->length===1,$lang.': sending to the till stays disabled, with why');
+ // Each preparation is a drop-down: the first one open, the others closed; inside, « Recette » shown, « Mise en œuvre » hidden.
+ $check($xp->query('//article[@data-kux-work="1"]//button[@data-kux-work-toggle][@aria-expanded="true"][@aria-controls="kuxWorkBody1"]')->length===1&&$xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1,$lang.': the first preparation is open');
+ $check($xp->query('//button[@data-kux-work-toggle][@aria-expanded="false"]')->length===4&&$xp->query('//div[contains(@class,"kux-work-body")][@hidden]')->length===4,$lang.': the other four are closed');
+ $check($xp->query('//*[@role="tablist"][count(button[@role="tab"])=2]')->length===5&&$xp->query('//button[@role="tab"][@aria-selected="true"][starts-with(@id,"kuxWorkTabRecipe")]')->length===5,$lang.': two tabs per preparation, « Recette » chosen');
+ $check($xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkSteps")][@hidden]')->length===5&&$xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkRecipe")][not(@hidden)]')->length===5,$lang.': one page per tab');
+ $check($xp->query('//section[@id="kuxWorkSteps1"]//ol/li')->length===4&&$xp->query('//section[@id="kuxWorkSteps1"]//*[contains(@class,"kux-work-times")]')->length===1&&$xp->query('//section[@id="kuxWorkRecipe1"]//div[contains(@class,"kux-work-row")]')->length===2,$lang.': ingredients under « Recette », times and steps under « Mise en œuvre »');
  $check(!str_contains($html,'recipe_work_')&&!str_contains($html,'recipe_print_')&&!str_contains($html,'recipe_ticket_'),$lang.': every text translated');
  if($lang==='fr'){
   $check($xpText($xp,'//article[@data-kux-work="2"]//header//small')==='Sous-recette de la préparation 3, lot de base 200 g','fr: the praliné says where it goes and its batch');
   $check($xpText($xp,'//article[@data-kux-work="5"]//h4')==='Montage : Bûche praliné 16 cm','fr: the product card is the assembly');
+  $check([$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//article[@data-kux-work="4"]//small[contains(@class,"kux-work-sum")]')]===['2 ingrédients, 4 étapes','1 ingrédient, pas d’étape'],'fr: the closed band sums up the preparation');
+  $check([$xpText($xp,'//button[@id="kuxWorkTabRecipe1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps4"]')]===['Recette 2 ingrédients','Mise en œuvre 4 étapes, 3 temps','Mise en œuvre pas d’étape'],'fr: each tab says what it holds');
   $check(str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Allergènes : nuts, milk')&&str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Document interne, non fiscal'),'fr: allergens and « non fiscal » on the ticket');
   $check(str_contains($html,'docs/recipe-ticket-pos.md'),'fr: the code points the developer to the POS note');
   file_put_contents($dir.'/kitchen-recipe.html',$html);
+ }
+ if($lang==='pl'){
+  $check([$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//article[@data-kux-work="3"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//button[@id="kuxWorkTabSteps2"]')]===['2 składniki, 4 kroki','5 składników, 3 kroki','Wykonanie 3 kroki, 3 czasy'],'pl: plural forms for 2 to 4 and for 5');
  }
 }
 // Only one card (no sub-recipe): no intro, the card is named after the product.
@@ -126,4 +137,5 @@ GlobalRegistry::set('lang_code','fr');ob_start();$controller->view('knowledge/pr
 $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8">'.$html);$xp=new DOMXPath($dom);
 $check($xp->query('//article[@data-kux-work]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//h4')==='Croissant'&&$xp->query('//*[contains(@class,"kux-work-intro")]')->length===0,'A single recipe: one card named after the product, no intro');
 $check(str_contains($xpText($xp,'//article[@data-kux-work="1"]//*[contains(@class,"kux-work-empty")]'),'Aucune étape'),'No steps recorded: the card says so');
+$check($xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]')==='1 ingrédient, pas d’étape','A single recipe: its card is open, « 1 ingrédient » in the singular');
 echo "PASS: $count recipe work-plan checks\n";

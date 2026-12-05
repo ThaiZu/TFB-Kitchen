@@ -26,8 +26,8 @@ Ce que le ticket contient déjà :
 - pour chaque préparation, son numéro, son nom, sa quantité, ses ingrédients, ses temps et ses étapes numérotées ;
 - les allergènes et la mention « Document interne, non fiscal ».
 
-Les tests sont `bin/knowledge-recipe-test.php` (98 vérifications) et
-`bin/knowledge-recipe-browser-test.cjs` (74 vérifications, à 1024 et 390 px).
+Les tests sont `bin/knowledge-recipe-test.php` (127 vérifications) et
+`bin/knowledge-recipe-browser-test.cjs` (108 vérifications, à 1024 et 390 px).
 Le test navigateur vérifie aussi `recipeTicketPayload()`.
 
 ## 2. Ce qui manque, et pourquoi la Cuisine ne le fait pas elle-même
