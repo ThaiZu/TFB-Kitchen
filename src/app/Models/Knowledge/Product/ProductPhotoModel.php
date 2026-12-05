@@ -11,12 +11,13 @@ class ProductPhotoModel implements JsonSerializable
     private $photo_2_path;
     private $photo_3_path;
 
+    // The API names them main_photo, photo_1… (OpenAPI PrTechnicalSheet.photos); older answers used *_path.
     public function __construct($data)
     {
-        $this->main_photo_path = $data['main_photo_path'] ?? null;
-        $this->photo_1_path = $data['photo_1_path'] ?? null;
-        $this->photo_2_path = $data['photo_2_path'] ?? null;
-        $this->photo_3_path = $data['photo_3_path'] ?? null;
+        $this->main_photo_path = $data['main_photo_path'] ?? $data['main_photo'] ?? null;
+        $this->photo_1_path = $data['photo_1_path'] ?? $data['photo_1'] ?? null;
+        $this->photo_2_path = $data['photo_2_path'] ?? $data['photo_2'] ?? null;
+        $this->photo_3_path = $data['photo_3_path'] ?? $data['photo_3'] ?? null;
     }
 
     public function jsonSerialize(): mixed

@@ -425,15 +425,90 @@
     .fiche-section .bk-note { padding: 16px 26px; }
     .fiche-plano-title { margin: 0; }
 
-    /* Temps de préparation : tuiles égales, libellé puis durée. */
-    .prep-types { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-    .prep-type {
-        flex: 1 1 calc((100% - 20px) / 3); min-width: 0;
-        display: grid; gap: 3px; align-content: start;
-        padding: 10px 12px; background: #f7f3ee; border: 1px solid #e6dbcf; border-radius: 10px;
-        font-size: .85rem; color: #6f655c; overflow-wrap: anywhere;
+    /* Quantités et mise en œuvre : une carte par préparation (maquette A). Formes : rectangles aux coins arrondis,
+       tuiles égales, pas de bande de couleur sur la tranche ; l'état se lit au fond du bandeau. */
+    .kux-work-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; margin-bottom: 10px; }
+    .kux-work-top.is-print-only { grid-template-columns: auto; justify-content: start; }
+    .kux-work-top .kux-yield { margin: 0; }
+    .kux-print-open {
+        display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+        min-height: 64px; padding: 8px 18px; border: 1px solid #8d1d2c; border-radius: 10px; background: #fff;
+        color: #8d1d2c; font: inherit; font-weight: 600; text-align: left; touch-action: manipulation;
     }
-    .prep-type strong { font-size: 1.08rem; font-weight: 600; color: #241f1c; }
+    .kux-print-open span { display: flex; align-items: center; gap: 8px; }
+    .kux-print-open small { font-weight: 400; font-size: .75rem; color: #6f665f; }
+    .kux-print-open:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 2px; }
+    .kux-work-intro { margin: 0 0 14px; color: #6f665f; font-size: .92rem; }
+    .kux-work-card { border: 1px solid #e6ddd4; border-radius: 12px; background: #fff; margin: 0 0 14px; overflow: hidden; color: #2b2623; }
+    .kux-work-card > header { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; background: #fff8e1; }
+    .kux-work-card.is-final > header { background: #f6e5e7; }
+    .kux-work-num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: #fff; border: 1px solid #e9d9a6; font-weight: 600; font-size: 1.1rem; }
+    .kux-work-card.is-final .kux-work-num { border-color: #e6c3c8; color: #8d1d2c; }
+    .kux-work-card h4 { margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; letter-spacing: 0; text-transform: none; overflow-wrap: break-word; }
+    .kux-work-card header small { display: block; color: #6f665f; font-size: .8rem; margin-top: 2px; }
+    .kux-work-amount { text-align: right; font-weight: 600; font-size: 1.15rem; line-height: 1.15; white-space: nowrap; }
+    .kux-work-amount small { display: block; font-weight: 400; font-size: .78rem; color: #6f665f; margin: 2px 0 0; }
+    .kux-work-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; padding: 12px 14px 0; }
+    .kux-work-times div { border: 1px solid #e6ddd4; border-radius: 8px; padding: 8px 10px; background: #f7f2ed; text-align: center; min-width: 0; }
+    .kux-work-times span { display: block; font-size: .78rem; color: #6f665f; }
+    .kux-work-times strong { font-weight: 600; }
+    .kux-work-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; padding: 12px 14px 14px; }
+    .kux-work-cols h5 { margin: 0 0 6px; font-family: inherit; font-size: .82rem; font-weight: 600; color: #6f665f; letter-spacing: 0; text-transform: none; }
+    .kux-work-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #e6ddd4; font-size: .92rem; }
+    .kux-work-row:last-child { border-bottom: 0; }
+    .kux-work-row > span { overflow-wrap: break-word; }
+    .kux-work-row b { font-weight: 600; white-space: nowrap; }
+    .kux-work-row em { display: block; font-style: normal; font-size: .74rem; color: #8d1d2c; }
+    .kux-work-row.is-sub > span { font-weight: 600; }
+    .kux-work-row.is-sub small { display: block; font-size: .74rem; color: #6f665f; font-weight: 400; }
+    .kux-work-steps { list-style: none; margin: 0; padding: 0; }
+    .kux-work-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 6px 0; font-size: .92rem; line-height: 1.4; }
+    .kux-work-steps li > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: #f7f2ed; border: 1px solid #e6ddd4; font-weight: 600; font-size: .82rem; }
+    .kux-work-steps p { margin: 0; overflow-wrap: break-word; }
+    .kux-work-empty { margin: 6px 0 0; color: #6f665f; font-size: .88rem; }
+    .kux-work-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 170px)); gap: 8px; padding: 0 14px 14px; }
+    .kux-work-photos > div { display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: 8px; border: 1px solid #e6ddd4; background: #f7f2ed; overflow: hidden; }
+    .kux-work-photos img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+    .kux-work-skill { margin: 0; padding: 10px 14px; border-top: 1px solid #e6ddd4; font-size: .85rem; color: #6f665f; }
+    .kux-work-skill b { color: #2b2623; font-weight: 600; }
+
+    /* Aperçu du ticket : le papier de 80 mm à gauche, l'explication et les boutons à droite. */
+    .kux-ticket-veil { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 24px; background: rgba(43,38,35,.45); }
+    .kux-ticket-veil[hidden] { display: none; }
+    .kux-ticket-modal { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); width: min(900px, 100%); height: min(860px, calc(100dvh - 48px)); background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,.25); color: #2b2623; }
+    .kux-ticket-tray { background: #ece6df; padding: 20px; overflow: auto; min-height: 0; }
+    .kux-ticket-tray:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: -3px; }
+    .kux-ticket {
+        width: 330px; max-width: 100%; margin: 0 auto; padding: 18px 16px 26px; background: #fff; color: #111;
+        font: 12.5px/1.45 "DejaVu Sans Mono", "Courier New", monospace; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+        clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px));
+    }
+    .kux-ticket .c { text-align: center; }
+    .kux-ticket .b { font-weight: 700; }
+    /* Les titres en capitales comme sur les tickets de caisse ; la quantité garde son unité (g, pcs). */
+    .kux-ticket .up:not(.l), .kux-ticket .l.up > span:first-child { text-transform: uppercase; }
+    .kux-ticket .big { font-size: 15px; font-weight: 700; }
+    .kux-ticket hr { border: 0; border-top: 1px dashed #111; margin: 8px 0; opacity: 1; }
+    .kux-ticket .l { display: flex; justify-content: space-between; gap: 10px; }
+    .kux-ticket .l > span:first-child { min-width: 0; overflow-wrap: break-word; }
+    .kux-ticket .l > span:last-child { white-space: nowrap; }
+    .kux-ticket .i { padding-left: 2ch; }
+    .kux-ticket .s { padding-left: 2ch; display: grid; grid-template-columns: 3ch minmax(0, 1fr); }
+    .kux-ticket-side { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; overflow: auto; min-height: 0; }
+    .kux-ticket-side h2 { margin: 0; font-family: inherit; font-size: 1.3rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .kux-ticket-side h2:focus { outline: none; }
+    .kux-ticket-side p { margin: 0; color: #6f665f; font-size: .92rem; line-height: 1.45; }
+    .kux-ticket-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .kux-ticket-facts div { border: 1px solid #e6ddd4; border-radius: 8px; background: #f7f2ed; padding: 8px 10px; text-align: center; }
+    .kux-ticket-facts span { display: block; font-size: .76rem; color: #6f665f; }
+    .kux-ticket-facts strong { font-weight: 600; }
+    .kux-ticket-side .kux-ticket-dev { border: 1px solid #e9d9a6; background: #fff8e1; border-radius: 10px; padding: 10px 12px; font-size: .86rem; color: #5b4a1d; }
+    .kux-ticket-dev b { font-weight: 600; }
+    .kux-ticket-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kux-ticket-actions button { min-height: 56px; border-radius: 10px; border: 1px solid #cfc5bb; background: #fff; color: #2b2623; font: inherit; font-weight: 600; touch-action: manipulation; }
+    .kux-ticket-actions .is-primary { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
+    .kux-ticket-actions .is-primary:disabled { opacity: .5; }
+    .kux-ticket-actions button:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 2px; }
 
     @media (max-width: 700px) {
         .fiche-identity { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
@@ -447,8 +522,26 @@
         .fiche-section .fiche-sec, .fiche-section .fiche-plano { padding: 12px 16px 18px; }
         .fiche-section .bk-card { margin: 12px 16px; }
         .fiche-section .bk-note { padding: 12px 16px; }
-        .prep-types { gap: 8px; }
-        .prep-type { flex-basis: calc((100% - 16px) / 3); padding: 9px 10px; }
+        .kux-work-top { grid-template-columns: minmax(0, 1fr); }
+        .kux-print-open { min-height: 56px; }
+        .kux-work-card > header { grid-template-columns: 40px minmax(0, 1fr); padding: 10px 12px; }
+        .kux-work-num { width: 40px; height: 40px; }
+        .kux-work-amount { grid-column: 2; text-align: left; font-size: 1.05rem; }
+        .kux-work-amount small { display: inline; margin-left: 6px; }
+        /* Trois tuiles côte à côte couperaient « Foisonnement » : une ligne pleine largeur par temps, libellé puis durée. */
+        .kux-work-times { padding: 10px 12px 0; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        .kux-work-times div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 10px; text-align: left; }
+        .kux-work-times span { font-size: .85rem; }
+        .kux-work-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 12px 12px; }
+        .kux-work-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 12px 12px; }
+        .kux-work-skill { padding: 10px 12px; }
+        .kux-ticket-veil { padding: 0; }
+        .kux-ticket-modal { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100dvh; border-radius: 0; }
+        .kux-ticket-tray { padding: 14px; }
+        .kux-ticket-side { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); gap: 10px; overflow: visible; }
+        .kux-ticket-side > p:not(.kux-ticket-dev) { display: none; }
+        .kux-ticket-side h2 { font-size: 1.1rem; }
+        .kux-ticket-actions button { padding: 0 8px; font-size: .92rem; }
     }
 </style>
 {% endblock %}
@@ -600,80 +693,114 @@
             <h2 class="fiche-section-heading" id="ficheRecipeTitle" tabindex="-1">{{ translations.kux_recipe }}</h2>
             <div class="fiche-sec">
 
-                {# Temps de préparation : des tuiles égales, libellé puis durée. #}
-                {% if hasPrepTypes %}
-                    <div class="prep-types">
-                        {% for type in preparation.getTypes() %}
-                            <div class="prep-type">
-                                <span>{{ type.getName() }}</span>
-                                {% if type.getDurationMinutes() %}<strong>{{ type.getDurationMinutes() }} min</strong>{% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
-                {% if recipeYield > 0 and not hasRecipeElements %}
-                    <div class="fiche-info-row">
-                        <span class="fiche-info-label">{{ translations.yield }}</span>
-                        <span class="fiche-info-value">{{ recipeYield|round }} pcs</span>
-                    </div>
-                {% endif %}
-
-                {# KROKI PRZYGOTOWANIA #}
-                {% if hasPrepSteps %}
-                    <h3 class="fiche-section-title">
-                        <i class="bi bi-list-ol me-1"></i>{{ translations.preparation }}
-                    </h3>
-                    {% for step in preparation.getSteps() %}
-                        <div class="fiche-step">
-                            <div class="fiche-step-num">{{ step.getStepNumber() }}</div>
-                            <div>{{ step.getStepDescription() }}</div>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
-                {# RECEPTURA SZCZEGÓŁOWA (drzewo składników z ilościami) #}
-                {% if hasRecipeElements %}
-                    <h3 class="fiche-section-title">
-                        <i class="bi bi-diagram-3 me-1"></i>{{ translations.recipe_quantities }}
-                    </h3>
-                    {% if recipeYield > 0 %}
-                        {# Des pièces se comptent en entiers : 1.00 devient 1. #}
-                        {% set recipePieces = max(1, recipeYield|round) %}
+                {# Option A des maquettes « mise en œuvre » : une carte par préparation, dans l'ordre du travail. Chaque
+                   sous-recette montre ce que le produit en demande, ses ingrédients ramenés à cette quantité, ses temps,
+                   ses étapes, ses photos et sa compétence (fiche technique de la sous-recette) ; la recette du produit vient
+                   en dernier. Le nombre de pièces fait suivre toutes les quantités (kitchen-ux.js). #}
+                {% set plan = product.getWorkPlan() %}
+                {% set cards = plan.cards %}
+                {% set recipePieces = recipeYield > 0 ? max(1, recipeYield|round) : null %}
+                {% set piecesText = recipePieces ? (recipePieces == 1 ? translations.recipe_work_piece_one : translations.recipe_work_piece_many)|replace({'%d': recipePieces}) : translations.recipe_work_whole %}
+                {% set piecesSpan %}<span data-kux-pieces-text>{{ piecesText }}</span>{% endset %}
+                <h3 class="fiche-section-title"><i class="bi bi-diagram-3 me-1"></i>{{ translations.recipe_work_title }}</h3>
+                <div class="kux-work-top{{ recipePieces ? '' : ' is-print-only' }}">
+                    {% if recipePieces %}
                         <div class="kux-yield">
                             <label for="ficheRecipePieces">{{ translations.kux_recipe_pieces }}</label>
                             {# − et + côte à côte de part et d'autre du nombre, comme dans les réclamations. #}
                             <div class="kux-step">
                                 <button type="button" data-kux-step="-1" aria-label="−1" aria-controls="ficheRecipePieces">−</button>
-                                <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipePieces }}" data-original-yield="{{ recipeYield }}">
+                                <input type="number" id="ficheRecipePieces" min="1" step="1" max="1000000" inputmode="numeric" value="{{ recipePieces }}" data-original-yield="{{ recipeYield }}" data-kux-piece-one="{{ translations.recipe_work_piece_one }}" data-kux-piece-many="{{ translations.recipe_work_piece_many }}">
                                 <button type="button" data-kux-step="1" aria-label="+1" aria-controls="ficheRecipePieces">+</button>
                             </div>
                             <small>{{ translations.yield }} · {{ recipePieces }}</small>
                         </div>
                     {% endif %}
-                    {% import _self as recipeRows %}
-                    {{ recipeRows.rows(recipe.getElements(), 1, 0) }}
+                    {# En développement : le bouton ouvre l'aperçu du ticket ; l'envoi au système de caisse (POS) reste à
+                       brancher, voir docs/recipe-ticket-pos.md. #}
+                    <button type="button" class="kux-print-open" data-kux-print-open aria-haspopup="dialog" aria-controls="kuxRecipeTicket">
+                        <span><i class="bi bi-printer" aria-hidden="true"></i>{{ translations.recipe_print }}</span>
+                        <small>{{ translations.recipe_print_dev }}</small>
+                    </button>
+                </div>
+                {% if cards|length > 1 %}
+                    <p class="kux-work-intro">{{ translations.recipe_work_intro|e|replace({'%n': cards|length, '%p': piecesSpan})|raw }}</p>
                 {% endif %}
-
-                {# WYMAGANE KOMPETENCJE #}
-                {% if product.hasCompetences() %}
-                    <h3 class="fiche-section-title">
-                        <i class="bi bi-mortarboard me-1"></i>{{ translations.required_competences }}
-                    </h3>
-                    {% for competence in product.getCompetences() %}
-                        <div class="competence-item">
-                            <div class="competence-icon">
-                                <i class="bi bi-award"></i>
-                            </div>
+                {% for card in cards %}
+                    {% set user = card.used_by is defined and card.used_by ? cards[card.used_by - 1] : null %}
+                    <article class="kux-work-card{{ card.final ? ' is-final' }}" data-kux-work="{{ card.number }}" aria-labelledby="kuxWork{{ card.number }}">
+                        <header>
+                            <span class="kux-work-num" aria-hidden="true">{{ card.number }}</span>
                             <div>
-                                <div class="competence-name">{{ competence.getName() }}</div>
-                                {% if competence.getDescription() %}
-                                    <div class="competence-desc">{{ competence.getDescription() }}</div>
+                                <h4 id="kuxWork{{ card.number }}">{{ card.final and cards|length > 1 ? translations.recipe_work_assembly|replace({'%s': card.name}) : card.name }}</h4>
+                                <small>
+                                    {%- if card.final -%}{{ translations.recipe_work_product }}
+                                    {%- else -%}
+                                        {{ user and not user.final ? translations.recipe_work_sub_of|replace({'%d': user.number}) : translations.recipe_work_sub }}
+                                        {%- if card.batch %}, {{ translations.recipe_work_batch|replace({'%s': card.batch|number_format(card.batch == card.batch|round ? 0 : 1, decimalSep, ' ') ~ ' ' ~ card.unit}) }}{% endif -%}
+                                    {%- endif -%}
+                                </small>
+                            </div>
+                            <div class="kux-work-amount">
+                                {% if card.final %}
+                                    {% if recipePieces %}{{ piecesSpan }}<small>{{ translations.recipe_work_to_make }}</small>{% endif %}
+                                {% elseif card.quantity is not null %}
+                                    <span data-kux-ingredient="{{ card.quantity }}">{{ card.quantity|round(3) }}</span> {{ card.unit }}
+                                    {% if recipePieces %}<small>{{ translations.recipe_work_for|e|replace({'%p': piecesSpan})|raw }}</small>{% endif %}
+                                {% else %}
+                                    <span class="text-muted">{{ card.raw }} {{ card.unit }}</span>
                                 {% endif %}
                             </div>
+                        </header>
+                        {% if card.times %}
+                            <div class="kux-work-times">
+                                {% for time in card.times %}
+                                    <div><span>{{ time[0] }}</span>{% if time[2] %}<strong>{{ time[2] }}</strong>{% endif %}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="kux-work-cols">
+                            <section>
+                                <h5>{{ recipePieces ? translations.recipe_work_ingredients|e|replace({'%p': piecesSpan})|raw : translations.recipe_work_ingredients_plain }}</h5>
+                                {% for row in card.rows %}
+                                    <div class="kux-work-row{{ row.ref ? ' is-sub' }}">
+                                        <span>{{ row.name }}
+                                            {%- if row.ref %}<small>{{ translations.recipe_work_ref|replace({'%d': row.ref}) }}</small>
+                                            {%- elseif row.allergens %}<em>{{ row.allergens|join(', ') }}</em>{% endif -%}
+                                        </span>
+                                        {% if row.quantity is null %}
+                                            <b class="text-muted">{{ row.raw }} {{ row.unit }}</b>
+                                        {% else %}
+                                            <b><span data-kux-ingredient="{{ row.quantity }}">{{ row.quantity|round(3) }}</span> {{ row.unit }}</b>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <p class="kux-work-empty">{{ translations.recipe_work_no_ingredients }}</p>
+                                {% endfor %}
+                            </section>
+                            <section>
+                                <h5>{{ translations.recipe_work_steps }}</h5>
+                                {% if card.steps %}
+                                    <ol class="kux-work-steps">
+                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step }}</p></li>{% endfor %}
+                                    </ol>
+                                {% else %}
+                                    <p class="kux-work-empty">{{ translations.recipe_work_no_steps }}</p>
+                                {% endif %}
+                            </section>
                         </div>
-                    {% endfor %}
-                {% endif %}
+                        {% if card.photos %}
+                            <div class="kux-work-photos">
+                                {% for photo in card.photos %}
+                                    <div><img src="{{ photo }}" alt="{{ card.name }} – {{ translations.kux_photos|lower }} {{ loop.index }}" class="fiche-zoomable" loading="lazy" onclick="ficheLightboxOpen(this)" onerror="ficheImgErrorSmall(this)"></div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        {% if card.competences %}
+                            <p class="kux-work-skill">{{ card.competences|length > 1 ? translations.recipe_work_competences : translations.recipe_work_competence }} <b>{{ card.competences|join(', ') }}</b></p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
 
             </div>
         </section>
@@ -805,6 +932,67 @@
 
 
     {# Lightbox #}
+    {# ---- IMPRIMER LA RECETTE (en développement) ----
+       Aperçu du ticket au format des tickets de caisse (80 mm) : les quantités pour le nombre de pièces choisi (les mêmes
+       data-kux-ingredient que les cartes) et chaque mise en œuvre.
+       TODO POS : ce ticket doit être ENVOYÉ AU SYSTÈME DE CAISSE (POS), qui l'imprime sur son imprimante de tickets.
+       Aucune route de l'API ne le permet encore : voir docs/recipe-ticket-pos.md (contenu à envoyer, file d'attente côté
+       API, travail côté caisse). Le contenu est déjà prêt : recipeTicketPayload() plus bas. Tant que la route n'existe pas,
+       « Imprimer sur la caisse » reste désactivé. #}
+    {% if hasRecipe %}
+    <div class="kux-ticket-veil" id="kuxRecipeTicket" hidden>
+        <div class="kux-ticket-modal" role="dialog" aria-modal="true" aria-labelledby="kuxRecipeTicketTitle">
+            <div class="kux-ticket-tray" tabindex="0" aria-label="{{ translations.recipe_print_preview }}">
+                <div class="kux-ticket" data-kux-ticket data-product-id="{{ product.getId() }}">
+                    <div class="c b" data-kux-line="header">L’ATELIER BY</div>
+                    <hr>
+                    <div class="c b up" data-kux-line="title">{{ translations.recipe_ticket_title }}</div>
+                    <div class="c big" data-kux-line="title">{{ product.getName() }}</div>
+                    {% if recipePieces %}<div class="c big" data-kux-line="title">{{ piecesSpan }}</div>{% endif %}
+                    <div class="l" data-kux-line="row"><span data-kux-ticket-date></span><span>{{ translations.recipe_ticket_kitchen }}</span></div>
+                    {% if recipePieces %}<div class="l" data-kux-line="row"><span>{{ translations.recipe_ticket_yield }}</span><span>{{ (recipePieces == 1 ? translations.recipe_work_piece_one : translations.recipe_work_piece_many)|replace({'%d': recipePieces}) }}</span></div>{% endif %}
+                    {% for card in cards %}
+                        <hr>
+                        <div class="l b up" data-kux-line="preparation"><span>{{ card.number }} {{ card.final and cards|length > 1 ? translations.recipe_ticket_assembly : card.name }}</span><span>
+                            {%- if card.final -%}{% if recipePieces %}{{ piecesSpan }}{% endif %}
+                            {%- elseif card.quantity is not null -%}<span data-kux-ingredient="{{ card.quantity }}">{{ card.quantity|round(3) }}</span> {{ card.unit }}
+                            {%- else -%}{{ card.raw }} {{ card.unit }}{%- endif -%}
+                        </span></div>
+                        {% for row in card.rows %}
+                            <div class="l i" data-kux-line="row"><span>{{ row.name }}</span><span>{% if row.quantity is null %}{{ row.raw }}{% else %}<span data-kux-ingredient="{{ row.quantity }}">{{ row.quantity|round(3) }}</span>{% endif %} {{ row.unit }}</span></div>
+                        {% endfor %}
+                        {% if card.times %}
+                            <div class="i" data-kux-line="text">{{ card.times|map(time => time[0] ~ (time[2] ? ' ' ~ time[2] : ''))|join(', ') }}</div>
+                        {% endif %}
+                        {% for step in card.steps %}
+                            <div class="s" data-kux-line="step"><span>{{ loop.index }}.</span><span>{{ step }}</span></div>
+                        {% endfor %}
+                    {% endfor %}
+                    <hr>
+                    <div class="b" data-kux-line="text">{{ allAllergens is not empty ? translations.fiche_allergens_list|replace({'%s': allAllergens|join(', ')}) : translations.no_allergens }}</div>
+                    <hr>
+                    <div class="c" data-kux-line="footer">{{ translations.recipe_ticket_internal }}</div>
+                </div>
+            </div>
+            <div class="kux-ticket-side">
+                <h2 id="kuxRecipeTicketTitle" tabindex="-1">{{ translations.recipe_print }}</h2>
+                <p>{{ translations.recipe_print_lead }}</p>
+                <div class="kux-ticket-facts">
+                    <div><span>{{ translations.recipe_print_pieces }}</span><strong data-kux-pieces-count>{{ recipePieces ?: '–' }}</strong></div>
+                    <div><span>{{ translations.recipe_print_preparations }}</span><strong>{{ cards|length }}</strong></div>
+                    <div><span>{{ translations.recipe_print_steps }}</span><strong>{{ plan.steps }}</strong></div>
+                </div>
+                <p class="kux-ticket-dev" id="kuxRecipeTicketDev"><b>{{ translations.recipe_print_dev }}.</b> {{ translations.recipe_print_dev_note }}</p>
+                <div class="kux-ticket-actions">
+                    <button type="button" data-kux-print-close>{{ translations.recipe_print_close }}</button>
+                    {# TODO POS : activer quand l'API sait transmettre le ticket à la caisse (docs/recipe-ticket-pos.md). #}
+                    <button type="button" class="is-primary" disabled aria-describedby="kuxRecipeTicketDev">{{ translations.recipe_print_send }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="fiche-lightbox" id="ficheLightbox" role="dialog" aria-modal="true"
          aria-label="{{ translations.bk_photo_preview }}" onclick="ficheLightboxClose()">
         <button type="button" class="fiche-lightbox-close" aria-label="{{ translations.close }}">&times;</button>
@@ -858,6 +1046,57 @@
     if(direct){open(direct,false);addEventListener('load',()=>{if(pinned===direct)open(direct,false);},{once:true});}
     else current();
 })();
+// Imprimer la recette (en développement) : l'aperçu du ticket s'ouvre en un appui et le focus va à son titre ; Échap, « Fermer »
+// ou un appui à côté le referment et rendent le focus au bouton. TODO POS : envoyer recipeTicketPayload() au système de caisse
+// quand l'API le permettra (docs/recipe-ticket-pos.md).
+(function(){
+    const veil=document.getElementById('kuxRecipeTicket'),open=document.querySelector('[data-kux-print-open]');
+    if(!veil||!open)return;
+    const title=document.getElementById('kuxRecipeTicketTitle'),stamp=veil.querySelector('[data-kux-ticket-date]');
+    const when=new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'short',timeStyle:'short'});
+    let overflow='';
+    open.setAttribute('aria-expanded','false');
+    const show=()=>{
+        stamp.textContent=when.format(new Date());
+        overflow=document.body.style.overflow;document.body.style.overflow='hidden';
+        veil.hidden=false;open.setAttribute('aria-expanded','true');
+        veil.querySelector('.kux-ticket-tray').scrollTop=0;
+        title.focus({preventScroll:true});
+    };
+    const hide=()=>{
+        if(veil.hidden)return;
+        veil.hidden=true;document.body.style.overflow=overflow;open.setAttribute('aria-expanded','false');
+        open.focus({preventScroll:true});
+    };
+    open.addEventListener('click',show);
+    veil.querySelector('[data-kux-print-close]').addEventListener('click',hide);
+    veil.addEventListener('click',event=>{if(event.target===veil)hide();});
+    veil.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){event.preventDefault();hide();return;}
+        if(event.key!=='Tab')return;
+        const items=[...veil.querySelectorAll('button:not([disabled]),[tabindex="0"]')];
+        const index=items.indexOf(document.activeElement);
+        if(index<0||(!event.shiftKey&&index===items.length-1)||(event.shiftKey&&index===0)){
+            event.preventDefault();items[event.shiftKey?items.length-1:0].focus();
+        }
+    });
+})();
+// Ce qui partira vers la caisse : chaque ligne du ticket tel qu'il est affiché (déjà au nombre de pièces choisi, dans la langue
+// de la tablette), avec sa mise en forme. Format décrit dans docs/recipe-ticket-pos.md.
+function recipeTicketPayload() {
+    const ticket=document.querySelector('[data-kux-ticket]');
+    if(!ticket)return null;
+    const pieces=document.getElementById('ficheRecipePieces'),clean=text=>text.replace(/\s+/g,' ').trim(),lines=[];
+    for(const node of ticket.children){
+        if(node.tagName==='HR'){lines.push({type:'rule'});continue;}
+        const type=node.dataset.kuxLine||'text',parts=[...node.children].filter(child=>child.tagName==='SPAN');
+        const style={align:node.classList.contains('c')?'center':'left',bold:node.classList.contains('b'),large:node.classList.contains('big'),upper:node.classList.contains('up'),indent:node.classList.contains('i')||node.classList.contains('s')};
+        if((type==='row'||type==='preparation')&&parts.length===2)lines.push({type,left:clean(parts[0].textContent),right:clean(parts[1].textContent),...style});
+        else if(type==='step'&&parts.length===2)lines.push({type,number:clean(parts[0].textContent),text:clean(parts[1].textContent),...style});
+        else lines.push({type,text:clean(node.textContent),...style});
+    }
+    return {product_id:Number(ticket.dataset.productId)||null,pieces:pieces?Number(pieces.value):null,lang:document.documentElement.lang||null,printed_at:new Date().toISOString(),paper_width_mm:80,lines};
+}
 function ficheImgError(img) {
     var p = img.parentElement;
     img.remove();
@@ -899,35 +1138,3 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 {% endblock %}
-
-{# Recipe rows. Quantities are for the recipe's yield; « Nombre de pièces » scales them in kitchen-ux.js. A sub-recipe's own elements
-   make one batch of its yield (recipe_quantity), so each is shown for what this product needs: the API's required_quantity
-   (1000 g × 130 g needed ÷ 1365 g batch = 95,238 g), or, without it, the same ratio worked out here. Without a sub-recipe yield, the
-   elements in its unit add up to the batch; when even that is unknown they stay as entered. #}
-{% macro rows(elements, ratio, depth) %}
-    {% import _self as recipeRows %}
-    {% for element in elements %}
-        {% set sub = element.getType() == 'sub-recipe' %}
-        {% set required = not sub and depth > 0 and element.getRequiredQuantity() is not null and element.getRequiredQuantity() is not same as('') ? element.getRequiredQuantity() + 0 : null %}
-        {% set quantity = required is not null ? required : (ratio is null ? null : (element.getRecipeQuantity() ?: 0) * ratio) %}
-        <div class="fiche-info-row{{ sub ? ' kux-recipe-sub' }}{{ depth > 0 ? ' kux-recipe-child' }}" data-kux-depth="{{ depth }}"{% if depth > 0 %} style="padding-left:{{ 20 * depth }}px"{% endif %}>
-            <span class="fiche-info-label{{ sub ? ' fw-bold' : (depth > 0 ? ' text-muted') }}">
-                {%- if sub %}<i class="bi bi-layers me-1 text-warning"></i>{% elseif depth > 0 %}↳ {% endif -%}
-                {{ element.getName() }}
-                {%- if not sub and element.hasAllergens() %}<small class="kux-allergens">{{ element.getAllergens()|join(', ') }}</small>{% endif -%}
-            </span>
-            {% if quantity is null %}
-                <span class="fiche-info-value text-muted">{{ element.getRecipeQuantity() }} {{ element.getUnitName() }}</span>
-            {% else %}
-                <span class="fiche-info-value"><span data-kux-ingredient="{{ quantity }}">{{ quantity|round(3) }}</span> {{ element.getUnitName() }}</span>
-            {% endif %}
-        </div>
-        {% if sub and element.hasElements() %}
-            {% set batch = element.getYieldQuantity() ?: 0 %}
-            {% if batch <= 0 %}
-                {% set batch = element.getElements()|filter(child => child.getUnitName() == element.getUnitName())|reduce((total, child) => total + (child.getRecipeQuantity() ?: 0), 0) %}
-            {% endif %}
-            {{ recipeRows.rows(element.getElements(), quantity is not null and batch > 0 ? quantity / batch : null, depth + 1) }}
-        {% endif %}
-    {% endfor %}
-{% endmacro %}

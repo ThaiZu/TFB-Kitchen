@@ -38,6 +38,29 @@ class TechnicalSheetRepository
             if(($image['success']??false)===true)$data['object']['webshop_image']=$image['data']['image']??null;
         }catch(\Throwable $error){error_log('Kitchen product image unavailable: '.get_class($error).' ('.$error->getCode().')');}
 
+        // Each sub-recipe's own technical sheet holds its mise en œuvre: preparation times and steps, photos, competences.
+        // Same public route family as the product's sheet (OpenAPI: GET /subrecipes/{id}/technical-sheet/raw), one read per
+        // sub-recipe, at most 12. A sheet that does not answer only leaves its card without steps.
+        $data['subrecipe_sheets'] = [];
+        $ids = [];
+        $collect = function ($elements) use (&$collect, &$ids) {
+            foreach (is_array($elements) ? $elements : [] as $element) {
+                if (!is_array($element) || ($element['type'] ?? null) !== 'sub-recipe') continue;
+                $recipe = (int)($element['recipe_id'] ?? 0);
+                if ($recipe > 0) $ids[$recipe] = true;
+                $collect($element['elements'] ?? []);
+            }
+        };
+        $collect($data['recipe']['elements'] ?? []);
+        foreach (array_slice(array_keys($ids), 0, 12) as $recipe) {
+            try {
+                $sheet = $this->apiClient->get('/subrecipes/' . $recipe . '/technical-sheet/raw' . $queryStr);
+                if (($sheet['success'] ?? false) === true && is_array($sheet['data'] ?? null)) {
+                    $data['subrecipe_sheets'][$recipe] = array_intersect_key($sheet['data'], array_flip(['object', 'photos', 'competences', 'preparation']));
+                }
+            } catch (\Throwable $error) { error_log('Kitchen sub-recipe sheet unavailable: ' . get_class($error) . ' (' . $error->getCode() . ')'); }
+        }
+
         $data['baking_available'] = false;
         $shop=(int)(\App\Kitchen\core\Support\GlobalRegistry::get('user')['shop_id'] ?? 0);
         if ($shop>0) {

@@ -1,39 +1,83 @@
-// Product sheet recipe: « Nombre de pièces » brings every quantity along, the elements of the sub-recipes too.
-// Fixture written by bin/knowledge-recipe-test.php (fictitious recipe).
+// Product sheet, « Quantités et mise en œuvre »: the piece count brings every card along (sub-recipes and their elements, the
+// « pour 7 pièces » texts, the ticket), and « Imprimer la recette » opens the ticket preview in one tap (focus on its title, Escape,
+// « Fermer » or a tap beside it close it and give the focus back). Fixture written by bin/knowledge-recipe-test.php (fictitious).
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..'), dir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(require('node:os').tmpdir(), 'kitchen-day-mvp');
+const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#e9dfd3"/><ellipse cx="150" cy="120" rx="90" ry="34" fill="#7a4a2a"/></svg>';
 (async () => {
     const browser = await chromium.launch({ headless: true, executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
     let checks = 0;
     const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
     try {
         for (const width of [1024, 390]) {
-            const page = await browser.newPage({ locale: 'fr-BE', viewport: { width, height: 900 }, hasTouch: width < 1000 }), errors = [];
+            const page = await browser.newPage({ locale: 'fr-BE', viewport: { width, height: width < 1000 ? 844 : 900 }, hasTouch: width < 1000 }), errors = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.route('**/*', route => {
-                const p = new URL(route.request().url()).pathname;
+                const url = new URL(route.request().url()), p = url.pathname;
+                if (!['kitchen.test', 'localhost'].includes(url.hostname) || /\.(jpe?g|png|webp)$/.test(p)) return route.fulfill({ contentType: 'image/svg+xml', body: photo });
                 if (p.includes('/assets/')) { const file = path.join(root, 'public', p.slice(p.indexOf('/assets/') + 1)); return route.fulfill({ contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : 'application/octet-stream', body: fs.existsSync(file) ? fs.readFileSync(file) : '' }); }
                 if (p.includes('/ajax/')) return route.fulfill({ json: { success: true, count: 0, total: 0, items: [] } });
                 return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(dir, 'kitchen-recipe.html')) });
             });
             await page.goto('http://kitchen.test/kitchen/knowledge/products/501');
-            const amounts = () => page.locator('.kux-recipe-sub, #ficheGeneralPanel .fiche-info-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.fiche-info-label').textContent.replace(/^↳\s*/, '').replace(/\s+/g, ' ').trim().replace(/(nuts|milk)$/, '').trim(), r.querySelector('.fiche-info-value').textContent.replace(/\s+/g, ' ').trim()])));
             await page.locator('#ficheRecipePieces').waitFor();
-            const one = await amounts();
-            eq([one['Enrobage noisette'], one['Noisettes concassées'], one['Praliné maison'], one['Sucre'], one['Ganache montée'], one['Crème 35 %'], one['Pâte d’amande']],
-                ['150 g', '34,6 g', '11,5 g', '5,769 g', '50 g', '38,5 g', '30 g'], width + ' px: for one piece, a sub-recipe’s elements are what the piece needs');
+            const clean = text => text.replace(/\s+/g, ' ').trim();
+            const card = n => page.locator(`[data-kux-work="${n}"]`);
+            const amount = async n => clean(await card(n).locator('.kux-work-amount').evaluate(e => [...e.childNodes].filter(c => !(c.tagName === 'SMALL')).map(c => c.textContent).join('')));
+            const rows = async n => Object.fromEntries((await card(n).locator('.kux-work-row').evaluateAll(list => list.map(r => [r.querySelector(':scope > span').firstChild.textContent, r.querySelector(':scope > b').textContent]))).map(([k, v]) => [clean(k), clean(v)]));
+            eq([await amount(3), (await rows(3))['Noisettes concassées'], await amount(2), (await rows(2))['Sucre'], (await rows(1))['Crème 35 %'], (await rows(4))['Pâte d’amande']],
+                ['150 g', '34,6 g', '11,5 g', '5,769 g', '38,5 g', '30 g'], width + ' px: for one piece, each preparation is what the piece needs');
+            eq(clean(await card(1).locator('h5').first().textContent()), 'Ingrédients pour 1 pièce', width + ' px: one piece, in the singular');
             for (let i = 0; i < 6; i++) await page.locator('[data-kux-step="1"]').click();
             eq(await page.locator('#ficheRecipePieces').inputValue(), '7');
-            const seven = await amounts();
-            eq([seven['Insert praliné'], seven['Enrobage noisette'], seven['Noisettes concassées'], seven['Chocolat noir'], seven['Praliné maison'], seven['Sucre'], seven['Ganache montée'], seven['Chocolat blanc'], seven['Crème 35 %'], seven['Décor'], seven['Pâte d’amande']],
-                ['7 pcs', '1 050 g', '242 g', '303 g', '80,8 g', '40,4 g', '350 g', '80,8 g', '269 g', '7 pcs', '30 g'], width + ' px: 7 pieces bring every quantity along, the sub-recipes’ elements too');
-            await page.locator('#ficheRecipePieces').fill('14');
-            eq((await amounts())['Crème 35 %'], '538 g', 'Typing the count works too');
+            eq([await amount(1), await amount(2), await amount(3), (await rows(3))['Noisettes concassées'], (await rows(3))['Praliné maison'], (await rows(2))['Sucre'], (await rows(1))['Crème 35 %'], (await rows(5))['Enrobage noisette'], (await rows(5))['Insert praliné'], (await rows(4))['Pâte d’amande']],
+                ['350 g', '80,8 g', '1 050 g', '242 g', '80,8 g', '40,4 g', '269 g', '1 050 g', '7 pcs', '30 g'], width + ' px: 7 pieces bring every card along');
+            eq([clean(await card(3).locator('.kux-work-amount small').textContent()), clean(await card(5).locator('.kux-work-amount').innerText()), clean(await page.locator('.kux-work-intro').textContent())],
+                ['pour 7 pièces', '7 pièces à produire', '5 préparations, dans l’ordre du travail. Chaque carte montre ses quantités pour 7 pièces, ses temps, ses étapes et ses photos.'], width + ' px: the texts follow the count');
+            eq(clean(await card(2).locator('header h4 + small').textContent()), 'Sous-recette de la préparation 3, lot de base 200 g');
+            eq(await card(1).locator('.kux-work-times > div').evaluateAll(tiles => new Set(tiles.map(t => Math.round(t.getBoundingClientRect().width))).size), 1, width + ' px: equal time tiles');
             eq(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + ' px: nothing wider than the screen');
-            if (width === 1024) await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, 'recipe-7-pieces.png') });
+            eq(await page.locator('.kux-work-card').evaluateAll(list => list.every(c => { const h = c.querySelector('header'), n = h.querySelector('.kux-work-num').getBoundingClientRect(), t = h.querySelector('h4').getBoundingClientRect(), a = h.querySelector('.kux-work-amount').getBoundingClientRect(); return n.right <= t.left && (t.right <= a.left + 1 || t.bottom <= a.top + 1); })), true, width + ' px: number, title and amount do not collide');
+            // No word cut in two: every time label fits on its line.
+            eq(await page.locator('.kux-work-times span').evaluateAll(list => list.every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.8)), true, width + ' px: time labels on one line, no word cut');
+            await page.addStyleTag({ content: '.app-tabbar-bar{display:none!important}' });
+            if (width === 1024) await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, 'recipe-work-1024.png') });
+            else await page.locator('#ficheGeneralPanel').screenshot({ path: path.join(dir, 'recipe-work-390.png') });
+
+            // The ticket.
+            const open = page.locator('[data-kux-print-open]'), veil = page.locator('#kuxRecipeTicket');
+            eq(await veil.isVisible(), false);
+            await open.click();
+            eq(await veil.isVisible(), true, width + ' px: one tap opens the ticket');
+            eq(await page.evaluate(() => document.activeElement.id), 'kuxRecipeTicketTitle', width + ' px: focus on the ticket title');
+            const ticket = clean(await page.locator('[data-kux-ticket]').textContent());
+            eq(await page.locator('[data-kux-line="preparation"] > span:last-child').evaluateAll(list => list.map(e => getComputedStyle(e).textTransform)), ['none', 'none', 'none', 'none', 'none'], width + ' px: the quantity keeps its unit in lower case');
+            for (const text of ['FICHE DE PRODUCTION'.toLowerCase(), 'Bûche praliné 16 cm', '7 pièces', '1 Ganache montée', '269 g', '3 Enrobage noisette', '1 050 g', '5 Montage', 'Chauffe 5 min, Repos au froid 12 h, Foisonnement 4 min', 'Allergènes : nuts, milk', 'Document interne, non fiscal'])
+                eq(ticket.toLowerCase().includes(text.toLowerCase()), true, width + ' px: the ticket shows ' + text);
+            eq(/\d{2}\/\d{2}\/\d{2,4}/.test(clean(await page.locator('[data-kux-ticket-date]').textContent())), true, width + ' px: dated when opened');
+            eq(await page.locator('.kux-ticket-facts strong').allTextContents(), ['7', '5', '14'], width + ' px: pieces, preparations, steps');
+            eq(await page.locator('.kux-ticket-actions .is-primary').isDisabled(), true, width + ' px: « Imprimer sur la caisse » waits for the POS');
+            const payload = await page.evaluate(() => recipeTicketPayload());
+            eq([payload.product_id, payload.pieces, payload.paper_width_mm, payload.lines.filter(l => l.type === 'preparation').map(l => l.right)], [501, 7, 80, ['350 g', '80,8 g', '1 050 g', '7 pcs', '7 pièces']], width + ' px: the payload for the till is the ticket as shown');
+            eq(payload.lines.filter(l => l.type === 'step').length, 14);
+            eq(await page.evaluate(() => { const m = document.querySelector('.kux-ticket-modal').getBoundingClientRect(), b = [...document.querySelectorAll('.kux-ticket-actions button')].map(x => x.getBoundingClientRect()); return m.left >= 0 && m.right <= innerWidth && b.every(r => r.bottom <= innerHeight && r.bottom <= m.bottom + 1 && r.height >= 48) && document.documentElement.scrollWidth <= innerWidth; }), true, width + ' px: the ticket and its buttons fit on screen');
+            await page.screenshot({ path: path.join(dir, `recipe-ticket-${width}.png`) });
+            await page.keyboard.press('Escape');
+            eq([await veil.isVisible(), await page.evaluate(() => document.activeElement.hasAttribute('data-kux-print-open'))], [false, true], width + ' px: Escape closes, focus back on the button');
+            await open.click();
+            await page.locator('[data-kux-print-close]').click();
+            eq(await veil.isVisible(), false, width + ' px: « Fermer » closes');
+            await open.click();
+            await page.mouse.click(5, 5);
+            eq(await veil.isVisible(), width < 1000, width + ' px: a tap beside the ticket closes it (the phone ticket fills the screen)');
+            if (await veil.isVisible()) await page.locator('[data-kux-print-close]').click();
+            await page.locator('#ficheRecipePieces').fill('1');
+            eq(clean(await card(5).locator('.kux-work-amount').innerText()), '1 pièce à produire', width + ' px: back to one piece, singular');
+            await page.locator('#ficheRecipePieces').fill('14');
+            eq((await rows(1))['Crème 35 %'], '538 g', 'Typing the count works too');
             eq(errors, []);
             await page.close();
         }
-        console.log('Knowledge recipe browser: ' + checks + ' checks PASS (sub-recipe elements follow the piece count, nested sub-recipe, missing yield, unknown batch, 1024/390 px)');
+        console.log('Knowledge recipe browser: ' + checks + ' checks PASS (work cards follow the piece count, singular, ticket preview opens and closes with focus, payload for the till, 1024/390 px)');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
