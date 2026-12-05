@@ -1,0 +1,263 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+
+// Soir, quatre écrans sur les commandes que Kitchen envoie déjà : « Restes » (le stock calculé, compté), « Poubelle » (la courte
+// conservation jetée en entier avec sa photo, le reste gardé pour demain), « Plaques » (enregistrées avec « prepare ») et « Fermeture »
+// (un « close_draft » par produit puis « close »). Produits fictifs.
+const root = path.resolve(__dirname, '..');
+const fixtureDir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(os.tmpdir(), 'kitchen-day-mvp');
+const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8');
+const seedPattern = /(<script id="pd-seed"[^>]*>)([\s\S]*?)(<\/script>)/;
+const textPattern = /(<script id="pd-translations"[^>]*>)([\s\S]*?)(<\/script>)/;
+const original = JSON.parse(fixture.match(seedPattern)[2]);
+const french = { ...JSON.parse(fixture.match(textPattern)[2]), ...JSON.parse(fs.readFileSync(path.join(root, 'src/core/I18n/translations/page/fr/production_day.json'), 'utf8')) };
+
+const CROISSANT = 1, CHOCOLAT = 2, COUQUE = 7, RAISINS = 9, ECLAIR = 5, TARTE = 6, BAGUETTE = 3;
+// [id, name, category, shelf life, stock tonight, trays for tomorrow (is_prepared_before_sales), this morning's trays]
+const catalogue = [
+    [CROISSANT, 'Croissant', 'Viennoiserie', 'MSL', 8, 1, 24],
+    [CHOCOLAT, 'Pain au chocolat', 'Viennoiserie', 'MSL', 2, 1, 0],
+    [COUQUE, 'Couque au beurre', 'Viennoiserie', 'MSL', 3, 0, 0],
+    [RAISINS, 'Pain aux raisins', 'Viennoiserie', 'MSL', 4, 1, 12],
+    [ECLAIR, 'Éclair chocolat', 'Pâtisserie', 'SSL', 3, 1, 0],
+    [TARTE, 'Tarte au sucre', 'Pâtisserie', 'SSL', 2, 0, 0],
+    [BAGUETTE, 'Baguette tradition', 'Pains', 'MSL', 0, 1, 30],
+];
+const sizes = { [CROISSANT]: 24, [CHOCOLAT]: 18, [RAISINS]: 12, [ECLAIR]: 12, [BAGUETTE]: 30 };
+const reasons = [
+    { key: 'expiration', label: 'Périmé' }, { key: 'damage', label: 'Abîmé' }, { key: 'quality', label: 'Qualité' },
+    { key: 'tasting', label: 'Dégustation' }, { key: 'other_waste', label: 'Autre' },
+];
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
+const ALLOWED = ['photos', 'prepare', 'close_draft', 'close'];
+
+function day(extra = {}) {
+    const base = original.products[0], categories = { Viennoiserie: 1, 'Pâtisserie': 2, Pains: 3 };
+    return {
+        ...structuredClone(original), wizard_version: 2, closing_wizard_version: 1, status: 'OPEN', revision: 4, read_only: false,
+        default_view: 'stock', opening_blocker: null, stock_check: null, production_issue: null, late_closing: false, scope_conflict: false,
+        overview_only: false, preparation_revision: 0, can_prepare: true, can_confirm_empty_close: false, closing_blocked: false,
+        closing_drafts: [], preparation: { lines: [] }, waste_reasons: reasons, absence_reasons: ['missing_ingredients', 'other'],
+        products: catalogue.map(([id_product, name, category, life, stock, trays]) => ({
+            ...base, id_product, name, in_stock: stock + '.0000', stock_quantity: stock + '.0000', unit: 'piece', is_piece_based: 1, is_divisible: 0,
+            portions: [], stock_portions: [], shelf_life_category: life, sector_id: 1, sector_name: 'Boulangerie', category_id: categories[category],
+            category_name: category, category_groups: [], is_active: 1, sale_enabled: 1, supported: true, is_pdm: 0, is_prepared_before_sales: trays,
+            default_opening: true, planned_production_quantity: '0', has_active_availability_period: true,
+        })),
+        opening: { lines: catalogue.map(([id_product, , , , , , morning]) => ({ id_product, opening_details: { overnight_quantity: String(morning) } })) },
+        ...extra,
+    };
+}
+
+async function open(browser, sheet, { width = 1024, height = 900, storage = null } = {}) {
+    const context = await browser.newContext({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
+    const page = await context.newPage();
+    const errors = [], writes = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text()); });
+    if (storage) await page.addInitScript(entries => { if (!sessionStorage.getItem('seeded')) { for (const [key, value] of entries) localStorage.setItem(key, value); sessionStorage.setItem('seeded', '1'); } }, storage);
+    await page.route('**/*', route => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.pathname.startsWith('/kitchen/assets/')) {
+            const file = path.join(root, 'public', url.pathname.slice('/kitchen/'.length));
+            return route.fulfill({ contentType: file.endsWith('.js') ? 'application/javascript' : 'text/css', body: fs.existsSync(file) ? fs.readFileSync(file) : '' });
+        }
+        if (request.method() === 'POST') {
+            const body = request.postDataJSON(), operation = url.pathname.split('/').pop();
+            writes.push({ operation, path: url.pathname, body });
+            if (operation === 'photos') return route.fulfill({ json: { success: true, data: { id: body.upload_id } } });
+            if (operation === 'prepare') { sheet.preparation = { lines: body.lines.map(line => ({ id_product: line.id_product, quantity: line.quantity })) }; sheet.preparation_revision++; }
+            else if (operation === 'close_draft') {
+                for (const line of body.lines) {
+                    const previous = sheet.closing_drafts.find(draft => draft.id_product === line.id_product);
+                    sheet.closing_drafts = sheet.closing_drafts.filter(draft => draft.id_product !== line.id_product);
+                    sheet.closing_drafts.push({ id_product: line.id_product, draft_revision: (previous?.draft_revision || 0) + 1, line: { ...line } });
+                }
+            } else if (operation === 'close') sheet.status = 'CLOSED';
+            else return route.fulfill({ status: 500, json: { success: false } });
+            sheet.revision++;
+            return route.fulfill({ json: { success: true, data: {} } });
+        }
+        if (url.pathname === '/kitchen/production-day/data') return route.fulfill({ json: { success: true, data: sheet } });
+        if (url.pathname === '/kitchen/production-day/batches') return route.fulfill({ json: { success: true, data: { sizes } } });
+        if (url.pathname === '/kitchen/production-day/stock-values') return route.fulfill({ json: { success: true, data: { date: sheet.date, currency: 'EUR', prices: { [ECLAIR]: '2.50', [TARTE]: '3.00', [CROISSANT]: '1.20', [COUQUE]: '1.10' }, sold: {} } } });
+        if (url.pathname.startsWith('/kitchen/production-day/') || url.pathname.startsWith('/kitchen/ajax/')) return route.fulfill({ json: { success: true, count: 0, total: 0, data: { status: 'unavailable', windows: [] } } });
+        if (url.pathname !== '/kitchen/production-day') return route.fulfill({ status: 404, body: '' });
+        return route.fulfill({
+            contentType: 'text/html',
+            body: fixture.replace(/<html lang="[^"]*"/, '<html lang="fr"').replace(/data-view="[^"]*"/, 'data-view="stock"')
+                .replace(textPattern, (_, a, _t, c) => a + JSON.stringify(french).replace(/</g, '\\u003c') + c)
+                .replace(seedPattern, (_, a, _s, c) => a + JSON.stringify(sheet).replace(/</g, '\\u003c') + c),
+        });
+    });
+    await page.goto('http://kitchen.test/kitchen/production-day');
+    await page.locator('[data-wizard-moment="evening"]').waitFor();
+    return { page, context, errors, writes };
+}
+const text = (page, selector) => page.locator(selector).evaluate(node => node.textContent.replace(/\s+/g, ' ').trim());
+const next = async page => { await page.locator('#pd-wizard-next').click({ force: true }); await page.waitForTimeout(250); };
+const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-waste-photo-input]`).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+
+(async () => {
+    const browser = await chromium.launch();
+    let checks = 0;
+    try {
+        // 1. Restes: the calculated stock is filled in; a smaller count is named, a bigger one refused.
+        {
+            const sheet = day();
+            const { page, context, errors, writes } = await open(browser, sheet);
+            await page.locator('[data-wizard-moment="evening"]').click();
+            await page.locator('[data-evening-count]').first().waitFor();
+            assert.equal(await page.locator('.pd-moment-steps > button:not([hidden])').count(), 4, 'Four steps in the evening');
+            assert.deepEqual(await page.locator('.pd-moment-steps > button:not([hidden]) .pd-wizard-label').allTextContents(), ['Restes', 'Poubelle', 'Plaques', 'Fermeture']);
+            assert.equal(await text(page, '.pd-step-count'), 'Étape 1 sur 4');
+            assert.equal(await page.locator('.pd-moment-steps').evaluate(node => !!node.closest('.pd-moment-head')), true, 'The step bars stand under the title');
+            assert.equal(await page.locator('.pd-module-nav').isVisible(), false, 'The page tabs are hidden on the moments');
+            assert.equal(await page.locator('[data-evening-count]').count(), 6, 'Only what is in stock is counted');
+            assert.equal(await page.locator(`[data-evening-count="${CROISSANT}"]`).inputValue(), '8');
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Pâtisserie', 'Viennoiserie']);
+            await page.locator(`[data-evening-count="${CROISSANT}"]`).fill('6');
+            assert.equal(await page.locator(`[data-evening-product="${CROISSANT}"]`).evaluate(node => node.classList.contains('is-gap')), true);
+            assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /^Calculé\s:\s8\. Compté 2 de moins\s:\sl’écart sera enregistré\.$/);
+            assert.equal(await text(page, '.pd-morning-hint'), '6 produits, 1 corrigé');
+            await page.locator(`[data-evening-count="${COUQUE}"]`).fill('5');
+            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /Plus que calculé/);
+            assert.equal(await page.locator('#pd-wizard-next').getAttribute('aria-disabled'), 'true', 'A count above the calculated stock waits');
+            await next(page);
+            assert.equal(await page.evaluate(() => document.activeElement?.dataset.eveningCount), String(COUQUE), 'Suivant goes to the row to correct');
+            await page.locator(`[data-evening-count="${COUQUE}"]`).fill('3');
+            await page.screenshot({ path: path.join(fixtureDir, 'evening-rest-1024.png') });
+            checks += 14;
+
+            // 2. Poubelle: short shelf life thrown entirely with a photo; any waste (the counted gap too) needs its reason and photo.
+            await next(page);
+            await page.locator('.pd-evening-row').first().waitFor();
+            assert.equal(await text(page, '.pd-step-count'), 'Étape 2 sur 4');
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Courte conservation, tout est jeté', 'Gardé pour demain']);
+            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-evening-fixed`), '3');
+            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-photo-tile`), 'Prendre la photo');
+            assert.equal(await page.locator(`[data-evening-product="${ECLAIR}"] [data-evening-reason]`).count(), 0, 'Short shelf life is thrown as expired');
+            assert.equal(await text(page, `[data-evening-product="${COUQUE}"] .pd-evening-none`), 'Rien à jeter');
+            assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /2 manquants au comptage/);
+            await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
+            await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
+            await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
+            assert.equal(await page.locator(`[data-evening-thrown="${COUQUE}"]`).inputValue(), '3');
+            assert.equal(await page.locator(`[data-evening-step="${COUQUE}:1"]`).isDisabled(), true, 'Never more than what is left');
+            await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
+            await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
+            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /^Restent 3\s:\s1 à la poubelle, 2 gardés/);
+            assert.equal(await page.locator(`[data-evening-product="${COUQUE}"] .pd-morning-reasons > button`).count(), 5);
+            await page.locator(`[data-evening-reason="${COUQUE}:quality"]`).click();
+            assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.pd-photo-tile')), true, 'The photo follows the reason');
+            assert.match(await text(page, '.pd-morning-hint'), /^Il manque le motif\s:\sCroissant\. Suivant vous y amène\.$/);
+            for (const id of [ECLAIR, TARTE, COUQUE, CROISSANT]) await photo(page, id);
+            await page.locator(`[data-evening-reason="${CROISSANT}:damage"]`).click();
+            await page.waitForTimeout(300);
+            assert.equal(await text(page, `[data-evening-product="${TARTE}"] .pd-photo-tile`), 'Photo prise');
+            assert.match(await text(page, '.pd-morning-hint'), /^8 pièces à la poubelle \(17,00\s€\), 14 pièces gardées pour demain\.$/);
+            await page.screenshot({ path: path.join(fixtureDir, 'evening-waste-1024.png') });
+            checks += 15;
+
+            // A new read keeps the evening on the tablet.
+            await page.reload();
+            await page.locator('.pd-evening-row').first().waitFor();
+            assert.equal(await page.locator(`[data-evening-thrown="${COUQUE}"]`).inputValue(), '1', 'Kept on the tablet after a reload');
+            assert.equal(await page.locator(`[data-evening-reason="${COUQUE}:quality"]`).getAttribute('aria-pressed'), 'true');
+            checks += 2;
+
+            // 3. Plaques: this morning's trays rounded to the batch, − / + by batch, saved with « prepare ».
+            await next(page);
+            await page.locator('.pd-evening-tray').first().waitFor();
+            assert.equal(await page.locator(`[data-evening-tray="${CROISSANT}"]`).inputValue(), '24');
+            assert.equal(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-qty-note`), '1 fournée de 24');
+            assert.match(await text(page, `[data-evening-product="${BAGUETTE}"] .pd-morning-name small:first-of-type`), /Ce matin\s:\s30/);
+            assert.equal(await page.locator(`[data-evening-tray="${CHOCOLAT}"]`).count(), 0, 'Products without trays are folded');
+            await page.locator('[data-evening-show]').click();
+            await page.locator(`[data-evening-tray-step="${CHOCOLAT}:1"]`).click();
+            assert.equal(await page.locator(`[data-evening-tray="${CHOCOLAT}"]`).inputValue(), '18');
+            assert.equal(await page.locator(`[data-evening-product="${CHOCOLAT}"] .pd-evening-added`).isVisible(), true);
+            assert.equal(await text(page, '.pd-morning-hint'), '84 pièces sur plaques pour 4 produits');
+            await page.screenshot({ path: path.join(fixtureDir, 'evening-trays-1024.png') });
+            await next(page);
+            await page.locator('.pd-moment-tiles').waitFor();
+            const prepare = writes.filter(write => write.operation === 'prepare');
+            assert.equal(prepare.length, 1);
+            assert.deepEqual(Object.fromEntries(prepare[0].body.lines.map(line => [line.id_product, Number(line.quantity)])), { [CROISSANT]: 24, [CHOCOLAT]: 18, [RAISINS]: 12, [ECLAIR]: 0, [BAGUETTE]: 30 });
+            assert.equal(prepare[0].body.expected_preparation_revision, 0);
+            assert.deepEqual(sheet.products.map(p => p.stock_quantity), catalogue.map(row => row[4] + '.0000'), 'The trays do not change today\'s stock');
+            checks += 11;
+
+            // 4. Fermeture: three tiles and the points to note, then one « close_draft » per product and « close ».
+            assert.equal(await text(page, '.pd-step-count'), 'Étape 4 sur 4');
+            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Gardé pour demain', 'Poubelle', 'Plaques pour demain']);
+            assert.deepEqual(await page.locator('.pd-moment-tile strong').allTextContents(), ['14', '8', '84']);
+            assert.equal(await page.locator('.pd-moment-note').count(), 3);
+            await page.screenshot({ path: path.join(fixtureDir, 'evening-close-1024.png') });
+            await page.locator('#pd-wizard-next').click();
+            await page.waitForFunction(() => document.getElementById('pd-status')?.textContent === 'Journée clôturée');
+            const drafts = writes.filter(write => write.operation === 'close_draft'), close = writes.filter(write => write.operation === 'close');
+            assert.equal(drafts.length, 6, 'One saved count per product in stock');
+            assert.equal(close.length, 1);
+            assert.equal(close[0].body.closing_draft_version, 1);
+            const lines = Object.fromEntries(close[0].body.lines.map(line => [line.id_product, line]));
+            assert.equal(Number(lines[ECLAIR].quantity), 3);
+            assert.equal(lines[ECLAIR].reason, 'expiration');
+            assert.equal(lines[ECLAIR].photo_ids.length, 1);
+            assert.equal(Number(lines[CROISSANT].quantity), 2, 'The counted gap is recorded as waste');
+            assert.equal(lines[CROISSANT].reason, 'damage');
+            assert.equal(Number(lines[COUQUE].quantity), 1);
+            assert.equal(lines[COUQUE].reason, 'quality');
+            assert.equal(Number(lines[RAISINS].quantity), 0);
+            assert.equal(lines[RAISINS].reason, null);
+            assert.ok(close[0].body.lines.every(line => line.discard_confirmed === true), 'Every line confirmed, as the older closing sends it');
+            assert.ok(drafts.every(write => write.body.lines.length === 1 && Number.isInteger(write.body.lines[0].draft_revision)), 'Each saved count carries its draft revision');
+            assert.ok(writes.every(write => ALLOWED.includes(write.operation)), 'Only the existing Kitchen routes');
+            assert.equal(await page.evaluate(() => Object.keys(localStorage).some(key => key.endsWith(':evening'))), false, 'The tablet forgets the evening once closed');
+            assert.deepEqual(errors, []);
+            checks += 19;
+            await context.close();
+        }
+
+        // 5. A day left open: no trays for tomorrow, Poubelle then Fermeture.
+        {
+            const sheet = day({ late_closing: true, date: '2020-01-01' });
+            const { page, context, errors } = await open(browser, sheet);
+            await page.locator('[data-evening-count]').first().waitFor();
+            assert.equal(await page.locator('[data-wizard-step="5"]').isDisabled(), true);
+            await next(page);
+            await page.locator('.pd-evening-row').first().waitFor();
+            assert.equal(await text(page, '#pd-wizard-next'), 'Suivant : fermeture');
+            assert.deepEqual(errors, []);
+            checks += 3;
+            await context.close();
+        }
+
+        // 6. Phone and portrait tablet: nothing overflows, the rows stack.
+        for (const [width, height] of [[390, 844], [768, 1024]]) {
+            const sheet = day();
+            const { page, context, errors } = await open(browser, sheet, { width, height });
+            await page.locator('[data-wizard-moment="evening"]').click();
+            await page.locator('[data-evening-count]').first().waitFor();
+            await page.locator(`[data-evening-count="${CROISSANT}"]`).fill('6');
+            await next(page);
+            await page.locator('.pd-evening-row').first().waitFor();
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No horizontal scroll at ' + width);
+            const photoBox = await page.locator(`[data-evening-product="${ECLAIR}"] .pd-photo-tile`).boundingBox();
+            assert.ok(photoBox.height >= 48, 'A photo tile big enough to touch');
+            await page.screenshot({ path: path.join(fixtureDir, `evening-waste-${width}.png`) });
+            assert.deepEqual(errors, []);
+            checks += 3;
+            await context.close();
+        }
+        console.log(`Production-day evening: ${checks} checks PASS`);
+    } finally {
+        await browser.close();
+    }
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

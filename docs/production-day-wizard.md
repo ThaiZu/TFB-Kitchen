@@ -36,12 +36,42 @@ which allows API-first rollout and retries of older pending requests.
    the title is when the page last read the day; while nothing is open or being
    typed, the page reads the day again every five minutes. Tomorrow's preparation
    and the closing are reached from the « Soir » moment.
-5. **Tomorrow preparation** — amounts for products flagged
-   `is_prepared_before_sales`, independent of today's stock. Save uses the same
-   authenticated shop/employee proxy, revision and persistent retry mechanism.
-   Skip sends no preparation command. This does not redefine `is_pdm`.
-6. **Closing** — existing shelf-life controls and guided waste/photo cards.
-   Overdue open days go directly here and do not allow production/preparation.
+5. **Evening** (the « Soir » moment, four screens, when the day is open and the
+   API offers `closing_wizard_version: 1`):
+   - **Restes** — the stock calculated with the day's sales is filled in; the
+     worker counts and corrects what differs. A smaller count is named and will
+     be recorded as waste at closing. A count above the calculated stock cannot
+     be recorded here (bake it from the « Journée » moment).
+   - **Poubelle** — short shelf life is thrown entirely, with a photo; for the
+     rest, what is thrown tonight with − / + (never more than what is left). Any
+     waste, including a counted gap, needs one reason and a photo, because a
+     closing line carries one reason and its `photo_ids`.
+   - **Plaques** — tomorrow's trays for products flagged
+     `is_prepared_before_sales` (or `is_pdm`), filled from this morning's trays
+     rounded up to the batch size (`batches`), with − / + by batch. Products
+     without trays are folded on one line. « Suivant » saves them with
+     `prepare` only when they changed. This does not change today's stock.
+   - **Fermeture** — three tiles (kept for tomorrow, waste with its value from
+     `stock-values`, trays) and the points to note. « Fermer la journée » sends
+     one `close_draft` per product whose saved draft differs, then `close` with
+     every line, one command after the other; stopped on the way, it resumes
+     where it stopped.
+
+   Until the closing, the four screens are kept in the tablet's localStorage
+   (per shop, day and sector); a stock that moved since a count keeps the
+   counted difference and names the product. An overdue open day skips the
+   trays (Poubelle, then Fermeture). Only the existing routes are used.
+6. **Tomorrow preparation and closing (older screens)** — still used when the
+   evening screens are not offered (day not open, closed day, no closing
+   wizard): preparation is saved with the same `prepare` command and the closing
+   keeps its shelf-life controls and guided waste/photo cards. Overdue open days
+   without the evening screens go directly to the closing.
+
+The three moments follow the approved mockups: the moments on top, then the
+screen's title with « Étape N sur 4 », one bar per step of the moment, one
+sentence, one white list with a band per category, and a footer with what will
+be recorded over « Précédent » and « Suivant ». In this mode the page's own
+title, help and tabs are hidden: Plan and Labels stay in the side menu.
 
 Existing palette, fonts and bottom navigation are retained. Wizard navigation,
 validation hints, numeric input selection and footer controls support touch use. An explicit stock refresh warns before discarding unsaved opening
@@ -66,7 +96,8 @@ Checks: `bin/production-day-test.php`, `bin/navigation-test.php`,
 390px), `bin/production-day-morning-list-browser-test.cjs` (the morning) and
 `bin/production-day-live-stock-browser-test.cjs`,
 `bin/production-day-live-forecast-browser-test.cjs` and
-`bin/production-day-live-tools-browser-test.cjs` (the day). PHP suites generate
+`bin/production-day-live-tools-browser-test.cjs` (the day) and
+`bin/production-day-evening-browser-test.cjs` (the evening). PHP suites generate
 browser fixtures in `KITCHEN_DAY_FIXTURE_DIR`; use `KITCHEN_DAY_REAL_SHELL=1` for
 the legacy browser suite. Browser requests/storage
 are mocked. Real API, POS, object storage and physical tablet testing are not

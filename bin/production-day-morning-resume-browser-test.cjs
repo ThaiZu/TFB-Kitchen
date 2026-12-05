@@ -73,8 +73,9 @@ const same = (actual, expected, label) => { assert.deepEqual(actual, expected, l
         const row = id => page.locator('[data-morning-product="' + id + '"]');
         const step = index => page.locator('[data-wizard-step="' + index + '"]');
         const done = async () => page.locator('[data-wizard-step]:visible').evaluateAll(nodes => nodes.filter(node => node.classList.contains('is-done')).map(node => Number(node.dataset.wizardStep)));
-        const goStep = async index => { await step(index).click(); await page.waitForSelector(index === 6 ? '.pd-morning-review' : '[data-morning-product]'); };
-        const next = () => page.locator('#pd-wizard-next').click();
+        const goStep = async index => { await step(index).click(); await page.waitForSelector(index === 6 ? '.pd-moment-tiles' : '[data-morning-product]'); };
+        // « Suivant » stays pressable while something is left (aria-disabled): it then takes the worker to the row to complete.
+        const next = () => page.locator('#pd-wizard-next').click({ force: true });
         const stored = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.endsWith(':morning')));
 
         await page.goto('http://kitchen.test/kitchen/production-day');
@@ -103,7 +104,7 @@ const same = (actual, expected, label) => { assert.deepEqual(actual, expected, l
         await next();
         same(await view(), 'review', '« Suivant » confirms the production: the opening review');
         await page.reload();
-        await page.waitForSelector('.pd-morning-review');
+        await page.waitForSelector('.pd-moment-tiles');
         same(await view(), 'review', 'After a reload the morning stays on the opening review');
         same(await done(), [0, 1, 2], 'Every step of the morning stays confirmed');
 
