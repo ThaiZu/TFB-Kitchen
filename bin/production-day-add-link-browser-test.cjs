@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-// « Ajouter en production » depuis l'accueil : /production-day?view=stock&add=1 ouvre une fois le tiroir d'ajout.
+// « Ajouter en production » depuis l'accueil : /production-day?view=stock&add=1 ouvre une fois le tiroir « Cuisson ».
 const root = path.resolve(__dirname, '..');
 const fixtureDir = process.env.KITCHEN_DAY_FIXTURE_DIR || path.join(os.tmpdir(), 'kitchen-day-mvp');
 const fixture = fs.readFileSync(path.join(fixtureDir, 'kitchen-runtime-day.html'), 'utf8');
@@ -29,7 +29,7 @@ async function open(browser, query, readOnly = false) {
             .replace(seedPattern, (_, before, _seed, after) => before + JSON.stringify(sheet) + after) });
     });
     await page.goto('http://kitchen.test/kitchen/production-day' + query);
-    await page.waitForSelector('#pd-add-toggle');
+    await page.waitForSelector('#pd-day-bake');
     return { page, errors };
 }
 
@@ -39,11 +39,14 @@ async function open(browser, query, readOnly = false) {
     try {
         const linked = await open(browser, '?view=stock&add=1');
         assert.equal(await linked.page.evaluate(() => document.getElementById('pd-dialog').open), true);
-        assert.equal(await linked.page.evaluate(() => document.getElementById('pd-dialog').classList.contains('pd-add-wizard')), true);
+        assert.equal(await linked.page.evaluate(() => document.getElementById('pd-dialog').classList.contains('pd-day-drawer')), true);
+        assert.equal(await linked.page.locator('#pd-dialog-title').innerText(), 'Wypiek', 'The bake drawer (the fixture is in Polish)');
+        // Without the day's forecast nothing is urgent: the drawer starts from the product list.
+        await linked.page.locator('#pd-dialog [data-day-picker-search]').waitFor();
         assert.equal(new URL(linked.page.url()).searchParams.has('add'), false, 'the link opens the drawer once, not again on reload');
         assert.equal(new URL(linked.page.url()).searchParams.get('view'), 'stock');
         assert.deepEqual(linked.errors, []);
-        checks += 5;
+        checks += 7;
         await linked.page.close();
 
         const plain = await open(browser, '?view=stock');

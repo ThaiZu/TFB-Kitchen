@@ -91,8 +91,10 @@ const row = (page, id) => page.locator(`[data-morning-product="${id}"]`);
 const input = (page, id) => row(page, id).locator('input[data-opening-field]');
 const ids = page => page.locator('[data-morning-product]').evaluateAll(rows => rows.map(r => Number(r.dataset.morningProduct)));
 const focused = page => page.evaluate(() => { const a = document.activeElement; return a ? Object.entries(a.dataset).map(([k, v]) => k + '=' + v).join(' ') || a.id : ''; });
-const text = async (page, selector) => (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
-const texts = async (page, selector) => (await page.locator(selector).allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+// Rows are laid out only near the screen (content-visibility: auto); away from it, innerText is empty: read the text content then.
+const read = node => (node.innerText.trim() || node.textContent).replace(/\s+/g, ' ').trim();
+const text = (page, selector) => page.locator(selector).evaluate(read);
+const texts = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(node => (node.innerText.trim() || node.textContent).replace(/\s+/g, ' ').trim()));
 const next = page => page.locator('#pd-wizard-next');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
 // The main day: the croissant runs out in the noon rush; the pain au chocolat and the quiche have enough for the day.
@@ -234,7 +236,7 @@ const day = average => [
         eq([await page.locator('[data-morning-show]').innerText(), await focused(page)], ['Masquer', 'morningShow=1'], 'The focus stays on the toggle');
         await page.locator('[data-morning-show]').click();
         eq(await page.locator('.pd-morning-group-head').first().locator('.pd-morning-col').allInnerTexts(), ['Restes', 'Plaques', 'Production']);
-        eq(await row(page, CROISSANT).locator('.pd-morning-num').allInnerTexts(), ['10', '20'], 'Leftovers and trays sit in their columns');
+        eq((await row(page, CROISSANT).locator('.pd-morning-num').allTextContents()).map(t => t.trim()), ['10', '20'], 'Leftovers and trays sit in their columns');
         eq(await text(page, '[data-morning-open="1"] small'), 'À l’ouverture : 30 pièces');
         eq(await page.locator('[data-morning-product] .pd-gauge').count(), make.length, 'Every row shows its stock gauge');
         ok((await text(page, '[data-morning-product="1"] .pd-gauge-caption')).startsWith('Ouverture 30'), 'The gauge starts from the opening');

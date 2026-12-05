@@ -13,7 +13,7 @@ function elDock(){const node=document.createElement('div');node.className='pd-bo
 function sizeFooter(){const height=dock.getBoundingClientRect().height;root.style.paddingBottom=(height+24)+'px';root.style.setProperty('--pd-dock-height',height+'px');root.style.setProperty('--pd-topbar-height',(document.querySelector('.app-topbar')?.getBoundingClientRect().height||80)+'px');}
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sizeFooter);observer.observe(dock);}window.addEventListener('resize',sizeFooter);window.visualViewport?.addEventListener('resize',sizeFooter);
 
-const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},stockFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,stockHorizon=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0,stockQuick='all',batchData=null,walkMode=root.dataset.walkMode==='card'?'card':'list';
+const body=$('pd-body'),dialog=$('pd-dialog'),notice=$('pd-feedback');let addProductAction=null;let closingReached=false,openingStep=0,openingReached=0,preparation=new Map();let page=root.dataset.view,opening=new Map(),closing=new Map(),filter='SSL',openingFilters={life:'',group:'',category:'',search:''},sending=false,loading=false,navigating=false,needsRefresh=false,photoTasks=0,busyButton=null,pending=null,modalSave=null,bakeWindows=null,bakeGeneration=0,stockValues=null,closingCursor=0,carryCursor=0,nightCursor=0,productionCursor=0,prepareCursor=0,batchData=null,walkMode=root.dataset.walkMode==='card'?'card':'list';
 const nightConfirmed=new Set(),productionConfirmed=new Set();
 const overdue=()=>!!sheet.late_closing||sheet.opening_blocker?.reason==='previous_open';
 const wizard=()=>sheet.wizard_version===2,closingWizard=()=>sheet.closing_wizard_version===1,prepCatalog=()=>sheet.preparation_products||sheet.products,prepWritable=()=>!overdue()&&root.dataset.shift==='1'&&(sheet.can_prepare??(sheet.status==='OPEN'&&!sheet.late_closing));
@@ -135,10 +135,10 @@ for (const saved of sheet.closing_drafts ?? []) {
 }
 }
 let closingRender=null, stockCountDraft=null;
-function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
+function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('.pd-day-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks||pending)return;try{await modalSave();}catch(error){$('pd-dialog-error').textContent=error.message;}});
-async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;needsRefresh=false;defaults();restoreMorning(kept);keepMorning();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
@@ -192,6 +192,7 @@ async function sendPending(){
    throw Error(errorText(j.description,r.status));
   }
   acknowledged=true;
+  if(command.operation==='adjust')dayLogAdd(command);
   const {operation:op,returnPage,returnCursor}=command,returnToToday=op==='close'&&command.payload.date<sheet.today;
   if(op==='prepare'||op==='close')closingReached=true;
   pending=null;remember();
@@ -385,7 +386,7 @@ function quantitySummary(label,value,kind){
  summary.append(el('span',tr(label)),typeof value==='string'?el('strong',value):value);
  return summary;
 }
-function footerActions(){if(wizard()&&wizardFooter())return;const actions=el('div',undefined,'pd-footer-actions');
+function footerActions(){if(wizard()&&wizardFooter())return;if(dayLive()){dayFooter();footer.hidden=false;return;}const actions=el('div',undefined,'pd-footer-actions');
 if(page==='closing'){const close=btn(tr(sheet.can_confirm_empty_close?'empty_close':sheet.late_closing?'late_close':'close'),beginClose,!writable()||sheet.status!=='OPEN'||!!sheet.closing_blocked);close.classList.add('pd-primary');actions.append(close);}
 else{if(addProductAction)actions.append(addProductAction);if(sheet.status==='NOT_OPEN'){const open=btn(tr('open'),beginOpen,!writable());open.classList.add('pd-primary');actions.append(open);}}
 if(page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing)actions.append(preparationAction());if(actions.children.length){if(actions.children.length===1)actions.classList.add('pd-footer-single');footer.append(actions);}footer.hidden=!footer.children.length;}
@@ -1138,7 +1139,7 @@ function increaseOpeningQuantity(p,field,total){
 function updateWizardActions(){const next=$('pd-wizard-next');if(!next)return;let bad=false;if(page==='prepare')bad=[...preparation].some(([id,n])=>!valid(n,product(id)));else if(sheet.status==='NOT_OPEN')bad=openingStep===3?!morningOpenReady():walkMode==='list'?false:openingStep===2?!wizardOpeningValid():overnightEntries().slice(nightCursor,nightCursor+1).some(([id,d])=>!valid(d.overnight_quantity,product(id)));const baseDisabled=bad||!(page==='prepare'?prepWritable():writable());next.dataset.baseDisabled=baseDisabled?'1':'0';next.disabled=baseDisabled||sending||loading||navigating||!!pending||needsRefresh;const hint=footer.querySelector('.pd-wizard-footer-hint');const missing=$('pd-wizard-missing');if(missing){const count=[...opening].filter(([id,d])=>{const p=product(id);return !valid(d.quantity,p)||p.is_mandatory_assortment&&Number(p.is_active)&&Number(p.sale_enabled)&&Number(d.quantity)===0&&(!(sheet.absence_reasons||[]).includes(d.absence_reason)||(d.absence_reason==='other'&&!(d.absence_comment||'').trim()));}).length;missing.hidden=count===0;missing.textContent=tr('wizard_missing_guide').replace('{count}',String(count));}if(hint&&!(walkMode==='list'&&sheet.status==='NOT_OPEN'))hint.textContent=tr('wizard_opening_progress').replace('{step}',String(openingStep+1))+(openingStep===2&&!wizardOpeningValid()?' · '+tr('wizard_absence_required'):'');}
 function wizardFooter(){if(page==='prepare'&&sheet.preparation_revision!==undefined){const actions=el('div',undefined,'pd-footer-actions');const save=btn(tr('preparation_save_only'),()=>write('prepare',[...preparation].map(([id,n])=>({id_product:id,quantity:n}))),!prepWritable());save.id='pd-wizard-next';save.classList.add('pd-primary');actions.append(preparationAction(),save);if(sheet.status==='OPEN'&&!sheet.late_closing)actions.append(btn(tr('close_walk_go'),()=>{page='closing';render();wizardFocus();},!writable()));footer.append(actions);updateWizardActions();return true;}if(closingWizard()&&!sheet.can_confirm_empty_close&&page==='closing')return true;if(sheet.status==='NOT_OPEN'&&page==='opening'&&(walkMode==='list'||openingStep===3)){morningFooter(openingStep);return true;}if(sheet.status==='NOT_OPEN'&&openingStep===0){carryReviewFooter();return true;}if(sheet.status==='NOT_OPEN'&&openingStep===1){overnightReviewFooter();return true;}if(sheet.status==='NOT_OPEN'){const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');if(openingStep>0)actions.append(btn(tr('back'),()=>{openingStep--;render();wizardFocus();}));if(addProductAction)actions.append(addProductAction);if(openingStep===2){const show=btn(tr('wizard_show_missing'),()=>{const at=openingEntries().findIndex(([id,d])=>!valid(d.quantity,product(id))||mandatoryMissing(product(id),d)&&(!d.absence_reason||d.absence_reason==='other'&&!(d.absence_comment||'').trim()));if(at>=0)productionCursor=at;render();const target=body.querySelector('[data-absence-product]:not([hidden])'),field=target?.querySelector('button,textarea')||body.querySelector('[data-opening-field="production_quantity"]');field?.focus({preventScroll:true});(target||field)?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});show.id='pd-wizard-missing';show.classList.add('pd-missing-guide');footer.append(show);}const next=btn(tr('open'),submitOpen);next.id='pd-wizard-next';next.classList.add('pd-primary');if(openingStep===2)actions.append(morningListButton(openingEntries()[productionCursor]?.[0]));actions.append(next);footer.append(actions);const status=el('p',tr('wizard_opening_progress').replace('{step}',String(openingStep+1)),'pd-wizard-footer-hint');if(openingStep===2&&!wizardOpeningValid())status.textContent+=' · '+tr('wizard_absence_required');status.setAttribute('role','status');footer.append(status);updateWizardActions();return true;}
 if(page==='prepare'&&sheet.status==='OPEN'&&!sheet.late_closing){const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions');actions.append(preparationAction(),btn(tr('back'),()=>{page='stock';render();}),btn(tr('wizard_skip'),()=>{closingReached=true;page='closing';render();wizardFocus();},!writable()));const next=btn(tr('wizard_prepare_save'),()=>write('prepare',[...preparation].map(([id,n])=>({id_product:id,quantity:n}))));next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(next);footer.append(actions);updateWizardActions();return true;}
-if(page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing){const actions=el('div',undefined,'pd-footer-actions');if(addProductAction)actions.append(addProductAction);actions.append(preparationAction());const next=btn(tr(sheet.preparation_revision===undefined?'wizard_prepare_next':'close_walk_go'),()=>{page=sheet.preparation_revision===undefined?'prepare':'closing';render();wizardFocus();},!writable());next.classList.add('pd-primary');actions.append(next);footer.append(actions);return true;}return false;}
+if(dayLive()){dayFooter();return true;}return false;}
 function preparationView(){
  if(!(sheet.can_prepare??(sheet.status==='OPEN'&&!sheet.late_closing))){body.append(el('p',tr('closed_readonly')));return;}
  wizardHeading('wizard_prepare_title','wizard_prepare_hint');
@@ -1294,7 +1295,6 @@ function preparationBatch(preselectedId){
   await write('prepare_add',lines);
  });
 }
-function filteredStockProducts(){return sheet.products.filter(p=>(stock(p)>0||canPickProduct(p))&&matchesOpeningFilters(p,stockFilters)).sort(productOrder);}
 // Loads the day's forecast windows once; the morning starts it early, without showing anything.
 function loadWindows(){if(bakeWindows===null){bakeWindows={status:'loading',windows:[]};const generation=bakeGeneration;fetch(root.dataset.root+'/production-day/windows?date='+encodeURIComponent(sheet.date),{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(async r=>{const j=await r.json();if(!r.ok||!j.success)throw Error();return j.data;}).catch(()=>({status:'unavailable',windows:[]})).then(data=>{if(generation!==bakeGeneration)return;bakeWindows=data&&typeof data.status==='string'&&Array.isArray(data.windows)?data:{status:'unavailable',windows:[]};liveRender();});}return bakeWindows;}
 function stockWindows(){loadWindows();if(bakeWindows.status==='available'||bakeWindows.status==='not_configured')pageHelp(bakeWindows.status==='available'?'windows_hint':'windows_not_configured');else{const hint=el('p',tr(bakeWindows.status==='loading'?'windows_loading':'windows_unavailable'),'pd-muted');hint.id='pd-windows-status';hint.setAttribute('role','status');body.append(hint);}return bakeWindows.windows||[];}
@@ -1456,7 +1456,7 @@ function liveRender(){if(!dialog.open&&!sending&&!loading&&(page==='stock'||page
 function stockRender(){
  const active=document.activeElement,data=active?.dataset||{},y=window.scrollY;
  const caret=active instanceof HTMLInputElement&&active.type!=='number'||active instanceof HTMLTextAreaElement?active.selectionStart:null;
- const key=['filterSearch','windowTile','quickFilter','morningShow','morningReason','morningAbsence','morningComment','morningNote','morningAdd'].find(name=>data[name]!==undefined);
+ const key=['filterSearch','windowTile','quickFilter','dayShow','dayBake','morningShow','morningReason','morningAbsence','morningComment','morningNote','morningAdd'].find(name=>data[name]!==undefined);
  const selector=data.openingProduct&&data.openingField?'[data-opening-product="'+CSS.escape(data.openingProduct)+'"][data-opening-field="'+CSS.escape(data.openingField)+'"]'
   :key?'[data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+'="'+CSS.escape(data[key])+'"]':null;
  render();window.scrollTo(0,y);
@@ -1486,9 +1486,9 @@ const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':t
 const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);if(/\+\s*$/.test(label)||/^2[4-9]:/.test(String(w?.end||'')))return '';return times?times[times.length-1]:label;};
 // Sales expected from now to the end of the chosen window: the rest of the current window (as the API projects it),
 // then the average of each later window up to the chosen one. Null when one of these averages is unknown.
-function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProjected=true){
+function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProjected=true,offset=0){
  const id=p.id_product,current=windows[currentIndex];
- const projected=useProjected&&finite(current.projected_stock?.[id])?Number(current.projected_stock[id]):finite(current.remaining_average?.[id])?now-Number(current.remaining_average[id]):null;
+ const projected=useProjected&&finite(current.projected_stock?.[id])?Number(current.projected_stock[id])+offset:finite(current.remaining_average?.[id])?now-Number(current.remaining_average[id]):null;
  if(projected===null)return null;
  let left=projected,shortIndex=left<-1e-9?currentIndex:null;
  for(let i=currentIndex+1;i<=horizonIndex;i++){
@@ -1561,24 +1561,6 @@ function gaugeLegend({sold=true,forecast=true,stockOnly=false,tickTime=null}={})
  if(stockOnly)item('pd-gauge-swatch pd-gauge-stock',tr('gauge_stock'));
  return legend;
 }
-// Window tiles choose the forecast horizon; past windows are done. The legend explains the gauge once for the list.
-function gaugeControls(panel,windows,currentIndex,horizonIndex,values,plain){
- const box=el('div',undefined,'pd-gauge-controls');
- if(currentIndex>=0){
-  const tiles=el('div',undefined,'pd-window-tiles');tiles.setAttribute('role','group');tiles.setAttribute('aria-label',tr('gauge_horizon'));
-  tiles.style.setProperty('--pd-window-count',String(windows.length));tiles.style.setProperty('--pd-window-columns-narrow',String(windows.length<=3?windows.length:windows.length===4?2:3));
-  windows.forEach((w,i)=>{
-   const tile=btn('',()=>{stockHorizon=w.key;tile.focus({preventScroll:true});stockRender();},i<currentIndex);
-   tile.className='pd-window-tile';tile.dataset.windowTile=w.key;tile.setAttribute('aria-pressed',String(i===horizonIndex));
-   tile.append(el('strong',format('gauge_window',{n:i+1})),el('span',w.label),el('small',tr(i<currentIndex?'gauge_window_done':i===currentIndex?'gauge_window_current':'gauge_window_next')));
-   tiles.append(tile);
-  });
-  box.append(tiles);
- }
- box.append(gaugeLegend({forecast:currentIndex>=0,stockOnly:plain||currentIndex<0,tickTime:currentIndex>=0&&horizonIndex>currentIndex?windowEnd(windows[currentIndex]):null}));
- if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'gauge_values_loading':'gauge_values_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');box.append(hint);}
- panel.append(box);
-}
 // Taille de fournée par produit (route Kitchen /production-day/batches, lue sur le catalogue de production) : elle arrondit les recuissons proposées.
 // Lue une fois par page ; un échec est retenté au prochain rafraîchissement. Sans taille connue, la proposition se fait à l'unité.
 function stockBatchData(){
@@ -1609,8 +1591,7 @@ function rebakeProposal(p,forecast){
  return {need,batch,quantity,batches:batch?Math.round(quantity/batch):0};
 }
 const batchText=n=>n===1?tr('rebake_batch_one'):format('rebake_batch_many',{n});
-// Quick filters: out of stock or short before the current window ends (« Manque »), short later but before the chosen window ends (« Va manquer »), enough (« Assez »).
-// Products without a forecast, and products out of stock with no sales expected, are listed under « Tous » only.
+// Morning production: out of stock or short before the current window ends (short), short later (soon), enough (ok).
 function stockKind(p,forecast,currentIndex,now=stock(p)){
  if(!forecast)return null;
  if(forecast.end<0)return now<=0||(forecast.shortIndex??currentIndex)===currentIndex?'short':'soon';
@@ -1619,117 +1600,364 @@ function stockKind(p,forecast,currentIndex,now=stock(p)){
 // Most urgent first: out of stock, then the earliest window that runs short, then the largest shortfall.
 const urgencyOf=row=>(row.now??stock(row.p))<=0?-1:row.forecast.shortIndex??0;
 const urgency=(a,b)=>urgencyOf(a)-urgencyOf(b)||a.forecast.end-b.forecast.end||productOrder(a.p,b.p);
-function quickControls(panel,rows,quick,state){
- const box=el('div',undefined,'pd-quick-tiles');box.setAttribute('role','group');box.setAttribute('aria-label',tr('quick_filters'));
- for(const key of ['short','soon','ok','all']){
-  const amount=key==='all'?rows.length:rows.filter(row=>row.kind===key).length;
-  const tile=btn('',()=>{stockQuick=key;tile.focus({preventScroll:true});stockRender();},state!=='available');
-  tile.className='pd-quick-tile pd-quick-'+key;tile.dataset.quickFilter=key;tile.setAttribute('aria-pressed',String(key===quick));
-  tile.append(el('strong',state==='available'?String(amount):'…'),el('span',tr('quick_'+key)));
-  box.append(tile);
+// ---------- Journée : le stock en direct (maquette validée) ----------
+// What is short now comes first, then what runs short before each window ends, each with the quantity to bake; the products that last
+// until closing stay folded on one line. Below the list, what this tablet recorded today. Two actions at the bottom: a removal for a
+// problem and a bake. Both are saved as the stock drawer saved them: one « adjust » line, « waste » or « produce ».
+let dayShowAll=false,sheetReadAt=new Date();
+const clockFormatter=new Intl.DateTimeFormat(document.documentElement.lang||undefined,{hour:'2-digit',minute:'2-digit'});
+const dayLive=()=>page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing&&sheet.date===sheet.today;
+const dayRemovable=p=>p.supported&&stock(p)>0;
+const dayBakeable=p=>p.supported&&canPickProduct(p);
+// A translated sentence whose values are set in bold (« Vendu 5, en vitrine 0 »); a value may also be a node.
+function rich(text,values){
+ const out=document.createDocumentFragment();
+ String(text).split(/\{(\w+)\}/).forEach((part,index)=>{if(index%2){const value=values[part];out.append(value instanceof Node?value:el('b',String(value??'')));}else if(part)out.append(document.createTextNode(part));});
+ return out;
+}
+// The forecast always runs until closing. A change of stock (a bake, a removal) moves the stock and the API's projection alike.
+function dayWindows(){const windows=bakeWindows?.status==='available'?bakeWindows.windows||[]:[];return {windows,currentIndex:windows.findIndex(w=>w.current),last:windows.length-1};}
+const dayForecast=(w,p,delta=0)=>w.currentIndex>=0?stockForecast(p,w.windows,w.currentIndex,w.last,stock(p)+delta,true,delta):null;
+const dayKind=(forecast,now)=>!forecast?(now>0?'plain':null):forecast.end<0?(now<=0?'now':'soon'):now>0?'ok':null;
+const dayShortTime=(w,forecast)=>windowEnd(w.windows[forecast.shortIndex??w.last]);
+function dayGauge(p,now,sold,forecast){
+ const box=el('div',undefined,'pd-day-gauge'),bar=el('div',undefined,'pd-day-bar'),done=sold>0?sold:0,shelf=Math.max(0,now),missing=forecast&&forecast.end<0?-forecast.end:0;
+ bar.setAttribute('aria-hidden','true');
+ for(const [value,kind] of [[done,'sold'],[shelf,'shelf'],[missing,'missing']])if(value>0){const part=el('i',undefined,'pd-day-'+kind);part.style.flexGrow=String(value);bar.append(part);}
+ if(!bar.children.length)bar.classList.add('is-empty');
+ const counts=document.createElement('span');
+ counts.append(sold===null?rich(tr('live_caption_stock'),{now:gaugeAmount(shelf,p)}):rich(tr('live_caption_sold'),{sold:gaugeAmount(done,p),now:gaugeAmount(shelf,p)}));
+ const caption=el('p',undefined,'pd-day-caption');
+ if(forecast)caption.append(rich(tr('live_caption_join'),{counts,status:el('span',forecast.end<0?format('live_short_closing',{quantity:gaugeAmount(missing,p)}):tr('live_ok_closing'),forecast.end<0?'is-short':'is-ok')}));
+ else caption.append(counts);
+ box.append(bar,caption);
+ return box;
+}
+function dayRow(row,sold){
+ const {p,now,forecast}=row,article=el('article',undefined,'pd-day-row'),name=el('div',undefined,'pd-day-name');
+ article.dataset.stockProduct=String(p.id_product);article.dataset.dayKind=row.kind||'';
+ const batch=rebakeBatch(p),sub=now<=0?tr('live_empty_shelf'):batch?format('live_batch_size',{size:gaugeAmount(batch,p)}):'';
+ name.append(el('h3',p.name));if(sub)name.append(el('small',sub));
+ article.append(name,dayGauge(p,now,sold,forecast));
+ const proposal=writable()&&dayBakeable(p)?rebakeProposal(p,forecast):null;
+ if(proposal){
+  const bake=btn(format('live_bake_n',{quantity:gaugeAmount(proposal.quantity,p)}),()=>dayBake(p,proposal.quantity));
+  bake.className='pd-day-bake';bake.dataset.dayBake=String(p.id_product);bake.dataset.stockRebake=String(proposal.quantity);
+  bake.setAttribute('aria-label',format('live_bake_n',{quantity:amountText(proposal.quantity,p)})+' — '+p.name);
+  article.append(bake);
  }
- panel.append(box);
+ return article;
 }
 function stockView(){
  if(sheet.late_closing){body.append(el('p',tr('late_closing_hint'),'pd-warning'));return;}
  if(sheet.status==='NOT_OPEN'){body.append(el('p',tr('open_first')));return;}
  if(sheet.status==='CLOSED'||sheet.date!==sheet.today){history();return;}
- const windows=stockWindows(),values=stockValueData(),catalog=sheet.products.filter(p=>stock(p)>0||canPickProduct(p));
- const currentIndex=windows.findIndex(w=>w.current);
- let horizonIndex=windows.findIndex(w=>w.key===stockHorizon);if(horizonIndex<currentIndex||horizonIndex<0)horizonIndex=windows.length-1;
- const prices=values.status==='available'?values.prices:null,soldToday=values.status==='available'?values.sold:null,currency=values.currency||'EUR';
- openingFilterControls(stockFilters,'stock',catalog);
- const filterPanel=body.lastElementChild,sections=el('div',undefined,'pd-stock-sections'),groups=new Map();let plain=false;
- const rows=filteredStockProducts().map(p=>{const forecast=currentIndex>=0?stockForecast(p,windows,currentIndex,horizonIndex):null;return {p,forecast,kind:stockKind(p,forecast,currentIndex)};});
- // The quick filters need the forecast: while it loads they wait, without one they are not shown and the whole list stays.
- const quickState=currentIndex>=0?'available':bakeWindows?.status==='loading'?'loading':'off',quick=quickState==='available'?stockQuick:'all',urgent=quick==='short'||quick==='soon';
- if(quickState!=='off')quickControls(filterPanel,rows,quick,quickState);
- if(urgent)stockBatchData();
- const shown=quick==='all'?rows:rows.filter(row=>row.kind===quick).sort(urgent?urgency:()=>0);
- const until=currentIndex>=0?windowEnd(windows[urgent&&quick==='short'?currentIndex:horizonIndex]):'';
- for(const {p,forecast}of shown){
-  const groupName=urgent?tr('quick_'+quick):p.sector_name||tr('unassigned');
-  if(!groups.has(groupName)){
-   const section=el('section',undefined,'pd-stock-section'),head=el('div',undefined,'pd-stock-section-head'),total=el('p',undefined,'pd-stock-section-total');
-   head.append(el('h2',groupName),total);section.append(head);groups.set(groupName,{section,total,stock:0,sold:0,priced:false});sections.append(section);
-  }
-  const group=groups.get(groupName),price=finite(prices?.[p.id_product])&&Number(prices[p.id_product])>0?Number(prices[p.id_product]):null;
-  const sold=soldToday===null?null:finite(soldToday[p.id_product])?Math.max(0,Number(soldToday[p.id_product])):0;
-  const row=el('article',undefined,'pd-stock-row'),description=el('div');
-  row.dataset.stockProduct=String(p.id_product);row.classList.toggle('pd-stock-empty',stock(p)===0);
-  description.append(el('h3',p.name),el('p',[p.category_name,p.shelf_life_category&&tr(p.shelf_life_category.toLowerCase()),price!==null&&money(price,currency)].filter(Boolean).join(' · ')));
-  const numbers=el('div',undefined,'pd-stock-numbers'),stockCell=el('div'),soldCell=el('div'),count=el('strong',countQuantityText(p.stock_quantity,p));
-  count.dataset.stockQuantity='';stockCell.append(el('span',tr('gauge_stock_label')),count);
-  soldCell.dataset.stockSold='';soldCell.append(el('span',tr('gauge_sold_label')),el('strong',sold===null?'—':amountText(sold,p)));
-  if(price!==null){stockCell.append(el('small',money(Math.max(0,stock(p))*price,currency)));if(sold!==null)soldCell.append(el('small',money(sold*price,currency)));group.stock+=Math.max(0,stock(p))*price;group.sold+=(sold||0)*price;group.priced=true;}
-  numbers.append(stockCell,soldCell);
-  const status=gaugeStatus(p,forecast,windows,horizonIndex,price,currency);
-  if(!forecast&&stock(p)>0)plain=true;
-  const gauge=el('div',undefined,'pd-stock-forecast');
-  if(currentIndex>=0)gauge.dataset.bakeWindow=windows[horizonIndex].key;
-  gauge.append(stockGauge(p,forecast,sold,status,horizonIndex>currentIndex,stock(p),horizonIndex===windows.length-1));
-  const actions=el('div',undefined,'pd-stock-actions');
-  const remove=btn(tr('adjust_waste'),()=>adjust(p,{initialMode:'waste'}),!writable()||!p.supported||stock(p)===0);
-  // In « Manque » and « Va manquer », the add button carries the rebake proposal and opens the drawer with it.
-  const proposal=urgent&&canPickProduct(p)?rebakeProposal(p,forecast):null,horizonEnd=windowEnd(windows[horizonIndex]);
-  const add=btn(proposal?'':tr('adjust_produce'),()=>adjust(p,proposal?{rebake:{...proposal,end:forecast.end,time:horizonEnd}}:{}),!writable()||!p.supported||!canPickProduct(p));
-  if(proposal){
-   add.append(el('strong',format('rebake_button',{quantity:amountText(proposal.quantity,p)})),...rebakeNote(p,proposal));
-   add.dataset.stockRebake=String(proposal.quantity);add.classList.add('pd-stock-rebake');
-  }
-  remove.classList.add('pd-stock-remove');add.classList.add('pd-stock-increase');actions.append(remove,add);
-  row.append(description,numbers,gauge,actions);group.section.append(row);
+ const head=el('section',undefined,'pd-morning-head pd-day-head'),top=el('div',undefined,'pd-morning-title'),time=el('p',format('live_read_at',{time:clockFormatter.format(sheetReadAt)}),'pd-day-time');
+ time.dataset.dayReadAt='';top.append(el('h2',tr('live_title')),time);head.append(top,el('p',tr('live_intro'),'pd-morning-intro'));body.append(head);
+ stockWindows();
+ const values=stockValueData(),w=dayWindows(),soldToday=values.status==='available'?values.sold:null;
+ if(writable())stockBatchData();
+ if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'live_sales_loading':'live_sales_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');body.append(hint);}
+ const soldOf=p=>soldToday===null?null:finite(soldToday[p.id_product])?Math.max(0,Number(soldToday[p.id_product])):0;
+ const rows=sheet.products.filter(p=>stock(p)>0||canPickProduct(p)).map(p=>{const now=stock(p),forecast=dayForecast(w,p);return {p,now,forecast,kind:dayKind(forecast,now)};});
+ const card=el('div',undefined,'pd-day-list'),legend=el('div',undefined,'pd-day-legend');
+ const swatch=(kind,text)=>{const item=el('span'),mark=el('i',undefined,'pd-day-'+kind);mark.setAttribute('aria-hidden','true');item.append(mark,text);legend.append(item);};
+ if(soldToday!==null)swatch('sold',tr('live_legend_sold'));
+ swatch('shelf',tr('live_legend_shelf'));
+ if(w.currentIndex>=0)swatch('missing',tr('live_legend_missing'));
+ card.append(legend);
+ const section=(title,count,kind)=>{const row=el('div',undefined,'pd-day-section pd-day-section-'+kind);row.dataset.daySection=kind;row.append(el('h3',title),el('span',plural('morning_group_products',count)));card.append(row);};
+ const add=list=>list.forEach(row=>card.append(dayRow(row,soldOf(row.p))));
+ const byEnd=(a,b)=>a.forecast.end-b.forecast.end||productOrder(a.p,b.p),byName=(a,b)=>productOrder(a.p,b.p);
+ const shortNow=rows.filter(row=>row.kind==='now').sort(byEnd),soon=new Map();
+ for(const row of rows.filter(row=>row.kind==='soon').sort((a,b)=>(a.forecast.shortIndex??w.last)-(b.forecast.shortIndex??w.last)||byEnd(a,b))){
+  const at=dayShortTime(w,row.forecast);if(!soon.has(at))soon.set(at,[]);soon.get(at).push(row);
  }
- gaugeControls(filterPanel,windows,currentIndex,horizonIndex,values,plain);
- for(const group of groups.values()){
-  if(urgent)group.total.textContent=format(quick==='short'?'quick_sort_short':'quick_sort_soon',{time:until});
-  else if(group.priced)group.total.textContent=soldToday===null?format('gauge_section_stock',{stock:money(group.stock,currency)}):format('gauge_section_totals',{stock:money(group.stock,currency),sold:money(group.sold,currency)});
-  else group.total.remove();
+ if(shortNow.length){section(tr('live_section_now'),shortNow.length,'now');add(shortNow);}
+ for(const [at,list] of soon){section(format('live_section_soon',{time:at}),list.length,'soon');add(list);}
+ const enough=rows.filter(row=>row.kind==='ok').sort(byName),plain=rows.filter(row=>row.kind==='plain').sort(byName);
+ if(w.currentIndex<0){
+  // Without the day's forecast, every product in the shop window, in catalogue order.
+  if(plain.length){section(tr('live_section_shelf'),plain.length,'plain');add(plain);}
+ }else{
+  if(!shortNow.length&&!soon.size)card.append(el('p',tr('live_nothing_short'),'pd-day-calm'));
+  if(enough.length||plain.length){
+   const fold=el('div',undefined,'pd-day-enough'),text=el('div'),toggle=btn(tr(dayShowAll?'morning_hide':'morning_show'),()=>{dayShowAll=!dayShowAll;stockRender();});
+   toggle.dataset.dayShow='1';toggle.setAttribute('aria-expanded',String(dayShowAll));
+   if(enough.length)text.append(el('strong',plural('live_enough',enough.length)));
+   if(plain.length)text.append(el('small',plural('live_no_forecast',plain.length)));
+   fold.append(text,toggle);card.append(fold);
+   if(dayShowAll){
+    if(enough.length){section(tr('live_section_ok'),enough.length,'ok');add(enough);}
+    if(plain.length){section(tr('live_section_plain'),plain.length,'plain');add(plain);}
+   }
+  }
  }
- if(!groups.size)sections.append(el('p',urgent&&rows.length?format(quick==='short'?'quick_empty_short':'quick_empty_soon',{time:until}):tr(catalog.length?'filter_empty':'empty'),'pd-muted'));
- body.append(sections);
+ if(!rows.some(row=>row.kind))card.append(el('p',tr('empty'),'pd-day-calm pd-muted'));
+ dayLogView(card);
+ body.append(card);
  if((sheet.stock_products||[]).length){
   const other=el('section',undefined,'pd-stock-section'),count=btn(tr('optional_count_title'),optionalStockCount,!writable());
   count.id='pd-optional-stock-count';other.append(el('h2',tr('stock_other_products')),count);body.append(other);
  }
- addProductAction=btn(tr('add_product_button'),stockProductPicker,!writable());
- addProductAction.id='pd-add-toggle';addProductAction.setAttribute('aria-haspopup','dialog');
 }
-function stockProductPicker(){
- const products=sheet.products.filter(canPickProduct);
- let life='',term='';
- function show(){
-  modal(tr('add_product_button'),container=>{
-   dialog.classList.add('pd-action-drawer','pd-add-wizard');
-   $('pd-dialog-save').hidden=true;
-   const label=el('label',tr('search_products').replace(/\s*(…|\.\.\.)$/,''),'pd-picker-search'),search=el('input');search.type='search';search.value=term;label.append(search);
-   const filters=el('div',undefined,'pd-filter-badges pd-picker-life'),list=el('div',undefined,'pd-stock-picker');
-   const options=['','SSL','MSL','LSL'];
-   for(const key of options){
-    const button=btn(tr(key?key.toLowerCase():'filter_all'),()=>{
-     life=key;filters.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));draw();
-     $('pd-dialog-body').scrollTop=0;list.querySelector('button')?.focus({preventScroll:true});
-    });
-    button.dataset.addShelfLife=key;button.setAttribute('aria-pressed',String(key===life));filters.append(button);
-   }
-   function draw(){
-    list.replaceChildren();
-    const filtered=products.filter(p=>(!life||p.shelf_life_category===life)&&pickerSearchText(p.name).includes(pickerSearchText(term.trim()))).sort(productOrder);
-    for(const p of filtered){
-     const button=btn('',()=>{const current=sheet.products.find(row=>row.id_product===p.id_product&&canPickProduct(row));if(current)adjust(current,{addOnly:true,onBack:show});});
-     button.classList.add('pd-stock-picker-item');button.dataset.addProduct=String(p.id_product);
-     button.append(el('strong',p.name),el('small',[p.category_name,countQuantityText(p.stock_quantity,p)].filter(Boolean).join(' · ')));
-     list.append(button);
-    }
-    if(!filtered.length)list.append(el('p',tr('no_results'),'pd-muted'));
-   }
-   search.oninput=()=>{term=search.value;draw();};
-   search.onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
-   const top=el('div',undefined,'pd-picker-top');top.append(label,filters);
-   container.append(top,list);draw();
-  },()=>{});
+// Bottom of the day: a removal for a problem, then a bake, the same width.
+function dayFooter(){
+ const actions=el('div',undefined,'pd-footer-actions pd-morning-actions pd-day-actions');
+ const remove=btn('− '+tr('live_remove_action'),()=>dayRemove(),!writable()||!sheet.products.some(dayRemovable));
+ const bake=btn('+ '+tr('live_bake_action'),()=>dayBake(),!writable()||!sheet.products.some(dayBakeable));
+ remove.id='pd-day-remove';bake.id='pd-day-bake';bake.classList.add('pd-primary');
+ for(const button of [remove,bake])button.setAttribute('aria-haspopup','dialog');
+ actions.append(remove,bake);footer.append(actions);
+}
+// « Fait aujourd'hui » : the bakes and removals saved from this tablet today, newest first. The API keeps no list of the day's
+// movements, so the list is kept on the tablet, per shop, day and sector, and says so.
+const dayLogKey=()=>productionDayKey()+':done';
+function dayLogRead(){
+ try{const list=JSON.parse(localStorage.getItem(dayLogKey())||'[]');return Array.isArray(list)?list.filter(e=>e&&Number.isFinite(e.at)&&['produce','waste'].includes(e.mode)&&typeof e.name==='string'&&typeof e.quantity==='string'):[];}
+ catch(_){return [];}
+}
+function dayLogAdd(command){
+ const line=command.payload?.lines?.[0],p=line&&product(line.id_product);
+ if(!p||!['produce','waste'].includes(line.mode))return;
+ const reason=line.mode==='waste'?(sheet.waste_reasons||[]).find(item=>item.key===line.reason)?.label||'':'';
+ const list=[{at:Date.now(),mode:line.mode,name:p.name,quantity:countQuantityText(line.quantity,p),reason,photos:(line.photo_ids||[]).length},...dayLogRead()].slice(0,50);
+ try{
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith('kitchen-production-day:')&&key.endsWith(':done')&&key!==dayLogKey())localStorage.removeItem(key);}
+  localStorage.setItem(dayLogKey(),JSON.stringify(list));
+ }catch(_){}
+}
+function dayLogView(card){
+ const entries=dayLogRead(),head=el('div',undefined,'pd-day-section pd-day-section-log');
+ head.dataset.daySection='log';head.append(el('h3',tr('live_log_title')),el('span',plural('live_log_count',entries.length)));card.append(head);
+ if(!entries.length){card.append(el('p',tr('live_log_empty'),'pd-day-log-empty'));return;}
+ for(const entry of entries){
+  const row=el('p',undefined,'pd-day-log-row'),at=new Date(entry.at),time=el('time',clockFormatter.format(at));time.dateTime=at.toISOString();
+  const reason=entry.reason?entry.reason.toLocaleLowerCase(document.documentElement.lang||undefined):'';
+  let text=entry.mode==='produce'?format('live_log_bake',{name:entry.name,quantity:entry.quantity}):format(reason?'live_log_remove':'live_log_remove_plain',{name:entry.name,quantity:entry.quantity,reason});
+  if(entry.mode==='waste'&&entry.photos>0)text+=tr('live_log_photo');
+  row.dataset.dayLog=entry.mode;row.append(time,el('span',text));card.append(row);
  }
- show();
+}
+// « Stock en direct » : the page reads the day again every five minutes while it is shown and nobody is typing or saving.
+function dayAutoRead(){
+ if(!dayLive()||dialog.open||sending||loading||navigating||pending||needsRefresh||document.visibilityState!=='visible')return;
+ const active=document.activeElement;if(active&&active!==document.body&&active.matches('input,textarea,select'))return;
+ const y=window.scrollY;refresh().then(()=>window.scrollTo(0,y)).catch(()=>{});
+}
+
+// ---------- Tiroirs de la journée : Cuisson et Sortie pour problème ----------
+// Quantity steps: a batch for a bake when its size is known, else a piece, a quarter for products sold in portions, 0.1 kg.
+function dayLimits(p,mode){
+ const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
+ const portions=(p.portions||[]).map(part=>Math.round(part.numerator*10000/part.denominator)).filter(n=>n>0&&n<10000);
+ const batch=mode==='produce'?rebakeBatch(p):null;
+ const step=batch?Math.round(batch*10000):weighted(p)?1000:quarter?2500:fractional(p)?(portions.length?Math.min(...portions):2500):10000;
+ return {batch,step,min:quarter?'0.25':fractional(p)?'0.0001':'1',inputStep:quarter?'0.25':fractional(p)?'0.0001':'1',max:mode==='waste'?String(stock(p)):'99999999'};
+}
+function dayAmount(p,input){
+ const amount=scale(input.value);
+ return amount!==null&&amount>0&&valid(input.value,p)&&amount>=scale(input.min)&&amount<=scale(input.max)&&onStep(input)?amount:null;
+}
+// « Combien ? » : − / the quantity, typed or stepped / +, three equal tiles.
+function dayQuantity(p,mode,start,onChange){
+ const limits=dayLimits(p,mode),box=el('div',undefined,'pd-day-qty'),value=el('label',undefined,'pd-day-qty-value'),caption=el('small');
+ const input=localCountInput(quantity(decimal(start),false,p));
+ input.min=limits.min;input.step=limits.inputStep;input.max=limits.max;input.dataset.dayQuantity=mode;
+ input.setAttribute('aria-label',tr('live_how_many')+' — '+p.name);
+ value.append(input,caption);
+ const stepLabel=limits.batch?tr('rebake_batch_one'):weighted(p)?'0,1 kg':decimal(limits.step);
+ const buttons=[-1,1].map(sign=>{
+  const button=btn(limits.batch?tr(sign<0?'rebake_minus':'rebake_plus'):sign<0?'−':'+',()=>{
+   const now=scale(input.value)||0,next=Math.min(scale(input.max),now+sign*limits.step);
+   if(next<scale(input.min)||next===now)return;
+   input.value=countInputFormatter.format(next/10000);input.dispatchEvent(new Event('input',{bubbles:true}));
+   // At the limit the button turns off: the focus goes to the other one rather than back to the page.
+   (button.disabled?buttons.find(other=>!other.disabled)||input:button).focus({preventScroll:true});
+  });
+  button.dataset.dayStep=String(sign);button.setAttribute('aria-label',tr(sign<0?'decrease':'increase')+' '+stepLabel+(limits.batch?'':' '+unit(p)));
+  return button;
+ });
+ box.append(buttons[0],value,buttons[1]);
+ function update(){
+  const amount=scale(input.value),ok=dayAmount(p,input)!==null;
+  const batches=limits.batch&&ok&&amount%limits.step===0?amount/limits.step:0;
+  caption.textContent=batches?format('live_batches_of',{batches:batchText(batches),size:gaugeAmount(limits.batch,p)}):unit(p,ok?decimal(amount):undefined);
+  value.classList.toggle('is-invalid',!ok);input.setAttribute('aria-invalid',String(!ok));
+  buttons[0].disabled=!writable()||amount===null||amount-limits.step<scale(input.min);
+  buttons[1].disabled=!writable()||amount===null||amount+limits.step>scale(input.max);
+  onChange(ok?amount:null);
+ }
+ input.addEventListener('input',update);
+ return {box,input,update};
+}
+// A product list with a search and the shelf-life tiles, inside the drawer: a tap chooses the product.
+function dayPicker(container,products,onPick,subText){
+ let life='',term='';
+ const top=el('div',undefined,'pd-day-picker-top'),label=el('label',tr('search_products').replace(/\s*(…|\.\.\.)$/,''),'pd-picker-search'),search=el('input');
+ search.type='search';search.dataset.dayPickerSearch='';label.append(search);
+ const filters=el('div',undefined,'pd-day-picker-life'),list=el('div',undefined,'pd-day-picker-list');
+ for(const key of ['','SSL','MSL','LSL'].filter(key=>!key||products.some(p=>p.shelf_life_category===key))){
+  const button=btn(tr(key?key.toLowerCase():'filter_all'),()=>{life=key;filters.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));draw();list.querySelector('button')?.focus({preventScroll:true});});
+  button.dataset.dayPickerLife=key;button.setAttribute('aria-pressed',String(key===life));filters.append(button);
+ }
+ filters.style.setProperty('--pd-day-tiles',String(filters.children.length));
+ function draw(){
+  list.replaceChildren();
+  const found=products.filter(p=>(!life||p.shelf_life_category===life)&&pickerSearchText(p.name).includes(pickerSearchText(term.trim()))).sort(productOrder);
+  for(const p of found){
+   const button=btn('',()=>onPick(p));button.className='pd-day-picker-item';button.dataset.dayPick=String(p.id_product);
+   button.append(el('strong',p.name),el('small',subText(p)));list.append(button);
+  }
+  if(!found.length)list.append(el('p',tr('no_results'),'pd-muted'));
+ }
+ search.oninput=()=>{term=search.value;draw();};
+ search.onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
+ top.append(label,filters);container.append(top,list);draw();
+ return search;
+}
+// Shared frame of both drawers: title, what the action does on the right, and at the bottom « Annuler » and the validation, the same width.
+function dayDrawer(title,help){
+ dialog.classList.add('pd-day-drawer');
+ const description=$('pd-dialog-description');description.hidden=false;description.textContent=help;
+ const tools=el('div',undefined,'pd-day-footer'),hint=el('p',undefined,'pd-day-hint'),cancel=btn(tr('cancel'),()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();});
+ hint.setAttribute('role','status');cancel.dataset.dayCancel='';tools.append(hint,cancel);dialog.querySelector('footer').prepend(tools);
+ return {hint,cancel};
+}
+function daySave(text,ready,hintText=''){
+ const save=$('pd-dialog-save'),frame=dialog.querySelector('.pd-day-footer .pd-day-hint');
+ save.hidden=false;save.textContent=text;save.dataset.baseDisabled=ready?'0':'1';save.disabled=!ready||sending||loading||!!pending;
+ if(frame){frame.textContent=hintText;frame.hidden=!hintText;}
+}
+// Picker view: « Retour » goes back to the form when there is one; nothing to validate.
+function dayPickFooter(back){
+ const save=$('pd-dialog-save'),button=$('pd-dialog-back');
+ save.hidden=true;save.dataset.baseDisabled='1';
+ button.hidden=!back;button.textContent=tr('back');button.disabled=false;delete button.dataset.baseDisabled;
+ button.onclick=()=>{if(back&&!sending&&!loading&&!photoTasks)back();};
+ const hint=dialog.querySelector('.pd-day-footer .pd-day-hint');if(hint){hint.textContent='';hint.hidden=true;}
+}
+// After a conflict the drawer stays open with the product read again, as the stock drawer did.
+function dayRecover(getProduct,setProduct,redraw,context){
+ return refreshed=>{
+  const current=getProduct(),updated=refreshed&&current&&productionDayKey()===context&&sheet.status==='OPEN'&&writable()?sheet.products.find(row=>row.id_product===current.id_product):null;
+  if(updated){setProduct(updated);redraw();}
+  return !!updated;
+ };
+}
+
+// Cuisson : which product (what runs short first, or any other), how much (± one batch), and the shop window after it.
+function dayBake(chosen=null,start=null){
+ loadWindows();if(writable())stockBatchData();
+ const context=productionDayKey();
+ let p=chosen&&dayBakeable(chosen)?chosen:null,amount=null,qty=null,view='form';
+ const urgentRows=()=>{const w=dayWindows();return sheet.products.filter(dayBakeable).map(x=>({p:x,now:stock(x),forecast:dayForecast(w,x)})).filter(row=>row.forecast&&row.forecast.end<0).sort(urgency);};
+ const startAmount=x=>{const proposal=rebakeProposal(x,dayForecast(dayWindows(),x)),batch=rebakeBatch(x);return Math.round((proposal?.quantity??batch??(weighted(x)?.1:1))*10000);};
+ if(!p){const first=urgentRows()[0];if(first)p=first.p;else view='pick';}
+ if(p)amount=start!==null?Math.round(start*10000):startAmount(p);
+ let container;
+ modal(tr('live_bake_title'),node=>{container=node;dayDrawer(tr('live_bake_title'),tr('live_bake_help'));draw();},async()=>{
+  if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
+  const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
+  await write('adjust',[{...pre(p),mode:'produce',...portionEvidence(qty),quantity:decimal(value),reason:null,comment:null,photo_ids:[],discard_confirmed:false}],{},dayRecover(()=>p,x=>{p=x;},draw,context));
+ });
+ function draw(){
+  container.replaceChildren();$('pd-dialog-body').scrollTop=0;
+  if(view==='pick'){
+   const search=dayPicker(container,sheet.products.filter(dayBakeable),x=>{p=x;amount=startAmount(x);view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}));
+   dayPickFooter(p||urgentRows().length?()=>{view='form';draw();}:null);
+   queueMicrotask(()=>{if(!matchMedia('(pointer: coarse)').matches)search.focus({preventScroll:true});});
+   return;
+  }
+  $('pd-dialog-back').hidden=true;
+  const w=dayWindows(),urgent=urgentRows(),tiles=[...(p&&!urgent.slice(0,3).some(row=>row.p.id_product===p.id_product)?[{p,now:stock(p),forecast:dayForecast(w,p)}]:[]),...urgent].slice(0,3);
+  const pickStep=el('section',undefined,'pd-day-step'),pick=el('div',undefined,'pd-day-pick');
+  pick.setAttribute('role','group');pick.setAttribute('aria-label',tr('live_which_product'));
+  for(const row of tiles){
+   const tile=btn('',()=>{if(p?.id_product!==row.p.id_product){p=row.p;amount=startAmount(row.p);}draw();});
+   const forecast=row.forecast,sub=el('small',forecast&&forecast.end<0?(row.now<=0?tr('live_section_now'):format('live_section_soon',{time:dayShortTime(w,forecast)})):format('live_shelf_n',{n:gaugeAmount(stock(row.p),row.p)}));
+   if(forecast&&forecast.end<0&&row.now<=0)sub.className='is-short';
+   tile.dataset.dayProduct=String(row.p.id_product);tile.setAttribute('aria-pressed',String(row.p.id_product===p?.id_product));tile.append(el('strong',row.p.name),sub);pick.append(tile);
+  }
+  const other=btn('',()=>{view='pick';draw();});other.className='pd-day-pick-other';other.dataset.dayOther='';other.append(el('strong',tr('live_other_product')),el('small',tr('live_search')));pick.append(other);
+  pick.style.setProperty('--pd-day-tiles',String(pick.children.length));
+  pickStep.append(el('h3',tr('live_which_product')),pick);container.append(pickStep);
+  const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
+  result.setAttribute('aria-live','polite');result.dataset.dayResult='';
+  const control=dayQuantity(p,'produce',amount,value=>{
+   amount=value===null?amount:value;
+   const shelf=el('span',format('live_shelf_n',{n:value===null?'—':gaugeAmount((scale(p.stock_quantity)+value)/10000,p)}));
+   const forecast=value===null?null:dayForecast(dayWindows(),p,value/10000);
+   result.className='pd-day-result'+(forecast?forecast.end<0?' is-short':' is-ok':'');
+   result.replaceChildren(el('strong',!forecast?tr('live_bake_after'):forecast.end<0?format('live_bake_after_short',{quantity:gaugeAmount(-forecast.end,p)}):tr('live_bake_after_ok')),shelf);
+   daySave(tr('live_bake_save'),value!==null&&writable(),value===null?tr('invalid'):'');
+  });
+  qty=control.input;
+  qtyStep.append(el('h3',tr('live_how_many')),control.box,result);container.append(qtyStep);control.update();
+  queueMicrotask(()=>stepFocus(qtyStep,qty));
+ }
+}
+
+// Sortie pour problème : the product, how much, why, and a photo; the shop window after it says until when the stock still lasts.
+function dayRemove(chosen=null){
+ loadWindows();
+ const context=productionDayKey();
+ let p=chosen&&dayRemovable(chosen)?chosen:null,amount=null,qty=null,reason=null,evidence={photo_ids:[]},view=p?'form':'pick';
+ const startAmount=x=>Math.min(scale(x.stock_quantity),weighted(x)?1000:10000);
+ if(p)amount=startAmount(p);
+ let container,updateForm=null;
+ modal(tr('live_remove_title'),node=>{container=node;dayDrawer(tr('live_remove_title'),tr('live_remove_help'));draw();},async()=>{
+  if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
+  const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
+  if(!reason)throw Error(tr('live_remove_need_reason'));
+  if(!photosReady(evidence))throw Error(tr('photos_required'));
+  await write('adjust',[{...pre(p),mode:'waste',...portionEvidence(qty),quantity:decimal(value),reason,comment:null,photo_ids:evidence.photo_ids,discard_confirmed:true}],{},dayRecover(()=>p,x=>{p=x;amount=Math.min(amount??0,scale(x.stock_quantity));},()=>{if(!dayRemovable(p)){view='pick';}draw();},context));
+ });
+ function draw(focus='quantity'){
+  container.replaceChildren();$('pd-dialog-body').scrollTop=0;
+  if(view==='pick'){
+   const search=dayPicker(container,sheet.products.filter(dayRemovable),x=>{if(x.id_product!==p?.id_product){p=x;amount=startAmount(x);evidence={photo_ids:[]};}view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}));
+   dayPickFooter(p?()=>{view='form';draw();}:null);
+   queueMicrotask(()=>{if(!matchMedia('(pointer: coarse)').matches)search.focus({preventScroll:true});});
+   return;
+  }
+  $('pd-dialog-back').hidden=true;
+  const pickStep=el('section',undefined,'pd-day-step'),chosenBox=el('div',undefined,'pd-day-chosen'),card=el('div');
+  card.dataset.dayChosen=String(p.id_product);card.append(el('strong',p.name),el('small',format('live_shelf_n',{n:gaugeAmount(stock(p),p)})));
+  const change=btn(tr('live_change'),()=>{view='pick';draw();});change.dataset.dayChange='';
+  chosenBox.append(card,change);pickStep.append(el('h3',tr('live_which_product')),chosenBox);
+  const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
+  result.setAttribute('aria-live','polite');result.dataset.dayResult='';
+  const reasonStep=el('section',undefined,'pd-day-step pd-day-step-reason'),reasons=el('div',undefined,'pd-day-reasons');
+  reasons.setAttribute('role','group');reasons.setAttribute('aria-label',tr('live_why'));
+  const order=['expiration','damage','quality','tasting','other_waste'];
+  for(const item of [...(sheet.waste_reasons||[])].sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key))){
+   const option=btn(item.label,()=>{reason=item.key;reasons.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===option)));updateForm();
+    if(!photosReady(evidence))focusStep(photoStep,photoStep.querySelector('[data-waste-photo-input="camera"]'));else focusSave();});
+   option.dataset.dayReason=item.key;option.setAttribute('aria-pressed',String(item.key===reason));reasons.append(option);
+  }
+  reasonStep.append(el('h3',tr('live_why')),reasons);
+  const photoStep=el('section',undefined,'pd-day-step pd-day-step-photo');photoStep.append(el('h3',tr('live_photo')));
+  let photosWereReady=photosReady(evidence);
+  const control=dayQuantity(p,'waste',amount,value=>{
+   amount=value===null?amount:value;
+   const after=value===null?null:scale(p.stock_quantity)-value,forecast=value===null?null:dayForecast(dayWindows(),p,-value/10000);
+   const right=after===null?null:after<=0?el('span',tr('live_empty_shelf'),'is-short'):!forecast?null:forecast.end<0?el('span',format('live_remove_short',{time:dayShortTime(dayWindows(),forecast)}),'is-short'):el('span',tr('live_ok_until_closing'),'is-ok');
+   result.replaceChildren(el('strong',format('live_remove_after',{n:after===null?'—':gaugeAmount(after/10000,p)})),...(right?[right]:[]));
+   updateForm?.();
+  });
+  qty=control.input;
+  qtyStep.append(el('h3',tr('live_how_many')),control.box,result);
+  container.append(pickStep,qtyStep,reasonStep,photoStep);
+  wastePhotos(photoStep,p,evidence,()=>{updateForm?.();const ready=photosReady(evidence);if(ready&&!photosWereReady){if(!reason)focusStep(reasonStep,reasons.querySelector('button'));else focusSave();}photosWereReady=ready;});
+  updateForm=()=>{
+   const value=dayAmount(p,qty),missing=value===null?tr('invalid'):!reason?tr('live_remove_need_reason'):!photosReady(evidence)?tr('live_remove_need_photo'):'';
+   daySave(tr('live_remove_save'),!missing&&writable(),missing);
+  };
+  control.update();
+  if(focus)queueMicrotask(()=>stepFocus(qtyStep,qty));
+ }
+ function focusSave(){const save=$('pd-dialog-save');if(!save.disabled)save.focus({preventScroll:true});}
 }
 // A text field (shown « 1,5 ») no longer checks its step natively: same rule as a number field, counted from its minimum.
 function onStep(input){const value=scale(input.value),step=scale(input.step),base=scale(input.min)||0;return value===null||!step||(value-base)%step===0;}
@@ -1746,103 +1974,6 @@ function focusStep(section,input){
  if(!section||section.hidden)return;
  section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  stepFocus(section,input);
-}
-function adjustIcon(kind){
-kind=({damage:'box',other_waste:'other',unsatisfactory_quality:'quality',samples:'tasting',expired:'expiration'})[kind]||kind;
-const paths={box:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v11l9 5 9-5V8M12 13v11"/>',produce:'<path d="M3 22V11l6 3V8l6 4V3h4v19H3Z"/><path d="M7 18h1m4 0h1m4 0h1"/>',waste:'<path d="M3 7h18M9 7V3h6v4M5 7l1 16h12l1-16M10 11v8m4-8v8"/>',expiration:'<rect x="3" y="5" width="18" height="18" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>',quality:'<path d="M9 3h10v12h-6l-2 8-4-2v-9H3V3h6Zm-2 0v9"/>',tasting:'<path d="M8 2h8l1 8a5 5 0 0 1-10 0l1-8Zm4 13v8m-4 0h8"/>',other:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>',camera:'<path d="M3 7h4l2-4h6l2 4h4v15H3V7Z"/><circle cx="12" cy="14" r="4"/>'};
-const node=el('span',undefined,'pd-adjust-icon');node.innerHTML='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[kind]||paths.box)+'</svg>';return node;
-}
-function adjust(p,{addOnly=false,onBack=null,initialMode='produce',rebake=null}={}){let mode=initialMode,qty,reason=null,update,recover;
-const evidence={photo_ids:[]},existing=addOnly&&stock(p)>0,context=productionDayKey();
-let stale=false;
-modal(tr(rebake?'rebake_title':'adjust_title'),container=>{
- dialog.classList.add('pd-adjust-dialog');
- if(onBack){
-  const back=$('pd-dialog-back');back.hidden=false;back.textContent=tr('back');
-  back.onclick=()=>{if(!stale&&!sending&&!loading&&!navigating&&!photoTasks)onBack();};
- }
- dialog.classList.add('pd-action-drawer');
- const name=el('p',p.name,'pd-adjust-product'),summary=el('div',undefined,'pd-adjust-summary'),before=el('div',undefined,'pd-adjust-state'),after=el('div',undefined,'pd-adjust-state pd-adjust-after'),beforeText=el('div'),afterText=el('div'),beforeValue=el('strong'),afterValue=el('strong');
- before.dataset.addTotal='current';after.dataset.addTotal='after';
- beforeText.append(el('span',tr(existing?'add_wizard_current':'adjust_current')),beforeValue);afterText.append(el('span',tr(existing?'add_wizard_after':'adjust_after')),afterValue);before.append(adjustIcon('box'),beforeText);after.append(adjustIcon('box'),afterText);summary.append(before,el('span','→','pd-adjust-arrow'),after);summary.setAttribute('aria-live','polite');const head=el('div',undefined,'pd-walk-head pd-adjust-head');head.append(name,productPhoto(p));container.append(head);$('pd-dialog-save').before(summary);
- const operations=el('div',undefined,'pd-operation-badges');operations.setAttribute('role','group');operations.setAttribute('aria-label',tr('operation'));
- const fields=el('section',undefined,'pd-stock-reasons'),badges=el('div',undefined,'pd-stock-reason-badges'),reasonTitle=el('h3','3. '+tr('adjust_reason'));reasonTitle.append(el('small',' · '+tr('adjust_required')));fields.append(reasonTitle,badges);fields.hidden=true;
- for(const item of [...sheet.waste_reasons].sort((a,b)=>['expiration','damage','quality','tasting','other_waste'].indexOf(a.key)-['expiration','damage','quality','tasting','other_waste'].indexOf(b.key))){const badge=btn('',()=>{reason=item.key;badges.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));update();afterReason();});badge.append(adjustIcon(item.key),el('span',item.label));badge.dataset.adjustReason=item.key;badge.setAttribute('aria-pressed','false');badges.append(badge);}
- const photoSection=el('section',undefined,'pd-adjust-photo-section'),photoTitle=el('h3','4. '+tr('adjust_photo'));photoTitle.append(el('small',' · '+tr('adjust_required')));photoSection.append(photoTitle);let photosWereReady=false;
- const photos=wastePhotos(photoSection,p,evidence,()=>{update?.();const ready=photosReady(evidence);if(ready&&!photosWereReady)afterPhotos();photosWereReady=ready;});photos.querySelector('.pd-photo-controls').prepend(adjustIcon('camera'));
- const qlabel=el('section',undefined,'pd-modal-quantity'),caption=el('label','2. '+tr(existing?'add_wizard_increment':'adjust_quantity')+' ('+unit(p)+')'),limit=el('p',undefined,'pd-adjust-limit');
- qty=localCountInput(quantity(rebake?rebake.quantity:weighted(p)?'0.1':1,false,p));qty.max=mode==='waste'?String(stock(p)):'99999999';caption.htmlFor=qty.id;
- const control=el('div',undefined,'pd-stepper pd-carry-stepper pd-adjust-native-stepper');
- function refreshQuantity(){
-  const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
-  qty.min=quarter?'0.25':fractional(p)?'0.0001':'1';qty.step=quarter?'0.25':fractional(p)?'0.0001':'1';
-  const portions=quarter?[{numerator:1,denominator:4}]:(window.KitchenPortions?.options(p)||p.portions||[]);
-  const stepper=carryStepper(qty,{...p,portions},{weightStep:true});control.replaceChildren(...stepper.childNodes);
- }
- refreshQuantity();
- qlabel.append(caption,control,limit);qty.addEventListener('input',()=>update());
- // A rebake proposal from « Manque » or « Va manquer »: the quantity starts at the proposal, ± one batch, and the line under it
- // says whether the stock then lasts until the chosen window ends. Saved like any production added.
- let rebakeBox=null,rebakeAfter=null;const batchButtons=[];
- if(rebake){
-  rebakeBox=el('section',undefined,'pd-rebake');rebakeBox.dataset.rebake='';
-  rebakeBox.append(el('p',rebake.batch?format('rebake_proposal_batch',{quantity:amountText(rebake.quantity,p),batches:batchText(rebake.batches),size:amountText(rebake.batch,p)}):format('rebake_proposal_unit',{quantity:amountText(rebake.quantity,p)}),'pd-rebake-proposal'),
-   el('p',format('rebake_need',{time:rebake.time,quantity:amountText(rebake.need,p)}),'pd-rebake-need'));
-  if(rebake.batch){
-   const steps=el('div',undefined,'pd-rebake-steps');
-   for(const sign of [-1,1]){
-    const b=btn(tr(sign<0?'rebake_minus':'rebake_plus'),()=>{const next=(scale(qty.value)||0)+sign*Math.round(rebake.batch*10000);if(next<=0)return;qty.value=countInputFormatter.format(next/10000);qty.dispatchEvent(new Event('input'));b.focus({preventScroll:true});});
-    b.dataset.rebakeStep=String(sign);batchButtons.push(b);steps.append(b);
-   }
-   qlabel.append(steps);
-  }
-  rebakeAfter=el('p',undefined,'pd-gauge-status');rebakeAfter.dataset.rebakeAfter='';rebakeAfter.setAttribute('aria-live','polite');qlabel.append(rebakeAfter);
- }
- const footer=el('div',undefined,'pd-adjust-footer'),hint=el('p',undefined,'pd-adjust-validation'),cancel=btn(tr('cancel'),()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();});hint.setAttribute('role','status');footer.append(hint,cancel);dialog.querySelector('footer').prepend(footer);
- update=()=>{
- if(!summary.isConnected)return;
- const amount=scale(qty.value),max=scale(qty.max),minimum=scale(qty.min),total=decimal(scale(p.stock_quantity)+(mode==='waste'?-amount:amount));
- const good=valid(qty.value,p)&&qty.checkValidity()&&amount>=minimum&&amount<=max&&valid(total,p)&&onStep(qty);
- beforeValue.textContent=countQuantityText(p.stock_quantity,p);
- fields.hidden=mode!=='waste';photoSection.hidden=mode!=='waste';after.classList.toggle('is-waste',mode==='waste');afterValue.textContent=good&&!stale?countQuantityText(total,p):'—';
- control.querySelectorAll('[data-quantity-delta]').forEach(button=>{const delta=Math.round(Number(button.dataset.quantityDelta)*10000);button.disabled=!good||amount+delta<minimum||amount+delta>max;});
- if(rebake){
-  const shown=mode==='produce';rebakeBox.hidden=!shown;rebakeAfter.hidden=!shown||!good;
-  for(const b of batchButtons){b.hidden=!shown;b.disabled=!good||amount+Number(b.dataset.rebakeStep)*Math.round(rebake.batch*10000)<Math.max(minimum,1);}
-  if(shown&&good){
-   const left=rebake.end+amount/10000,short=left<-1e-9;
-   rebakeAfter.className='pd-gauge-status pd-gauge-status-'+(short?'short':'ok');
-   rebakeAfter.replaceChildren(closeIcon(short?'quality':'check'),el('span',short?format('rebake_after_short',{time:rebake.time,quantity:amountText(-left,p)}):format('rebake_after_ok',{time:rebake.time})));
-  }
- }
- limit.hidden=mode!=='waste';limit.textContent=tr('adjust_max').replace('%s',countQuantityText(p.stock_quantity,p)).replace(/\.\.$/,'.');
- const error=!good?tr('invalid'):mode==='waste'&&!reason?tr('reason_required'):mode==='waste'&&!photosReady(evidence)?tr('adjust_missing_photo'):'';
- const save=$('pd-dialog-save'),blocked=!!error||stale||!writable();
- hint.textContent=error;hint.classList.toggle('is-error',!!error);save.dataset.baseDisabled=blocked?'1':'0';save.disabled=blocked||sending||loading||!!pending;save.textContent=tr(mode==='waste'?'adjust_save_waste':'adjust_save_produce')+' · '+(good?countQuantityText(decimal(amount),p):'— '+unit(p));
- };
- if(addOnly)recover=refreshed=>{
-  const updated=refreshed&&productionDayKey()===context&&sheet.status==='OPEN'&&writable()
-    ?sheet.products.find(row=>row.id_product===p.id_product&&canPickProduct(row)):null;
-  stale=!updated;
-  if(onBack){const back=$('pd-dialog-back');back.dataset.baseDisabled=stale?'1':'0';back.disabled=stale||sending||loading;}
-  if(updated){p=updated;refreshQuantity();}
-  update();
-  return !stale;
- };
- for(const value of addOnly||stock(p)===0?['produce']:['produce','waste']){const badge=btn('',()=>{mode=value;operations.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===badge)));qty.max=mode==='waste'?String(stock(p)):'99999999';refreshQuantity();update();focusStep(qlabel,qty);});const text=el('span');text.append(el('strong',tr('adjust_'+value)),el('small',tr('adjust_'+value+'_help')));badge.append(adjustIcon(value),text);badge.dataset.adjustMode=value;badge.setAttribute('aria-pressed',String(value===mode));operations.append(badge);}
- container.append(el('h3','1. '+tr('adjust_operation')),operations,...(rebakeBox?[rebakeBox]:[]),qlabel,fields,photoSection);update();
- // Each choice leads to the next numbered step: operation → quantity → reason → photo → save.
- function afterReason(){if(!photoSection.hidden&&!photosReady(evidence))focusStep(photoSection,photoSection.querySelector('.pd-photo-picker input'));else focusSave();}
- function afterPhotos(){if(mode!=='waste')return;if(!reason)focusStep(fields,badges.querySelector('button'));else focusSave();}
- function focusSave(){const save=$('pd-dialog-save');if(!save.disabled)save.focus({preventScroll:true});}
- if(!onBack)queueMicrotask(()=>stepFocus(qlabel,qty)); // after showModal, which focuses the first button
-},async()=>{if($('pd-dialog-save').disabled||stale||!writable())return;if(!qty.checkValidity()||!onStep(qty)||!valid(qty.value,p)||!scale(qty.value)||(mode==='waste'&&scale(qty.value)>scale(p.stock_quantity)))throw Error(tr('invalid'));if(mode==='waste'&&!reason)throw Error(tr('reason_required'));if(mode==='waste'&&!photosReady(evidence))throw Error(tr('photos_required'));await write('adjust',[{...pre(p),mode,...portionEvidence(qty),quantity:String(qty.value).replace(',','.'),reason:mode==='waste'?reason:null,comment:null,photo_ids:mode==='waste'?evidence.photo_ids:[],discard_confirmed:mode==='waste'}],{},recover);});
- if(onBack){
-  $('pd-dialog-body').scrollTop=0;
-  const name=dialog.querySelector('.pd-adjust-product');
-  name.dataset.addStage='3';name.tabIndex=-1;
-  const quantityStep=dialog.querySelector('.pd-modal-quantity');stepFocus(quantityStep,quantityStep?.querySelector('input'));
- }
 }
 
 function wasteTotal(){const totals={piece:0,kg:0};for(const [id,d]of closing){const key=weighted(product(id))?'kg':'piece';totals[key]+=scale(d.quantity)||0;}return tr('waste_total')+': '+decimal(totals.piece)+' '+tr('pieces')+' · '+decimal(totals.kg)+' kg';}
@@ -2202,6 +2333,7 @@ root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.pa
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
 root.addEventListener('click',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly)input.select();});
 defaults();restoreMorning(storedMorning());keepMorning();addEventListener('pagehide',keepMorning);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepMorning();});try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
-// « Ajouter en production » (accueil) : ?view=stock&add=1 ouvre une fois le tiroir « Ajouter un produit ».
-{const url=new URL(location.href);if(url.searchParams.get('add')==='1'){url.searchParams.delete('add');window.history.replaceState(window.history.state,'',url);if(page==='stock'&&addProductAction&&!addProductAction.disabled)stockProductPicker();}}
+// « Ajouter en production » (accueil) : ?view=stock&add=1 ouvre une fois le tiroir « Cuisson ».
+{const url=new URL(location.href);if(url.searchParams.get('add')==='1'){url.searchParams.delete('add');window.history.replaceState(window.history.state,'',url);if(page==='stock'&&$('pd-day-bake')&&!$('pd-day-bake').disabled)dayBake();}}
+setInterval(dayAutoRead,300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-sheetReadAt.getTime()>=300000)dayAutoRead();});
 })();
