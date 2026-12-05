@@ -812,7 +812,8 @@
                                 <h5>{{ translations.recipe_work_steps }}</h5>
                                 {% if card.steps %}
                                     <ol class="kux-work-steps">
-                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step }}</p></li>{% endfor %}
+                                        {# « 150 °C », « 35 % » : le nombre garde son unité sur la même ligne. #}
+                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step|replace({' °': ' °', ' %': ' %'}) }}</p></li>{% endfor %}
                                     </ol>
                                 {% else %}
                                     <p class="kux-work-empty">{{ translations.recipe_work_no_steps }}</p>

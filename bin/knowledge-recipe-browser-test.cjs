@@ -48,6 +48,7 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             const toggles = page.locator('[data-kux-work-toggle]');
             eq(await toggles.evaluateAll(list => list.map(b => b.getAttribute('aria-expanded'))), ['true', 'false', 'false', 'false', 'false'], width + ' px: the first preparation open, the others closed');
             eq([await page.locator('#kuxWorkBody2').isVisible(), clean(await card(2).locator('.kux-work-sum').textContent()), clean(await card(4).locator('.kux-work-sum').textContent())], [false, '2 ingrédients, 3 étapes', '1 ingrédient, pas d’étape'], width + ' px: closed, the band still says what is inside');
+            eq(await page.locator('#kuxWorkSteps2 .kux-work-steps p').first().textContent(), 'Torréfier les noisettes 15 min à 150\u00a0°C.', width + ' px: « 150 °C » stays on one line');
             eq(await page.locator('#kuxWorkBody1 [role="tab"]').evaluateAll(list => new Set(list.map(t => Math.round(t.getBoundingClientRect().width))).size), 1, width + ' px: two equal tabs');
             eq([await page.locator('#kuxWorkRecipe1').isVisible(), await page.locator('#kuxWorkSteps1').isVisible()], [true, false], width + ' px: « Recette » shows its page alone');
             // « Mise en œuvre »: its own page (times, steps, photos, competence), the focus stays on the chosen tab.

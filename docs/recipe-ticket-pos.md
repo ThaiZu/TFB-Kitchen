@@ -27,7 +27,7 @@ Ce que le ticket contient déjà :
 - les allergènes et la mention « Document interne, non fiscal ».
 
 Les tests sont `bin/knowledge-recipe-test.php` (127 vérifications) et
-`bin/knowledge-recipe-browser-test.cjs` (106 vérifications, à 1024 et 390 px).
+`bin/knowledge-recipe-browser-test.cjs` (108 vérifications, à 1024 et 390 px).
 Le test navigateur vérifie aussi `recipeTicketPayload()`.
 
 ## 2. Ce qui manque, et pourquoi la Cuisine ne le fait pas elle-même
