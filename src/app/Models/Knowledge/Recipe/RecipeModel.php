@@ -57,24 +57,22 @@ class RecipeModel implements JsonSerializable
     public function hasElements(): bool { return !empty($this->elements); }
 
     /**
-     * Get all allergens from all ingredients (recursively)
+     * Get all allergens from all ingredients, sub-recipes of sub-recipes included.
      */
     public function getAllAllergens(): array
     {
         $allergens = [];
-        foreach ($this->elements as $element) {
-            if ($element instanceof RecipeIngredientModel) {
-                $allergens = array_merge($allergens, $element->getAllergens());
-            } elseif ($element instanceof RecipeSubrecipeModel) {
-                // Recursively get allergens from sub-recipes
-                foreach ($element->getElements() as $subElement) {
-                    if ($subElement instanceof RecipeIngredientModel) {
-                        $allergens = array_merge($allergens, $subElement->getAllergens());
-                    }
+        $walk = function (array $elements) use (&$walk, &$allergens) {
+            foreach ($elements as $element) {
+                if ($element instanceof RecipeIngredientModel) {
+                    $allergens = array_merge($allergens, (array)$element->getAllergens());
+                } elseif ($element instanceof RecipeSubrecipeModel) {
+                    $walk($element->getElements());
                 }
             }
-        }
-        return array_unique($allergens);
+        };
+        $walk($this->elements);
+        return array_values(array_unique($allergens));
     }
 }
 

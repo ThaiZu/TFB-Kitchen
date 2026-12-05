@@ -99,10 +99,15 @@
     };
     if (amount) {
         const original = Number(amount.dataset.originalYield);
+        // « pour 7 pièces », « 1 pièce » : the cards and the ticket repeat the count, in the singular for one.
+        const counts = [...document.querySelectorAll('[data-kux-pieces-text]')], numbers = [...document.querySelectorAll('[data-kux-pieces-count]')];
         const scale = () => {
             const requested = Number(amount.value);
             if (!amount.validity.valid || !Number.isInteger(requested) || requested<=0 || original<=0) return;
             showQuantities(requested/original);
+            const count=new Intl.NumberFormat(locale).format(requested);
+            for (const element of counts) element.textContent=(requested===1?amount.dataset.kuxPieceOne:amount.dataset.kuxPieceMany||'%d').replace('%d',count);
+            for (const element of numbers) element.textContent=count;
         };
         amount.addEventListener('input', scale);
         // − and + change the count by one piece, never below 1.

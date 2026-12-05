@@ -14,6 +14,8 @@ class ProductDetailModel implements JsonSerializable
 {
     private array $baking = [];
     private bool $bakingAvailable = false;
+    private array $subrecipeSheets = [];
+    private ?array $workPlan = null;
     private $object; // ProductModel with extended data
     private $photos; // ProductPhotoModel
     private $recipe; // RecipeModel
@@ -25,6 +27,7 @@ class ProductDetailModel implements JsonSerializable
     {
         $this->baking = is_array($data['baking'] ?? null) ? $data['baking'] : [];
         $this->bakingAvailable = ($data['baking_available'] ?? false) === true;
+        $this->subrecipeSheets = is_array($data['subrecipe_sheets'] ?? null) ? $data['subrecipe_sheets'] : [];
         // Parse object (product basic info + required_competences)
         if (isset($data['object'])) {
             $this->object = new ProductModel($data['object']);
@@ -83,6 +86,9 @@ class ProductDetailModel implements JsonSerializable
     public function getPackage() { return $this->package; }
     public function getCompetences() { return $this->competences; }
     public function getPreparation() { return $this->preparation; }
+
+    /** Preparations in work order, one card each (see RecipeWorkPlan). */
+    public function getWorkPlan(): array { return $this->workPlan ??= RecipeWorkPlan::build($this, $this->subrecipeSheets); }
 
     // Helper methods
     public function hasPhotos(): bool { return $this->photos !== null; }
