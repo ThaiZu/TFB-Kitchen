@@ -17,7 +17,10 @@ $order=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery
 $repository=new class($order) extends DeliveryRepository {
     public array $writes=[];public bool $fail=false;public bool $networkFailure=false;
     public function __construct(public array $order){}
-    public function recent(int $shop):array{return ['success'=>!$this->fail,'data'=>[['id'=>40,'supplier_name'=>'Supplier','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','product_count'=>1,'pack_count'=>3]]];}
+    public function recent(int $shop):array{
+        $delivery=['id'=>40,'supplier_name'=>'Supplier','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','product_count'=>1,'pack_count'=>3];
+        return ['success'=>!$this->fail,'data'=>[$delivery,array_replace($delivery,['id'=>41,'status'=>'ARCHIVED'])]];
+    }
     public function detail(int $shop,int $order):array{return ['success'=>!$this->fail,'data'=>$this->order];}
     public function receive(int $shop,int $order,array $payload):array{$this->writes[]=[$shop,$order,$payload];if($this->networkFailure)return ['success'=>false,'code'=>0];return ['success'=>true,'data'=>['success_insert_delivery'=>true,'success_recalculate_costs'=>true]];}
 };
@@ -64,7 +67,11 @@ foreach(['pl','en','fr','nl','it'] as $lang){
         $expect(!str_contains($html,'<script>alert(1)</script>'),'Escaped supplier and product names');
         $expect(!preg_match('/<h1>\s*<\/h1>/',$html),'Localized title');
         $expect(!str_contains($html,'quantity_hint')&&!str_contains($html,'recent_hint'),'Removed introductory descriptions');
-        if($view==='index')$expect(!str_contains($html,'3,00'),'Package total has no decimal zeros');
+        if($view==='index'){
+            $expect(!str_contains($html,'3,00'),'Package total has no decimal zeros');
+            $expect($xpath->query('//*[@id="kux-section-incoming"]//a[@href="'.ROOT.'/deliveries/40"]')->length===1,'In-transit order appears in incoming deliveries');
+            $expect($xpath->query('//a[@href="'.ROOT.'/deliveries/41"]')->length===0,'Archived order from an older API is hidden');
+        }
         if($view==='receive') {
             $expect($xpath->query('//*[contains(@class,"dl-ordered")]')->length===2,'Ordered quantities have their own column');
             $expect($xpath->query('//input[starts-with(@id,"qty-") and @step="1"]')->length===2,'Whole packages only');
