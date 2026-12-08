@@ -6,7 +6,7 @@
 {% if not available %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p>
 {% elseif orders is empty %}<p class="dl-notice">{{ translations.no_orders }}</p>
 {% else %}
-{% set incoming = orders|filter(item => item.status != 'DELIVERED') %}
+{% set incoming = orders|filter(item => item.status not in ['DELIVERED', 'ARCHIVED']) %}
 {% set received = orders|filter(item => item.status == 'DELIVERED') %}
 <nav class="kux-section-nav" data-kux-tabs aria-label="{{ translations.deliveries_title }}">
  <a href="#kux-section-incoming">{{ translations.kux_to_receive }} · {{ incoming|length }}</a>
