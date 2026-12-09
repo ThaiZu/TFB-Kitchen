@@ -69,5 +69,13 @@
   "scan_insecure": "Kamera jest dostępna tylko pod bezpiecznym adresem (https).",
   "scan_no_camera": "Na tym urządzeniu nie ma dostępnej kamery.",
   "scan_camera_denied": "Odmówiono dostępu do kamery. Zezwól na kamerę dla tej strony w ustawieniach przeglądarki.",
-  "scan_decoder_error": "Nie udało się załadować czytnika kodów. Sprawdź połączenie i spróbuj ponownie."
+  "scan_decoder_error": "Nie udało się załadować czytnika kodów. Sprawdź połączenie i spróbuj ponownie.",
+  "find_product": "Znajdź produkt",
+  "find_product_hint": "Wpisz nazwę, indeks lub numer zamówienia albo zeskanuj etykietę",
+  "search_label": "Szukaj dostarczonego produktu",
+  "search_placeholder": "Nazwa, indeks lub zamówienie…",
+  "search_clear": "Wyczyść wyszukiwanie",
+  "search_none": "Żaden dostarczony produkt nie pasuje.",
+  "search_more": "{count} wyników: zawęź wyszukiwanie, aby zobaczyć pozostałe.",
+  "search_order_result": "Dostarczone zamówienie"
 }

@@ -69,5 +69,13 @@
   "scan_insecure": "The camera is only available on a secure address (https).",
   "scan_no_camera": "No camera is available on this device.",
   "scan_camera_denied": "Camera access is denied. Allow the camera for this site in the browser settings.",
-  "scan_decoder_error": "The code reader could not load. Check the connection and try again."
+  "scan_decoder_error": "The code reader could not load. Check the connection and try again.",
+  "find_product": "Find the product",
+  "find_product_hint": "Type its name, reference or the order number, or scan its label",
+  "search_label": "Search a delivered product",
+  "search_placeholder": "Name, reference or order…",
+  "search_clear": "Clear the search",
+  "search_none": "No delivered product matches.",
+  "search_more": "{count} results: refine the search to see the others.",
+  "search_order_result": "Delivered order"
 }

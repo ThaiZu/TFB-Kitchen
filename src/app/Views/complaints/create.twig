@@ -132,6 +132,37 @@
     .cp-scan:active { transform: scale(.985); }
     .cp-scan i { font-size: 1.5rem; line-height: 1; }
 
+    /* Recherche d'un produit livré : champ pleine largeur, résultats en
+       rectangles arrondis sous le champ, le scan reste juste en dessous. */
+    .cp-search { margin-bottom: 12px; }
+    .cp-search-field { position: relative; }
+    .cp-search-field > i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--c-muted, #7a7168); font-size: 1.1rem; pointer-events: none; }
+    .cp-search-field input {
+        width: 100%; min-height: 54px; padding: 0 52px 0 46px;
+        border: 1px solid var(--c-line-2, rgba(36,26,22,.14)); border-radius: var(--r-md, 13px);
+        background: #fff; color: var(--c-ink, #241f1c); font: inherit; font-size: 1rem;
+    }
+    .cp-search-field input::-webkit-search-cancel-button { display: none; }
+    .cp-search-field input:focus { outline: none; border-color: var(--c-primary, #8D1D2C); box-shadow: 0 0 0 3px rgba(141,29,44,.15); }
+    .cp-search-clear {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        width: 44px; height: 44px; border: 0; border-radius: var(--r-sm, 9px);
+        background: transparent; color: var(--c-muted, #7a7168); cursor: pointer;
+    }
+    .cp-search-clear:hover { background: var(--c-bg-2, #F4EFE8); }
+    .cp-search-results { display: grid; gap: 6px; margin-top: 8px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+    .cp-search-results button {
+        display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 9px 14px;
+        border: 1px solid var(--c-line, rgba(36,26,22,.09)); border-radius: var(--r-md, 13px);
+        background: #fff; color: var(--c-ink, #241f1c); font: inherit; text-align: left; cursor: pointer;
+    }
+    .cp-search-results button:hover, .cp-search-results button[aria-selected="true"] { background: var(--c-primary-soft, #f4dfe2); border-color: rgba(141,29,44,.32); }
+    .cp-search-results strong { font-weight: 600; overflow-wrap: anywhere; }
+    .cp-search-results small { color: var(--c-muted, #7a7168); font-size: .84rem; }
+    .cp-search-results mark { padding: 0; background: none; color: var(--c-primary, #8D1D2C); font-weight: 700; }
+    .cp-search-status { margin: 6px 2px 0; color: var(--c-muted, #7a7168); font-size: .88rem; }
+    .cp-search-status:empty { display: none; }
+
     /* Résultat du scan : texte coloré et icône, dans un rectangle teinté. */
     .cp-scan-result {
         display: flex; align-items: flex-start; gap: 10px;
@@ -248,10 +279,10 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                                livrée la plus récente qui la contient. #}
                             <div class="cp-step" id="scanSection">
                                 <div class="cp-step-head">
-                                    <span class="cp-step-num">{{ icons.svg('qr-code', 16) }}</span>
+                                    <span class="cp-step-num"><i class="bi bi-search" aria-hidden="true"></i></span>
                                     <div class="cp-step-titles">
-                                        <div class="cp-step-title">{{ translations.scan_code }}</div>
-                                        <div class="cp-step-sub">{{ translations.scan_code_hint }}</div>
+                                        <div class="cp-step-title">{{ translations.find_product }}</div>
+                                        <div class="cp-step-sub">{{ translations.find_product_hint }}</div>
                                     </div>
                                 </div>
                                 <div class="cp-step-body">
@@ -278,6 +309,21 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                                             </div>
                                         </div>
                                     {% endif %}
+                                    {# Recherche : nom, référence ou numéro de commande, parmi les
+                                       commandes livrées déjà chargées. Un résultat choisi remplit la
+                                       commande et le produit, comme un scan. #}
+                                    <div class="cp-search">
+                                        <label class="visually-hidden" for="complaintSearch">{{ translations.search_label }}</label>
+                                        <div class="cp-search-field">
+                                            <i class="bi bi-search" aria-hidden="true"></i>
+                                            <input type="search" id="complaintSearch" autocomplete="off" enterkeyhint="search"
+                                                   placeholder="{{ translations.search_placeholder }}"
+                                                   role="combobox" aria-expanded="false" aria-controls="complaintSearchResults" aria-autocomplete="list">
+                                            <button type="button" class="cp-search-clear" id="complaintSearchClear" aria-label="{{ translations.search_clear }}" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                        </div>
+                                        <div class="cp-search-results" id="complaintSearchResults" role="listbox" aria-label="{{ translations.search_label }}" hidden></div>
+                                        <p class="cp-search-status" id="complaintSearchStatus" role="status" aria-live="polite"></p>
+                                    </div>
                                     <button type="button" class="cp-scan" id="scanCodeBtn">
                                         <i class="bi bi-upc-scan" aria-hidden="true"></i>
                                         <span>{{ scan ? translations.scan_again : translations.scan_code }}</span>
@@ -634,6 +680,116 @@ document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEve
         }
         qtySection.style.display = '';
     });
+    // ===================== RECHERCHE =====================
+    (function () {
+        const input   = document.getElementById('complaintSearch');
+        const results = document.getElementById('complaintSearchResults');
+        const status  = document.getElementById('complaintSearchStatus');
+        const clear   = document.getElementById('complaintSearchClear');
+        if (!input) return;
+        const text = {
+            none:  '{{ translations.search_none|escape("js") }}',
+            more:  '{{ translations.search_more|escape("js") }}',
+            order: '{{ translations.search_order_result|escape("js") }}',
+        };
+        const fold = value => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const day = value => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+        // Une entrée par produit et par commande, la livraison la plus récente d'abord.
+        const entries = [];
+        [...deliveredOrders].sort((a, b) => String(b.delivered_on || '').localeCompare(String(a.delivered_on || ''))).forEach(order => {
+            entries.push({ order, product: null, haystack: fold(order.order_key) });
+            (order.products || []).forEach(product => entries.push({
+                order, product,
+                haystack: fold([product.material_name, product.supplier_sku, order.order_key].join(' ')),
+            }));
+        });
+        let shown = [], active = -1;
+        function mark(node, value, words) {
+            const folded = fold(value);
+            const ranges = [];
+            words.forEach(word => { const i = folded.indexOf(word); if (i >= 0) ranges.push([i, i + word.length]); });
+            ranges.sort((a, b) => a[0] - b[0]);
+            let at = 0;
+            ranges.forEach(([from, to]) => {
+                if (from < at) return;
+                node.append(value.slice(at, from));
+                const m = document.createElement('mark'); m.textContent = value.slice(from, to); node.append(m);
+                at = to;
+            });
+            node.append(value.slice(at));
+        }
+        function close() {
+            results.hidden = true; results.replaceChildren(); shown = []; active = -1;
+            input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+        }
+        function render() {
+            const words = fold(input.value).split(/\s+/).filter(Boolean);
+            clear.hidden = !input.value;
+            status.textContent = '';
+            if (!words.length) { close(); return; }
+            const found = entries.filter(entry => words.every(word => entry.haystack.includes(word)));
+            // Un numéro de commande seul : la commande d'abord, puis ses produits.
+            found.sort((a, b) => (a.product === null ? 0 : 1) - (b.product === null ? 0 : 1));
+            shown = found.slice(0, 8);
+            results.replaceChildren(...shown.map((entry, index) => {
+                const button = document.createElement('button');
+                button.type = 'button'; button.id = 'complaintSearchOption' + index;
+                button.setAttribute('role', 'option'); button.setAttribute('aria-selected', 'false'); button.tabIndex = -1;
+                const title = document.createElement('strong'), meta = document.createElement('small');
+                const when = day(entry.order.delivered_on);
+                if (entry.product) {
+                    mark(title, entry.product.material_name || '', words);
+                    mark(meta, [entry.product.supplier_sku, entry.order.order_key, when].filter(Boolean).join(' · '), words);
+                } else {
+                    mark(title, entry.order.order_key || '', words);
+                    meta.textContent = [text.order, when].filter(Boolean).join(' · ');
+                }
+                button.append(title, meta);
+                button.addEventListener('click', () => choose(entry));
+                return button;
+            }));
+            results.hidden = !shown.length;
+            input.setAttribute('aria-expanded', String(!!shown.length));
+            active = -1;
+            if (!found.length) status.textContent = text.none;
+            else if (found.length > shown.length) status.textContent = text.more.replace('{count}', found.length);
+        }
+        function highlight(index) {
+            active = index;
+            [...results.children].forEach((button, i) => button.setAttribute('aria-selected', String(i === index)));
+            if (index >= 0) { input.setAttribute('aria-activedescendant', results.children[index].id); results.children[index].scrollIntoView({ block: 'nearest' }); }
+        }
+        // Remplit la commande et le produit, puis amène la prochaine saisie à l'écran.
+        function choose(entry) {
+            orderSelect.value = String(entry.order.id);
+            orderSelect.dispatchEvent(new Event('change'));
+            let target = materialSelect;
+            if (entry.product) {
+                materialSelect.value = String(entry.product.id_material);
+                materialSelect.dispatchEvent(new Event('change'));
+                if (idMaterialInput.value) target = qtyInput;
+            }
+            input.value = entry.product ? entry.product.material_name : entry.order.order_key;
+            clear.hidden = false;
+            close();
+            // Sous la plus basse des barres collantes (en-tête, barre des sections).
+            const below = Math.max(0, ...[...document.querySelectorAll('.app-topbar, .kux-section-nav')].map(bar => bar.getBoundingClientRect().bottom));
+            const top = productSection.getBoundingClientRect().top - below - 12;
+            scrollBy({ top, behavior: 'smooth' });
+            target.focus({ preventScroll: true });
+        }
+        input.addEventListener('input', render);
+        input.addEventListener('focus', () => { if (input.value && results.hidden) render(); });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown' && shown.length) { event.preventDefault(); highlight((active + 1) % shown.length); }
+            else if (event.key === 'ArrowUp' && shown.length) { event.preventDefault(); highlight((active - 1 + shown.length) % shown.length); }
+            else if (event.key === 'Enter') { event.preventDefault(); if (shown.length) choose(shown[Math.max(active, 0)]); }
+            else if (event.key === 'Escape') { close(); }
+        });
+        clear.addEventListener('click', () => { input.value = ''; render(); input.focus(); });
+        document.addEventListener('click', event => { if (!event.target.closest('.cp-search')) close(); });
+    })();
+
     // ===================== SCAN DU CODE =====================
     (function () {
         const button    = document.getElementById('scanCodeBtn');
