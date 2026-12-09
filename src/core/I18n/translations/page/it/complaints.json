@@ -69,5 +69,13 @@
   "scan_insecure": "La fotocamera è disponibile solo su un indirizzo sicuro (https).",
   "scan_no_camera": "Nessuna fotocamera disponibile su questo dispositivo.",
   "scan_camera_denied": "L'accesso alla fotocamera è negato. Consenti la fotocamera per questo sito nelle impostazioni del browser.",
-  "scan_decoder_error": "Il lettore di codici non si è caricato. Controlla la connessione e riprova."
+  "scan_decoder_error": "Il lettore di codici non si è caricato. Controlla la connessione e riprova.",
+  "find_product": "Trova il prodotto",
+  "find_product_hint": "Scrivi il nome, il codice o il numero d'ordine, oppure scansiona l'etichetta",
+  "search_label": "Cerca un prodotto consegnato",
+  "search_placeholder": "Nome, codice o ordine…",
+  "search_clear": "Cancella la ricerca",
+  "search_none": "Nessun prodotto consegnato corrisponde.",
+  "search_more": "{count} risultati: affina la ricerca per vedere gli altri.",
+  "search_order_result": "Ordine consegnato"
 }

@@ -69,5 +69,13 @@
   "scan_insecure": "De camera is alleen beschikbaar op een beveiligd adres (https).",
   "scan_no_camera": "Er is geen camera beschikbaar op dit toestel.",
   "scan_camera_denied": "Toegang tot de camera is geweigerd. Sta de camera toe voor deze site in de browserinstellingen.",
-  "scan_decoder_error": "De codelezer kon niet laden. Controleer de verbinding en probeer opnieuw."
+  "scan_decoder_error": "De codelezer kon niet laden. Controleer de verbinding en probeer opnieuw.",
+  "find_product": "Het product zoeken",
+  "find_product_hint": "Typ de naam, de referentie of het bestelnummer, of scan het etiket",
+  "search_label": "Een geleverd product zoeken",
+  "search_placeholder": "Naam, referentie of bestelling…",
+  "search_clear": "Zoekopdracht wissen",
+  "search_none": "Geen geleverd product komt overeen.",
+  "search_more": "{count} resultaten: verfijn de zoekopdracht om de andere te zien.",
+  "search_order_result": "Geleverde bestelling"
 }

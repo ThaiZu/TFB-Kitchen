@@ -69,5 +69,13 @@
   "scan_insecure": "La caméra n'est accessible que sur une adresse sécurisée (https).",
   "scan_no_camera": "Aucune caméra n'est disponible sur cet appareil.",
   "scan_camera_denied": "L'accès à la caméra est refusé. Autorisez la caméra pour ce site dans les réglages du navigateur.",
-  "scan_decoder_error": "Le lecteur de codes n'a pas pu se charger. Vérifiez la connexion et réessayez."
+  "scan_decoder_error": "Le lecteur de codes n'a pas pu se charger. Vérifiez la connexion et réessayez.",
+  "find_product": "Trouver le produit",
+  "find_product_hint": "Tapez son nom, sa référence ou le numéro de commande, ou scannez son étiquette",
+  "search_label": "Rechercher un produit livré",
+  "search_placeholder": "Nom, référence ou commande…",
+  "search_clear": "Effacer la recherche",
+  "search_none": "Aucun produit livré ne correspond.",
+  "search_more": "{count} résultats : précisez la recherche pour voir les autres.",
+  "search_order_result": "Commande livrée"
 }
