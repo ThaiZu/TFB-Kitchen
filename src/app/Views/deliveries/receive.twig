@@ -1,6 +1,6 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.receive_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=7">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=8">{% endblock %}
 {% block content %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
 {% if not available or not order %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p><a class="dl-button" href="">{{ translations.check_status }}</a>
@@ -9,13 +9,17 @@
 {% if order.can_receive and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
 <p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
 <a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
-<div class="dl-pallet-picker" hidden>
-    <label for="dlPallet">{{ translations.pallet_preview }}</label>
-    <select id="dlPallet" aria-controls="dlLines">
-        <option value="all">{{ translations.all_lines }}</option>
-        <option value="unassigned" hidden>{{ translations.unassigned_pallet }}</option>
-    </select>
-    {% if order.can_receive %}<small>{{ translations.whole_delivery }}</small>{% endif %}
+{# Deux pages : la saisie (filtrable par palette) et le contenu de chaque palette, par catégorie. Le contenu est construit par deliveries.js à partir des lignes. #}
+<nav class="kux-section-nav dl-tabs" data-kux-tabs aria-label="{{ translations.pallet_tabs }}" hidden>
+ <a href="#kux-section-lines"><i class="bi bi-pencil-square" aria-hidden="true"></i>{{ order.can_receive ? translations.tab_receive : translations.tab_lines }}</a>
+ <a href="#kux-section-pallets"><i class="bi bi-stack" aria-hidden="true"></i>{{ translations.tab_pallets }}</a>
+</nav>
+<section id="kux-section-lines" tabindex="-1">
+{% set pallet_text = {all: translations.all_lines, unassigned: translations.unassigned_pallet, whole: order.can_receive ? translations.whole_delivery : '', shown: translations.pallet_shown, pallets: translations.pallets_label, products: translations.products_label, ordered_packs: translations.ordered_packs, differing: translations.differing_label, open: order.can_receive ? translations.open_pallet : translations.view_pallet, product_col: translations.product_col, ordered: translations.ordered, received: order.delivered_on or order.status == 'DELIVERED' or order.can_receive ? translations.received : translations.declared, difference: translations.difference, uncategorized: translations.uncategorized} %}
+<div class="dl-pallet-picker" data-pallet-text="{{ pallet_text|json_encode }}" hidden>
+    <span class="dl-pallet-title" id="dlPalletTitle">{{ translations.pallet_preview }}</span>
+    <div class="dl-pallet-filter" id="dlPallet" role="group" aria-labelledby="dlPalletTitle" aria-controls="dlLines"></div>
+    <p class="dl-pallet-hint" id="dlPalletHint" aria-live="polite"></p>
 </div>
 <form id="dlForm">
 <fieldset {% if order.can_receive and not has_shift %}disabled{% endif %}>
@@ -50,6 +54,8 @@
 {% if order.can_receive and has_shift %}<div class="dl-actions"><span id="dlSummary" aria-live="polite"></span><button class="dl-button dl-primary" id="dlSave" type="submit">{{ translations.review_delivery }}</button></div>{% endif %}
 </fieldset>
 </form>
+</section>
+<section id="kux-section-pallets" class="dl-overview" tabindex="-1" hidden aria-live="off"></section>
 {% if order.can_receive and has_shift %}
 <dialog id="dlConfirm" aria-labelledby="dlConfirmTitle"><h2 id="dlConfirmTitle">{{ translations.confirm_title }}</h2><p id="dlConfirmText"></p><ul id="dlIssues"></ul><div class="dl-dialog-actions"><button id="dlCancel" class="dl-button" type="button">{{ translations.cancel_receipt }}</button><button id="dlConfirmSave" class="dl-button dl-primary" type="button">{{ translations.confirm_receipt }}</button></div></dialog>
 <script type="application/json" id="dlData">{{ {root: ROOT, order: order, messages: translations}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
@@ -59,4 +65,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=6"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=7"></script>{% endif %}{% endblock %}

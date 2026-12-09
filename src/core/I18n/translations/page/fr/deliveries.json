@@ -1,7 +1,7 @@
 {
-  "pallet_preview": "Voir une palette",
+  "pallet_preview": "Afficher la palette",
   "pallet": "Palette",
-  "all_lines": "Toutes les lignes",
+  "all_lines": "Toutes",
   "unassigned_pallet": "Sans palette",
   "no_pallets": "Aucune information de palette pour cette livraison.",
   "whole_delivery": "La réception concerne toute la livraison.",
@@ -53,5 +53,17 @@
   "date_label": "Date",
   "time_label": "Heure",
   "declared": "Déclaré",
-  "uncategorized": "Sans catégorie"
+  "uncategorized": "Sans catégorie",
+  "pallet_tabs": "Affichage de la livraison",
+  "tab_receive": "Saisie des quantités",
+  "tab_lines": "Lignes de la livraison",
+  "tab_pallets": "Contenu par palette",
+  "pallet_shown": "{shown} lignes affichées sur {total}.",
+  "pallets_label": "Palettes",
+  "products_label": "Produits",
+  "ordered_packs": "Colis commandés",
+  "differing_label": "Lignes avec écart",
+  "open_pallet": "Saisir cette palette",
+  "view_pallet": "Voir ces lignes",
+  "product_col": "Produit"
 }
