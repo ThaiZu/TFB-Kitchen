@@ -1,7 +1,7 @@
 {
-  "pallet_preview": "Podgląd palety",
+  "pallet_preview": "Pokaż paletę",
   "pallet": "Paleta",
-  "all_lines": "Wszystkie pozycje",
+  "all_lines": "Wszystkie",
   "unassigned_pallet": "Bez przypisanej palety",
   "no_pallets": "Brak informacji o paletach dla tej dostawy.",
   "whole_delivery": "Przyjęcie obejmuje całą dostawę.",
@@ -53,5 +53,17 @@
   "date_label": "Data",
   "time_label": "Godzina",
   "declared": "Zadeklarowano",
-  "uncategorized": "Bez kategorii"
+  "uncategorized": "Bez kategorii",
+  "pallet_tabs": "Widok dostawy",
+  "tab_receive": "Wpisz ilości",
+  "tab_lines": "Pozycje dostawy",
+  "tab_pallets": "Zawartość według palet",
+  "pallet_shown": "Pokazano {shown} z {total} pozycji.",
+  "pallets_label": "Palety",
+  "products_label": "Produkty",
+  "ordered_packs": "Zamówione opakowania",
+  "differing_label": "Pozycje z różnicą",
+  "open_pallet": "Wpisz tę paletę",
+  "view_pallet": "Pokaż te pozycje",
+  "product_col": "Produkt"
 }

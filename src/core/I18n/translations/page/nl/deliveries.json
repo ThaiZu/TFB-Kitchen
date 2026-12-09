@@ -1,7 +1,7 @@
 {
-  "pallet_preview": "Pallet bekijken",
+  "pallet_preview": "Pallet tonen",
   "pallet": "Pallet",
-  "all_lines": "Alle regels",
+  "all_lines": "Alle",
   "unassigned_pallet": "Geen pallet toegewezen",
   "no_pallets": "Geen palletinformatie voor deze levering.",
   "whole_delivery": "De ontvangst omvat de hele levering.",
@@ -53,5 +53,17 @@
   "date_label": "Datum",
   "time_label": "Tijd",
   "declared": "Aangegeven",
-  "uncategorized": "Zonder categorie"
+  "uncategorized": "Zonder categorie",
+  "pallet_tabs": "Weergave van de levering",
+  "tab_receive": "Hoeveelheden invoeren",
+  "tab_lines": "Regels van de levering",
+  "tab_pallets": "Inhoud per pallet",
+  "pallet_shown": "{shown} van {total} regels getoond.",
+  "pallets_label": "Pallets",
+  "products_label": "Producten",
+  "ordered_packs": "Bestelde colli",
+  "differing_label": "Regels met verschil",
+  "open_pallet": "Deze pallet invoeren",
+  "view_pallet": "Deze regels tonen",
+  "product_col": "Product"
 }

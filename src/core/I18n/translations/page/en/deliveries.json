@@ -1,7 +1,7 @@
 {
-  "pallet_preview": "Pallet preview",
+  "pallet_preview": "Show pallet",
   "pallet": "Pallet",
-  "all_lines": "All lines",
+  "all_lines": "All",
   "unassigned_pallet": "Unassigned",
   "no_pallets": "No pallet information for this delivery.",
   "whole_delivery": "Receipt covers the entire delivery.",
@@ -53,5 +53,17 @@
   "date_label": "Date",
   "time_label": "Time",
   "declared": "Declared",
-  "uncategorized": "Uncategorized"
+  "uncategorized": "Uncategorized",
+  "pallet_tabs": "Delivery view",
+  "tab_receive": "Enter quantities",
+  "tab_lines": "Delivery lines",
+  "tab_pallets": "Contents by pallet",
+  "pallet_shown": "{shown} of {total} lines shown.",
+  "pallets_label": "Pallets",
+  "products_label": "Products",
+  "ordered_packs": "Packs ordered",
+  "differing_label": "Lines with a difference",
+  "open_pallet": "Enter this pallet",
+  "view_pallet": "Show these lines",
+  "product_col": "Product"
 }

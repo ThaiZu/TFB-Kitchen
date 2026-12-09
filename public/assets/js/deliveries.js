@@ -2,44 +2,164 @@
     'use strict';
     const rows = [...document.querySelectorAll('.dl-line')];
     const picker = document.getElementById('dlPallet');
+    const hint = document.getElementById('dlPalletHint');
+    const tabs = document.querySelector('.dl-tabs');
+    const overview = document.getElementById('kux-section-pallets');
+    const t = picker ? JSON.parse(picker.closest('[data-pallet-text]')?.dataset.palletText || '{}') : {};
+    const number = n => Number(n).toLocaleString(document.documentElement.lang || undefined, {maximumFractionDigits: 0});
+    let selected = 'all';
+    let pallets = [];
+
+    const palletOf = row => row.dataset.pallet || 'unassigned';
+    const received = row => {
+        const input = row.querySelector('input');
+        return Number(input ? input.value : row.querySelector('.dl-received')?.textContent.replace(/\D/g, '') || 0);
+    };
+    const present = () => rows.filter(row => row.isConnected);
+    const categoryOf = row => row.closest('.dl-group')?.querySelector('.dl-group-title')?.textContent.trim() || t.uncategorized;
+
     function applyPalletFilter() {
-        for (const row of rows) {
-            const pallet = row.dataset.pallet || 'unassigned';
-            row.hidden = picker.value !== 'all' && picker.value !== pallet;
+        const shown = present().filter(row => selected === 'all' || palletOf(row) === selected);
+        for (const row of present()) {
+            row.hidden = !shown.includes(row);
+            // The pallet name on each line is only useful when every pallet is listed.
+            row.querySelector('[data-pallet-label]').hidden = !pallets.length || selected !== 'all';
         }
+        for (const button of picker.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.value === selected));
+        const total = present().length;
+        hint.textContent = selected === 'all'
+            ? (t.whole || '')
+            : `${t.shown.replace('{shown}', number(shown.length)).replace('{total}', number(total))}${t.whole ? ' ' + t.whole : ''}`;
+    }
+
+    function choosePallet(value) {
+        selected = value;
+        applyPalletFilter();
+        // Up to a dozen pallets: bring the chosen tile into the swipe row.
+        const button = picker.querySelector(`[data-value="${CSS.escape(value)}"]`);
+        if (!button) return;
+        const left = button.offsetLeft - picker.offsetLeft, right = left + button.offsetWidth;
+        if (left < picker.scrollLeft) picker.scrollTo({left, behavior: 'smooth'});
+        else if (right > picker.scrollLeft + picker.clientWidth) picker.scrollTo({left: right - picker.clientWidth, behavior: 'smooth'});
     }
 
     function refreshPallets() {
-        const present = rows.filter(row => row.isConnected);
         const labels = new Map();
-        for (const row of present) {
-            if (row.dataset.pallet) labels.set(row.dataset.pallet, row.querySelector('[data-pallet-label]').textContent);
+        for (const row of present()) {
+            const id = palletOf(row);
+            if (!labels.has(id)) labels.set(id, id === 'unassigned' ? t.unassigned : row.querySelector('[data-pallet-label]').textContent.trim());
         }
-        const selected = picker.value;
-        const unassigned = picker.querySelector('[value="unassigned"]');
-        for (const option of picker.querySelectorAll('[data-pallet-option]')) option.remove();
-        unassigned.hidden = present.every(row => row.dataset.pallet);
-        const ids = [...labels.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
-        for (const id of ids) {
-            const option = new Option(labels.get(id), id);
-            option.dataset.palletOption = '';
-            picker.add(option, unassigned);
+        const real = [...labels.keys()].filter(id => id !== 'unassigned');
+        pallets = real.length ? [...real.sort((a, b) => a.length - b.length || a.localeCompare(b)), ...(labels.has('unassigned') ? ['unassigned'] : [])] : [];
+        picker.replaceChildren();
+        for (const id of ['all', ...pallets]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.value = id;
+            const name = document.createElement('strong');
+            name.textContent = id === 'all' ? t.all : labels.get(id);
+            button.append(name);
+            // Under each pallet: only the product categories it holds.
+            if (id !== 'all') {
+                const categories = [...new Set(present().filter(row => palletOf(row) === id).map(categoryOf))];
+                const list = document.createElement('small');
+                list.textContent = categories.join(', ');
+                list.title = list.textContent;
+                button.append(list);
+            }
+            picker.append(button);
         }
-        picker.value = labels.has(selected) || (labels.size && selected === 'unassigned' && !unassigned.hidden) ? selected : 'all';
-        picker.parentElement.hidden = labels.size === 0;
-        for (const row of present) row.querySelector('[data-pallet-label]').hidden = labels.size === 0;
+        if (selected !== 'all' && !pallets.includes(selected)) selected = 'all';
+        picker.parentElement.hidden = !pallets.length;
+        if (tabs) {
+            tabs.hidden = !pallets.length;
+            if (!pallets.length && !overview.hidden) tabs.querySelector('a').click();
+        }
         applyPalletFilter();
+        renderOverview();
+    }
+
+    // Second page: each pallet, its categories and their products.
+    function renderOverview() {
+        if (!overview || !pallets.length) return;
+        const all = present();
+        const cell = (tag, text, className) => { const node = document.createElement(tag); node.textContent = text; if (className) node.className = className; return node; };
+        const totals = document.createElement('div');
+        totals.className = 'dl-ov-totals';
+        const differing = all.filter(row => received(row) !== Number(row.dataset.ordered)).length;
+        for (const [value, label] of [[pallets.filter(id => id !== 'unassigned').length, t.pallets], [all.length, t.products], [all.reduce((sum, row) => sum + Number(row.dataset.ordered), 0), t.ordered_packs], [differing, t.differing]]) {
+            const tile = document.createElement('div');
+            tile.append(cell('strong', number(value)), cell('span', label));
+            totals.append(tile);
+        }
+        const cards = pallets.map(id => {
+            const lines = all.filter(row => palletOf(row) === id);
+            const card = document.createElement('section');
+            card.className = 'dl-ov-pallet';
+            card.setAttribute('aria-labelledby', `dlOv-${id}`);
+            const head = document.createElement('header');
+            const title = cell('h2', picker.querySelector(`[data-value="${CSS.escape(id)}"] strong`).textContent);
+            title.id = `dlOv-${id}`;
+            const open = cell('button', t.open, 'dl-button');
+            open.type = 'button';
+            open.addEventListener('click', () => {
+                choosePallet(id);
+                tabs.querySelector('a[href="#kux-section-lines"]').click();
+                // Land on the first line of this pallet, clear of the sticky bars.
+                const first = lines.find(row => row.isConnected);
+                const target = first?.querySelector('input') || first;
+                if (!first) return;
+                const top = first.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom - 12;
+                scrollBy({top});
+                if (target === first) first.tabIndex = -1;
+                target.focus({preventScroll: true});
+            });
+            const text = document.createElement('div');
+            text.append(title);
+            head.append(text, open);
+            card.append(head);
+            const groups = new Map();
+            for (const row of lines) {
+                const category = categoryOf(row);
+                if (!groups.has(category)) groups.set(category, []);
+                groups.get(category).push(row);
+            }
+            for (const [category, items] of groups) {
+                card.append(cell('h3', category, 'dl-group-title'));
+                const table = document.createElement('table');
+                const headRow = document.createElement('tr');
+                headRow.append(cell('th', t.product_col), cell('th', t.ordered), cell('th', t.received), cell('th', t.difference));
+                for (const th of headRow.children) th.scope = 'col';
+                table.append(cell('caption', category, 'visually-hidden'));
+                const thead = document.createElement('thead'); thead.append(headRow);
+                const tbody = document.createElement('tbody');
+                for (const row of items) {
+                    const tr = document.createElement('tr');
+                    const name = document.createElement('th');
+                    name.scope = 'row';
+                    name.append(cell('strong', row.querySelector('.dl-product strong').textContent), cell('small', row.querySelector('.dl-product small').textContent));
+                    const got = received(row), diff = got - Number(row.dataset.ordered);
+                    tr.append(name, cell('td', number(row.dataset.ordered)), cell('td', number(got)), cell('td', `${diff > 0 ? '+' : ''}${number(diff)}`, diff ? 'is-different' : 'is-equal'));
+                    tbody.append(tr);
+                }
+                table.append(thead, tbody);
+                card.append(table);
+            }
+            return card;
+        });
+        overview.replaceChildren(totals, ...cards);
     }
 
     if (picker) {
+        picker.addEventListener('click', event => {
+            const button = event.target.closest('button[data-value]');
+            if (button) choosePallet(button.dataset.value);
+        });
         refreshPallets();
-        picker.addEventListener('change', applyPalletFilter);
+        document.getElementById('dlForm').addEventListener('input', renderOverview);
         // Browser validation needs to focus the invalid quantity, including on another pallet.
         document.getElementById('dlForm').addEventListener('invalid', event => {
-            if (event.target.closest('.dl-line[hidden]')) {
-                picker.value = 'all';
-                applyPalletFilter();
-            }
+            if (event.target.closest('.dl-line[hidden]')) choosePallet('all');
         }, true);
     }
     const dataNode=document.getElementById('dlData');
