@@ -8,7 +8,8 @@ require __DIR__.'/../vendor/autoload.php';
 $_SERVER['SERVER_NAME']='localhost';$_SERVER['REQUEST_METHOD']='GET';$_GET['url']='knowledge/products/501';
 foreach(['JWT_SECRET','JWT_ISSUER','JWT_ACCESS_TOKEN_EXPIRY','JWT_REFRESH_TOKEN_EXPIRY','DEFAULT_COUNTRY','CURRENCY','CURRENCY_SYMBOL','APP_NAME','APP_DESC'] as $key)$_ENV[$key]='';
 require __DIR__.'/../config/app.php';require __DIR__.'/../src/core/Support/functions.php';
-use App\Kitchen\core\Support\{GlobalRegistry,DeviceMode,ShopClock};
+use App\Kitchen\core\Support\{GlobalRegistry,DeviceMode,ShopClock,ShiftSession};
+use App\Kitchen\app\Http\Controllers\Knowledge\Product\RecipePrintController;
 use App\Kitchen\core\Http\ApiClient;
 use App\Kitchen\app\Models\Knowledge\Product\{ProductDetailModel,RecipeWorkPlan};
 use App\Kitchen\app\Repositories\Knowledge\Product\TechnicalSheetRepository;
@@ -36,7 +37,7 @@ $steps=fn(...$texts)=>array_map(fn($text,$i)=>['step_number'=>$i+1,'step_descrip
 $sheets=[
  704=>['preparation'=>['types'=>$types(['Chauffe',300],['Repos au froid',43200],['Foisonnement',240]),
    // Given out of order: the card follows step_number.
-   'steps'=>array_reverse($steps('Porter la crème à frémissement.','Verser sur le chocolat blanc en trois fois.','Filmer au contact et laisser 12 h au froid.','Monter au fouet juste avant le montage.'))],
+   'steps'=>array_reverse($steps('Porter la crème à frémissement.','Verser sur le chocolat blanc en trois fois.','Filmer au contact et laisser 12 h au froid.',str_repeat('Fold the fruit into the dough. ', 8)))],
   'photos'=>['main_photo'=>'r2://recipes/ganache.jpg','photo_1'=>'https://img.example/ganache-1.jpg','photo_2'=>'','photo_3'=>null],'competences'=>[['id'=>1,'name'=>'Foisonnement des crèmes']]],
  703=>['preparation'=>['types'=>$types(['Torréfaction',900],['Caramélisation',600],['Mixage',360]),'steps'=>$steps('Torréfier les noisettes 15 min à 150 °C.','Cuire le sucre à sec, ajouter les noisettes.','Refroidir puis mixer.')],
   'photos'=>[],'competences'=>[],'object'=>['required_competences'=>[['id'=>2,'name'=>'Cuisson du sucre']]]],
@@ -138,4 +139,40 @@ $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8">'.$html);$xp=new 
 $check($xp->query('//article[@data-kux-work]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//h4')==='Croissant'&&$xp->query('//*[contains(@class,"kux-work-intro")]')->length===0,'A single recipe: one card named after the product, no intro');
 $check(str_contains($xpText($xp,'//article[@data-kux-work="1"]//*[contains(@class,"kux-work-empty")]'),'Aucune étape'),'No steps recorded: the card says so');
 $check($xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]')==='1 ingrédient, pas d’étape','A single recipe: its card is open, « 1 ingrédient » in the singular');
+// Verify actual Kitchen proxy decisions, including an API rejection of a locally valid shift.
+$printApi = new class extends ApiClient {
+    public array $reply;
+    public function __construct() {}
+    public function get($path, $decode = true) {
+        if ($path !== '/shops/2/print-jobs/settings') throw new RuntimeException('Unexpected print settings route');
+        return $this->reply;
+    }
+};
+$prints = new RecipePrintController($printApi);
+$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
+$_COOKIE[ShiftSession::COOKIE] = ShiftSession::rules()->sign(81, 'Fixture', time(), time(), JWT_SECRET_KEY, 2, gmdate('Y-m-d'));
+foreach ([401,403,503] as $code) {
+    $printApi->reply = ['success' => false, 'error' => $code];
+    $response = $prints->settings();
+    $body = json_decode($response->getContent(), true);
+    $check([$response->getStatusCode(), $body['state']] === ($code === 503 ? [502,'unavailable'] : [$code,'session']), 'Readiness HTTP '.$code);
+}
+foreach ([
+    [null, 'unknown', 'unknown', time(), 'unassigned'],
+    [5, 'unknown', 'unknown', time(), 'unreported'],
+    [5, 'unsupported', 'unknown', time(), 'unsupported'],
+    [5, 'supported', 'unknown', time(), 'unknown'],
+    [5, 'supported', 'ready', time(), 'ready'],
+    [5, 'supported', 'unconfigured', time(), 'unconfigured'],
+    [5, 'supported', 'ready', time() - 300, 'offline'],
+] as [$device, $capability, $readiness, $seen, $expected]) {
+    $printApi->reply = ['success'=>true, 'data'=>['assignments'=>[[
+        'type'=>'recipe_ticket', 'device_id'=>$device, 'capability'=>$capability,
+        'readiness'=>$readiness, 'last_seen'=>gmdate('Y-m-d H:i:s', $seen),
+    ]]]];
+    $response = $prints->settings();
+    $check(json_decode($response->getContent(), true) === ['state'=>$expected, 'scope'=>'2.81.7'], 'Scoped print readiness '.$expected);
+}
+$_SERVER['HTTP_X_RECIPE_PRINT_SCOPE'] = '2.82.7';
+$check($prints->create()->getStatusCode() === 403, 'A stale tab cannot enqueue under a different actor');
 echo "PASS: $count recipe work-plan checks\n";

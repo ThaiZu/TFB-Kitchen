@@ -1009,6 +1009,15 @@
                     data-checking="{{ translations.recipe_print_checking }}"
                     data-unassigned="{{ translations.recipe_print_unassigned }}"
                     data-unsupported="{{ translations.recipe_print_unsupported }}"
+                    data-unconfigured="{{ translations.recipe_print_unconfigured }}"
+                    data-offline="{{ translations.recipe_print_offline }}"
+                    data-unknown="{{ translations.recipe_print_unknown }}"
+                    data-storage="{{ translations.recipe_print_storage }}"
+                    data-resume="{{ translations.recipe_print_resume }}"
+                    data-failed="{{ translations.recipe_print_failed }}"
+                    data-uncertain="{{ translations.recipe_print_uncertain }}"
+                    data-unreported="{{ translations.recipe_print_unreported }}"
+                    data-reprint="{{ translations.recipe_print_reprint }}"
                     data-session="{{ translations.recipe_print_session }}"
                     data-retry="{{ translations.recipe_print_retry }}"
                     data-unavailable="{{ translations.recipe_print_unavailable }}"
@@ -1085,54 +1094,119 @@
     const status = document.getElementById('kuxRecipeTicketStatus');
     const send = veil.querySelector('[data-kux-print-send]');
     const headers = {'X-Requested-With': 'XMLHttpRequest'};
-    let overflow = '', opening = 0, attempt = null;
+    const ticket = veil.querySelector('[data-kux-ticket]');
+    const facts = veil.querySelectorAll('.kux-ticket-facts strong');
+    const sendLabel = send.textContent;
+    let overflow = '', opening = 0, scope, storageKey, pending, sendingKey, confirmedKey;
+    let snapshotPreview, liveFacts;
     function display(state) {
         status.textContent = status.dataset[state] || '';
-        send.disabled = !['ready', 'retry'].includes(state);
+        send.disabled = !['ready', 'unconfigured', 'offline', 'unknown', 'retry'].includes(state);
+        send.textContent = state === 'retry' ? status.dataset.resume
+            : storageKey && confirmedKey === storageKey ? status.dataset.reprint : sendLabel;
     }
     function newKey() {
         return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     }
+    // A changed recipe or piece count must not change the preview of an uncertain print.
+    function showSnapshot(payload) {
+        if (snapshotPreview) return;
+        snapshotPreview = document.createElement('div');
+        snapshotPreview.className = 'kux-ticket';
+        for (const line of payload.lines) {
+            const row = document.createElement(line.type === 'rule' ? 'hr' : 'div');
+            row.className = [line.align === 'center' && 'c', line.bold && 'b', line.large && 'big', line.upper && 'up',
+                ['row', 'preparation'].includes(line.type) && 'l', line.type === 'step' ? 's' : line.indent && 'i'].filter(Boolean).join(' ');
+            const columns = ['row', 'preparation'].includes(line.type) ? [line.left, line.right]
+                : line.type === 'step' ? [line.number, line.text] : null;
+            if (columns) {
+                for (const value of columns) {
+                    const span = document.createElement('span');
+                    span.textContent = value;
+                    row.append(span);
+                }
+            } else row.textContent = line.text || '';
+            snapshotPreview.append(row);
+        }
+        liveFacts = Array.from(facts, fact => fact.textContent);
+        const counts = [payload.pieces ?? '–', payload.lines.filter(line => line.type === 'preparation').length,
+            payload.lines.filter(line => line.type === 'step').length];
+        facts.forEach((fact, i) => { fact.textContent = counts[i]; });
+        ticket.hidden = true;
+        ticket.after(snapshotPreview);
+    }
+    function resetPreview() {
+        if (!snapshotPreview) return;
+        snapshotPreview.remove();
+        snapshotPreview = null;
+        ticket.hidden = false;
+        facts.forEach((fact, i) => { fact.textContent = liveFacts[i]; });
+    }
     async function checkReady(version) {
         display('checking');
+        let result;
         try {
             const response = await fetch(status.dataset.endpoint + '/settings', {headers, cache: 'no-store'});
-            const {state} = await response.json();
-            if (version === opening) display(['ready', 'session', 'unassigned', 'unsupported'].includes(state) ? state : 'unavailable');
+            result = [401, 403].includes(response.status) ? {state:'session'} : await response.json();
         } catch {
             if (version === opening) display('unavailable');
+            return;
         }
+        if (version !== opening) return;
+        const {state} = result;
+        if (state === 'session') return display('session');
+        if (!result.scope || !['ready', 'unconfigured', 'offline', 'unknown', 'unassigned', 'unsupported', 'unreported'].includes(state)) {
+            return display('unavailable');
+        }
+        scope = result.scope;
+        storageKey = 'kitchen.recipe-print.v1:' + scope + ':' + ticket.dataset.productId;
+        try {
+            pending = sessionStorage.getItem(storageKey);
+            if (pending) showSnapshot(JSON.parse(pending).payload);
+        } catch {
+            return display('storage');
+        }
+        display(sendingKey === storageKey ? 'sending' : pending ? 'retry' : state);
     }
     send.addEventListener('click', async () => {
-        if (send.disabled) return;
-        // A retry sends the original snapshot, including its timestamp and request identifier.
-        attempt ??= {body: JSON.stringify({request_id: newKey(), payload: recipeTicketPayload()}),
-            stamp: stamp.textContent, pieces: document.getElementById('ficheRecipePieces')?.value, state: 'ready'};
-        const current = attempt;
-        current.state = 'sending';
-        display(current.state);
+        if (send.disabled || !storageKey || sendingKey === storageKey) return;
+        const key = storageKey;
+        const body = pending || JSON.stringify({request_id: newKey(), payload: recipeTicketPayload()});
+        try {
+            // Persist first: a reload can occur before fetch resolves, even on a successful enqueue.
+            sessionStorage.setItem(key, body);
+        } catch {
+            return display('storage');
+        }
+        pending = body;
+        sendingKey = key;
+        display('sending');
         title.focus({preventScroll:true});
+        let outcome;
         try {
             const response = await fetch(status.dataset.endpoint + '/create', {
-                method: 'POST', headers: {...headers, 'Content-Type':'application/json'}, body: current.body
+                method: 'POST', headers: {...headers, 'Content-Type':'application/json', 'X-Recipe-Print-Scope':scope}, body
             });
-            const {state} = await response.json();
-            current.state = response.ok && state === 'accepted' ? 'accepted' :
+            const {state} = [401, 403].includes(response.status) ? {state:'session'} : await response.json();
+            outcome = response.ok && ['accepted','failed','uncertain'].includes(state) ? state :
                 (['session', 'unassigned', 'unsupported', 'invalid'].includes(state) ? state : 'retry');
         } catch {
-            current.state = 'retry';
+            outcome = 'retry';
         }
-        if (attempt === current) display(current.state);
+        if (['accepted','failed','uncertain'].includes(outcome)) confirmedKey = key;
+        if (['accepted', 'failed', 'uncertain', 'invalid', 'unassigned', 'unsupported'].includes(outcome)) {
+            // The server explicitly acknowledged or rejected this request.
+            try { sessionStorage.removeItem(key); } catch { /* Replaying the same key is safe. */ }
+            if (storageKey === key) pending = null;
+        }
+        if (sendingKey === key) sendingKey = null;
+        if (storageKey === key) display(outcome);
     });
     open.setAttribute('aria-expanded','false');
     const show=()=>{
-        // Reopening after an ambiguous response resumes the same request for the same quantity.
-        if (attempt && (!['retry','sending'].includes(attempt.state) ||
-            attempt.pieces !== document.getElementById('ficheRecipePieces')?.value)) attempt = null;
-        opening++;
-        stamp.textContent = attempt ? attempt.stamp : when.format(new Date());
-        if (attempt) display(attempt.state);
-        else checkReady(opening);
+        scope = storageKey = pending = null;
+        stamp.textContent = when.format(new Date());
+        checkReady(++opening);
         overflow=document.body.style.overflow;document.body.style.overflow='hidden';
         veil.hidden=false;open.setAttribute('aria-expanded','true');
         veil.querySelector('.kux-ticket-tray').scrollTop=0;
@@ -1141,6 +1215,8 @@
     const hide=()=>{
         if(veil.hidden)return;
         opening++;
+        storageKey = pending = null;
+        resetPreview();
         veil.hidden=true;document.body.style.overflow=overflow;open.setAttribute('aria-expanded','false');
         open.focus({preventScroll:true});
     };
