@@ -1111,8 +1111,8 @@
     // A changed recipe or piece count must not change the preview of an uncertain print.
     function showSnapshot(payload) {
         if (snapshotPreview) return;
-        snapshotPreview = document.createElement('div');
-        snapshotPreview.className = 'kux-ticket';
+        const preview = document.createElement('div');
+        preview.className = 'kux-ticket';
         for (const line of payload.lines) {
             const row = document.createElement(line.type === 'rule' ? 'hr' : 'div');
             row.className = [line.align === 'center' && 'c', line.bold && 'b', line.large && 'big', line.upper && 'up',
@@ -1126,14 +1126,15 @@
                     row.append(span);
                 }
             } else row.textContent = line.text || '';
-            snapshotPreview.append(row);
+            preview.append(row);
         }
         liveFacts = Array.from(facts, fact => fact.textContent);
         const counts = [payload.pieces ?? '–', payload.lines.filter(line => line.type === 'preparation').length,
             payload.lines.filter(line => line.type === 'step').length];
         facts.forEach((fact, i) => { fact.textContent = counts[i]; });
         ticket.hidden = true;
-        ticket.after(snapshotPreview);
+        ticket.after(preview);
+        snapshotPreview = preview;
     }
     function resetPreview() {
         if (!snapshotPreview) return;
