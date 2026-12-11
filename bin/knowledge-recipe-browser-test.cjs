@@ -12,15 +12,23 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
     try {
         for (const width of [1024, 390]) {
             const page = await browser.newPage({ locale: 'fr-BE', viewport: { width, height: width < 1000 ? 844 : 900 }, hasTouch: width < 1000 }), errors = [];
+            const requests = [];
+            let readiness = 'ready';
             page.on('pageerror', e => errors.push(e.message));
             await page.route('**/*', route => {
                 const url = new URL(route.request().url()), p = url.pathname;
                 if (!['kitchen.test', 'localhost'].includes(url.hostname) || /\.(jpe?g|png|webp)$/.test(p)) return route.fulfill({ contentType: 'image/svg+xml', body: photo });
                 if (p.includes('/assets/')) { const file = path.join(root, 'public', p.slice(p.indexOf('/assets/') + 1)); return route.fulfill({ contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : 'application/octet-stream', body: fs.existsSync(file) ? fs.readFileSync(file) : '' }); }
+                if (p.endsWith('/ajax/recipe-print/settings')) return route.fulfill({ json: { state: readiness } });
+                if (p.endsWith('/ajax/recipe-print/create')) {
+                    requests.push(route.request().postDataJSON());
+                    if (requests.length === 1) return route.abort('failed');
+                    return route.fulfill({ json: { state:'accepted', id:'42' } });
+                }
                 if (p.includes('/ajax/')) return route.fulfill({ json: { success: true, count: 0, total: 0, items: [] } });
                 return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(dir, 'kitchen-recipe.html')) });
             });
-            await page.goto('http://kitchen.test/kitchen/knowledge/products/501');
+            await page.goto('http://localhost/kitchen/knowledge/products/501');
             await page.locator('#ficheRecipePieces').waitFor();
             const clean = text => text.replace(/\s+/g, ' ').trim();
             const card = n => page.locator(`[data-kux-work="${n}"]`);
@@ -109,7 +117,17 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
                 eq(ticket.toLowerCase().includes(text.toLowerCase()), true, width + ' px: the ticket shows ' + text);
             eq(/\d{2}\/\d{2}\/\d{2,4}/.test(clean(await page.locator('[data-kux-ticket-date]').textContent())), true, width + ' px: dated when opened');
             eq(await page.locator('.kux-ticket-facts strong').allTextContents(), ['7', '5', '14'], width + ' px: pieces, preparations, steps');
-            eq(await page.locator('.kux-ticket-actions .is-primary').isDisabled(), true, width + ' px: « Imprimer sur la caisse » waits for the POS');
+            const send = veil.locator('[data-kux-print-send]');
+            await send.click();
+            await page.waitForFunction(() => document.querySelector('#kuxRecipeTicketStatus').textContent === document.querySelector('#kuxRecipeTicketStatus').dataset.retry);
+            eq(await send.isEnabled(), true, 'unknown outcome allows retry');
+            await page.keyboard.press('Escape');
+            await open.click();
+            await send.click();
+            await page.waitForFunction(() => document.querySelector('#kuxRecipeTicketStatus').textContent === document.querySelector('#kuxRecipeTicketStatus').dataset.accepted);
+            eq(requests.length, 2, 'two HTTP attempts');
+            eq(requests[0], requests[1], 'same snapshot and request ID on retry after closing preview');
+            eq(await send.isDisabled(), true, 'accepted request cannot submit twice');
             const payload = await page.evaluate(() => recipeTicketPayload());
             eq([payload.product_id, payload.pieces, payload.paper_width_mm, payload.lines.filter(l => l.type === 'preparation').map(l => l.right)], [501, 7, 80, ['350 g', '80,8 g', '1 050 g', '7 pcs', '7 pièces']], width + ' px: the payload for the till is the ticket as shown');
             eq(payload.lines.filter(l => l.type === 'step').length, 14);
@@ -119,6 +137,12 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             eq([await veil.isVisible(), await page.evaluate(() => document.activeElement.hasAttribute('data-kux-print-open'))], [false, true], width + ' px: Escape closes, focus back on the button');
             await open.click();
             await page.locator('[data-kux-print-close]').click();
+            readiness = 'unassigned';
+            await open.click();
+            await page.waitForFunction(() => document.querySelector('#kuxRecipeTicketStatus').textContent === document.querySelector('#kuxRecipeTicketStatus').dataset.unassigned);
+            eq(await send.isDisabled(), true, 'unassigned till blocks dispatch');
+            await page.locator('[data-kux-print-close]').click();
+            readiness = 'ready';
             eq(await veil.isVisible(), false, width + ' px: « Fermer » closes');
             await open.click();
             await page.mouse.click(5, 5);

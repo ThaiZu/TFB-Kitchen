@@ -111,7 +111,7 @@ foreach(['fr','pl','en','nl','it'] as $lang){
  $check($xp->query('//button[@data-kux-print-open][@aria-controls="kuxRecipeTicket"]')->length===1,$lang.': the print button opens the ticket');
  $check($xp->query('//div[@id="kuxRecipeTicket"][@hidden]//*[@role="dialog"][@aria-modal="true"]')->length===1,$lang.': the ticket is a modal, closed at first');
  $check($xp->query('//*[@data-kux-ticket]//*[@data-kux-line="preparation"]')->length===5&&$xp->query('//*[@data-kux-ticket]//*[@data-kux-line="step"]')->length===14,$lang.': the ticket lists the five preparations and their 14 steps');
- $check($xp->query('//div[@id="kuxRecipeTicket"]//button[@disabled][@aria-describedby="kuxRecipeTicketDev"]')->length===1,$lang.': sending to the till stays disabled, with why');
+ $check($xp->query('//div[@id="kuxRecipeTicket"]//button[@disabled][@aria-describedby="kuxRecipeTicketStatus"]')->length===1,$lang.': dispatch waits for a verified till');
  // Each preparation is a drop-down: the first one open, the others closed; inside, « Recette » shown, « Mise en œuvre » hidden.
  $check($xp->query('//article[@data-kux-work="1"]//button[@data-kux-work-toggle][@aria-expanded="true"][@aria-controls="kuxWorkBody1"]')->length===1&&$xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1,$lang.': the first preparation is open');
  $check($xp->query('//button[@data-kux-work-toggle][@aria-expanded="false"]')->length===4&&$xp->query('//div[contains(@class,"kux-work-body")][@hidden]')->length===4,$lang.': the other four are closed');
@@ -125,7 +125,7 @@ foreach(['fr','pl','en','nl','it'] as $lang){
   $check([$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//article[@data-kux-work="4"]//small[contains(@class,"kux-work-sum")]')]===['2 ingrédients, 4 étapes','1 ingrédient, pas d’étape'],'fr: the closed band sums up the preparation');
   $check([$xpText($xp,'//button[@id="kuxWorkTabRecipe1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps4"]')]===['Recette 2 ingrédients','Mise en œuvre 4 étapes, 3 temps','Mise en œuvre pas d’étape'],'fr: each tab says what it holds');
   $check(str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Allergènes : nuts, milk')&&str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Document interne, non fiscal'),'fr: allergens and « non fiscal » on the ticket');
-  $check(str_contains($html,'docs/recipe-ticket-pos.md'),'fr: the code points the developer to the POS note');
+  $check($xp->query('//*[@id="kuxRecipeTicketStatus"][@role="status"][@data-accepted]')->length===1,'fr: accessible dispatch status');
   file_put_contents($dir.'/kitchen-recipe.html',$html);
  }
  if($lang==='pl'){

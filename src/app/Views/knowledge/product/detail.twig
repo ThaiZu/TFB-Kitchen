@@ -516,8 +516,8 @@
     .kux-ticket-facts div { border: 1px solid #e6ddd4; border-radius: 8px; background: #f7f2ed; padding: 8px 10px; text-align: center; }
     .kux-ticket-facts span { display: block; font-size: .76rem; color: #6f665f; }
     .kux-ticket-facts strong { font-weight: 600; }
-    .kux-ticket-side .kux-ticket-dev { border: 1px solid #e9d9a6; background: #fff8e1; border-radius: 10px; padding: 10px 12px; font-size: .86rem; color: #5b4a1d; }
-    .kux-ticket-dev b { font-weight: 600; }
+    .kux-ticket-side .kux-ticket-status { border: 1px solid #e9d9a6; background: #fff8e1; border-radius: 10px; padding: 10px 12px; font-size: .86rem; color: #5b4a1d; }
+    .kux-ticket-status:empty { display: none; }
     .kux-ticket-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .kux-ticket-actions button { min-height: 56px; border-radius: 10px; border: 1px solid #cfc5bb; background: #fff; color: #2b2623; font: inherit; font-weight: 600; touch-action: manipulation; }
     .kux-ticket-actions .is-primary { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
@@ -555,7 +555,7 @@
         .kux-ticket-modal { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100dvh; border-radius: 0; }
         .kux-ticket-tray { padding: 14px; }
         .kux-ticket-side { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); gap: 10px; overflow: visible; }
-        .kux-ticket-side > p:not(.kux-ticket-dev) { display: none; }
+        .kux-ticket-side > p:not(.kux-ticket-status) { display: none; }
         .kux-ticket-side h2 { font-size: 1.1rem; }
         .kux-ticket-actions button { padding: 0 8px; font-size: .92rem; }
     }
@@ -736,7 +736,6 @@
                        brancher, voir docs/recipe-ticket-pos.md. #}
                     <button type="button" class="kux-print-open" data-kux-print-open aria-haspopup="dialog" aria-controls="kuxRecipeTicket">
                         <span><i class="bi bi-printer" aria-hidden="true"></i>{{ translations.recipe_print }}</span>
-                        <small>{{ translations.recipe_print_dev }}</small>
                     </button>
                 </div>
                 {% if cards|length > 1 %}
@@ -963,13 +962,6 @@
 
 
     {# Lightbox #}
-    {# ---- IMPRIMER LA RECETTE (en développement) ----
-       Aperçu du ticket au format des tickets de caisse (80 mm) : les quantités pour le nombre de pièces choisi (les mêmes
-       data-kux-ingredient que les cartes) et chaque mise en œuvre.
-       TODO POS : ce ticket doit être ENVOYÉ AU SYSTÈME DE CAISSE (POS), qui l'imprime sur son imprimante de tickets.
-       Aucune route de l'API ne le permet encore : voir docs/recipe-ticket-pos.md (contenu à envoyer, file d'attente côté
-       API, travail côté caisse). Le contenu est déjà prêt : recipeTicketPayload() plus bas. Tant que la route n'existe pas,
-       « Imprimer sur la caisse » reste désactivé. #}
     {% if hasRecipe %}
     <div class="kux-ticket-veil" id="kuxRecipeTicket" hidden>
         <div class="kux-ticket-modal" role="dialog" aria-modal="true" aria-labelledby="kuxRecipeTicketTitle">
@@ -1013,11 +1005,19 @@
                     <div><span>{{ translations.recipe_print_preparations }}</span><strong>{{ cards|length }}</strong></div>
                     <div><span>{{ translations.recipe_print_steps }}</span><strong>{{ plan.steps }}</strong></div>
                 </div>
-                <p class="kux-ticket-dev" id="kuxRecipeTicketDev"><b>{{ translations.recipe_print_dev }}.</b> {{ translations.recipe_print_dev_note }}</p>
+                <p class="kux-ticket-status" id="kuxRecipeTicketStatus" role="status" data-endpoint="{{ ROOT }}/ajax/recipe-print"
+                    data-checking="{{ translations.recipe_print_checking }}"
+                    data-unassigned="{{ translations.recipe_print_unassigned }}"
+                    data-unsupported="{{ translations.recipe_print_unsupported }}"
+                    data-session="{{ translations.recipe_print_session }}"
+                    data-retry="{{ translations.recipe_print_retry }}"
+                    data-unavailable="{{ translations.recipe_print_unavailable }}"
+                    data-sending="{{ translations.recipe_print_sending }}"
+                    data-accepted="{{ translations.recipe_print_accepted }}"
+                    data-invalid="{{ translations.recipe_print_invalid }}"></p>
                 <div class="kux-ticket-actions">
                     <button type="button" data-kux-print-close>{{ translations.recipe_print_close }}</button>
-                    {# TODO POS : activer quand l'API sait transmettre le ticket à la caisse (docs/recipe-ticket-pos.md). #}
-                    <button type="button" class="is-primary" disabled aria-describedby="kuxRecipeTicketDev">{{ translations.recipe_print_send }}</button>
+                    <button type="button" class="is-primary" data-kux-print-send disabled aria-describedby="kuxRecipeTicketStatus">{{ translations.recipe_print_send }}</button>
                 </div>
             </div>
         </div>
@@ -1077,18 +1077,62 @@
     if(direct){open(direct,false);addEventListener('load',()=>{if(pinned===direct)open(direct,false);},{once:true});}
     else current();
 })();
-// Imprimer la recette (en développement) : l'aperçu du ticket s'ouvre en un appui et le focus va à son titre ; Échap, « Fermer »
-// ou un appui à côté le referment et rendent le focus au bouton. TODO POS : envoyer recipeTicketPayload() au système de caisse
-// quand l'API le permettra (docs/recipe-ticket-pos.md).
 (function(){
     const veil=document.getElementById('kuxRecipeTicket'),open=document.querySelector('[data-kux-print-open]');
     if(!veil||!open)return;
     const title=document.getElementById('kuxRecipeTicketTitle'),stamp=veil.querySelector('[data-kux-ticket-date]');
     const when=new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'short',timeStyle:'short'});
-    let overflow='';
+    const status = document.getElementById('kuxRecipeTicketStatus');
+    const send = veil.querySelector('[data-kux-print-send]');
+    const headers = {'X-Requested-With': 'XMLHttpRequest'};
+    let overflow = '', opening = 0, attempt = null;
+    function display(state) {
+        status.textContent = status.dataset[state] || '';
+        send.disabled = !['ready', 'retry'].includes(state);
+    }
+    function newKey() {
+        return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    }
+    async function checkReady(version) {
+        display('checking');
+        try {
+            const response = await fetch(status.dataset.endpoint + '/settings', {headers, cache: 'no-store'});
+            const {state} = await response.json();
+            if (version === opening) display(['ready', 'session', 'unassigned', 'unsupported'].includes(state) ? state : 'unavailable');
+        } catch {
+            if (version === opening) display('unavailable');
+        }
+    }
+    send.addEventListener('click', async () => {
+        if (send.disabled) return;
+        // A retry sends the original snapshot, including its timestamp and request identifier.
+        attempt ??= {body: JSON.stringify({request_id: newKey(), payload: recipeTicketPayload()}),
+            stamp: stamp.textContent, pieces: document.getElementById('ficheRecipePieces')?.value, state: 'ready'};
+        const current = attempt;
+        current.state = 'sending';
+        display(current.state);
+        title.focus({preventScroll:true});
+        try {
+            const response = await fetch(status.dataset.endpoint + '/create', {
+                method: 'POST', headers: {...headers, 'Content-Type':'application/json'}, body: current.body
+            });
+            const {state} = await response.json();
+            current.state = response.ok && state === 'accepted' ? 'accepted' :
+                (['session', 'unassigned', 'unsupported', 'invalid'].includes(state) ? state : 'retry');
+        } catch {
+            current.state = 'retry';
+        }
+        if (attempt === current) display(current.state);
+    });
     open.setAttribute('aria-expanded','false');
     const show=()=>{
-        stamp.textContent=when.format(new Date());
+        // Reopening after an ambiguous response resumes the same request for the same quantity.
+        if (attempt && (!['retry','sending'].includes(attempt.state) ||
+            attempt.pieces !== document.getElementById('ficheRecipePieces')?.value)) attempt = null;
+        opening++;
+        stamp.textContent = attempt ? attempt.stamp : when.format(new Date());
+        if (attempt) display(attempt.state);
+        else checkReady(opening);
         overflow=document.body.style.overflow;document.body.style.overflow='hidden';
         veil.hidden=false;open.setAttribute('aria-expanded','true');
         veil.querySelector('.kux-ticket-tray').scrollTop=0;
@@ -1096,6 +1140,7 @@
     };
     const hide=()=>{
         if(veil.hidden)return;
+        opening++;
         veil.hidden=true;document.body.style.overflow=overflow;open.setAttribute('aria-expanded','false');
         open.focus({preventScroll:true});
     };
@@ -1149,7 +1194,7 @@
         });
     }
 })();
-// Ce qui partira vers la caisse : chaque ligne du ticket tel qu'il est affiché (déjà au nombre de pièces choisi, dans la langue
+// Contenu envoyé à la caisse : chaque ligne du ticket tel qu'il est affiché (déjà au nombre de pièces choisi, dans la langue
 // de la tablette), avec sa mise en forme. Format décrit dans docs/recipe-ticket-pos.md.
 function recipeTicketPayload() {
     const ticket=document.querySelector('[data-kux-ticket]');
