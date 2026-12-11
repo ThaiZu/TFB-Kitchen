@@ -2,8 +2,12 @@
 
 
 use FastRoute\RouteCollector;
+use App\Kitchen\app\Http\Controllers\Knowledge\Product\RecipePrintController;
 
 return function(RouteCollector $r) {
+
+    $r->addRoute('GET', '/ajax/recipe-print/settings', ['controller' => RecipePrintController::class, 'method' => 'settings']);
+    $r->addRoute('POST', '/ajax/recipe-print/create', ['controller' => RecipePrintController::class, 'method' => 'create']);
 
     // Keep the singular URL used in older bookmarks as an alias.
     $r->addRoute('GET', '/knowledge/product/{id:\\d+}', [
