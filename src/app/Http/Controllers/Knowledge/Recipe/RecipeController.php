@@ -14,10 +14,14 @@ class RecipeController extends Controller
         private RecipeService $recipeService
     ) {}
 
+    /** « Sous-recettes » tab of the production cards: the list, each opening its technical sheet. */
     #[Route('GET', '/knowledge/recipes')]
     public function index()
     {
-        $data['recipes'] = $this->recipeService->getAll();
+        header('Cache-Control: private, no-store');
+        $data = ['recipes' => [], 'catalog_unavailable' => false];
+        try { $data['recipes'] = $this->recipeService->getAll(); }
+        catch (\Throwable $error) { error_log('Kitchen sub-recipe list unavailable: ' . get_class($error) . ' (' . $error->getCode() . ')'); $data['catalog_unavailable'] = true; }
 
         $this->view("knowledge/recipe/overview", $data);
     }

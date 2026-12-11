@@ -184,5 +184,16 @@
   "recipe_ticket_kitchen": "Keuken",
   "recipe_ticket_yield": "Opbrengst recept",
   "recipe_ticket_assembly": "Opbouw",
-  "recipe_ticket_internal": "Intern document, geen kassabon"
+  "recipe_ticket_internal": "Intern document, geen kassabon",
+  "production_cards_tabs": "Productiefiches",
+  "subrecipes_overview_subtitle": "Zoek een subrecept en bekijk de technische fiche",
+  "subrecipes_list": "Lijst van subrecepten",
+  "subrecipes_total": "subrecepten",
+  "search_subrecipes": "Zoek een subrecept op naam...",
+  "no_subrecipes_found": "Geen subrecept komt overeen met de zoekopdracht",
+  "subrecipes_unavailable": "De subrecepten konden niet worden geladen. Probeer opnieuw.",
+  "subrecipes_empty": "Geen subrecepten geregistreerd.",
+  "back_to_subrecipes": "Terug naar de lijst van subrecepten",
+  "open_subrecipe_sheet": "Technische fiche van het subrecept",
+  "subrecipes_total_one": "subrecept"
 }

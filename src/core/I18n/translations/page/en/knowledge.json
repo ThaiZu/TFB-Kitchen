@@ -184,5 +184,16 @@
   "recipe_ticket_kitchen": "Kitchen",
   "recipe_ticket_yield": "Recipe yield",
   "recipe_ticket_assembly": "Assembly",
-  "recipe_ticket_internal": "Internal document, not a tax receipt"
+  "recipe_ticket_internal": "Internal document, not a tax receipt",
+  "production_cards_tabs": "Production cards",
+  "subrecipes_overview_subtitle": "Find a sub-recipe and browse its technical sheet",
+  "subrecipes_list": "Sub-recipe list",
+  "subrecipes_total": "sub-recipes",
+  "search_subrecipes": "Search a sub-recipe by name...",
+  "no_subrecipes_found": "No sub-recipe matches the search",
+  "subrecipes_unavailable": "Sub-recipes could not be loaded. Try again.",
+  "subrecipes_empty": "No sub-recipe recorded.",
+  "back_to_subrecipes": "Back to the sub-recipe list",
+  "open_subrecipe_sheet": "Sub-recipe technical sheet",
+  "subrecipes_total_one": "sub-recipe"
 }

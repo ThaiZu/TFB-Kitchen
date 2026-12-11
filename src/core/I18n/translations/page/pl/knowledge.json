@@ -184,5 +184,16 @@
   "recipe_ticket_kitchen": "Kuchnia",
   "recipe_ticket_yield": "Wydajność receptury",
   "recipe_ticket_assembly": "Montaż",
-  "recipe_ticket_internal": "Dokument wewnętrzny, niefiskalny"
+  "recipe_ticket_internal": "Dokument wewnętrzny, niefiskalny",
+  "production_cards_tabs": "Karty produkcyjne",
+  "subrecipes_overview_subtitle": "Znajdź podrecepturę i przejrzyj jej kartę techniczną",
+  "subrecipes_list": "Lista podreceptur",
+  "subrecipes_total": "podreceptur",
+  "search_subrecipes": "Szukaj podreceptury po nazwie...",
+  "no_subrecipes_found": "Żadna podreceptura nie pasuje do wyszukiwania",
+  "subrecipes_unavailable": "Nie udało się wczytać podreceptur. Spróbuj ponownie.",
+  "subrecipes_empty": "Brak zapisanych podreceptur.",
+  "back_to_subrecipes": "Powrót do listy podreceptur",
+  "open_subrecipe_sheet": "Karta techniczna podreceptury",
+  "subrecipes_total_one": "podreceptura"
 }

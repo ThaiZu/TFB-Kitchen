@@ -1,0 +1,69 @@
+{% extends 'layouts/base.twig' %}
+{% import 'components/_icons.twig' as icons %}
+{# Onglet « Sous-recettes » des fiches de production : la liste de GET /subrecipes
+   (nom seul), chaque ligne ouvre la fiche technique de la sous-recette,
+   /knowledge/recipes/{id}, construite sur celle des produits. #}
+{% block title %}{{ translations.subrecipes }}{% endblock %}
+{% block page_heading %}<div class="page-heading kp-page-heading"><h3>{{ translations.subrecipes }}</h3><p class="text-subtitle text-muted">{{ translations.subrecipes_overview_subtitle }}</p></div>{% endblock %}
+{% block head %}
+<style>
+    .ksr-search { display: block; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #d9cfc5; border-radius: 10px; background: #fff; font: inherit; }
+    .ksr-search:focus-visible { outline: 2px solid #8d1d2c; outline-offset: 1px; }
+    .ksr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 10px; }
+    .ksr-head h4 { margin: 0; font-size: 1.05rem; }
+    .ksr-head span { color: #6f665f; font-size: .9rem; }
+    .ksr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .ksr-grid li[hidden] { display: none; }
+    .ksr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 12px; height: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid #e6ddd4; border-radius: 10px; background: #fff; color: #2b2522; text-decoration: none; }
+    .ksr-card:hover { border-color: #8d1d2c; }
+    .ksr-card:focus-visible { outline: 2px solid #8d1d2c; outline-offset: 2px; }
+    .ksr-ic { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #f7f2ed; color: #8d1d2c; }
+    .ksr-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .ksr-sub { display: block; color: #6f665f; font-size: .82rem; }
+    .ksr-chev { color: #8d1d2c; }
+    .ksr-empty { margin: 12px 0; color: #6f665f; }
+    @media (max-width: 359px) { .ksr-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+{% endblock %}
+{% block content %}
+{% include 'knowledge/_tabs.twig' with { knowledge_tab: 'subrecipes' } %}
+{% if catalog_unavailable|default(false) %}
+    <p role="alert">{{ translations.subrecipes_unavailable }}</p>
+    <a href="{{ ROOT }}/knowledge/recipes">{{ translations.cards_retry }}</a>
+{% elseif recipes is empty %}
+    <p class="ksr-empty" role="status">{{ translations.subrecipes_empty }}</p>
+{% else %}
+<section id="knowledgeSubrecipes" data-total="{{ translations.subrecipes_total }}" data-total-one="{{ translations.subrecipes_total_one }}">
+    <label class="kp-sr-only visually-hidden" for="subrecipeSearch">{{ translations.search }}</label>
+    <input type="search" id="subrecipeSearch" class="ksr-search" placeholder="{{ translations.search_subrecipes }}" autocomplete="off">
+    <div class="ksr-head"><h4>{{ translations.subrecipes_list }}</h4><span id="subrecipeCount" role="status" aria-live="polite">{{ recipes|length }} {{ recipes|length == 1 ? translations.subrecipes_total_one : translations.subrecipes_total }}</span></div>
+    <p id="subrecipeNoResults" class="ksr-empty" role="status" hidden>{{ translations.no_subrecipes_found }}</p>
+    <ul class="ksr-grid" id="subrecipesGrid">
+        {% for recipe in recipes %}
+            <li data-subrecipe-id="{{ recipe.getId() }}" data-subrecipe-name="{{ recipe.getName()|lower }}">
+                <a href="{{ ROOT }}/knowledge/recipes/{{ recipe.getId() }}" class="ksr-card">
+                    <span class="ksr-ic" aria-hidden="true">{{ icons.svg('notebook', 20) }}</span>
+                    <span><span class="ksr-name">{{ recipe.getName() }}</span><span class="ksr-sub">{{ translations.technical_sheet }}</span></span>
+                    <span class="ksr-chev" aria-hidden="true">{{ icons.svg('chevron-right', 18) }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+<script>
+(function(){
+    const root=document.getElementById('knowledgeSubrecipes');if(!root)return;
+    const input=document.getElementById('subrecipeSearch'),count=document.getElementById('subrecipeCount'),none=document.getElementById('subrecipeNoResults');
+    const items=[...root.querySelectorAll('[data-subrecipe-id]')];
+    // Recherche sans accents ni casse : « creme » trouve « Crème pâtissière ».
+    const fold=text=>text.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+    const names=items.map(item=>fold(item.dataset.subrecipeName||''));
+    input.addEventListener('input',()=>{
+        const query=fold(input.value);let shown=0;
+        items.forEach((item,index)=>{const match=!query||names[index].includes(query);item.hidden=!match;if(match)shown++;});
+        count.textContent=shown+' '+(shown===1?root.dataset.totalOne:root.dataset.total);none.hidden=shown>0;
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

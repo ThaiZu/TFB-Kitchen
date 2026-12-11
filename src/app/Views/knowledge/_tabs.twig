@@ -1,0 +1,20 @@
+{# Onglets des fiches de production : « Produits » et « Sous-recettes ».
+   Une page par onglet (l'autre n'est pas affiché dessous) ; deux cases de même
+   largeur, rectangles aux coins arrondis, l'onglet ouvert en fond blanc et
+   bordure pleine — pas de trait de couleur sur la tranche.
+   Paramètre : knowledge_tab = 'products' | 'subrecipes'. #}
+{% set _tabs = [
+    { key: 'products',   href: ROOT ~ '/knowledge/products', label: translations.products },
+    { key: 'subrecipes', href: ROOT ~ '/knowledge/recipes',  label: translations.subrecipes }
+] %}
+<style>
+    .kn-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 14px; padding: 4px; border: 1px solid #e6ddd4; border-radius: 10px; background: #f7f2ed; }
+    .kn-tabs a { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 48px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; color: #4a423c; font-weight: 600; text-align: center; text-decoration: none; }
+    .kn-tabs a[aria-current="page"] { background: #fff; border-color: #8d1d2c; color: #8d1d2c; }
+    .kn-tabs a:focus-visible { outline: 2px solid #8d1d2c; outline-offset: 2px; }
+</style>
+<nav class="kn-tabs" aria-label="{{ translations.production_cards_tabs }}">
+    {% for tab in _tabs %}
+        <a href="{{ tab.href }}" data-knowledge-tab="{{ tab.key }}" aria-current="{{ knowledge_tab == tab.key ? 'page' : 'false' }}">{{ tab.label }}</a>
+    {% endfor %}
+</nav>

@@ -11,6 +11,7 @@ class RecipeModel implements JsonSerializable
     private $is_subrecipe;
     private $yield_quantity;
     private $id_unit;
+    private $unit_name;
     private $elements; // Array of RecipeIngredientModel or RecipeSubrecipeModel
 
     public function __construct($data)
@@ -20,6 +21,7 @@ class RecipeModel implements JsonSerializable
         $this->is_subrecipe = $data['is_subrecipe'] ?? 0;
         $this->yield_quantity = $data['yield_quantity'] ?? null;
         $this->id_unit = $data['id_unit'] ?? null;
+        $this->unit_name = $data['unit_name'] ?? null;
 
         // Parse elements (ingredients and sub-recipes)
         $this->elements = [];
@@ -53,6 +55,7 @@ class RecipeModel implements JsonSerializable
     public function getIsSubrecipe() { return $this->is_subrecipe; }
     public function getYieldQuantity() { return $this->yield_quantity; }
     public function getIdUnit() { return $this->id_unit; }
+    public function getUnitName() { return $this->unit_name; }
     public function getElements() { return $this->elements; }
     public function hasElements(): bool { return !empty($this->elements); }
 

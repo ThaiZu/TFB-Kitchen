@@ -17,4 +17,9 @@ class TechnicalSheetService
     {
         return $this->technicalSheetRepository->getById($id, GlobalRegistry::get('lang_code'));
     }
+
+    public function getSubrecipeById($id): ?ProductDetailModel
+    {
+        return $this->technicalSheetRepository->getSubrecipeById($id, GlobalRegistry::get('lang_code'));
+    }
 }

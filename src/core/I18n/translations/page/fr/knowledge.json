@@ -184,5 +184,16 @@
   "recipe_ticket_kitchen": "Cuisine",
   "recipe_ticket_yield": "Rendement recette",
   "recipe_ticket_assembly": "Montage",
-  "recipe_ticket_internal": "Document interne, non fiscal"
+  "recipe_ticket_internal": "Document interne, non fiscal",
+  "production_cards_tabs": "Fiches de production",
+  "subrecipes_overview_subtitle": "Trouvez une sous-recette et consultez sa fiche technique",
+  "subrecipes_list": "Liste des sous-recettes",
+  "subrecipes_total": "sous-recettes",
+  "search_subrecipes": "Rechercher une sous-recette par nom...",
+  "no_subrecipes_found": "Aucune sous-recette ne correspond à la recherche",
+  "subrecipes_unavailable": "Impossible de charger les sous-recettes. Réessayez.",
+  "subrecipes_empty": "Aucune sous-recette enregistrée.",
+  "back_to_subrecipes": "Retour à la liste des sous-recettes",
+  "open_subrecipe_sheet": "Fiche technique de la sous-recette",
+  "subrecipes_total_one": "sous-recette"
 }

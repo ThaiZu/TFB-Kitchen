@@ -4,6 +4,7 @@
 {% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/knowledge-products.css?v={{ knowledge_css_version }}-ux2">{% endblock %}
 {% block page_heading %}<div class="page-heading kp-page-heading"><h3>{{ translations.products }}</h3><p class="text-subtitle text-muted">{{ translations.products_overview_subtitle }}</p></div>{% endblock %}
 {% block content %}
+{% include 'knowledge/_tabs.twig' with { knowledge_tab: 'products' } %}
 {% if catalog_unavailable|default(false) %}<p role="alert">{{ translations.cards_catalog_unavailable }}</p><a href="{{ ROOT }}/knowledge/products">{{ translations.cards_retry }}</a>{% else %}
 <section id="knowledgeProducts" data-selected-sector="{{ production_sector_id|default('') }}" data-all="{{ translations.cards_all }}" data-unassigned="{{ translations.cards_unassigned }}" data-no-category="{{ translations.no_category }}" data-total="{{ translations.products_total }}" data-filter-title="{{ translations.cards_filters }}" data-filter-active="{{ translations.cards_active_filters }}">
 <div class="kp-filters">

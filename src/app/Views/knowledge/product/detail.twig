@@ -454,6 +454,10 @@
     .kux-work-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 52px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #4a423c; font: inherit; font-weight: 600; text-align: center; }
     .kux-work-tabs button small { font-weight: 400; font-size: .76rem; color: #6f665f; }
     .kux-work-tabs button[aria-selected="true"] { background: #fff; border-color: #8d1d2c; color: #8d1d2c; }
+    .kux-work-sheet { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 12px; padding: 8px 12px; border: 1px solid #e6ddd4; border-radius: 10px; background: #f7f2ed; color: #8d1d2c; font-weight: 600; text-decoration: none; }
+    .kux-work-sheet span { flex: 1 1 auto; min-width: 0; }
+    .kux-work-sheet:hover { border-color: #8d1d2c; }
+    .kux-work-sheet:focus-visible { outline: 2px solid #8d1d2c; outline-offset: 2px; }
     .kux-work-page { padding: 12px 14px 14px; }
     .kux-work-page[hidden] { display: none; }
     .kux-work-card.is-final > header { background: #f6e5e7; }
@@ -568,9 +572,10 @@
        Il ne reste que le retour, en haut à gauche — là où on le cherche, et
        dans le coin qu'atteint le pouce quand la tablette est tenue à deux
        mains. En pied de page, il fallait parcourir toute la fiche. #}
-    <a href="{{ ROOT }}/knowledge/products" class="fiche-back">
+    {# Une sous-recette (/knowledge/recipes/{id}) revient à l'onglet « Sous-recettes ». #}
+    <a href="{{ ROOT }}/knowledge/{{ product.isSubrecipe() ? 'recipes' : 'products' }}" class="fiche-back">
         <i class="bi bi-arrow-left"></i>
-        <span>{{ translations.back_to_products }}</span>
+        <span>{{ product.isSubrecipe() ? translations.back_to_subrecipes : translations.back_to_products }}</span>
     </a>
 {% endblock %}
 
@@ -585,6 +590,9 @@
     {% set preparation = product.getPreparation() %}
     {% set package = product.getPackage() %}
     {% set allAllergens = product.getAllAllergens() %}
+    {# La même fiche sert aux sous-recettes : sans cuisson ni vente (une sous-recette n'est ni cuite ni vendue seule), et
+       son rendement est une quantité (1 040 g), pas un nombre de pièces. #}
+    {% set isSub = product.isSubrecipe() %}
 
     {% set decimalSep = (lang_code ?? 'fr') == 'en' ? '.' : ',' %}
     {% set hasPrepTypes = preparation and preparation.hasTypes() %}
@@ -610,7 +618,8 @@
         {% set storage = obj.getStorageName() ~ (obj.getStorageName() and obj.getStorageTemperature() ? ' · ' : '') ~ (obj.getStorageTemperature() ? obj.getStorageTemperature() ~ ' °C' : '') %}
         {% if obj.getLabelSize() %}{% set labelSize = obj.getLabelSize()|replace({'x': ' × ', 'X': ' × '}) %}{% endif %}
     {% endif %}
-    {% set hasSales = (obj and (price or obj.getQuantityPerLabel() or obj.getTaxValPerc())) or package %}
+    {% set hasSales = not isSub and ((obj and (price or obj.getQuantityPerLabel() or obj.getTaxValPerc())) or package) %}
+    {% set subYield = isSub and recipeYield > 0 ? recipeYield|number_format(recipeYield == recipeYield|round ? 0 : 1, decimalSep, ' ') ~ (recipe.getUnitName() ? ' ' ~ recipe.getUnitName() : '') : '' %}
 
     {# ====================================================== #}
     {# KARTA TECHNICZNA                                       #}
@@ -641,12 +650,15 @@
 
             <div class="fiche-info">
                 {% if obj %}
-                    <p class="fiche-category-label">{{ obj.getCategoryName() ?: translations.no_category }}</p>
+                    <p class="fiche-category-label">{{ isSub ? translations.subrecipe : (obj.getCategoryName() ?: translations.no_category) }}</p>
                 {% endif %}
                 <h1 class="fiche-product-name">{{ product.getName() }}</h1>
 
-                {% if obj and (shelfLife or price or obj.getSingleWeight() or storage or obj.getPositioningName() or obj.getPositioningDescription() or labelSize) %}
+                {% if obj and (subYield or shelfLife or price or obj.getSingleWeight() or storage or obj.getPositioningName() or obj.getPositioningDescription() or labelSize) %}
                 <dl class="fiche-facts">
+                    {% if subYield %}
+                        <div data-fiche-fact="yield"><dt><i class="bi bi-diagram-3" aria-hidden="true"></i>{{ translations.yield }}</dt><dd>{{ subYield }}</dd></div>
+                    {% endif %}
                     {% if shelfLife %}
                         <div data-fiche-fact="shelf-life"><dt><i class="bi bi-clock" aria-hidden="true"></i>{{ translations.fiche_shelf_life }}</dt><dd class="fiche-fact-warn">{{ shelfLife }}</dd></div>
                     {% endif %}
@@ -696,12 +708,14 @@
            jusqu'à la section et y place le focus ; la section lue reste
            surlignée. Plus de bascule « Paramètres généraux / de cuisson » :
            la cuisson est une section comme les autres. #}
+        {% if hasRecipe or hasGallery or hasSales or not isSub %}
         <nav class="kux-section-nav fiche-section-nav" aria-label="{{ translations.kux_sections }}">
             {% if hasRecipe %}<a href="#ficheGeneralPanel">{{ translations.kux_recipe }}</a>{% endif %}
-            <a href="#ficheBakingPanel">{{ translations.fiche_baking }}</a>
+            {% if not isSub %}<a href="#ficheBakingPanel">{{ translations.fiche_baking }}</a>{% endif %}
             {% if hasGallery %}<a href="#ficheGallery">{{ translations.kux_photos }}</a>{% endif %}
             {% if hasSales %}<a href="#ficheSales">{{ translations.kux_sales }}</a>{% endif %}
         </nav>
+        {% endif %}
 
         {# ---- RECETTE ---- #}
         {% if hasRecipe %}
@@ -715,7 +729,7 @@
                    en dernier. Le nombre de pièces fait suivre toutes les quantités (kitchen-ux.js). #}
                 {% set plan = product.getWorkPlan() %}
                 {% set cards = plan.cards %}
-                {% set recipePieces = recipeYield > 0 ? max(1, recipeYield|round) : null %}
+                {% set recipePieces = recipeYield > 0 and not isSub ? max(1, recipeYield|round) : null %}
                 {% set piecesText = recipePieces ? (recipePieces == 1 ? translations.recipe_work_piece_one : translations.recipe_work_piece_many)|replace({'%d': recipePieces}) : translations.recipe_work_whole %}
                 {% set piecesSpan %}<span data-kux-pieces-text>{{ piecesText }}</span>{% endset %}
                 <h3 class="fiche-section-title"><i class="bi bi-diagram-3 me-1"></i>{{ translations.recipe_work_title }}</h3>
@@ -758,7 +772,7 @@
                             <div>
                                 <h4 id="kuxWork{{ card.number }}">{{ card.final and cards|length > 1 ? translations.recipe_work_assembly|replace({'%s': card.name}) : card.name }}</h4>
                                 <small>
-                                    {%- if card.final -%}{{ translations.recipe_work_product }}
+                                    {%- if card.final -%}{{ isSub ? translations.recipe_work_sub : translations.recipe_work_product }}
                                     {%- else -%}
                                         {{ user and not user.final ? translations.recipe_work_sub_of|replace({'%d': user.number}) : translations.recipe_work_sub }}
                                         {%- if card.batch %}, {{ translations.recipe_work_batch|replace({'%s': card.batch|number_format(card.batch == card.batch|round ? 0 : 1, decimalSep, ' ') ~ ' ' ~ card.unit}) }}{% endif -%}
@@ -828,6 +842,10 @@
                                 {% if card.competences %}
                                     <p class="kux-work-skill">{{ card.competences|length > 1 ? translations.recipe_work_competences : translations.recipe_work_competence }} <b>{{ card.competences|join(', ') }}</b></p>
                                 {% endif %}
+                                {# Toute la fiche technique de cette sous-recette, sur sa propre page (onglet « Sous-recettes »). #}
+                                {% if not card.final and card.recipe_id|default(0) > 0 %}
+                                    <a class="kux-work-sheet" href="{{ ROOT }}/knowledge/recipes/{{ card.recipe_id }}" data-subrecipe-sheet="{{ card.recipe_id }}"><i class="bi bi-journal-text" aria-hidden="true"></i><span>{{ translations.open_subrecipe_sheet }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                                {% endif %}
                             </section>
                         </div>
                     </article>
@@ -838,10 +856,12 @@
         {% endif %}
 
         {# ---- CUISSON ---- #}
+        {% if not isSub %}
         <section id="ficheBakingPanel" class="fiche-section" aria-labelledby="ficheBakingTitle">
             <h2 class="fiche-section-heading" id="ficheBakingTitle" tabindex="-1">{{ translations.fiche_baking }}</h2>
             {% include 'knowledge/product/_baking.twig' %}
         </section>
+        {% endif %}
 
         {# ---- PHOTOS ---- #}
         {% if hasGallery %}
