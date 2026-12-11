@@ -193,6 +193,7 @@
   "recipe_print_unavailable": "Impossibile verificare la cassa. Riapri l’anteprima.",
   "recipe_print_sending": "Invio alla coda di stampa…",
   "recipe_print_accepted": "Richiesta di stampa acquisita.",
+  "recipe_print_pieces_invalid": "Inserisci un numero intero di pezzi da 1 a 1.000.000.",
   "recipe_print_invalid": "Questa ricetta supera il formato di stampa consentito.",
   "recipe_print_close": "Chiudi",
   "recipe_print_send": "Stampa in cassa",

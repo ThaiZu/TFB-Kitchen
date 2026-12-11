@@ -110,6 +110,41 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
 
             // The ticket.
             const open = page.locator('[data-kux-print-open]'), veil = page.locator('#kuxRecipeTicket');
+            const waitForState = state => page.waitForFunction(value => {
+                const status = document.querySelector('#kuxRecipeTicketStatus');
+                return status.textContent === status.dataset[value];
+            }, state);
+            const pieces = page.locator('#ficheRecipePieces');
+            const hint = page.locator('#ficheRecipePiecesHint');
+            const send = veil.locator('[data-kux-print-send]');
+            const pieceError = 'Saisissez un nombre entier de pièces entre 1 et 1 000 000.';
+            for (const invalid of ['2.5', '1.00000000001', '0', '', '1000001']) {
+                await pieces.fill('4');
+                await pieces.fill(invalid);
+                eq(await pieces.getAttribute('aria-invalid'), 'true');
+                eq(await hint.isVisible(), true);
+                eq(await hint.textContent(), pieceError);
+                eq((await rows(1))['Crème 35 %'], '– g');
+                eq(await page.evaluate(() => recipeTicketPayload()), null);
+                await open.click();
+                await waitForState('piecesInvalid');
+                eq(await send.isDisabled(), true);
+                eq(await veil.locator('[data-kux-ticket]').isVisible(), false);
+                eq(await veil.locator('.kux-ticket-facts').isVisible(), false);
+                eq(await page.locator('#kuxRecipeTicketStatus').textContent(), pieceError);
+                await page.keyboard.press('Tab');
+                eq(await veil.locator('[data-kux-print-close]').evaluate(button => button === document.activeElement), true);
+                await send.evaluate(button => button.click());
+                eq(requests.length, 0);
+                eq(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('kitchen.recipe-print.')).length), 0);
+                await veil.locator('[data-kux-print-close]').click();
+                eq(await pieces.evaluate(field => field === document.activeElement), true);
+            }
+            await pieces.fill('1000000');
+            eq(await pieces.getAttribute('aria-invalid'), 'false');
+            eq(await page.evaluate(() => recipeTicketPayload().pieces), 1000000);
+            await pieces.fill('7');
+            eq(await hint.isVisible(), false);
             eq(await veil.isVisible(), false);
             await open.click();
             eq(await veil.isVisible(), true, width + ' px: one tap opens the ticket');
@@ -121,14 +156,9 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
                 eq(ticket.toLowerCase().includes(text.toLowerCase()), true, width + ' px: the ticket shows ' + text);
             eq(/\d{2}\/\d{2}\/\d{2,4}/.test(clean(await page.locator('[data-kux-ticket-date]').textContent())), true, width + ' px: dated when opened');
             eq(await page.locator('.kux-ticket-facts strong').allTextContents(), ['7', '5', '14'], width + ' px: pieces, preparations, steps');
-            const send = veil.locator('[data-kux-print-send]');
             await send.click();
             await page.waitForFunction(() => document.querySelector('#kuxRecipeTicketStatus').textContent === document.querySelector('#kuxRecipeTicketStatus').dataset.retry);
             eq(await send.isEnabled(), true, 'unknown outcome allows retry');
-            const waitForState = state => page.waitForFunction(value => {
-                const status = document.querySelector('#kuxRecipeTicketStatus');
-                return status.textContent === status.dataset[value];
-            }, state);
             await page.reload();
             scope = '2.82.7';
             await open.click();
@@ -136,6 +166,7 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             eq(await send.textContent(), 'Imprimer sur la caisse', 'a different employee cannot resume the request');
             await page.keyboard.press('Escape');
             scope = '2.81.7';
+            await pieces.fill('2.5');
             await open.click();
             await waitForState('retry');
             eq(await veil.locator('.kux-ticket-facts strong').first().textContent(), '7', 'restores original quantity despite reload');
@@ -153,7 +184,8 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             eq(await page.evaluate(() => { const m = document.querySelector('.kux-ticket-modal').getBoundingClientRect(), b = [...document.querySelectorAll('.kux-ticket-actions button')].map(x => x.getBoundingClientRect()); return m.left >= 0 && m.right <= innerWidth && b.every(r => r.bottom <= innerHeight && r.bottom <= m.bottom + 1 && r.height >= 48) && document.documentElement.scrollWidth <= innerWidth; }), true, width + ' px: the ticket and its buttons fit on screen');
             await page.screenshot({ path: path.join(dir, `recipe-ticket-${width}.png`) });
             await page.keyboard.press('Escape');
-            eq([await veil.isVisible(), await page.evaluate(() => document.activeElement.hasAttribute('data-kux-print-open'))], [false, true], width + ' px: Escape closes, focus back on the button');
+            eq([await veil.isVisible(), await pieces.evaluate(field => field === document.activeElement)], [false, true], width + ' px: Escape returns to the invalid field after replay');
+            await pieces.fill('1');
             await open.click();
             await page.waitForFunction(() => !document.querySelector('[data-kux-print-send]').disabled);
             eq(await send.textContent(), 'Imprimer un autre exemplaire', 'another print requires a deliberate action');
@@ -161,6 +193,7 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             await waitForState('accepted');
             eq(requests[2].request_id !== requests[1].request_id, true, 'another copy has a fresh key');
             await page.locator('[data-kux-print-close]').click();
+            eq(await open.evaluate(button => button === document.activeElement), true, 'valid draft returns focus to Print');
             for (const [state, canQueue] of [['offline',true],['unconfigured',true],['unknown',true],['unsupported',false],['unreported',false],['session',false]]) {
                 readiness = state;
                 await open.click();

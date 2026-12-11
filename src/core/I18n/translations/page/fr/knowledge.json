@@ -193,6 +193,7 @@
   "recipe_print_unavailable": "Impossible de vérifier la caisse. Rouvrez l’aperçu.",
   "recipe_print_sending": "Envoi à la file d’impression…",
   "recipe_print_accepted": "Demande d’impression enregistrée.",
+  "recipe_print_pieces_invalid": "Saisissez un nombre entier de pièces entre 1 et 1 000 000.",
   "recipe_print_invalid": "Cette recette dépasse le format d’impression accepté.",
   "recipe_print_close": "Fermer",
   "recipe_print_send": "Imprimer sur la caisse",

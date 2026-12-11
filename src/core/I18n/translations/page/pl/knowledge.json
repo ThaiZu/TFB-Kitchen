@@ -193,6 +193,7 @@
   "recipe_print_unavailable": "Sprawdzenie kasy nie powiodło się. Otwórz podgląd ponownie.",
   "recipe_print_sending": "Wysyłanie do kolejki…",
   "recipe_print_accepted": "Przyjęto zlecenie wydruku.",
+  "recipe_print_pieces_invalid": "Wpisz całkowitą liczbę sztuk od 1 do 1 000 000.",
   "recipe_print_invalid": "Dane receptury przekraczają obsługiwany format wydruku.",
   "recipe_print_close": "Zamknij",
   "recipe_print_send": "Drukuj na kasie",

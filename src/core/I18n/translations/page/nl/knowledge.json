@@ -193,6 +193,7 @@
   "recipe_print_unavailable": "De kassa kon niet worden gecontroleerd. Open het voorbeeld opnieuw.",
   "recipe_print_sending": "Afdrukopdracht wordt verstuurd…",
   "recipe_print_accepted": "Afdrukopdracht ontvangen.",
+  "recipe_print_pieces_invalid": "Vul een geheel aantal stuks in van 1 tot en met 1.000.000.",
   "recipe_print_invalid": "Dit recept valt buiten het toegestane afdrukformaat.",
   "recipe_print_close": "Sluiten",
   "recipe_print_send": "Afdrukken op de kassa",

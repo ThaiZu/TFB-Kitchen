@@ -94,19 +94,24 @@
         for (const element of quantities) {
             if (element.dataset.kuxIngredient==='') continue;
             const value=Number(element.dataset.kuxIngredient)*factor;
-            if (Number.isFinite(value)) element.textContent=new Intl.NumberFormat(locale,{maximumFractionDigits:value>=100?0:value>=10?1:3}).format(value);
+            element.textContent = Number.isFinite(value)
+                ? new Intl.NumberFormat(locale,{maximumFractionDigits:value>=100?0:value>=10?1:3}).format(value) : '–';
         }
     };
     if (amount) {
         const original = Number(amount.dataset.originalYield);
         // « pour 7 pièces », « 1 pièce » : the cards and the ticket repeat the count, in the singular for one.
         const counts = [...document.querySelectorAll('[data-kux-pieces-text]')], numbers = [...document.querySelectorAll('[data-kux-pieces-count]')];
+        const hint = document.getElementById('ficheRecipePiecesHint');
         const scale = () => {
-            const requested = Number(amount.value);
-            if (!amount.validity.valid || !Number.isInteger(requested) || requested<=0 || original<=0) return;
-            showQuantities(requested/original);
-            const count=new Intl.NumberFormat(locale).format(requested);
-            for (const element of counts) element.textContent=(requested===1?amount.dataset.kuxPieceOne:amount.dataset.kuxPieceMany||'%d').replace('%d',count);
+            const requested = amount.valueAsNumber;
+            const valid = recipePiecesValid(amount);
+            amount.setAttribute('aria-invalid', String(!valid));
+            hint.hidden = valid;
+            showQuantities(valid ? requested/original : NaN);
+            const count = valid ? new Intl.NumberFormat(locale).format(requested) : '–';
+            const label = requested === 1 ? amount.dataset.kuxPieceOne : amount.dataset.kuxPieceMany;
+            for (const element of counts) element.textContent = valid ? label.replace('%d', count) : '–';
             for (const element of numbers) element.textContent=count;
         };
         amount.addEventListener('input', scale);

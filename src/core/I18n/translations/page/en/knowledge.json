@@ -193,6 +193,7 @@
   "recipe_print_unavailable": "Could not check the till. Reopen the preview.",
   "recipe_print_sending": "Sending to the print queue…",
   "recipe_print_accepted": "Print request accepted.",
+  "recipe_print_pieces_invalid": "Enter a whole number of pieces from 1 to 1,000,000.",
   "recipe_print_invalid": "The recipe exceeds the supported print format.",
   "recipe_print_close": "Close",
   "recipe_print_send": "Print on the till",
