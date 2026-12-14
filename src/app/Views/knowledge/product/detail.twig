@@ -577,6 +577,19 @@
 {% endblock %}
 
 {% block content %}
+<script>
+function ficheImgError(img) {
+    var p = img.parentElement;
+    img.remove();
+    p.innerHTML = '<i class="bi bi-box-seam" style="font-size:2.5rem;color:#ced4da"></i>'
+                + '<span style="margin-top:8px;font-size:0.78rem">{{ translations.no_photo }}</span>';
+}
+function ficheImgErrorSmall(img) {
+    var p = img.parentElement;
+    img.remove();
+    p.innerHTML = '<i class="bi bi-image" style="font-size:2rem;color:#ced4da"></i>';
+}
+</script>
 
     {% include "page_components/alerts.twig" %}
 
@@ -1103,7 +1116,8 @@
     const modal = veil.querySelector('.kux-ticket-modal');
     const pieces = document.getElementById('ficheRecipePieces');
     const sendLabel = send.textContent;
-    let overflow = '', opening = 0, scope, storageKey, pending, sendingKey, confirmedKey;
+    const sending = new Set();
+    let overflow = '', opening = 0, scope, storageKey, pending, confirmedKey;
     let snapshotPreview, liveFacts;
     function display(state) {
         const invalidDraft = !snapshotPreview && !recipePiecesValid(pieces);
@@ -1171,16 +1185,27 @@
         storageKey = 'kitchen.recipe-print.v1:' + scope + ':' + ticket.dataset.productId;
         try {
             pending = sessionStorage.getItem(storageKey);
-            if (pending) showSnapshot(JSON.parse(pending).payload);
+            if (pending) {
+                const saved = JSON.parse(pending);
+                showSnapshot(saved.payload);
+                if (['accepted', 'failed', 'uncertain'].includes(saved.outcome)) {
+                    // Show the unseen result with its original quantities before allowing a new copy.
+                    confirmedKey = storageKey;
+                    pending = null;
+                    display(saved.outcome);
+                    sessionStorage.removeItem(storageKey);
+                    return;
+                }
+            }
         } catch {
             return display('storage');
         }
-        if (sendingKey === storageKey) return display('sending');
+        if (sending.has(storageKey)) return display('sending');
         if (pending) return display('retry');
         display(recipePiecesValid(pieces) ? state : 'piecesInvalid');
     }
     send.addEventListener('click', async () => {
-        if (send.disabled || !storageKey || sendingKey === storageKey) return;
+        if (send.disabled || !storageKey || sending.has(storageKey)) return;
         const key = storageKey;
         let body = pending;
         if (!body) {
@@ -1195,7 +1220,7 @@
             return display('storage');
         }
         pending = body;
-        sendingKey = key;
+        sending.add(key);
         display('sending');
         title.focus({preventScroll:true});
         let outcome;
@@ -1209,13 +1234,18 @@
         } catch {
             outcome = 'retry';
         }
-        if (['accepted','failed','uncertain'].includes(outcome)) confirmedKey = key;
-        if (['accepted', 'failed', 'uncertain', 'invalid', 'unassigned', 'unsupported'].includes(outcome)) {
-            // The server explicitly acknowledged or rejected this request.
-            try { sessionStorage.removeItem(key); } catch { /* Replaying the same key is safe. */ }
+        const acknowledged = ['accepted', 'failed', 'uncertain'].includes(outcome);
+        if (acknowledged && storageKey === key) confirmedKey = key;
+        if (acknowledged || ['invalid', 'unassigned', 'unsupported'].includes(outcome)) {
+            try {
+                if (acknowledged && storageKey !== key) {
+                    // The operator left before the response arrived. Keep it scoped to this request.
+                    sessionStorage.setItem(key, JSON.stringify({...JSON.parse(body), outcome}));
+                } else sessionStorage.removeItem(key);
+            } catch { /* Replaying the original stored request with the same ID is safe. */ }
             if (storageKey === key) pending = null;
         }
-        if (sendingKey === key) sendingKey = null;
+        sending.delete(key);
         if (storageKey === key) display(outcome);
     });
     open.setAttribute('aria-expanded','false');
@@ -1307,17 +1337,6 @@ function recipeTicketPayload() {
         else lines.push({type,text:clean(node.textContent),...style});
     }
     return {product_id:Number(ticket.dataset.productId)||null,pieces:pieces?pieces.valueAsNumber:null,lang:document.documentElement.lang||null,printed_at:new Date().toISOString(),paper_width_mm:80,lines};
-}
-function ficheImgError(img) {
-    var p = img.parentElement;
-    img.remove();
-    p.innerHTML = '<i class="bi bi-box-seam" style="font-size:2.5rem;color:#ced4da"></i>'
-                + '<span style="margin-top:8px;font-size:0.78rem">{{ translations.no_photo }}</span>';
-}
-function ficheImgErrorSmall(img) {
-    var p = img.parentElement;
-    img.remove();
-    p.innerHTML = '<i class="bi bi-image" style="font-size:2rem;color:#ced4da"></i>';
 }
 let fichePhotoTrigger;
 let ficheBodyOverflow;
