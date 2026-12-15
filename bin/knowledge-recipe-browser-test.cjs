@@ -13,6 +13,7 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
         for (const width of [1024, 390]) {
             const page = await browser.newPage({ locale: 'fr-BE', viewport: { width, height: width < 1000 ? 844 : 900 }, hasTouch: width < 1000 }), errors = [];
             const requests = [];
+            let delayedRetry;
             let readiness = 'ready', scope = '2.81.7';
             page.on('pageerror', e => errors.push(e.message));
             await page.route('**/*', route => {
@@ -25,7 +26,11 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
                 if (p.endsWith('/ajax/recipe-print/create')) {
                     eq(route.request().headers()['x-recipe-print-scope'], scope, 'sends current shop, employee and device scope');
                     requests.push(route.request().postDataJSON());
-                    if (requests.length === 1) return route.abort('failed');
+                    if ([1, 4].includes(requests.length)) return route.abort('failed');
+                    if (requests.length === 5) {
+                        delayedRetry = route;
+                        return;
+                    }
                     return route.fulfill({ json: { state:'accepted', id:'42' } });
                 }
                 if (p.includes('/ajax/')) return route.fulfill({ json: { success: true, count: 0, total: 0, items: [] } });
@@ -217,6 +222,37 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
             await page.locator('#ficheRecipePieces').fill('14');
             eq((await rows(1))['Crème 35 %'], '538 g', 'Typing the count works too');
             eq(await page.locator('[data-kux-ticket] [data-kux-line="step"]').count(), 14, width + ' px: the ticket keeps every step, open or closed');
+            // Close while the reply is in flight, then reload before reading it.
+            await open.click();
+            await send.click();
+            await waitForState('retry');
+            eq(await send.textContent(), 'Renvoyer la demande');
+            await Promise.all([page.waitForRequest('**/ajax/recipe-print/create'), send.click()]);
+            await waitForState('sending');
+            await page.keyboard.press('Escape');
+            await delayedRetry.fulfill({ json: { state:'uncertain', id:'43' } });
+            await page.waitForFunction(() => Object.keys(sessionStorage).some(key =>
+                key.startsWith('kitchen.recipe-print.') && JSON.parse(sessionStorage.getItem(key)).outcome === 'uncertain'));
+            await page.reload();
+            scope = '2.82.7';
+            await open.click();
+            await page.waitForFunction(() => !document.querySelector('[data-kux-print-send]').disabled);
+            eq(await send.textContent(), 'Imprimer sur la caisse');
+            await page.keyboard.press('Escape');
+            scope = '2.81.7';
+            await open.click();
+            await waitForState('uncertain');
+            eq(await send.isDisabled(), true, 'late warning blocks a blind additional copy');
+            eq(await veil.locator('.kux-ticket-facts strong').first().textContent(), '14');
+            eq(requests.length, 5);
+            eq(requests[4], requests[3], 'resend preserves original ID and ticket');
+            await page.keyboard.press('Escape');
+            await open.click();
+            await page.waitForFunction(() => !document.querySelector('[data-kux-print-send]').disabled);
+            eq(await send.textContent(), 'Imprimer un autre exemplaire');
+            await send.click();
+            await waitForState('accepted');
+            eq(requests[5].request_id !== requests[4].request_id, true);
             eq(errors, []);
             await page.close();
         }

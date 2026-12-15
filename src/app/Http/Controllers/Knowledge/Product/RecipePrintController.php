@@ -42,13 +42,15 @@ final class RecipePrintController extends Controller
         }
         foreach ($result['data']['assignments'] ?? [] as $assignment) {
             if ($assignment['type'] !== 'recipe_ticket') continue;
-            $seen = !empty($assignment['last_seen']) ? strtotime($assignment['last_seen'].' UTC') : false;
+            $stamp = $assignment['last_seen'] ?? null;
+            $seen = is_string($stamp) ? strtotime($stamp.' UTC') : false;
             $state = match (true) {
                 empty($assignment['device_id']) => 'unassigned',
                 ($assignment['capability'] ?? null) === 'unsupported' => 'unsupported',
                 ($assignment['capability'] ?? null) !== 'supported' => 'unreported',
                 ($assignment['readiness'] ?? null) === 'unconfigured' => 'unconfigured',
-                $seen !== false && $seen < time() - 120 => 'offline',
+                $seen === false || gmdate('Y-m-d H:i:s', $seen) !== $stamp || $seen > time() + 120 => 'unknown',
+                $seen < time() - 120 => 'offline',
                 ($assignment['readiness'] ?? null) !== 'ready' => 'unknown',
                 default => 'ready',
             };

@@ -165,10 +165,13 @@ foreach ([
     [5, 'supported', 'ready', time(), 'ready'],
     [5, 'supported', 'unconfigured', time(), 'unconfigured'],
     [5, 'supported', 'ready', time() - 300, 'offline'],
+    [5, 'supported', 'ready', null, 'unknown'],
+    [5, 'supported', 'ready', 'invalid', 'unknown'],
+    [5, 'supported', 'ready', time() + 7200, 'unknown'],
 ] as [$device, $capability, $readiness, $seen, $expected]) {
     $printApi->reply = ['success'=>true, 'data'=>['assignments'=>[[
         'type'=>'recipe_ticket', 'device_id'=>$device, 'capability'=>$capability,
-        'readiness'=>$readiness, 'last_seen'=>gmdate('Y-m-d H:i:s', $seen),
+        'readiness'=>$readiness, 'last_seen'=>is_int($seen) ? gmdate('Y-m-d H:i:s', $seen) : $seen,
     ]]]];
     $response = $prints->settings();
     $check(json_decode($response->getContent(), true) === ['state'=>$expected, 'scope'=>'2.81.7'], 'Scoped print readiness '.$expected);
