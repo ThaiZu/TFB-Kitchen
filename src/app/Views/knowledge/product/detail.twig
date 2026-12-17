@@ -827,8 +827,9 @@ function ficheImgErrorSmall(img) {
                                 <h5>{{ translations.recipe_work_steps }}</h5>
                                 {% if card.steps %}
                                     <ol class="kux-work-steps">
-                                        {# « 150 °C », « 35 % » : le nombre garde son unité sur la même ligne. #}
-                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ step|replace({' °': ' °', ' %': ' %'}) }}</p></li>{% endfor %}
+                                        {# « 150 °C », « 35 % », « 500 g » : le nombre garde son unité sur la même ligne. Les grammes et litres des étapes
+                                           suivent la recette comme les ingrédients (RecipeWorkPlan::amounts, kitchen-ux.js). #}
+                                        {% for step in card.steps %}<li><span aria-hidden="true">{{ loop.index }}</span><p>{{ workText.step(step) }}</p></li>{% endfor %}
                                     </ol>
                                 {% else %}
                                     <p class="kux-work-empty">{{ translations.recipe_work_no_steps }}</p>
@@ -1004,7 +1005,7 @@ function ficheImgErrorSmall(img) {
                             <div class="i" data-kux-line="text">{{ card.times|map(time => time[0] ~ (time[2] ? ' ' ~ time[2] : ''))|join(', ') }}</div>
                         {% endif %}
                         {% for step in card.steps %}
-                            <div class="s" data-kux-line="step"><span>{{ loop.index }}.</span><span>{{ step }}</span></div>
+                            <div class="s" data-kux-line="step"><span>{{ loop.index }}.</span><span>{{ workText.step(step) }}</span></div>
                         {% endfor %}
                     {% endfor %}
                     <hr>
@@ -1368,6 +1369,14 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 {% endblock %}
+
+{# Une étape : son texte, et ses quantités (grammes, litres…) ramenées à la recette, que le nombre de pièces fait suivre. #}
+{% macro step(parts) -%}
+    {%- for part in parts -%}
+        {%- if part.q is defined -%}<span data-kux-ingredient="{{ part.q }}">{{ part.q|round(3) }}</span>
+        {%- else -%}{{ part.t|replace({' °': ' °', ' %': ' %'}) }}{%- endif -%}
+    {%- endfor -%}
+{%- endmacro %}
 
 {# « 2 ingrédients », « 1 étape » : _one pour 1, _few pour 2 à 4 (sauf 12 à 14, pour le polonais), _many sinon. #}
 {% macro count(translations, key, n) -%}

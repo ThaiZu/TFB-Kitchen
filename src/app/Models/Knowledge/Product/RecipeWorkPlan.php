@@ -59,6 +59,10 @@ final class RecipeWorkPlan
         $allergens = [];
         foreach ($ordered as $index => $card) {
             $ordered[$index]['number'] = $index + 1;
+            // The steps are written for one batch (the product's: its yield). Their amounts follow the ingredients: the share of the
+            // batch the product needs, then « Nombre de pièces » in the browser. Without a known batch they stay as written.
+            $ratio = $card['final'] ? 1.0 : ($card['quantity'] !== null && $card['batch'] ? $card['quantity'] / $card['batch'] : null);
+            $ordered[$index]['steps'] = array_map(fn($step) => self::amounts($step, $ratio), $card['steps']);
             $ordered[$index]['seconds'] = array_sum(array_column($card['times'], 1));
             $ordered[$index]['times'] = array_map(fn($time) => [$time[0], $time[1], self::duration($time[1])], $card['times']);
             foreach ($card['rows'] as $row => $line) {
@@ -128,6 +132,37 @@ final class RecipeWorkPlan
         $steps = array_values(array_filter($steps, fn($step) => is_array($step) && trim((string)($step['step_description'] ?? '')) !== ''));
         usort($steps, fn($a, $b) => (int)($a['step_number'] ?? 0) <=> (int)($b['step_number'] ?? 0));
         return array_map(fn($step) => trim((string)$step['step_description']), $steps);
+    }
+
+    /**
+     * A step as parts: text (['t' => …]) and amounts of weight or volume (['q' => …], already multiplied by $ratio). « 500 g »,
+     * « 1,5 kg », « 1 000 ml », « 200 à 250 g » (both ends) are amounts; « 150 °C », « 35 % », « 3 œufs », « 12 min » stay text. The space
+     * before the unit becomes a no-break space so the number keeps its unit on the same line.
+     *
+     * @return list<array{t:string}|array{q:float}>
+     */
+    public static function amounts(string $step, ?float $ratio): array
+    {
+        if ($ratio === null) return [['t' => $step]];
+        $number = '\d{1,3}(?:[ \x{00A0}\x{202F}]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?';
+        $unit = 'mg|g|gr|grammes?|grams?|gramów|gramy|dag|kg|kilos?|ml|cl|dl|l|litres?|liters?|litry|litrów';
+        $pattern = "/(?<![\\p{L}\\d.,])($number)(?:(\\s*(?:-|–|à|do|to)\\s*)($number))?(\\s*)($unit)(?![\\p{L}\\d])/iu";
+        if (!preg_match_all($pattern, $step, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) return [['t' => $step]];
+        $value = fn(string $text) => (float)str_replace(',', '.', preg_replace('/[ \x{00A0}\x{202F}]/u', '', $text));
+        $parts = [];
+        $at = 0;
+        foreach ($matches as $match) {
+            if ($match[0][1] > $at) $parts[] = ['t' => substr($step, $at, $match[0][1] - $at)];
+            $parts[] = ['q' => $value($match[1][0]) * $ratio];
+            if (isset($match[3]) && $match[3][1] >= 0 && $match[3][0] !== '') {
+                $parts[] = ['t' => $match[2][0]];
+                $parts[] = ['q' => $value($match[3][0]) * $ratio];
+            }
+            $parts[] = ['t' => ($match[4][0] === '' ? '' : "\u{00A0}") . $match[5][0]];
+            $at = $match[0][1] + strlen($match[0][0]);
+        }
+        if ($at < strlen($step)) $parts[] = ['t' => substr($step, $at)];
+        return $parts;
     }
 
     private static function photos(array $photos): array
