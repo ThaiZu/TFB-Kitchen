@@ -17,8 +17,9 @@
 <h2 class="kux-subheading visually-hidden">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
 <div class="dl-list">
 {% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
+{% set display_status = item.status == 'NEW' and (item.erp_progress ?? '') in ['PREPARING', 'READY'] ? item.erp_progress : item.status %}
 <a class="dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
-    <span><strong>{{ item.supplier_name }}</strong><small>#{{ item.id }} · {{ attribute(translations, 'status_' ~ item.status)|default(item.status) }}</small></span>
+    <span><strong>{{ item.supplier_name }}</strong><small>#{{ item.id }} · {{ attribute(translations, 'status_' ~ display_status)|default(display_status) }}</small></span>
     <span><small>{{ translations.delivery_date }}</small>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}" data-kux-date>{{ item.delivery_date|date('d.m.Y') }}</time>{% else %}<strong>—</strong>{% endif %}</span>
     <span><strong>{{ item.product_count }} {{ translations.products_count }}</strong><small>{{ item.pack_count|number_format(0, ',', ' ') }} {{ translations.packs }}</small></span>
     <span class="dl-open">{{ translations.open_delivery }} →</span>

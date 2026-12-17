@@ -76,6 +76,8 @@ foreach(['pl','en','fr','nl','it'] as $lang){
             $expect($xpath->query('//*[contains(@class,"dl-ordered")]')->length===2,'Ordered quantities have their own column');
             $expect($xpath->query('//input[starts-with(@id,"qty-") and @step="1"]')->length===2,'Whole packages only');
             $expect($xpath->query('//input[@id="qty-1" and @value="2"]')->length===1,'Receipt defaults to quantity declared on the WDT line');
+            $expect($xpath->query('//form[@id="dlPalletScan"]//input[@id="dlPalletCode"]')->length===1
+                && $xpath->query('//form[@id="dlForm"]//input[@id="dlPalletCode"]')->length===0,'Pallet code never submits the receipt');
             $expect(!str_contains($html,'1 opakowanie ='),'Pack contents removed');
         }
         if($view==='receive')$expect($xpath->query('//input[@id="dlDate" and @type="date"] | //input[@id="dlTime" and @type="time"]')->length===2,'Separate editable date and time controls');
@@ -105,6 +107,14 @@ foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mix
         $expect($xpath->query('//*[@id="dlConfirm"]')->length===0,'Closed delivery has no save confirmation dialog');
         if($name==='closed')$expect(str_contains($html,'03.11.2026 09:45'),'Stored receipt date displayed instead of current time');
     }
+}
+$preparing=array_replace($order, ['status'=>'NEW','erp_progress'=>'PREPARING']);
+$ready=array_replace($order, ['status'=>'NEW','erp_progress'=>'READY','product_count'=>1,'pack_count'=>12]);
+foreach (['index'=>['orders'=>[$ready]],'receive'=>['order'=>$preparing]] as $view=>$screen) {
+    ob_start();
+    $container->get(Controller::class)->view('deliveries/'.$view,$base+['available'=>true,'has_shift'=>false]+$screen);
+    $html=ob_get_clean();
+    $expect(str_contains($html,$view==='index'?'Gotowe do wysyłki':'W przygotowaniu'),'Progress label');
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/deliveries'],['GET','/deliveries/40'],['POST','/ajax/deliveries/40/receive']] as [$method,$path])$expect($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Registered route '.$path);
