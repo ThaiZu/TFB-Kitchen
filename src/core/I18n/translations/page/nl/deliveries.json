@@ -4,6 +4,7 @@
   "all_lines": "Alle",
   "unassigned_pallet": "Geen pallet toegewezen",
   "no_pallets": "Geen palletinformatie voor deze levering.",
+  "no_pallets_receive": "De expeditie heeft de pallets mogelijk nog niet doorgestuurd. Zodra de levering is ontvangen, kunnen ze niet meer worden toegevoegd. Zijn de goederen op pallets aangekomen? Vraag de expeditie dan eerst de verzending te bevestigen.",
   "whole_delivery": "De ontvangst omvat de hele levering.",
   "deliveries_title": "Leveringen",
   "receive_title": "Levering ontvangen",

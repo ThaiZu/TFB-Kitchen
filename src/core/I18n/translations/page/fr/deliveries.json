@@ -4,6 +4,7 @@
   "all_lines": "Toutes",
   "unassigned_pallet": "Sans palette",
   "no_pallets": "Aucune information de palette pour cette livraison.",
+  "no_pallets_receive": "Les palettes n'ont peut-être pas encore été envoyées par l'expédition. Une fois la livraison réceptionnée, elles ne pourront plus être ajoutées. Si la marchandise est arrivée sur palettes, demandez à l'expédition de valider l'envoi avant de réceptionner.",
   "whole_delivery": "La réception concerne toute la livraison.",
   "deliveries_title": "Livraisons",
   "receive_title": "Réceptionner la livraison",

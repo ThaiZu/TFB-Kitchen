@@ -100,3 +100,9 @@
   .dl-ov-pallet th,.dl-ov-pallet td{padding:9px 3px}
   .dl-ov-pallet td{font-size:1rem}
 }
+
+/* Before receipt, no pallet number at all: warn, with an icon (no edge stripe). */
+.dl-no-pallets{display:flex;align-items:flex-start;gap:12px;color:#5c3a10}
+.dl-no-pallets i{flex:none;font-size:1.3rem;line-height:1.3;color:#9a4e00}
+.dl-no-pallets p{margin:0;line-height:1.45}
+.dl-no-pallets strong{display:block;margin-bottom:2px}

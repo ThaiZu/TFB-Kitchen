@@ -189,6 +189,7 @@
             const caption=document.createElement('span');caption.className=label.className;caption.textContent=m.received;label.replaceWith(caption);
         });
         if (excludedIndexes.size && picker) refreshPallets();
+        document.getElementById('dlNoPallets')?.remove();
         const date=document.createElement('div');date.className='dl-date';
         const label=document.createElement('span');label.textContent=m.actual_delivery_date;
         const value=document.createElement('strong');const [day,time]=pending.delivered_on.split('T');value.textContent=day.split('-').reverse().join('.')+' '+time;

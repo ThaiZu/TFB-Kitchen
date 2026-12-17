@@ -1,12 +1,15 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.receive_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=8">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=9">{% endblock %}
 {% block content %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
 {% if not available or not order %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p><a class="dl-button" href="">{{ translations.check_status }}</a>
 {% else %}
 <section class="dl-heading"><div><h1>{{ order.supplier_name }}</h1><p>#{{ order.id }} · {{ translations.delivery_date }}: {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}</p></div>{% set status_icon = {NEW: 'bi-clock', IN_TRANSIT: 'bi-truck', DELIVERED: 'bi-check2', CANCELLED: 'bi-x-circle', ARCHIVED: 'bi-archive'}[order.status] ?? 'bi-clock' %}<span class="dl-status dl-status--{{ order.status|lower }}"><i class="bi {{ status_icon }}" aria-hidden="true"></i><span data-status-text>{{ attribute(translations, 'status_' ~ order.status)|default(order.status) }}</span></span></section>
 {% if order.can_receive and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
+{# Avant la réception seulement : sans numéro de palette, l'expédition n'a sans doute pas encore envoyé ses palettes, et une livraison réceptionnée ne les reçoit plus. #}
+{% set has_pallets = order.lines|filter(line => line.pallet_id is defined and line.pallet_id is not null and line.pallet_id != '')|length > 0 %}
+{% if order.can_receive and order.lines|length > 0 and not has_pallets %}<div class="dl-notice dl-no-pallets" id="dlNoPallets"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><p><strong>{{ translations.no_pallets }}</strong> {{ translations.no_pallets_receive }}</p></div>{% endif %}
 <p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
 <a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
 {# Deux pages : la saisie (filtrable par palette) et le contenu de chaque palette, par catégorie. Le contenu est construit par deliveries.js à partir des lignes. #}
@@ -65,4 +68,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=7"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/deliveries.js?v=8"></script>{% endif %}{% endblock %}
