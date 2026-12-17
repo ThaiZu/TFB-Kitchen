@@ -59,9 +59,11 @@ final class RecipeWorkPlan
         $allergens = [];
         foreach ($ordered as $index => $card) {
             $ordered[$index]['number'] = $index + 1;
-            // The steps are written for one batch (the product's: its yield). Their amounts follow the ingredients: the share of the
-            // batch the product needs, then « Nombre de pièces » in the browser. Without a known batch they stay as written.
-            $ratio = $card['final'] ? 1.0 : ($card['quantity'] !== null && $card['batch'] ? $card['quantity'] / $card['batch'] : null);
+            // A sub-recipe's steps are written for one batch: their amounts follow the ingredients, the share of the batch the product
+            // needs, then « Nombre de pièces » in the browser. Without a known batch they stay as written. The product's own steps
+            // stay as written too: they assemble one piece, bowl or tray (« (40g/pc) », « 250g par bol », « au centre du bol 60g »), so
+            // their amounts do not grow with the number of pieces.
+            $ratio = !$card['final'] && $card['quantity'] !== null && $card['batch'] ? $card['quantity'] / $card['batch'] : null;
             $ordered[$index]['steps'] = array_map(fn($step) => self::amounts($step, $ratio), $card['steps']);
             $ordered[$index]['seconds'] = array_sum(array_column($card['times'], 1));
             $ordered[$index]['times'] = array_map(fn($time) => [$time[0], $time[1], self::duration($time[1])], $card['times']);
@@ -139,6 +141,8 @@ final class RecipeWorkPlan
      * « 1,5 kg », « 1 000 ml », « 200 à 250 g » (both ends) are amounts; « 150 °C », « 35 % », « 3 œufs », « 12 min » stay text. The space
      * before the unit becomes a no-break space so the number keeps its unit on the same line.
      *
+     * An amount for one unit stays as written: « 25g/pc », « 50 g de ganache par bûche », « chaque bol de 250g » (see perUnit()).
+     *
      * @return list<array{t:string}|array{q:float}>
      */
     public static function amounts(string $step, ?float $ratio): array
@@ -152,6 +156,7 @@ final class RecipeWorkPlan
         $parts = [];
         $at = 0;
         foreach ($matches as $match) {
+            if (self::perUnit($step, $match[0][1], $match[0][1] + strlen($match[0][0]))) continue;
             if ($match[0][1] > $at) $parts[] = ['t' => substr($step, $at, $match[0][1] - $at)];
             $parts[] = ['q' => $value($match[1][0]) * $ratio];
             if (isset($match[3]) && $match[3][1] >= 0 && $match[3][0] !== '') {
@@ -163,6 +168,21 @@ final class RecipeWorkPlan
         }
         if ($at < strlen($step)) $parts[] = ['t' => substr($step, $at)];
         return $parts;
+    }
+
+    /**
+     * Whether the amount at bytes [$start, $end) is for one unit rather than the batch: « /pc » or « /szt » right after it, or, in
+     * the same sentence or parentheses, « par … » / « per … » / « na … » after it, or « chaque » / « each » / « każd… » around it.
+     */
+    private static function perUnit(string $step, int $start, int $end): bool
+    {
+        $before = substr($step, 0, $start);
+        $before = substr($before, max((int)strrpos($before, '.'), (int)strrpos($before, ';'), (int)strrpos($before, '('), (int)strrpos($before, ')'), (int)strrpos($before, "\n")));
+        $after = substr($step, $end);
+        $after = preg_split('/[.;()\n]/u', $after, 2)[0] ?? '';
+        return preg_match('~^\s*/~u', $after)
+            || preg_match('/\b(?:par|per|na)\s+\p{L}/iu', $after)
+            || preg_match('/\b(?:chaque|each|ka[żz]d\p{L}*)\b/iu', $before . $after);
     }
 
     private static function photos(array $photos): array
