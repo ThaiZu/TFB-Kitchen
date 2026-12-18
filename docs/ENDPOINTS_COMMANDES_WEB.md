@@ -6,20 +6,19 @@ livraison.
 
 ## Où en est le front
 
-La bascule **Toutes · Click & Collect · Livraison** existe et fonctionne sur
-`/orders`. Elle est branchée sur le paramètre d'URL `?fulfilment=all|collect|delivery`,
-et le tri se fait aujourd'hui **en PHP**, sur la liste déjà chargée.
+Depuis le 18/12/2026, `/orders` est l'écran **Commandes à venir** : toutes les
+commandes d'une période (aujourd'hui → J+7 par défaut), filtrées par catégorie
+et par produit (voir `docs/orders-range.md`). La bascule
+**Toutes · Click & Collect · Livraison** n'y figure plus : elle ne servait à
+rien tant que l'API ne renvoie pas le mode de remise.
 
-`OrderModel` sait lire un mode de remise sous plusieurs graphies plausibles —
-`fulfilment_mode`, `fulfillment_mode`, `delivery_type`, `delivery_mode`,
-`order_type`, ou les booléens `is_delivery` / `delivery`. Le jour où le
-back-end livre le champ sous l'un de ces noms, l'écran fonctionne sans
-modification.
+`OrderModel` sait toujours lire un mode de remise sous plusieurs graphies
+plausibles — `fulfilment_mode`, `fulfillment_mode`, `delivery_type`,
+`delivery_mode`, `order_type`, ou les booléens `is_delivery` / `delivery` — et
+le compteur `/ajax/orders/pending-count` le détaille déjà. Le jour où le
+back-end livre le champ, il pourra redevenir un filtre de l'écran.
 
-**En attendant, aucun de ces champs n'est renvoyé.** Toutes les commandes
-tombent donc dans « mode inconnu ». Plutôt que de laisser le filtre vider
-silencieusement la liste — ce qui le ferait passer pour cassé — l'écran
-affiche une phrase explicite tant qu'aucune commande ne porte l'information.
+**En attendant, aucun de ces champs n'est renvoyé.**
 
 ## Ce qui manque
 
@@ -83,6 +82,24 @@ listes :
 
 Utile, pas indispensable — l'écran fonctionne sans.
 
+### 6. Les lignes sur la liste
+
+`GET /shops/{shopId}/client-orders?date_from=…&date_to=…&include=products`
+
+L'écran Commandes à venir a besoin des lignes de chaque commande pour filtrer
+par catégorie et par produit. La liste ne les renvoie pas : le front demande
+alors le détail de chaque commande (`GET /client-orders/{id}?include=products`),
+en parallèle, huit à la fois. Ça fonctionne, mais une semaine de Noël fait vite
+plusieurs dizaines d'appels.
+
+Le front envoie déjà `include=products` sur la liste. Le jour où l'API le
+respecte (même forme que le détail : `products: [{ id_product, name, quantity,
+is_piece_based, … }]`), les appels de détail disparaissent d'eux-mêmes, sans
+modification du front. Ajouter `category_name` (et `id_category`) sur chaque
+ligne permettrait en plus de se passer du catalogue
+`/shops/{id}/products/available`, qui ne connaît pas les produits retirés de la
+vente.
+
 ## Ce qui existe déjà et suffit
 
 - `GET /shops/{shopId}/client-orders` avec `date_from`, `date_to`,
@@ -93,7 +110,8 @@ Utile, pas indispensable — l'écran fonctionne sans.
 ## Une fois l'API en place
 
 1. Retirer le tri PHP (`OrderService::filterByFulfilment`) au profit du
-   paramètre serveur.
-2. Retirer la phrase d'avertissement et `hasFulfilmentData()`.
+   paramètre serveur, et proposer le mode de remise comme filtre de
+   Commandes à venir.
+2. Retirer `hasFulfilmentData()`.
 3. Garder `readFulfilmentMode()` : la normalisation reste utile quel que soit
    le nom retenu côté back-end.

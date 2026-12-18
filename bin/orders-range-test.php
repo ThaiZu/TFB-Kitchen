@@ -1,0 +1,168 @@
+<?php
+/*
+ * Commandes à venir (/orders) : période, lignes, catégories, rendu.
+ *
+ * Vérifie le service pur (OrderRangeBook), l'assemblage des trois sources de
+ * l'API (OrderService::getRangeBook) et l'écran dans les cinq langues. Écrit
+ * les pages rendues dans KITCHEN_ORDERS_FIXTURE_DIR pour
+ * bin/orders-range-browser-test.cjs.
+ */
+require __DIR__.'/../vendor/autoload.php';
+$_SERVER['SERVER_NAME']='localhost';$_SERVER['REQUEST_METHOD']='GET';$_SERVER['REQUEST_URI']='/kitchen/orders';
+foreach (['JWT_SECRET','JWT_ISSUER','JWT_ACCESS_TOKEN_EXPIRY','JWT_REFRESH_TOKEN_EXPIRY','DEFAULT_COUNTRY','CURRENCY','CURRENCY_SYMBOL','APP_NAME','APP_DESC'] as $key) $_ENV[$key]=getenv($key) ?: ($key==='JWT_SECRET'?'test-only-orders-secret':'');
+require __DIR__.'/../config/app.php';require __DIR__.'/../src/core/Support/functions.php';
+
+use App\Kitchen\app\Http\Controllers\Order\OrderController;
+use App\Kitchen\app\Models\Knowledge\Product\ProductModel;
+use App\Kitchen\app\Models\Order\OrderModel;
+use App\Kitchen\app\Repositories\Order\OrderRepository;
+use App\Kitchen\app\Services\Knowledge\Product\ProductService;
+use App\Kitchen\app\Services\Order\OrderRangeBook;
+use App\Kitchen\app\Services\Order\OrderService;
+use App\Kitchen\core\Support\GlobalRegistry;
+
+$checks=0;$expect=function($value,$message)use(&$checks){++$checks;if(!$value)throw new RuntimeException($message);};
+
+// ── La période ──
+$today='2026-12-18';
+$expect(OrderRangeBook::range(null,null,$today)===['2026-12-18','2026-12-25'],'Default period: today to today + 7');
+$expect(OrderRangeBook::range('2026-12-20','2026-12-22',$today)===['2026-12-20','2026-12-22'],'Explicit period kept');
+$expect(OrderRangeBook::range('2026-12-22','2026-12-20',$today)===['2026-12-20','2026-12-22'],'Reversed bounds put back in order');
+$expect(OrderRangeBook::range('2026-02-30','nope',$today)===['2026-12-18','2026-12-25'],'Unreadable dates fall back to the default');
+$expect(OrderRangeBook::range('2026-12-20',null,$today)===['2026-12-20','2026-12-27'],'Missing end: start + 7');
+$expect(OrderRangeBook::range('2026-01-01','2026-12-31',$today)===['2026-01-01','2026-01-31'],'Period capped at 31 days');
+$expect(count(OrderRangeBook::days('2026-12-18','2026-12-25'))===8,'Eight days from today to J+7');
+$expect(OrderRangeBook::addDays('2026-03-28',2)==='2026-03-30','Day arithmetic ignores clock changes');
+
+// ── Les données ──
+$client=fn($name,$b2b=false)=>$b2b?['is_b2b'=>true,'company_name'=>$name,'phone'=>'01 00 00 00 00']:['is_b2b'=>false,'name'=>$name,'surname'=>'','phone'=>'06 00 00 00 00'];
+$line=fn($id,$name,$q,$piece=true)=>['id'=>$id*10,'id_product'=>$id,'name'=>$name,'quantity'=>$q,'is_piece_based'=>$piece?1:0];
+$orders=[
+    ['id'=>4812,'pick_up_datetime'=>'2026-12-18 09:30:00','order_status'=>'picked_up','client'=>$client('Hôtel du Parc',true),
+        'products'=>[$line(1,'Baguette tradition',20),$line(5,'Croissant',30),$line(1,'Baguette tradition',5)]],
+    ['id'=>4813,'pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
+        'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1),$line(1,'Baguette tradition',4)]],
+    ['id'=>4814,'pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'In_Production','client'=>$client('Mme Petit'),'products'=>[]],
+    ['id'=>4815,'pick_up_datetime'=>'2026-12-23 16:00:00','order_status'=>'surprise','client'=>$client('J. Martin'),'products'=>[]],
+    ['id'=>4816,'pick_up_datetime'=>'2027-01-04 09:00:00','order_status'=>'new','client'=>$client('Hors période'),'products'=>[$line(5,'Croissant',2)]],
+    ['id'=>4817,'pick_up_datetime'=>'2026-12-20 12:00:00','order_status'=>'completed','client'=>$client('S. Bernard'),
+        'products'=>[$line(30,'Pâté en croûte',1.5,false),$line(99,'Produit retiré du catalogue',2)]],
+];
+$details=[
+    4814=>['id'=>4814,'pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'in_production','client'=>$client('Mme Petit'),
+        'products'=>[$line(12,'Bûchette individuelle',6),$line(1,'Baguette tradition',2)]],
+];
+$catalog=[
+    ['id'=>1,'name'=>'Baguette tradition','id_category'=>3,'category_name'=>'Boulangerie'],
+    ['id'=>5,'name'=>'Croissant','id_category'=>4,'category_name'=>'Viennoiserie'],
+    ['id'=>11,'name'=>'Bûche chocolat-praliné 6 pers.','id_category'=>9,'category_name'=>'Bûches de Noël'],
+    ['id'=>12,'name'=>'Bûchette individuelle','id_category'=>9,'category_name'=>'Bûches de Noël'],
+    ['id'=>30,'name'=>'Pâté en croûte','id_category'=>null,'category_name'=>'Traiteur'],
+];
+
+// ── Le service pur ──
+$models=array_map(fn($o)=>new OrderModel($o),$orders);
+$book=(new OrderRangeBook())->build($models,OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
+$ids=array_column($book['orders'],'id');
+$expect($ids===[4812,4817,4815,4814,4813],'Orders in range, sorted by day then time; out-of-range order dropped');
+$byId=array_column($book['orders'],null,'id');
+$expect($byId[4812]['lines']===[['p'=>'p1','q'=>25.0],['p'=>'p5','q'=>30.0]],'Two lines of the same product merged');
+$expect($byId[4812]['b2b']===true&&$byId[4812]['client']==='Hôtel du Parc'&&$byId[4812]['time']==='09:30','Client, type and time kept');
+$expect($byId[4814]['status']==='in_production'&&$byId[4815]['status']==='unknown','Status normalised; unknown status kept as unknown');
+$expect($byId[4815]['known']===false&&$byId[4814]['known']===true,'Order whose lines could not be read is flagged');
+$expect(array_column($book['categories'],'name')===['Boulangerie','Bûches de Noël','Traiteur','Viennoiserie',null],'Categories by name, products without category last');
+$products=array_column($book['products'],null,'id');
+$expect($products['p99']['cat']===OrderRangeBook::NO_CATEGORY,'Product missing from the catalogue has no category');
+$expect($products['p30']['piece']===false&&$products['p30']['cat']!==OrderRangeBook::NO_CATEGORY,'Weight product keeps its category even without category id');
+$expect(array_column($book['products'],'id')===['p1','p11','p30','p5','p99'],'Products ordered by category, then name');
+$expect(count($book['days'])===8&&$book['days'][0]==='2026-12-18','Days of the period listed');
+
+// ── L'assemblage des sources ──
+$repository=new class($orders,$details) extends OrderRepository {
+    public bool $fail=false;public array $asked=[];
+    public function __construct(public array $orders,public array $details){}
+    public function getByShopRange(int $shopId,string $from,string $to):?array{
+        if($this->fail)return null;
+        return array_map(fn($o)=>new OrderModel($o),$this->orders);
+    }
+    public function getManyByIds(array $ids):array{
+        $this->asked=$ids;$out=[];
+        foreach($ids as $id)if(isset($this->details[$id]))$out[$id]=new OrderModel($this->details[$id]);
+        return $out;
+    }
+};
+$products=new class($catalog) extends ProductService {
+    public bool $fail=false;
+    public function __construct(public array $catalog){}
+    public function getAvailableToSale(array $options=[]){
+        if($this->fail)throw new RuntimeException('PRODUCT_CATALOG_UNAVAILABLE');
+        return array_map(fn($p)=>new ProductModel($p),$this->catalog);
+    }
+};
+GlobalRegistry::set('user',['shop_id'=>7,'device_id'=>16]);
+$service=new OrderService($repository,$products,new OrderRangeBook());
+$result=$service->getRangeBook('2026-12-18','2026-12-25');
+$expect($result['available']&&$result['catalog'],'Range book available');
+$expect($repository->asked===[4814,4815],'Only orders without lines are fetched in detail');
+$expect($result['without_lines']===1,'Unreadable detail counted');
+$byId=array_column($result['book']['orders'],null,'id');
+$expect(array_column($byId[4814]['lines'],'p')===['p12','p1'],'Detail lines replace the empty list entry');
+$products->fail=true;
+$noCatalog=$service->getRangeBook('2026-12-18','2026-12-25');
+$expect(!$noCatalog['catalog']&&array_column($noCatalog['book']['categories'],'id')===[OrderRangeBook::NO_CATEGORY],'Without the catalogue, everything is "no category" but still listed');
+$products->fail=false;
+$repository->fail=true;
+$expect(!$service->getRangeBook('2026-12-18','2026-12-25')['available'],'List failure distinguished from an empty period');
+$repository->fail=false;
+GlobalRegistry::set('user',['shop_id'=>0]);
+$expect(!$service->getRangeBook('2026-12-18','2026-12-25')['available'],'No shop, no orders');
+GlobalRegistry::set('user',['shop_id'=>7,'device_id'=>16]);
+
+// ── L'écran ──
+$dir=getenv('KITCHEN_ORDERS_FIXTURE_DIR')?:sys_get_temp_dir().'/kitchen-orders';if(!is_dir($dir))mkdir($dir,0777,true);
+$container=require __DIR__.'/../src/core/Container/Container.php';
+$container->set(OrderService::class,$service);
+$render=function(array $get)use($container){
+    $_GET=$get+['url'=>'orders'];
+    ob_start();$container->get(OrderController::class)->index();return ob_get_clean();
+};
+$keys=null;
+foreach(['pl','en','fr','nl','it'] as $lang){
+    GlobalRegistry::set('lang_code',$lang);
+    $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
+    $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);$xpath=new DOMXPath($dom);
+    $expect(!str_contains($html,'<script>alert(1)</script>'),'Client name never reaches the page unescaped ('.$lang.')');
+    $data=json_decode($xpath->query('//script[@id="orData"]')->item(0)->textContent,true);
+    $expect($data['from']==='2026-12-18'&&$data['to']==='2026-12-25'&&count($data['orders'])===5,'Period data embedded ('.$lang.')');
+    $i18n=json_decode($xpath->query('//script[@id="orI18n"]')->item(0)->textContent,true);
+    $own=array_keys(array_filter($i18n,fn($k)=>str_starts_with($k,'or_'),ARRAY_FILTER_USE_KEY));
+    $base=array_values(array_filter($own,fn($k)=>!preg_match('/_(few|many)$/',$k)));sort($base);
+    $keys??=$base;
+    $expect($base===$keys,'Same screen texts in every language ('.$lang.')');
+    foreach(['status_new','status_in_production','status_completed','status_picked_up','status_unpicked','status_unknown'] as $k)$expect(isset($i18n[$k]),'Status text '.$k.' ('.$lang.')');
+    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_w_orders'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
+    $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
+    $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="true"]')->length===1,'7-day preset marked as active ('.$lang.')');
+    $expect($xpath->query('//*[@id="orWithoutLines" and @data-count="1"]')->length===1,'Unread order count passed to the page ('.$lang.')');
+    $expect($xpath->query('//h1')->item(0)?->textContent===$i18n['or_title'],'Localized title ('.$lang.')');
+    if($lang==='fr')file_put_contents($dir.'/week.html',$html);
+}
+GlobalRegistry::set('lang_code','fr');
+$html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
+$expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
+$html=$render([]);
+$expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contains($html,'id="orTo" value="'.OrderRangeBook::addDays(date('Y-m-d'),7).'"'),'Default screen: today to J+7');
+$repository->fail=true;
+$html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
+$expect(str_contains($html,'or-notice-err')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a notice, no empty screen');
+file_put_contents($dir.'/unavailable.html',$html);
+$repository->fail=false;$products->fail=true;
+$html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
+$fr=json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/fr/orders.json'),true);
+$expect(str_contains($html,htmlspecialchars($fr['or_catalog_missing'],ENT_QUOTES)),'Catalogue failure notice shown');
+file_put_contents($dir.'/nocatalog.html',$html);
+$products->fail=false;
+
+$dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
+$expect($dispatcher->dispatch('GET','/orders')[0]===FastRoute\Dispatcher::FOUND,'Registered route /orders');
+echo "Kitchen orders range: $checks checks PASS\n";

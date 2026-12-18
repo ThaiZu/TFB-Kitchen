@@ -1,0 +1,62 @@
+# Commandes à venir (`/orders`)
+
+Vérifier les commandes d'une période, par catégorie et par produit. Maquette
+validée : `docs/maquettes/commandes-periode.html`.
+
+## Ce que voit l'équipe
+
+- **Période** : aujourd'hui → J+7 par défaut (8 jours). Trois boutons —
+  Aujourd'hui, Demain, 7 jours — et deux dates libres, 31 jours au plus.
+  Changer une date recharge la page ; les filtres suivent.
+- **Catégories** et **Produits** : deux listes à cocher, avec recherche,
+  « Tout cocher » et « Tout décocher ». La liste des produits ne montre que les
+  produits des catégories cochées qui ont au moins une commande sur la période ;
+  le nombre à droite est la quantité commandée (pièces, ou kg pour un produit au
+  poids). Sur mobile, les listes s'ouvrent dans un tiroir.
+- **Chiffres clés** : commandes, pièces (et kg), produits, clients — selon les
+  filtres.
+- **Par commande** : une barre collante des jours ; un appui fait défiler
+  jusqu'au jour et y met le focus. Une commande apparaît si au moins une de ses
+  lignes correspond aux filtres ; seules ces lignes sont listées, les autres sont
+  résumées (« + 2 autres articles »). Les jours sans commande restent visibles.
+- **Par produit** : quantités par produit et par jour, sous-totaux par
+  catégorie. Les sous-totaux et le total ne comptent que les pièces : on
+  n'additionne pas des kilos et des pièces. Un appui sur une quantité ouvre les
+  commandes de ce produit ce jour-là.
+- Les filtres et la vue restent dans l'URL (`cat`, `prod`, `view`) : un lien
+  rouvre le même écran.
+
+Tous les statuts sont affichés, y compris les commandes retirées : on vérifie
+ce qui a été commandé, pas seulement ce qui reste à faire.
+
+## D'où viennent les données
+
+L'API n'a pas d'appel qui réunisse commandes, lignes et catégories. Le serveur
+(`OrderService::getRangeBook`) en assemble trois :
+
+1. `GET /shops/{id}/client-orders?date_from&date_to&include=products` — les
+   commandes de la période ;
+2. `GET /client-orders/{id}?include=products` — le détail des commandes
+   revenues sans lignes, en parallèle (`ApiClient::getMany`, 8 à la fois) ;
+3. `GET /shops/{id}/products/available` — le catalogue, seul à connaître la
+   catégorie d'un produit.
+
+Une source muette ne vide pas l'écran : sans catalogue, les produits sont
+« sans catégorie » (avec un avertissement) ; une commande dont le détail ne
+répond pas reste listée, avec « Articles non lus », et un avertissement donne
+leur nombre. Seule la liste des commandes est indispensable.
+
+`OrderRangeBook` (service pur) met le tout à plat pour la page ;
+`public/assets/js/orders-range.js` filtre et dessine.
+
+Ce qui manque côté API pour se passer des appels de détail :
+`docs/ENDPOINTS_COMMANDES_WEB.md`, section 6.
+
+## Tests
+
+```bash
+php bin/orders-range-test.php
+node bin/orders-range-browser-test.cjs
+```
+
+Le second lit les pages écrites par le premier.

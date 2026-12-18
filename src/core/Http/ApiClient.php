@@ -107,6 +107,73 @@ class ApiClient
     }
 
 
+    /**
+     * Plusieurs GET JSON en parallèle, au plus $concurrency à la fois.
+     *
+     * Sert quand l'API ne donne une information qu'objet par objet (le détail
+     * de chaque commande, par exemple) : les appels l'un après l'autre
+     * additionneraient leurs temps de réponse, en parallèle ils se recouvrent.
+     *
+     * @param array<array-key,string> $endpoints
+     * @return array<array-key,array{success:bool,data:mixed,error:mixed}> mêmes clés que $endpoints
+     */
+    public function getMany(array $endpoints, int $concurrency = 8): array
+    {
+        $results = [];
+        $headers = $this->getHeaders();
+        $queue = $endpoints;
+        $multi = curl_multi_init();
+        $running = [];
+
+        $start = function () use (&$queue, &$running, $multi, $headers) {
+            if (!$queue) {
+                return;
+            }
+            $key = array_key_first($queue);
+            $ch = $this->initializeCurl($this->baseUrl . $queue[$key]);
+            unset($queue[$key]);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+            curl_multi_add_handle($multi, $ch);
+            $running[(int)$ch] = [$key, $ch];
+        };
+
+        for ($i = 0; $i < max(1, $concurrency); $i++) {
+            $start();
+        }
+
+        do {
+            curl_multi_exec($multi, $active);
+            if (curl_multi_select($multi, 1.0) === -1) {
+                usleep(1000);
+            }
+            while ($done = curl_multi_info_read($multi)) {
+                $ch = $done['handle'];
+                [$key] = $running[(int)$ch];
+                unset($running[(int)$ch]);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $ok = $done['result'] === CURLE_OK && in_array($code, [200, 201, 204], true);
+                $results[$key] = [
+                    'success' => $ok,
+                    'data'    => $ok ? json_decode((string)curl_multi_getcontent($ch), true) : [],
+                    'error'   => $ok ? [] : $code,
+                ];
+                curl_multi_remove_handle($multi, $ch);
+                curl_close($ch);
+                $start();
+            }
+        } while ($running);
+
+        curl_multi_close($multi);
+
+        $ordered = [];
+        foreach (array_keys($endpoints) as $key) {
+            $ordered[$key] = $results[$key] ?? ['success' => false, 'data' => [], 'error' => 0];
+        }
+        return $ordered;
+    }
+
     public function postToGetMultiplePDF($endpoint, $data) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();

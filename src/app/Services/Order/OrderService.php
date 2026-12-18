@@ -4,13 +4,74 @@ namespace App\Kitchen\app\Services\Order;
 
 use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Repositories\Order\OrderRepository;
+use App\Kitchen\app\Services\Knowledge\Product\ProductService;
 use App\Kitchen\core\Support\GlobalRegistry;
 
 class OrderService
 {
     public function __construct(
-        private OrderRepository $orderRepository
+        private OrderRepository $orderRepository,
+        private ProductService $productService,
+        private OrderRangeBook $rangeBook
     ) {}
+
+    /**
+     * Les commandes d'une période, avec leurs lignes et la catégorie de chaque
+     * produit, pour l'écran « Commandes à venir ».
+     *
+     * Trois sources, parce que l'API n'a pas encore d'appel qui les réunisse :
+     * la liste des commandes de la période, le détail de chaque commande quand
+     * la liste ne porte pas ses lignes, et le catalogue, seul à connaître la
+     * catégorie d'un produit. Une source muette ne vide pas l'écran : sans
+     * catalogue, les produits restent « sans catégorie » ; sans détail, la
+     * commande reste listée, avec ses articles signalés comme non lus.
+     *
+     * @return array{available:bool, catalog:bool, without_lines:int, book:array}
+     */
+    public function getRangeBook(string $from, string $to): array
+    {
+        $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
+        $orders = $shopId > 0 ? $this->orderRepository->getByShopRange($shopId, $from, $to) : null;
+
+        if ($orders === null) {
+            return ['available' => false, 'catalog' => false, 'without_lines' => 0,
+                    'book' => $this->rangeBook->build([], [], $from, $to)];
+        }
+
+        // Les commandes revenues sans lignes : on va chercher leur détail.
+        $missing = [];
+        foreach ($orders as $i => $order) {
+            if ($order->getId() !== null && !$order->getProducts()) {
+                $missing[$i] = $order->getId();
+            }
+        }
+        $withoutLines = [];
+        if ($missing) {
+            $details = $this->orderRepository->getManyByIds(array_values($missing));
+            foreach ($missing as $i => $id) {
+                if (isset($details[$id])) {
+                    $orders[$i] = $details[$id];
+                } else {
+                    $withoutLines[] = $id;
+                }
+            }
+        }
+
+        try {
+            $catalog = OrderRangeBook::categoryIndex($this->productService->getAvailableToSale());
+            $catalogOk = true;
+        } catch (\Throwable) {
+            $catalog = [];
+            $catalogOk = false;
+        }
+
+        return [
+            'available'     => true,
+            'catalog'       => $catalogOk,
+            'without_lines' => count($withoutLines),
+            'book'          => $this->rangeBook->build($orders, $catalog, $from, $to, $withoutLines),
+        ];
+    }
 
     /**
      * Pobiera listę zamówień dla sklepu zalogowanego urządzenia.
