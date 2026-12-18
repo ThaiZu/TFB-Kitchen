@@ -4,6 +4,7 @@
   "all_lines": "Wszystkie",
   "unassigned_pallet": "Bez przypisanej palety",
   "no_pallets": "Brak informacji o paletach dla tej dostawy.",
+  "no_pallets_receive": "Dział wysyłki mógł jeszcze nie przesłać palet. Po przyjęciu dostawy nie będzie można ich już dodać. Jeśli towar przyjechał na paletach, przed przyjęciem poproś dział wysyłki o potwierdzenie wysyłki.",
   "whole_delivery": "Przyjęcie obejmuje całą dostawę.",
   "deliveries_title": "Dostawy",
   "receive_title": "Przyjęcie dostawy",

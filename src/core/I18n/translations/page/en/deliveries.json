@@ -4,6 +4,7 @@
   "all_lines": "All",
   "unassigned_pallet": "Unassigned",
   "no_pallets": "No pallet information for this delivery.",
+  "no_pallets_receive": "Shipping may not have sent the pallets yet. Once the delivery is received, they can no longer be added. If the goods arrived on pallets, ask shipping to confirm the dispatch before receiving.",
   "whole_delivery": "Receipt covers the entire delivery.",
   "deliveries_title": "Deliveries",
   "receive_title": "Receive delivery",

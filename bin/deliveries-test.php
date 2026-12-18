@@ -98,6 +98,8 @@ foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mix
     ob_start();$container->get(Controller::class)->view('deliveries/'.(isset($data['order'])?'receive':'index'),$base+$data);$html=ob_get_clean();
     file_put_contents($dir.'/'.$name.'.html',$html);
     if(isset($data['order']))$expect(!str_contains($html,'id="dlSave"'),'Read-only delivery has no save button');
+    // Warning before receipt only, and only when no line carries a pallet number.
+    if(isset($data['order']))$expect(str_contains($html,'id="dlNoPallets"')===($name==='legacy'),'No-pallet warning only on a receivable delivery without pallets');
     if(in_array($name,['closed','archived'],true)){
         $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
         $expect($xpath->query('//*[@id="dlForm"]//input | //*[@id="dlForm"]//button')->length===0,'Closed delivery uses text, never disabled controls');
@@ -106,6 +108,11 @@ foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mix
         if($name==='closed')$expect(str_contains($html,'03.11.2026 09:45'),'Stored receipt date displayed instead of current time');
     }
 }
+// Receivable delivery without any pallet number, with a signed shift: the warning sits above the form that can still be saved.
+GlobalRegistry::set('lang_code','fr');
+ob_start();$container->get(Controller::class)->view('deliveries/receive',$base+['available'=>true,'order'=>$legacy,'has_shift'=>true]);$html=ob_get_clean();
+file_put_contents($dir.'/nopallets.html',$html);
+$expect(str_contains($html,'id="dlNoPallets"')&&str_contains($html,'id="dlSave"')&&str_contains($html,'ne pourront plus être ajoutées'),'No-pallet warning before a receipt that can be saved');
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/deliveries'],['GET','/deliveries/40'],['POST','/ajax/deliveries/40/receive']] as [$method,$path])$expect($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Registered route '.$path);
 echo "Kitchen deliveries: $checks checks PASS\n";

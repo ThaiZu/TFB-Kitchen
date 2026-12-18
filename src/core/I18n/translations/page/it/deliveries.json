@@ -4,6 +4,7 @@
   "all_lines": "Tutte",
   "unassigned_pallet": "Senza pallet",
   "no_pallets": "Nessuna informazione sui pallet per questa consegna.",
+  "no_pallets_receive": "La spedizione potrebbe non aver ancora inviato i pallet. Una volta ricevuta la consegna, non potranno più essere aggiunti. Se la merce è arrivata su pallet, chiedi alla spedizione di confermare l'invio prima di ricevere.",
   "whole_delivery": "La ricezione comprende tutta la consegna.",
   "deliveries_title": "Consegne",
   "receive_title": "Ricevi consegna",
