@@ -139,7 +139,8 @@ toute clé inconnue : l'ajout est sans risque pour l'écran Produits.
 
 **Pas de nouvelle route.** Kitchen lit `GET /shops/{shop}/schedule?date=…` à la
 date de fabrication, comme la checklist (voir `ENDPOINTS_EMPLOYES_PLANNING.md`
-et `StaffService::peopleOf()`). L'API revérifie à l'envoi (§ 6).
+et `StaffService::peopleOf()`), servi à l'écran par
+`GET /ajax/product-labels/operators?date=` (§ 9). L'API revérifie à l'envoi (§ 6).
 
 ---
 
@@ -301,9 +302,32 @@ si la police le permet, sinon « oe »).
 
 ## 9. Ce qui change ailleurs
 
-- **Kitchen** : onglet « Recettes » de `/product-labels` (maquette) ; le proxy
-  transmet `kind`, `recipe_id`, `weight_g`, `storage`, `origin`, `prepared_at`
-  de ligne et `operator_employee_id` sans y toucher. Libellés FR/NL/EN/PL/IT.
+- **Kitchen** (fait, en attente de l'API) : onglet « Recettes » de
+  `/product-labels`, à côté de « Produits » et « Impressions récentes ».
+  - Parcours : recette → origine (reste / production) → poids et nombre de
+    bacs → frigo / congélateur → date et heure de fabrication → opérateur →
+    « Imprimer ». Chaque choix amène l'étape suivante à l'écran. Une seule
+    conservation permise : elle est choisie d'office. L'aperçu de l'étiquette
+    suit chaque choix ; le lot y reste « attribué à l'envoi ».
+  - La DLC affichée est `prepared_at + durée` (même calcul que l'API, pour
+    prévenir) ; une DLC dépassée ou une fabrication dans le futur bloque
+    l'envoi. La valeur imprimée reste celle que rend l'API.
+  - Opérateurs : `GET /ajax/product-labels/operators?date=AAAA-MM-JJ` lit le
+    planning du jour de fabrication via `StaffService` (personnes au planning
+    seulement ; planning illisible → `502 reason:schedule`, jamais une liste de
+    repli). Aucun opérateur n'est présélectionné. Changer de jour retire un
+    opérateur absent de ce planning.
+  - Le proxy `create` transmet les lignes telles quelles ; il impose
+    seulement `employee_id` (signé par la session) et `lang`. Un renvoi après
+    une réponse perdue rejoue le même `request_id`.
+  - Le catalogue est lu une fois pour les deux onglets. Sans clé `recipes`
+    (API pas encore déployée), l'onglet le dit au lieu d'afficher une liste
+    vide. Les refus du § 6 ont chacun leur message (`rl_err_<code>`).
+  - L'historique affiche les jobs `kind: "recipe"` avec lot, bac `i/n`, DLC
+    et opérateur. Libellés FR/NL/EN/PL/IT.
+  - Tests : `php bin/product-labels-render-test.php`,
+    `php bin/product-label-operators-test.php`,
+    `node bin/product-label-recipes-browser-test.cjs` (1366/768/390 px).
 - **Panel** : saisie de `label_code` et des deux durées sur la fiche technique
   de la recette ou sous-recette.
 - **Impressions automatiques** : aucune. Les recettes ne sont jamais

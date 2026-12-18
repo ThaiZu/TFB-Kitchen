@@ -7,7 +7,7 @@ try{
   if(width===390)await page.addInitScript(()=>Object.defineProperty(crypto,'randomUUID',{value:undefined}));
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.route('https://labels.test/**',async route=>{const url=new URL(route.request().url()),path=url.pathname;
-   if(path.endsWith('/product-labels.js'))return route.fulfill({contentType:'application/javascript',body:fs.readFileSync('public/assets/js/product-labels.js','utf8')});
+   if(path.endsWith('/product-labels.js')||path.endsWith('/product-label-recipes.js'))return route.fulfill({contentType:'application/javascript',body:fs.readFileSync('public/assets/js/'+nodePath.basename(path),'utf8')});
    if(path.endsWith('/catalog'))return route.fulfill({json:{success:true,data:{printer_configured:true,products:empty?[]:[{id:100,name:'Bread <script>window.labelXss=1</script>',portions:[{id:20,name:'1/2'}]}]}}});
    if(path.endsWith('/jobs'))return route.fulfill({json:{success:true,data:{jobs}}});
    if(path.endsWith('/create')){const body=route.request().postDataJSON();posts.push(body);if(invalid)return route.fulfill({status:422,json:{success:false,data:{description:'Renseignez la durée de conservation dans Admin.'}}});if(!stored.has(body.request_id)){stored.set(body.request_id,1);jobs=[{id:'1',status:'uncertain',created_at:'2026-11-16 08:00:00',payload_json:JSON.stringify({version:1,products:Array.from({length:body.lines[0].count},()=>({ProductName:'Bread <script>window.labelXss=1</script>'}))})}];}if(fail){fail=false;return route.abort('failed');}return route.fulfill({json:{success:true,data:{request_id:'1'}}});}
