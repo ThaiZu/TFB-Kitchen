@@ -1,0 +1,104 @@
+// Commandes à venir (/orders) dans le navigateur : filtres, vues, jours.
+// Lit les pages écrites par bin/orders-range-test.php (lancer celui-ci d'abord).
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),dir=process.env.KITCHEN_ORDERS_FIXTURE_DIR||path.join(require('node:os').tmpdir(),'kitchen-orders');
+const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
+(async()=>{
+ const launch=process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{};
+ const browser=await chromium.launch({headless:true,...launch});let checks=0;
+ try{
+  for(const [width,height] of [[1180,820],[1024,768],[768,1024],[390,844]]){
+   const mobile=width<700;
+   const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   let fixture='week';
+   await page.route('**/*',route=>{
+    const p=new URL(route.request().url()).pathname;
+    if(p.includes('/assets/')){const file=path.join(root,'public',p.slice(p.indexOf('/assets/')));return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});}
+    if(p==='/kitchen/orders')return route.fulfill({contentType:'text/html',body:read(fixture)});
+    return route.fulfill({json:{}});
+   });
+   const cards=()=>page.locator('.or-ord').count();
+   await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');
+   await page.locator('.or-ord').first().waitFor();
+
+   // Sans filtre : toutes les commandes, les 8 jours, le compte des commandes non lues.
+   assert.equal(await cards(),5);assert.equal(await page.locator('.or-dt').count(),8);assert.equal(await page.locator('.or-day').count(),8);checks+=3;
+   assert.equal(await page.locator('#orWithoutLines').isVisible(),true);checks++;
+   assert.match(await page.locator('#orKpis .or-kpi').first().textContent(),/^5/);checks++;
+   assert.equal(await page.locator('.or-ord',{hasText:'Claire <script>alert(1)</script>'}).count(),1,'Client name shown as text');checks++;
+   assert.equal(await page.locator('.or-ord',{hasText:'J. Martin'}).locator('.or-more').textContent(),'Articles non lus — ouvrir la commande');checks++;
+   assert.match(await page.locator('.or-ord').first().getAttribute('href'),/\/orders\/4812$/);checks++;
+   // Les vignettes d'une rangée ont la même largeur.
+   const widths=await page.locator('#orKpis .or-kpi').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().width)));
+   assert.equal(new Set(widths).size,1);checks++;
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
+
+   // Catégories : tout décocher puis cocher les bûches.
+   await page.locator('#orLbCat .or-lb-btn').click();
+   const pop=page.locator('#orLbCat .or-lb-pop');await pop.waitFor();
+   assert.equal(await pop.evaluate(e=>getComputedStyle(e).position),mobile?'fixed':'absolute','Drawer on mobile, panel otherwise');checks++;
+   assert.equal(await page.locator('#orLbCat .or-opt').count(),5);checks++;
+   await page.locator('#orLbCat [data-all="0"]').click();
+   assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Aucune commande — fermer');checks++;
+   await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();
+   assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Voir 2 commandes');checks++;
+   await page.locator('#orLbCat .or-lb-ok').click();
+   assert.equal(await pop.isHidden(),true);checks++;
+   assert.equal(await cards(),2);checks++;
+   assert.equal(await page.locator('#orLbCat .or-v').textContent(),'Bûches de Noël');checks++;
+   const petit=page.locator('.or-ord',{hasText:'Mme Petit'});
+   assert.deepEqual(await petit.locator('li').allTextContents(),['6 Bûchette individuelle','+ 1 autre article']);checks++;
+   assert.match(page.url(),/cat=c9/);checks++;
+   assert.equal(await page.locator('#orActive').isVisible(),true);checks++;
+
+   // Produits : la liste ne montre que les produits des catégories cochées.
+   await page.locator('#orLbProd .or-lb-btn').click();
+   assert.deepEqual(await page.locator('#orLbProd .or-opt span:nth-child(2)').allTextContents(),['Bûche chocolat-praliné 6 pers.','Bûchette individuelle']);checks++;
+   await page.locator('#orLbProd .or-opt',{hasText:'Bûchette'}).locator('input').uncheck();
+   await page.locator('#orLbProd .or-lb-ok').click();
+   assert.equal(await cards(),1);assert.match(page.url(),/prod=p11/);checks+=2;
+
+   // Le filtre survit à un rechargement (lien partagé).
+   await page.reload();await page.locator('.or-ord').first().waitFor();
+   assert.equal(await cards(),1);checks++;
+
+   // Vue par produit, puis retour aux commandes d'un produit un jour donné.
+   await page.locator('#orReset').click();assert.equal(await cards(),5);checks++;
+   await page.locator('#orViews [data-view="products"]').click();
+   assert.equal(await page.locator('#orVOrders').isHidden(),true);assert.equal(await page.locator('#orMatrix tbody tr').count(),11);checks+=2;
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Baguette tradition'}).locator('td.or-tot').textContent(),'31');checks++;
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Pâté en croûte'}).locator('th').textContent(),'Pâté en croûte (kg)');checks++;
+   assert.match(page.url(),/view=products/);checks++;
+   await page.locator('#orMatrix .or-q[data-p="p1"][data-d="2026-12-24"]').click();
+   await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='or-h-2026-12-24');
+   assert.equal(await page.locator('#orVProducts').isHidden(),true);assert.equal(await page.locator('#or-d-2026-12-24 .or-ord').count(),2);checks+=2;
+   assert.match(await page.locator('#orLbProd .or-v').textContent(),/Baguette tradition/);checks++;
+
+   // Barre des jours : un appui fait défiler jusqu'au jour et y met le focus.
+   await page.locator('#orReset').click();
+   await page.locator('.or-dt[data-d="2026-12-23"]').click();
+   await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='or-h-2026-12-23');
+   await page.waitForTimeout(700);
+   const geo=await page.evaluate(()=>({h:document.getElementById('or-h-2026-12-23').getBoundingClientRect().top,bar:document.querySelector('.or-daybar').getBoundingClientRect().bottom}));
+   assert.ok(geo.h>=geo.bar-1,`Heading not hidden under the day bar (${geo.h} < ${geo.bar})`);checks++;
+   assert.equal(await page.locator('.or-dt.is-on').getAttribute('data-d'),'2026-12-23');checks++;
+   await page.screenshot({path:path.join(dir,`orders-${width}.png`)});
+
+   // Changer une date recharge la période et garde les filtres.
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat [data-all="0"]').click();
+   await page.locator('#orLbCat .or-opt',{hasText:'Viennoiserie'}).locator('input').check();await page.locator('#orLbCat .or-lb-ok').click();
+   const nav=page.waitForRequest(r=>r.url().includes('/kitchen/orders?')&&r.url().includes('to=2026-12-27'));
+   await page.locator('#orTo').fill('2026-12-27');await page.locator('#orTo').dispatchEvent('change');
+   const req=new URL((await nav).url());
+   assert.equal(req.searchParams.get('cat'),'c4');assert.equal(req.searchParams.get('from'),'2026-12-18');checks+=2;
+   await page.locator('.or-ord').first().waitFor();
+
+   assert.deepEqual(errors,[]);checks++;
+   fixture='unavailable';await page.goto('http://kitchen.test/kitchen/orders');
+   assert.equal(await page.locator('.or-notice-err').isVisible(),true);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;
+   await page.close();
+  }
+  console.log(`Kitchen orders range browser: ${checks} checks PASS (4 layouts, categories, products, URL, product view, day bar, period change)`);
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exit(1)});

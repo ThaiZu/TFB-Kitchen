@@ -54,6 +54,68 @@ class OrderRepository
     }
 
     /**
+     * Les commandes d'une période, tous statuts confondus, lignes comprises si
+     * l'API les sert.
+     *
+     * `include=products` est demandé sur la liste : l'API ne le gère aujourd'hui
+     * que sur le détail (voir docs/ENDPOINTS_COMMANDES_WEB.md). Tant qu'elle
+     * l'ignore, les commandes reviennent sans lignes et le service va les
+     * chercher une par une.
+     *
+     * @return OrderModel[]|null null = liste non servie, à ne pas confondre
+     *         avec une période sans commande.
+     */
+    public function getByShopRange(int $shopId, string $dateFrom, string $dateTo): ?array
+    {
+        $response = $this->apiClient->where("/shops/{$shopId}/client-orders", [
+            'date_from' => $dateFrom,
+            'date_to'   => $dateTo,
+            'include'   => 'products',
+        ]);
+
+        if (!($response['success'] ?? false)) {
+            return null;
+        }
+
+        $orders = [];
+        foreach (is_array($response['data'] ?? null) ? $response['data'] : [] as $item) {
+            if (is_array($item)) {
+                $orders[] = new OrderModel($item);
+            }
+        }
+
+        return $orders;
+    }
+
+    /**
+     * Le détail de plusieurs commandes, lignes comprises, en parallèle.
+     *
+     * @param int[] $ids
+     * @return array<int, OrderModel> indexé par id ; une commande dont le
+     *         détail n'a pas répondu est absente.
+     */
+    public function getManyByIds(array $ids): array
+    {
+        $endpoints = [];
+        foreach ($ids as $id) {
+            $endpoints[(int)$id] = "/client-orders/" . (int)$id . "?include=products";
+        }
+        if (!$endpoints) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->apiClient->getMany($endpoints) as $id => $response) {
+            $data = $response['data'] ?? null;
+            if (($response['success'] ?? false) && is_array($data)) {
+                $out[(int)$id] = new OrderModel($data);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Pobiera szczegóły pojedynczego zamówienia wraz z pozycjami.
      *
      * @param int $id ID zamówienia

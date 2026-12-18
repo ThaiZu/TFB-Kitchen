@@ -6,6 +6,7 @@ use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Http\Controllers\Controller;
 use App\Kitchen\app\Services\Client\ClientService;
 use App\Kitchen\app\Services\Knowledge\Product\ProductService;
+use App\Kitchen\app\Services\Order\OrderRangeBook;
 use App\Kitchen\app\Services\Order\OrderService;
 use App\Kitchen\core\Support\GlobalRegistry;
 use App\Kitchen\core\Support\Route;
@@ -20,46 +21,52 @@ class OrderController extends Controller
     ) {}
 
     /**
-     * Lista zamówień dla wybranego dnia.
-     * GET /orders[?date=Y-m-d&client_name=...&pending_only=0]
+     * Commandes à venir : toutes les commandes d'une période, à vérifier par
+     * catégorie et par produit.
+     *
+     * GET /orders[?from=Y-m-d&to=Y-m-d|preset=today|tomorrow|week]
+     *
+     * Par défaut, aujourd'hui → J+7. Seule la période passe par le serveur :
+     * les filtres de catégorie et de produit, la vue et le jour affiché
+     * s'appliquent dans la page, sur les commandes déjà chargées, et restent
+     * dans l'URL (cat, prod, view) pour qu'un lien rouvre le même écran.
      */
     #[Route('GET', '/orders')]
     public function index(): void
     {
-        $date        = $_GET['date']        ?? date('Y-m-d');
-        $clientName  = trim($_GET['client_name'] ?? '');
-        $pendingOnly = !isset($_GET['pending_only']) || (int)$_GET['pending_only'] !== 0;
+        $today = date('Y-m-d');
+        $presets = [
+            'today'    => [$today, $today],
+            'tomorrow' => [OrderRangeBook::addDays($today, 1), OrderRangeBook::addDays($today, 1)],
+            'week'     => [$today, OrderRangeBook::addDays($today, 7)],
+        ];
 
-        // Walidacja formatu daty
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            $date = date('Y-m-d');
+        $preset = is_string($_GET['preset'] ?? null) ? $_GET['preset'] : '';
+        if (isset($presets[$preset])) {
+            [$from, $to] = $presets[$preset];
+        } else {
+            [$from, $to] = OrderRangeBook::range(
+                is_string($_GET['from'] ?? null) ? $_GET['from'] : null,
+                is_string($_GET['to'] ?? null) ? $_GET['to'] : null,
+                $today
+            );
         }
 
-        $orders = $this->safeFetch(
-            fn() => $this->orderService->getOrders($date, $clientName ?: null, $pendingOnly),
-            $this->errors,
-            null,
-            []
-        );
+        $result = $this->orderService->getRangeBook($from, $to);
 
-        // Mode de remise : all | collect | delivery. Trié en PHP faute d'un
-        // paramètre d'API (voir docs/ENDPOINTS_COMMANDES_WEB.md).
-        $fulfilment = $_GET['fulfilment'] ?? 'all';
-        if (!in_array($fulfilment, ['all', 'collect', 'delivery'], true)) {
-            $fulfilment = 'all';
-        }
-
-        $hasFulfilmentData = $this->orderService->hasFulfilmentData($orders);
-        $orders = $this->orderService->filterByFulfilment($orders, $fulfilment);
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
+        $book = $result['book'] + ['today' => $today, 'root' => ROOT];
 
         $this->view('orders/overview', [
-            'orders'              => $orders,
-            'fulfilment'          => $fulfilment,
-            'has_fulfilment_data' => $hasFulfilmentData,
-            'date'                => $date,
-            'client_name'         => $clientName,
-            'pending_only' => $pendingOnly,
-            'today'       => date('Y-m-d'),
+            'from'          => $from,
+            'to'            => $to,
+            'today'         => $today,
+            'presets'       => $presets,
+            'available'     => $result['available'],
+            'catalog'       => $result['catalog'],
+            'without_lines' => $result['without_lines'],
+            'max_days'      => OrderRangeBook::MAX_DAYS,
+            'book_json'     => json_encode($book, $flags),
         ]);
     }
 

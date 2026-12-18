@@ -1,290 +1,96 @@
 {% extends "layouts/base.twig" %}
 
-{% block title %}{{ translations.orders_title }}{% endblock %}
+{% block title %}{{ translations.or_title }}{% endblock %}
 
 {% block head %}
-<style>
-    .order-status-badge {
-        display: inline-block;
-        padding: .25rem .65rem;
-        border-radius: 999px;
-        font-size: .75rem;
-        font-weight: 600;
-    }
-    /* Les statuts gardent leurs couleurs sémantiques — vert pour terminé,
-       rouge pour non retiré — mais reprises dans les teintes de la charte
-       plutôt que dans les bleus Bootstrap d'origine. */
-    .status-new           { background: rgba(31,79,107,.11);  color: #1F4F6B; }
-    .status-in_production { background: rgba(193,122,42,.16); color: #8a5a12; }
-    .status-completed     { background: rgba(45,122,62,.13);  color: #2D7A3E; }
-    .status-picked_up     { background: rgba(45,122,62,.13);  color: #2D7A3E; }
-    .status-unpicked      { background: rgba(141,29,44,.11);  color: #8D1D2C; }
-    .status-unknown       { background: rgba(36,26,22,.07);   color: #7a7168; }
-
-    .type-badge-b2b        { background: rgba(36,26,22,.07);  color: #7a7168; }
-    .type-badge-individual { background: rgba(92,74,138,.12); color: #5C4A8A; }
-
-    .filter-card { border-radius: 12px; }
-    .orders-table th { white-space: nowrap; }
-
-    /* ── Bascule du mode de remise ── */
-    .ff-seg {
-        display: flex; gap: 4px; margin-top: 4px; padding: 4px;
-        background: var(--c-bg-2, #F4EFE8);
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: 999px;
-    }
-    /* Le commutateur de Bootstrap fait 19 px de haut : sous le doigt, on
-       vise le libellé et on rate la case. On agrandit les deux, qui sont déjà
-       liés par « for ». */
-    .ff-switch { display: flex; align-items: center; min-height: 44px; }
-    /* La case elle-même reste dessinée en 40x22, mais sa boîte fait 44 px de
-       haut : une bordure transparente porte la zone sensible, background-clip
-       garde la couleur dans le rail. Le libellé lié par « for » est déjà large,
-       ceci met la case au même niveau. */
-    .ff-switch .form-check-input {
-        width: 40px; height: 22px; margin-top: 0;
-        box-sizing: content-box; border-width: 11px 0; border-color: transparent;
-        background-clip: padding-box;
-    }
-    .ff-switch .form-check-label { min-height: 44px; display: inline-flex; align-items: center; }
-
-    .ff-seg-btn {
-        flex: 1; min-height: 44px;
-        display: inline-flex; align-items: center; justify-content: center;
-        border-radius: 999px; padding: 0 14px;
-        font-size: .85rem; font-weight: 600; text-decoration: none;
-        color: var(--c-muted, #7a7168); white-space: nowrap;
-        transition: background .15s ease, color .15s ease;
-    }
-    .ff-seg-btn:hover { color: var(--c-ink, #241f1c); }
-    .ff-seg-btn.is-active {
-        background: var(--c-primary, #8D1D2C); color: #fff;
-        box-shadow: 0 6px 14px -8px rgba(141,29,44,.55);
-    }
-    .ff-seg-note { font-size: .76rem; color: var(--c-muted, #7a7168); margin: 8px 2px 0; }
-    .ff-seg-count {
-        min-width: 20px; height: 20px; padding: 0 6px; margin-left: 7px;
-        border-radius: 999px;
-        background: var(--c-secondary, #F2C9A0); color: var(--c-on-abricot, #6b4420);
-        font-size: 11px; font-weight: 800; line-height: 20px; text-align: center;
-    }
-    .ff-seg-count[hidden] { display: none; }
-    /* Sur l'onglet actif, le fond est déjà bordeaux : l'abricot y ressort en
-       clair plutôt qu'en pastille sombre. */
-    .ff-seg-btn.is-active .ff-seg-count { background: rgba(255,255,255,.9); color: var(--c-primary, #8D1D2C); }
-
-    .ff-badge {
-        display: inline-flex; align-items: center;
-        font-size: .74rem; font-weight: 600;
-        border-radius: 999px; padding: 4px 10px; white-space: nowrap;
-    }
-    .ff-badge-collect  { background: rgba(31,79,107,.11); color: #1F4F6B; }
-    .ff-badge-delivery { background: rgba(193,122,42,.16); color: #8a5a12; }
-    .value-col { font-variant-numeric: tabular-nums; }
-    .initials-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 2rem;
-        height: 2rem;
-        border-radius: 50%;
-        background: #e9ecef;
-        font-size: .72rem;
-        font-weight: 700;
-        color: #495057;
-    }
-</style>
-{% endblock %}
-
-{% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.orders_title }}</h3>
-        <p class="text-subtitle text-muted">{{ translations.orders_subtitle }}</p>
-    </div>
+<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=1">
 {% endblock %}
 
 {% block content %}
+{#
+  Commandes à venir : la période passe par le serveur (formulaire GET) ; les
+  catégories, les produits, la vue et le jour affiché s'appliquent dans la page
+  (assets/js/orders-range.js) sur les commandes déjà chargées.
+#}
+<div class="or" id="or">
+    <header class="or-head">
+        <div class="or-grow">
+            <h1>{{ translations.or_title }}</h1>
+            <p>{{ translations.or_subtitle }}</p>
+        </div>
+        <a class="or-btn or-new" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+    </header>
 
-{# ── Formularz filtrów ───────────────────────────────────────────────────── #}
-<div class="card filter-card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ ROOT }}/orders" id="ordersFilterForm" class="row g-3 align-items-end">
-
-            {# Data odbioru #}
-            <div class="col-12 col-sm-6 col-lg-3">
-                <label class="form-label fw-semibold small" for="filterDate">
-                    <i class="bi bi-calendar3"></i>
-                    {{ translations.filter_date }}
-                </label>
-                <input type="date"
-                       class="form-control"
-                       id="filterDate"
-                       name="date"
-                       value="{{ date }}"
-                >
-            </div>
-
-            {# Nazwa klienta #}
-            <div class="col-12 col-sm-6 col-lg-4">
-                <label class="form-label fw-semibold small" for="filterClientName">
-                    <i class="bi bi-person-search"></i>
-                    {{ translations.filter_client_name }}
-                </label>
-                <input type="text"
-                       class="form-control"
-                       id="filterClientName"
-                       name="client_name"
-                       value="{{ client_name }}"
-                       placeholder="{{ translations.filter_client_name_placeholder }}"
-                       autocomplete="off"
-                >
-            </div>
-
-            {# Tylko oczekujące #}
-            <div class="col-12 col-sm-6 col-lg-2 d-flex align-items-center gap-2 pt-lg-3">
-                {# Ukryte pole — wartość zmieniana przez JS #}
-                <input type="hidden" id="pendingOnlyInput" name="pending_only" value="{{ pending_only ? '1' : '0' }}">
-                <div class="form-check mb-0">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           id="filterPendingOnly"
-                           {{ pending_only ? 'checked' : '' }}>
-                    <label class="form-check-label small fw-semibold" for="filterPendingOnly">
-                        {{ translations.filter_pending_only }}
-                    </label>
-                </div>
-            </div>
-
-            {# Przyciski #}
-            <div class="col-12 col-sm-6 col-lg-3 d-flex gap-2 align-items-end">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i>
-                    {{ translations.filter_search }}
-                </button>
-                <a href="{{ ROOT }}/orders" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i>
-                </a>
-            </div>
-
-            {# ── Mode de remise ──
-               Trois états exclusifs qu'on veut voir tous à la fois pour savoir
-               lequel est actif : des onglets segmentés, pas une liste
-               déroulante. Ce sont des liens : ils conservent la date et le nom
-               de client de l'URL, et fonctionnent sans JavaScript. #}
-            {% if has_fulfilment_data %}
-            <div class="col-12">
-                <div class="ff-seg" role="group" aria-label="{{ translations.fulfilment }}">
-                    {% set _q = {'date': date, 'client_name': client_name, 'pending_only': pending_only ? '1' : '0'} %}
-                    {% for key, label in {
-                        'all':      translations.fulfilment_all,
-                        'collect':  translations.click_and_collect,
-                        'delivery': translations.delivery_mode
-                    } %}
-                        <a class="ff-seg-btn {{ fulfilment == key ? 'is-active' : '' }}"
-                           href="{{ ROOT }}/orders?{{ (_q|merge({'fulfilment': key}))|url_encode }}"
-                           aria-current="{{ fulfilment == key ? 'true' : 'false' }}">
-                            <span>{{ label }}</span>
-                            {# Rempli par le sondage du layout ; abricot, comme la
-                               pastille de l'onglet Commandes. #}
-                            <span class="ff-seg-count" data-count="{{ key }}" hidden></span>
-                        </a>
+    <form class="or-card or-filters" method="GET" action="{{ ROOT }}/orders" id="orForm" aria-label="{{ translations.or_filters }}">
+        <input type="hidden" name="cat" id="orCatInput" disabled>
+        <input type="hidden" name="prod" id="orProdInput" disabled>
+        <input type="hidden" name="view" id="orViewInput" disabled>
+        <div class="or-row">
+            <div>
+                <span class="or-lbl" id="orPeriodLbl">{{ translations.or_period }}</span>
+                <div class="or-seg" role="group" aria-labelledby="orPeriodLbl" id="orPresets">
+                    {% for key, label in {'today': translations.or_today, 'tomorrow': translations.or_tomorrow, 'week': translations.or_week} %}
+                        {% set on = presets[key][0] == from and presets[key][1] == to %}
+                        <button type="submit" name="preset" value="{{ key }}" aria-pressed="{{ on ? 'true' : 'false' }}">{{ label }}</button>
                     {% endfor %}
                 </div>
-
-                {# Un filtre qui ne filtre rien doit le dire. Sans ce mot, il
-                   passerait pour cassé. #}
-                {% if not has_fulfilment_data %}
-                    <p class="ff-seg-note">
-                        <i class="bi bi-info-circle"></i>
-                        {{ translations.fulfilment_not_served }}
-                    </p>
-                {% endif %}
             </div>
-            {% endif %}
-        </form>
-    </div>
-</div>
-
-<section class="kux-orders" aria-label="{{ translations.orders }}">
-    <header class="kux-heading">
-        <h1>{{ translations.orders }}</h1>
-        <a href="{{ ROOT }}/orders/new" class="btn btn-primary">{{ translations.new_order }}</a>
-    </header>
-    {% if orders is not empty %}
-        <div class="kux-order-filters" role="group" aria-label="{{ translations.col_status }}">
-            <button type="button" data-kux-order-filter="" aria-pressed="true">{{ translations.fulfilment_all }} <small>{{ orders|length }}</small></button>
-            {% for state in ['new','in_production','completed','picked_up','unpicked'] %}
-                {% set count = orders|filter(item => item.getOrderStatus()|lower == state)|length %}
-                {% if count %}
-                    <button type="button" data-kux-order-filter="{{ state }}" aria-pressed="false">{{ translations['status_' ~ state] }} <small>{{ count }}</small></button>
-                {% endif %}
-            {% endfor %}
+            <div class="or-dates">
+                <label>
+                    <span class="or-lbl">{{ translations.or_from }}</span>
+                    <input class="or-date" type="date" name="from" id="orFrom" value="{{ from }}" required>
+                </label>
+                <label>
+                    <span class="or-lbl">{{ translations.or_to }}</span>
+                    <input class="or-date" type="date" name="to" id="orTo" value="{{ to }}" required>
+                </label>
+            </div>
         </div>
-        <p id="kux-orders-count" class="visually-hidden" role="status" aria-live="polite">{{ orders|length }}</p>
-        <ul class="kux-order-list">
-        {% for order in orders %}
-            {% set statusKey = order.getOrderStatus()|lower|default('unknown') %}
-            {% set statusLabel = translations['status_' ~ statusKey]|default(order.getOrderStatus()|capitalize|default('?')) %}
-            <li data-kux-order="{{ statusKey }}" class="kux-order">
-                <a class="kux-order-main" href="{{ ROOT }}/orders/{{ order.getId() }}">
-                    <span><strong>{{ order.getPickUpDatetime() ? order.getPickUpDatetime()|date('H:i') : '—' }}</strong><small>#{{ order.getId() }}</small></span>
-                    <span><strong>{{ order.getClientName() ?? translations.not_available }}</strong>{% if order.getClientPhone() %}<small>{{ order.getClientPhone() }}</small>{% endif %}</span>
-                    <span><strong>{{ order.getTotalValue()|number_format(2, ',', ' ') }} {{ constant('APP_CURRENCY_SYMBOL') }}</strong><small class="order-status-badge status-{{ statusKey }}">{{ statusLabel }}</small></span>
-                    <span class="kux-order-context">{{ order.isB2B() ? translations.type_b2b : translations.type_individual }}{% if order.getAcceptingEmployeeDisplayName() %} · {{ order.getAcceptingEmployeeDisplayName() }}{% endif %}
-                        {% if has_fulfilment_data and order.isDelivery() %} · {{ translations.delivery_mode }}{% elseif has_fulfilment_data and order.isClickAndCollect() %} · {{ translations.click_and_collect }}{% endif %}
-                    </span>
-                </a>
-                <a class="kux-order-edit btn btn-outline-secondary" href="{{ ROOT }}/orders/{{ order.getId() }}/edit" aria-label="{{ translations.edit_order }} #{{ order.getId() }}"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
-            </li>
-        {% endfor %}
-        </ul>
+        <noscript><button type="submit" class="or-btn or-btn-p">{{ translations.or_apply }}</button></noscript>
+        <div class="or-row" id="orLists" hidden>
+            <div class="or-lb" id="orLbCat"></div>
+            <div class="or-lb" id="orLbProd"></div>
+        </div>
+        <div class="or-active" id="orActive" hidden>
+            <span class="or-grow" id="orActiveTxt"></span>
+            <button type="button" class="or-btn or-btn-s" id="orReset">{{ translations.or_reset }}</button>
+        </div>
+    </form>
+
+    {% if not available %}
+        <p class="or-notice or-notice-err" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ translations.or_unavailable }}</p>
     {% else %}
-        <p class="text-muted">{{ translations.no_orders }} · {{ translations.no_orders_hint }}</p>
+        {% if not catalog %}
+            <p class="or-notice" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ translations.or_catalog_missing }}</p>
+        {% endif %}
+        <p class="or-notice" id="orWithoutLines" role="status" data-count="{{ without_lines }}" hidden></p>
+
+        <p class="or-caption" id="orCaption"></p>
+        <div class="or-kpis" id="orKpis"></div>
+
+        <div class="or-seg or-views" role="group" aria-label="{{ translations.or_view }}" id="orViews">
+            <button type="button" data-view="orders" aria-pressed="true">{{ translations.or_by_order }}</button>
+            <button type="button" data-view="products" aria-pressed="false">{{ translations.or_by_product }}</button>
+        </div>
+
+        <div id="orVOrders">
+            <nav class="or-daybar" aria-label="{{ translations.or_days_nav }}"><div class="or-daybar-in" id="orDaybar"></div></nav>
+            <div id="orDays"></div>
+        </div>
+
+        <div id="orVProducts" hidden>
+            <div class="or-card or-tablewrap"><table class="or-matrix" id="orMatrix"></table></div>
+            <p class="or-hint">{{ translations.or_matrix_hint }}</p>
+        </div>
+
+        <noscript><p class="or-notice">{{ translations.or_noscript }}</p></noscript>
+        <script type="application/json" id="orData">{{ book_json|raw }}</script>
+        <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k starts with 'status_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
     {% endif %}
-</section>
+    <div class="or-scrim" id="orScrim"></div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-{# Le layout sonde /ajax/orders/pending-count et diffuse « orders:count » ;
-   cet écran n'a qu'à peindre ses propres compteurs. #}
-<script>
-document.querySelector('.kux-order-filters')?.addEventListener('click',function(event){
-    const button=event.target.closest('[data-kux-order-filter]');
-    if(!button)return;
-    const status=button.dataset.kuxOrderFilter;
-    this.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-    const orders=[...document.querySelectorAll('[data-kux-order]')];
-    orders.forEach(row=>row.hidden=!!status&&row.dataset.kuxOrder!==status);
-    document.getElementById('kux-orders-count').textContent=String(orders.filter(row=>!row.hidden).length);
-});
-document.addEventListener('orders:count', function (e) {
-    var d = e.detail || {};
-    var map = { all: d.total, collect: d.collect, delivery: d.delivery };
-    document.querySelectorAll('.ff-seg-count').forEach(function (el) {
-        var n = map[el.dataset.count];
-        if (typeof n === 'number' && n > 0) {
-            el.textContent = n > 99 ? '99+' : n;
-            el.hidden = false;
-        } else {
-            el.hidden = true;
-        }
-    });
-});
-</script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const checkbox        = document.getElementById('filterPendingOnly');
-    const hiddenInput     = document.getElementById('pendingOnlyInput');
-
-    checkbox.addEventListener('change', function () {
-        hiddenInput.value = this.checked ? '1' : '0';
-    });
-});
-</script>
+{% if available %}<script src="{{ ROOT }}/assets/js/orders-range.js?v=1" defer></script>{% endif %}
 {% endblock %}
-
-
-
-
