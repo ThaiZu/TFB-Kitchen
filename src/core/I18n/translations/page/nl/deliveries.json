@@ -1,4 +1,11 @@
 {
+  "pallet_code": "Palletnummer",
+  "scan_pallet": "Code scannen",
+  "stop_scan": "Scanner sluiten",
+  "unknown_pallet": "Dit palletnummer hoort niet bij deze levering.",
+  "pallet_camera_error": "Camera niet beschikbaar. Voer het palletnummer in of kies een pallet uit de lijst.",
+  "status_PREPARING": "In voorbereiding",
+  "status_READY": "Klaar voor verzending",
   "pallet_preview": "Pallet tonen",
   "pallet": "Pallet",
   "all_lines": "Alle",

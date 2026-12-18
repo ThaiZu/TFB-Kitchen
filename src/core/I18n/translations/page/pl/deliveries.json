@@ -1,4 +1,11 @@
 {
+  "pallet_code": "Numer palety",
+  "scan_pallet": "Skanuj kod",
+  "stop_scan": "Zamknij skaner",
+  "unknown_pallet": "W tej dostawie nie ma palety o podanym numerze.",
+  "pallet_camera_error": "Kamera jest niedostępna. Wpisz numer palety lub wybierz ją z listy.",
+  "status_PREPARING": "W przygotowaniu",
+  "status_READY": "Gotowe do wysyłki",
   "pallet_preview": "Pokaż paletę",
   "pallet": "Paleta",
   "all_lines": "Wszystkie",

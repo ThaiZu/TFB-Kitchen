@@ -1,4 +1,11 @@
 {
+  "pallet_code": "Numero pallet",
+  "scan_pallet": "Scansiona codice",
+  "stop_scan": "Chiudi scanner",
+  "unknown_pallet": "Questo pallet non fa parte della consegna.",
+  "pallet_camera_error": "Fotocamera non disponibile. Inserisci il numero del pallet o selezionalo dalla lista.",
+  "status_PREPARING": "In preparazione",
+  "status_READY": "Pronto per la spedizione",
   "pallet_preview": "Mostra il pallet",
   "pallet": "Pallet",
   "all_lines": "Tutte",
