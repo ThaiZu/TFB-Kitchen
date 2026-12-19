@@ -159,17 +159,25 @@ async function jobs(auto=false){
    }
    let payload;
    try{payload=typeof job.payload_json==='string'?JSON.parse(job.payload_json):job.payload_json;}catch(_){payload={};}
-   const quantities=new Map();
+   const quantities=new Map(),extra=[];let title;
+   if(payload?.kind==='recipe'){
+    // Étiquette de recette : nom, lot et bac, puis DLC et opérateur (docs/recipe-label-printing.md § 7).
+    const index=Number(payload.container_index),count=Number(payload.container_count);
+    title=[payload.recipe?.name,payload.lot?(t.rl_label_lot??'')+' '+payload.lot:null,count>1&&index>0?index+'/'+count:null].filter(Boolean).join(' · ');
+    const until=payload.expires_at?new Date(payload.expires_at):null;
+    if(until&&!Number.isNaN(until.getTime()))extra.push((t.rl_history_expiry??'%s').replace('%s',until.toLocaleDateString(lang,{weekday:'short',day:'2-digit',month:'2-digit'})+' '+clock.format(until)));
+    if(payload.operator?.name)extra.push((t.rl_history_by??'%s').replace('%s',String(payload.operator.name)));
+   }
    for(const product of payload?.products??[]){
     if(!product.ProductName)continue;
     const quantity=payload.version===0?Number(payload.requested_count)||1:1;
     quantities.set(product.ProductName,(quantities.get(product.ProductName)??0)+quantity);
    }
    const row=el('div','lp-job'),main=el('div'),meta=el('div','lp-job-meta');
-   main.append(el('strong','lp-job-name',Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', ')||'—'));
+   main.append(el('strong','lp-job-name',title||Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', ')||'—'));
    const [tone,glyph]=tones[job.status]??['muted','bi-dash-lg'],status=el('span','lp-status lp-status--'+tone);
    status.append(icon(glyph),el('span','',t['lp_status_'+job.status]??job.status));
-   meta.append(status,el('span','',source.length>=16?source.slice(11,16):source));
+   meta.append(status,el('span','',source.length>=16?source.slice(11,16):source),...extra.map(text=>el('span','',text)));
    main.append(meta);row.append(main);
    if(['submitted','failed','uncertain'].includes(job.status)){
     const button=el('button','lp-reprint'+(job.status==='failed'?'':' is-secondary'),t.lp_reprint);button.type='button';button.dataset.jobId=String(job.id);
@@ -222,11 +230,15 @@ root.querySelector('a[href="#kux-section-printed"]')?.addEventListener('click',(
  describe();
  try{
   const data=await request('catalog');
-  catalog=data.products??[];
+  // L'onglet Recettes (product-label-recipes.js) lit le même catalogue.
+  root.lpCatalog=data??{};root.dispatchEvent(new CustomEvent('lp:catalog',{detail:root.lpCatalog}));
+  catalog=data?.products??[];
   search.disabled=!catalog.length;find('[data-empty-catalog]').hidden=catalog.length>0;
   find('[data-printer-note]').hidden=Boolean(data.printer_configured);
   products();summary();
   await jobs();
- }catch(_){say(t.lp_failed,'error');}
+ }catch(_){if(root.lpCatalog===undefined){root.lpCatalog=null;root.dispatchEvent(new CustomEvent('lp:catalog',{detail:null}));}say(t.lp_failed,'error');}
 })();
+// Une étiquette de recette envoyée : l'historique la montre tout de suite.
+root.addEventListener('lp:queued',()=>{if(!refresh.disabled)jobs();});
 })();

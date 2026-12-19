@@ -82,6 +82,95 @@
 .lp-reprint { min-height: 48px; padding: 8px 14px; border: 1px solid var(--c-primary, #8d1d2c); border-radius: 10px; background: var(--c-primary, #8d1d2c); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .lp-reprint.is-secondary { border-color: #cfc5bb; background: #fff; color: #675b51; }
 
+/* Étiquettes de recette : liste | étapes | aperçu, puis l'envoi sous les étapes. */
+.rl { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 360px); grid-template-areas: "intro intro intro" "list form preview" "list send preview"; gap: 14px; align-items: start; }
+.rl-intro { grid-area: intro; margin: 0; color: #5f544a; }
+.rl-list { grid-area: list; display: grid; gap: 10px; }
+.rl-form { grid-area: form; display: grid; gap: 18px; margin: 0; }
+.rl-preview { grid-area: preview; display: grid; gap: 10px; min-width: 0; }
+.rl-send { grid-area: send; display: grid; gap: 10px; }
+.rl-send .lp-notice { margin: 0; }
+.rl-step { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; scroll-margin: 96px 0 120px; }
+.rl-step:focus { outline: none; }
+.rl-step-title { display: flex; align-items: center; gap: 10px; float: none; width: auto; margin: 0; padding: 0; font: inherit; font-size: 1.08rem; font-weight: 700; }
+.rl-num { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: #8d1d2c; color: #fff; font-size: .95rem; }
+.rl-recipes { display: grid; gap: 6px; max-height: max(300px, calc(100dvh - 400px)); padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.rl-recipe { display: grid; gap: 2px; width: 100%; min-height: 60px; padding: 10px 12px; border: 1px solid #eee5db; border-radius: 10px; background: #faf7f3; color: #302923; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.rl-recipe strong { overflow-wrap: anywhere; }
+.rl-recipe small { color: #5f544a; font-size: .86rem; }
+.rl-recipe:hover:not(:disabled) { border-color: #cfc5bb; }
+.rl-recipe.is-selected { border: 2px solid #8d1d2c; background: #f5e6e8; padding: 9px 11px; }
+.labels-page .rl-recipe:disabled { cursor: not-allowed; opacity: 1; background: #f4f1ed; }
+.rl-recipe .rl-recipe-problem { color: #8d1d2c; font-weight: 600; }
+/* Deux choix, deux tuiles égales sur toute la largeur. */
+.rl-tiles, .rl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rl-tile { display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 64px; padding: 10px 12px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf7f3; color: #302923; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.rl-tile small { color: #5f544a; font-size: .86rem; }
+.rl-tile[aria-pressed="true"] { border: 2px solid #8d1d2c; background: #f5e6e8; padding: 9px 11px; }
+.labels-page .rl-tile:disabled { opacity: 1; background: #f4f1ed; color: #7a6f65; }
+.rl-field { display: grid; gap: 6px; min-width: 0; color: #5f544a; font-size: .9rem; font-weight: 600; }
+.rl-field input { width: 100%; min-width: 0; min-height: 52px; padding: 8px 12px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; color: #302923; font: inherit; font-size: 1rem; font-weight: 400; }
+.rl-field input[aria-invalid="true"] { border-color: #a3192e; }
+.rl-field input:focus, .rl-tile:focus-visible, .rl-recipe:focus-visible, .rl-operator:focus-visible, .rl-person:focus-visible, .rl-print:focus-visible { outline: 3px solid #8d1d2c55; outline-offset: 2px; }
+.rl-stepper { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px; }
+.rl-stepper button, .rl-stepper output { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 52px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; color: #302923; font: inherit; font-size: 1.2rem; font-weight: 700; }
+.rl-stepper button { background: #faf7f3; cursor: pointer; touch-action: manipulation; }
+.rl-hint { margin: 0; color: #5f544a; font-size: .9rem; }
+[data-rl-leftover-hint] { color: #6b4420; }
+.rl-expiry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0; padding: 12px 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf7f3; }
+.rl-expiry strong { color: #8d1d2c; font-size: 1.15rem; }
+.rl-expiry.is-expired { border-color: #efc9c5; background: #fbeceb; }
+.rl-problem { margin: 0; color: #a3192e; font-weight: 700; }
+.rl-operator { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; color: #302923; font: inherit; text-align: left; cursor: pointer; }
+.rl-operator > span:first-child { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.rl-operator:not(.is-chosen) > span:first-child { color: #5f544a; font-weight: 600; }
+.rl-operator-change { flex: none; color: #8d1d2c; font-weight: 700; }
+.rl-print { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--c-primary, #8d1d2c); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+.lp-notice[data-tone="wait"] { color: #5b5048; }
+
+/* Aperçu : noir sur blanc comme le papier thermique, la DLC en blanc sur noir. */
+.rl-preview-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.3rem; }
+.rl-label { display: grid; gap: 8px; padding: 16px; border: 2px solid #111; border-radius: 10px; background: #fff; color: #000; }
+.rl-label p { margin: 0; }
+.rl-label-top { display: flex; justify-content: space-between; gap: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.rl-label-name { font-size: 1.3rem; font-weight: 800; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
+.rl-label-qty { font-size: .86rem; }
+.rl-label-dlc { display: grid; padding: 8px 10px; border-radius: 4px; background: #000; color: #fff; }
+.rl-label-dlc span { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.rl-label-dlc strong { font-size: 1.4rem; line-height: 1.2; }
+.rl-label-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: .8rem; }
+.rl-label-facts strong { display: block; }
+.rl-label-ingredients, .rl-label-allergens { font-size: .8rem; line-height: 1.4; overflow-wrap: anywhere; }
+.rl-label-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 6px; border-top: 1px solid #000; font-size: .8rem; line-height: 1.45; }
+.rl-label-qr { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; border: 2px solid #000; border-radius: 3px; font-size: .7rem; font-weight: 800; }
+.rl-label-qr::after { content: "QR"; }
+
+/* Qui a préparé : tiroir à droite, ouvert en un toucher. */
+.rl-drawer { position: fixed; inset: 0 0 0 auto; width: min(440px, 96vw); max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 1px solid #d4c6b9; border-radius: 12px 0 0 12px; background: #fff; color: #302923; overflow: hidden; }
+.rl-drawer::backdrop { background: #201a16a6; }
+.rl-drawer-frame { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.rl-drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e5d7cc; }
+.rl-drawer-head h2 { min-width: 0; margin: 0; font-size: 1.3rem; font-weight: 800; }
+.rl-drawer-close { flex: none; width: 48px; height: 48px; padding: 0; border: 1px solid #d0c2b8; border-radius: 10px; background: #fff; color: #222; font-size: 1.1rem; cursor: pointer; }
+.rl-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; align-content: start; padding: 16px; }
+.rl-operators { display: grid; gap: 8px; }
+.rl-person { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf7f3; color: #302923; font: inherit; text-align: left; cursor: pointer; }
+.rl-person-text { display: grid; gap: 2px; min-width: 0; }
+.rl-person-text small { color: #5f544a; font-size: .86rem; }
+.rl-person[aria-pressed="true"] { border: 2px solid #8d1d2c; background: #f5e6e8; padding: 9px 13px; }
+.rl-person i { flex: none; color: #8d1d2c; font-size: 1.3rem; }
+
+@media (max-width: 1180px) {
+  .rl { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-template-areas: "intro intro" "list form" "list preview" "list send"; }
+}
+@media (max-width: 820px) {
+  .rl { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "list" "form" "preview" "send"; }
+  .rl-recipes { max-height: 45dvh; }
+}
+@media (max-width: 420px) {
+  .rl-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Barre d'envoi collée au-dessus des onglets : seulement quand la file est sous la liste. */
 .lp-sendbar { display: none; }
 @media (max-width: 820px) {
