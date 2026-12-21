@@ -283,7 +283,9 @@
             if(['ORDER_ALREADY_DELIVERED','DELIVERY_ORDER_CLOSED'].includes(reason)){uncertain=true;dirty=false;window.location.replace(`${root}/deliveries/${order.id}`);return;}
             if(reason==='DELIVERY_SHIPMENT_UPDATED'){lockForCheck(m.shipment_updated);return;}
             if(reason.startsWith('KITCHEN_SHIFT_')){fieldset.disabled=true;show(m.shift_required);check.hidden=false;window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));return;}
-            fieldset.disabled=false;show(reason==='INVALID_DELIVERY_DATE'?m.invalid_date:reason==='DELIVERY_NO_MAPPED_ITEMS'?m.no_mapped_items:m.save_failed);
+            // Show the API refusal code with the generic message, so an unexpected refusal can be traced.
+            const code=/^[A-Z0-9_]{1,64}$/.test(reason)?` (${reason})`:` (HTTP ${response.status})`;
+            fieldset.disabled=false;show(reason==='INVALID_DELIVERY_DATE'?m.invalid_date:reason==='DELIVERY_NO_MAPPED_ITEMS'?m.no_mapped_items:m.save_failed+code);
         }catch(error){lockForCheck(m.unknown_result);}
         finally{clearTimeout(timer);busy=false;confirmSave.disabled=false;}
     }
