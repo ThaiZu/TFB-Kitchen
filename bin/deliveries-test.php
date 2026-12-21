@@ -52,6 +52,18 @@ $repository->order['lines'][]=['key'=>str_repeat('c',64),'name'=>'Unknown','sku'
 $grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
 $expect(end($grouped)['name']===''&&end($grouped)['lines'][0]['position']===2,'Unmatched lines come last, without a category');
 array_pop($repository->order['lines']);
+// The API category of the linked material wins over the name match, line by line.
+$repository->order['lines'][0]['category_name']=' Viennoiserie ';
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(array_column($grouped,'name')===['Packaging','Viennoiserie']&&$grouped[1]['lines'][0]['position']===0,'API category used before the name match');
+$repository->order['lines'][1]['category_name']='';
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(array_column($grouped,'name')===['Packaging','Viennoiserie'],'Empty API category falls back to the name match');
+// With every line categorised by the API, the material list is not needed.
+$materialApi->fail=true;$repository->order['lines'][1]['category_name']='Emballage';
+$grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
+$expect(array_column($grouped,'name')===['Emballage','Viennoiserie'],'API categories group lines without the material list');
+unset($repository->order['lines'][0]['category_name'],$repository->order['lines'][1]['category_name']);
 $materialApi->fail=true;
 $grouped=(new DeliveryService($repository,$materials))->screen(40)['order']['line_groups'];
 $expect(count($grouped)===1&&$grouped[0]['name']===''&&count($grouped[0]['lines'])===2,'Without the material list the lines stay in one ungrouped list');

@@ -36,15 +36,17 @@ class DeliveryService
         return ['success'=>true,'data'=>$result['data'] ?? []];
     }
     /**
-     * Groups delivery lines by material category. The delivery lines carry no
-     * category, so the names are matched against the existing material stock
+     * Groups delivery lines by material category. A line's own category_name
+     * (the category of the material the API linked by SKU) is used first.
+     * Without it, the name is matched against the existing material stock
      * list (same name, or a material name that starts the line name). Lines
      * keep their API position, which the receipt response refers to.
      */
     private function groups(int $shop,array $lines): array
     {
         $categories=[];
-        $materials=$shop>0 ? $this->materials->materials($shop) : [];
+        $named=static fn($line)=>is_array($line) && is_string($line['category_name'] ?? null) && trim($line['category_name'])!=='';
+        $materials=$shop>0 && count(array_filter($lines,$named))<count($lines) ? $this->materials->materials($shop) : [];
         foreach (is_array($materials['data'] ?? null) ? $materials['data'] : [] as $material) {
             if (!is_array($material)) continue;
             $name=self::normalise((string)($material['material_name'] ?? ''));
@@ -55,7 +57,9 @@ class DeliveryService
         foreach (array_values($lines) as $index=>$line) {
             if (!is_array($line)) continue;
             $line['position']=$index;
-            $groups[self::category((string)($line['name'] ?? ''),$categories)][]=$line;
+            // The API knows the material linked to the line: its category wins over the name match.
+            $category=is_string($line['category_name'] ?? null) ? trim($line['category_name']) : '';
+            $groups[$category!=='' ? $category : self::category((string)($line['name'] ?? ''),$categories)][]=$line;
         }
         if (array_keys($groups)===[''] || $groups===[]) return [['name'=>'','lines'=>$groups[''] ?? []]];
         uksort($groups,static fn($a,$b)=>(((string)$a==='')<=>((string)$b==='')) ?: strnatcasecmp((string)$a,(string)$b));
