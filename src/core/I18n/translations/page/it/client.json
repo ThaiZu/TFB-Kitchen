@@ -64,6 +64,7 @@
   "select_client_required": "Seleziona un cliente.",
   "select_product_required": "Aggiungi almeno un prodotto.",
   "order_add_error": "Impossibile salvare l'ordine.",
+  "order_shift_hint": "Avvia il turno, poi riprova.",
   "filter_and_search": "Filtra e cerca",
   "all_categories": "Tutte le categorie",
   "search_placeholder": "Cerca prodotto...",

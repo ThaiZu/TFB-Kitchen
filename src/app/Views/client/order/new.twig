@@ -360,6 +360,22 @@
         target.innerHTML = `<div class="alert alert-${type} mb-0">${message}</div>`;
     }
 
+    // L'API répond par un code technique (FAILED_INSERT_ORDER) : on affiche une
+    // phrase lisible, et le code entre parenthèses pour le diagnostic.
+    function showOrderError(response) {
+        const detail = String(response.description || response.message || '');
+        const isCode = /^[A-Z0-9_]+$/.test(detail);
+        const parts = [detail && !isCode ? detail : {{ translations.order_add_error|json_encode|raw }}];
+        if (response.without_shift) {
+            parts.push({{ translations.order_shift_hint|json_encode|raw }});
+        }
+        if (isCode) {
+            parts.push(`(${detail})`);
+        }
+        showMessage(orderFormMessage, 'danger', '');
+        orderFormMessage.firstElementChild.textContent = parts.join(' ');
+    }
+
     function normalizeText(value) {
         return String(value ?? '')
             .toLowerCase()
@@ -789,6 +805,7 @@
                 id_product,
                 name: product ? product.name : row.querySelector('td').textContent.trim(),
                 weight: product?.single_weight ?? 0,
+                item_tax_perc: product?.tax_val_perc ?? undefined,
                 item_discount_value: 0,
                 quantity,
                 unit_gross_price,
@@ -804,15 +821,15 @@
         const response = await api(endpoint, {
             method,
             data: {
-                id_client: clientId,
-                pick_up_datetime: pickup,
+                id_client: Number(clientId),
+                pick_up_datetime: pickup.replace('T', ' ') + (pickup.length === 16 ? ':00' : ''),
                 comment,
                 products: productsData
             }
         });
 
         if (!response.ok || response.status !== 'success') {
-            showMessage(orderFormMessage, 'danger', response.description || response.message || '{{ translations.order_add_error }}');
+            showOrderError(response);
             return;
         }
 

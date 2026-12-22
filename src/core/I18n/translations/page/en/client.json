@@ -64,6 +64,7 @@
   "select_client_required": "Select a client.",
   "select_product_required": "Add at least one product.",
   "order_add_error": "Failed to save the order.",
+  "order_shift_hint": "Start your shift, then try again.",
   "filter_and_search": "Filter and search",
   "all_categories": "All categories",
   "search_placeholder": "Search product...",
