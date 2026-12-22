@@ -77,5 +77,9 @@
   "search_clear": "Clear the search",
   "search_none": "No delivered product matches.",
   "search_more": "{count} results: refine the search to see the others.",
-  "search_order_result": "Delivered order"
+  "search_order_result": "Delivered order",
+  "complaint_piece_one": "piece",
+  "complaint_piece_other": "pieces",
+  "complaint_answer": "Answer:",
+  "complaint_supplier_sku": "Supplier reference"
 }

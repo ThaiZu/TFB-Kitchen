@@ -10,7 +10,7 @@
 {% endblock %}
 
 {# ── Les bibliothèques de CET écran ──
-   Choices.js habille les deux sélecteurs (client, produit) ; window.api, fourni
+   Choices.js habille le sélecteur de produit ; window.api, fourni
    par modules.js, porte les appels d'écriture, et s'appuie sur SweetAlert pour
    annoncer un échec. Les trois étaient chargées sur les vingt-deux écrans de
    l'application ; elles ne servent qu'ici et sur le détail d'une commande. #}
@@ -54,63 +54,6 @@
 
 {% block head %}
 <style>
-    /* Cet écran datait d'avant le design system : dégradé bleu nuit en tête de
-       carte, badges indigo, bouton vert Bootstrap. Rien de tout cela n'existe
-       dans la palette de la marque. Tout passe en tokens. */
-    .action-card {
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: var(--r-lg, 18px);
-        box-shadow: var(--sh-2);
-    }
-    /* Bandeau crème plutôt que pleine couleur : deux cartes côte à côte,
-       chacune coiffée de bordeaux, feraient deux blocs qui se disputent
-       l'attention. Le liseré suffit à marquer la tête. */
-    .action-card .card-header {
-        background: var(--c-bg-2, #F4EFE8);
-        color: var(--c-ink, #241f1c);
-        border: 0;
-        border-bottom: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: var(--r-lg, 18px) var(--r-lg, 18px) 0 0;
-        padding: 15px 18px;
-    }
-    .ac-head { display: flex; align-items: flex-start; gap: 12px; }
-    /* L'icône vivait dans le flux du texte et chevauchait le sous-titre dès
-       qu'il passait à la ligne. Elle a maintenant sa pastille, hors flux. */
-    .ac-ic {
-        width: 38px; height: 38px; flex: 0 0 auto;
-        display: flex; align-items: center; justify-content: center;
-        border-radius: var(--r-md, 13px);
-        background: var(--c-primary-soft, #f4dfe2);
-        color: var(--c-primary, #8D1D2C);
-        font-size: 1.05rem;
-    }
-    .ac-txt { flex: 1; min-width: 0; }
-    .ac-title { font-size: .98rem; font-weight: 700; line-height: 1.25; }
-    .ac-sub { font-size: .78rem; color: var(--c-muted, #7a7168); line-height: 1.45; margin-top: 2px; }
-
-    .soft-panel {
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: var(--r-md, 13px);
-        background: var(--c-surface, #fff);
-        box-shadow: var(--sh-1, 0 1px 2px rgba(0,0,0,.04));
-    }
-    .client-badge {
-        border-radius: 8px;
-        padding: .4rem .8rem;
-        background: var(--c-primary-soft, #f4dfe2);
-        color: var(--c-primary, #8D1D2C);
-        font-weight: 700;
-        font-size: .82rem;
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        max-width: 100%;
-    }
-    .search-hint {
-        font-size: .78rem;
-        color: var(--c-muted, #7a7168);
-    }
-
     /* ── Tableau des produits ── */
     #productsTable thead th {
         background: var(--c-bg-2, #F4EFE8);
@@ -146,10 +89,7 @@
         background: var(--c-primary-soft, #f4dfe2);
         border-color: var(--c-primary, #8D1D2C);
     }
-    .products-panel {
-        overflow: visible;
-    }
-    .products-panel .table-responsive {
+    #kux-section-order-products .table-responsive {
         overflow: visible !important;
     }
     .choices {
@@ -170,112 +110,56 @@
 
 {% block page_heading %}
     <div class="page-heading">
-        <h3>
-            {{ isEditMode
-                ? translations.edit_client_order
-                : translations.new_client_order
-            }}
-        </h3>
-        <p class="text-subtitle text-muted">
-            {{ isEditMode
-                ? translations.edit_client_order_subtitle
-                : translations.client_order_subtitle
-            }}
-        </p>
+        <a class="kux-back" href="{{ ROOT }}/orders">‹ {{ translations.nav_orders }}</a>
+        <h3>{{ isEditMode ? translations.edit_client_order : translations.new_client_order }}</h3>
     </div>
 {% endblock %}
 
 {% block content %}
-<nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
- <a href="#kux-section-order-customer">{{ translations.select_client }}</a>
- <a href="#kux-section-order-products">{{ translations.products }}</a>
- <a href="#kux-section-order-pickup">{{ translations.pick_up_datetime }}</a>
+<nav class="kux-section-nav kux-tiles" data-kux-tabs aria-label="{{ translations.kux_sections }}">
+    <a href="#kux-section-order-customer">{{ translations.order_step_client }}</a>
+    <a href="#kux-section-order-products">{{ translations.products }}</a>
+    <a href="#kux-section-order-pickup">{{ translations.order_step_pickup }}</a>
 </nav>
+<div id="orderFormMessage" role="status"></div>
 
-<div class="row g-4">
-    <div class="col-12 col-xl-4">
-        <div class="card action-card h-100">
-            <div class="card-header">
-                <div class="ac-head">
-                    <span class="ac-ic"><i class="bi bi-person-plus"></i></span>
-                    <div class="ac-txt">
-                        <div class="ac-title">{{ translations.quick_add_client }}</div>
-                        <div class="ac-sub">{{ translations.quick_add_client_hint }}</div>
-                    </div>
-                </div>
+<section id="kux-section-order-customer" tabindex="-1">
+    <div class="kux-panel">
+        <label class="kux-question" for="clientSearch">{{ translations.order_which_client }}</label>
+        <input type="search" class="form-control form-control-lg" id="clientSearch" autocomplete="off" placeholder="{{ translations.order_client_search }}">
+        <div id="clientList" class="kux-clients"></div>
+        <button type="button" class="btn btn-outline-secondary kux-wide" id="showClientForm" aria-expanded="false" aria-controls="createClientForm">{{ translations.order_create_client }}</button>
+        <form id="createClientForm" class="d-grid gap-3 mt-3" hidden>
+            <div>
+                <label class="form-label fw-semibold" for="clientPhone">{{ translations.client_phone }}</label>
+                <input type="tel" class="form-control form-control-lg" id="clientPhone" name="phone" required autocomplete="off" placeholder="+32 …">
             </div>
-            <div class="card-body">
-                        <div class="mb-3" id="kux-section-order-customer" tabindex="-1">
-                            <label class="form-label fw-semibold" for="clientSelect">{{ translations.select_client }}</label>
-                            <select class="form-select form-select-lg" id="clientSelect" name="id_client" form="createOrderForm" required>
-                                <option value="">{{ translations.select_client }}</option>
-                            </select>
-                        </div>
-                <details class="kux-panel"><summary>{{ translations.quick_add_client }}</summary>
-                <form id="createClientForm" class="d-grid gap-3">
-                    <div>
-                        <label class="form-label fw-semibold" for="clientSurname">{{ translations.client_last_name }}</label>
-                        <input type="text" class="form-control form-control-lg" id="clientSurname" name="surname" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
-                    </div>
-                    <div>
-                        <label class="form-label fw-semibold" for="clientName">{{ translations.client_first_name }}</label>
-                        <input type="text" class="form-control form-control-lg" id="clientName" name="name" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
-                    </div>
-                    <div>
-                        <label class="form-label fw-semibold" for="clientPhone">{{ translations.client_phone }}</label>
-                        <input type="tel" class="form-control form-control-lg" id="clientPhone" name="phone" required autocomplete="tel" placeholder="+32 …">
-                    </div>
-                    <div>
-                        <label class="form-label fw-semibold" for="clientEmail">{{ translations.client_email }}</label>
-                        <input type="email" class="form-control form-control-lg" id="clientEmail" name="email" autocomplete="email" placeholder="{{ translations.optional_placeholder }}">
-                    </div>
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-primary btn-lg" id="addClientBtn">
-                            <i class="bi bi-check2-circle me-1"></i>{{ translations.add_client }}
-                        </button>
-                    </div>
-                </form>
-                <div id="clientFormMessage" class="mt-3"></div>
-                </details>
-                <div class="soft-panel p-3 mt-4">
-                    <div class="text-muted small fw-semibold mb-2">{{ translations.current_client }}</div>
-                    <div id="selectedClientLabel" class="client-badge">
-                        <i class="bi bi-person-circle"></i>
-                        <span>{{ translations.no_client_selected }}</span>
-                    </div>
-                </div>
+            <div>
+                <label class="form-label fw-semibold" for="clientName">{{ translations.client_first_name }}</label>
+                <input type="text" class="form-control form-control-lg" id="clientName" name="name" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
             </div>
-        </div>
+            <div>
+                <label class="form-label fw-semibold" for="clientSurname">{{ translations.client_last_name }}</label>
+                <input type="text" class="form-control form-control-lg" id="clientSurname" name="surname" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
+            </div>
+            <div>
+                <label class="form-label fw-semibold" for="clientEmail">{{ translations.client_email }}</label>
+                <input type="email" class="form-control form-control-lg" id="clientEmail" name="email" autocomplete="off" placeholder="{{ translations.optional_placeholder }}">
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" id="addClientBtn">{{ translations.add_client }}</button>
+        </form>
+        <div id="clientFormMessage" class="mt-3" role="status"></div>
     </div>
+    <button type="button" class="btn btn-primary kux-wide" id="toProducts" disabled>{{ translations.order_continue_products }}</button>
+</section>
 
-    <div class="col-12 col-xl-8">
-        <div class="card action-card">
-            <div class="card-header">
-                <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
-                    <div class="ac-head">
-                        <span class="ac-ic"><i class="bi bi-bag"></i></span>
-                        <div class="ac-txt">
-                            <div class="ac-title">{{ translations.order_details }}</div>
-                            <div class="ac-sub">
-                                {{ isEditMode
-                                    ? translations.order_edit_details_subtitle
-                                    : translations.order_details_subtitle
-                                }}
-                            </div>
-                        </div>
-                    </div>
-                    <a href="{{ ROOT }}/orders" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-arrow-left me-1"></i>{{ translations.back_to_orders }}
-                    </a>
-                </div>
+<form id="createOrderForm">
+    <section id="kux-section-order-products" tabindex="-1">
+        <div class="kux-panel">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
+                <div class="fw-bold">{{ translations.products }}</div>
+                <div class="text-muted small">{{ translations.order_value }}: <span id="orderTotal">0.00</span> {{ constant('APP_CURRENCY_SYMBOL') }}</div>
             </div>
-            <div class="card-body">
-                <form id="createOrderForm">
-                    <div class="soft-panel p-3 mb-3 products-panel" id="kux-section-order-products" tabindex="-1">
-                        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
-                            <div class="fw-bold">{{ translations.products }}</div>
-                            <div class="text-muted small">{{ translations.order_value }}: <span id="orderTotal">0.00</span> {{ constant('APP_CURRENCY_SYMBOL') }}</div>
-                        </div>
                         <div id="orderRecentProducts" class="kux-recent-products"></div>
                         <div class="table-responsive">
                             <table class="table table-bordered align-middle mb-0" id="productsTable">
@@ -312,35 +196,26 @@
                                 </tfoot>
                             </table>
                         </div>
-                    </div>
+        </div>
 
-                    <div class="row g-3 my-3" id="kux-section-order-pickup" tabindex="-1">
-                        <div class="col-12 col-lg-6">
-                            <label class="form-label fw-semibold" for="pickUpDateTime">{{ translations.pick_up_datetime }}</label>
-                            <input type="datetime-local" class="form-control form-control-lg" name="pick_up_datetime" id="pickUpDateTime" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold" for="orderComment">{{ translations.comment }}</label>
-                            <textarea class="form-control" name="comment" rows="2" id="orderComment" placeholder="{{ translations.comment_placeholder }}"></textarea>
-                        </div>
-                    </div>
+        <button type="button" class="btn btn-primary kux-wide" id="toPickup" disabled>{{ translations.order_continue_pickup }}</button>
+    </section>
 
-                    <div id="orderFormMessage" class="mb-3"></div>
-
-                    <div class="d-flex flex-wrap gap-2 justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-lg px-4" id="submitOrderBtn">
-                            <i class="bi bi-send me-1"></i>
-                            {{ isEditMode
-                                ? translations.save_changes
-                                : translations.submit_order
-                            }}
-                        </button>
-                    </div>
-                </form>
+    <section id="kux-section-order-pickup" tabindex="-1">
+        <div class="kux-panel d-grid gap-3">
+            <strong id="orderRecap"></strong>
+            <div>
+                <label class="form-label fw-semibold" for="pickUpDateTime">{{ translations.pick_up_datetime }}</label>
+                <input type="datetime-local" class="form-control form-control-lg" name="pick_up_datetime" id="pickUpDateTime" required>
+            </div>
+            <div>
+                <label class="form-label fw-semibold" for="orderComment">{{ translations.comment }}</label>
+                <textarea class="form-control" name="comment" rows="2" id="orderComment" placeholder="{{ translations.comment_placeholder }}"></textarea>
             </div>
         </div>
-    </div>
-</div>
+        <button type="submit" class="btn btn-primary kux-wide" id="submitOrderBtn">{{ isEditMode ? translations.save_changes : translations.submit_order }}</button>
+    </section>
+</form>
 {% endblock %}
 
 {% block scripts %}
@@ -352,7 +227,11 @@
     const isEditMode = {{ isEditMode ? 'true' : 'false' }};
     const orderData = {{ order_data|default(null)|json_encode|raw }};
 
-    const clientSelect = document.getElementById('clientSelect');
+    const clientSearch = document.getElementById('clientSearch');
+    const clientList = document.getElementById('clientList');
+    const showClientForm = document.getElementById('showClientForm');
+    const toProducts = document.getElementById('toProducts');
+    const toPickup = document.getElementById('toPickup');
     const productSelect = document.getElementById('productSelect');
     const addProductBtn = document.getElementById('addProductBtn');
     const productRows = document.getElementById('productRows');
@@ -361,9 +240,8 @@
     const orderForm = document.getElementById('createOrderForm');
     const clientFormMessage = document.getElementById('clientFormMessage');
     const orderFormMessage = document.getElementById('orderFormMessage');
-    const selectedClientLabel = document.getElementById('selectedClientLabel');
 
-    let clientChoices = null;
+    let selectedClientId = '';
     let productChoices = null;
 
     function clearMessage(target) {
@@ -410,13 +288,6 @@
         return `${client.name || ''} ${client.surname || ''}`.trim() || client.phone || '';
     }
 
-    function getClientLabel(client) {
-        const baseName = getClientName(client) || '{{ translations.client_fallback_name }}';
-        const phone = client.phone ? ` (${client.phone})` : '';
-        const nip = client.tax_number ? `, NIP: ${client.tax_number}` : '';
-        return `${baseName}${phone}${nip}`;
-    }
-
     function getClientSearchBlob(client) {
         return normalizeText([
             client.phone,
@@ -427,40 +298,67 @@
         ].filter(Boolean).join(' '));
     }
 
-    function findClientById(id) {
-        return [...(b2bClients || []), ...(b2cClients || [])].find(client => String(client.id) === String(id)) || null;
+    function allClients() {
+        return [...(b2bClients || []), ...(b2cClients || [])];
     }
 
-    function buildClientChoiceGroups() {
-        const b2bChoices = (b2bClients || []).map(client => ({
-            value: String(client.id),
-            label: getClientLabel(client),
-            customProperties: getClientSearchBlob(client)
+    function findClientById(id) {
+        return allClients().find(client => String(client.id) === String(id)) || null;
+    }
+
+    // Every word must match; a phone number matches with or without its spaces.
+    function matchingClients(query) {
+        const words = normalizeText(query).split(/\s+/).filter(Boolean);
+        const digits = query.replace(/\D/g, '');
+        const isNumber = digits.length > 1 && !/[a-z]/i.test(query);
+        return allClients().filter(client => {
+            if (isNumber) return [client.phone, client.tax_number].some(value => String(value ?? '').replace(/\D/g, '').includes(digits));
+            const blob = getClientSearchBlob(client);
+            return words.every(word => blob.includes(word));
+        });
+    }
+
+    const CLIENTS_SHOWN = 20;
+    function renderClients() {
+        const found = matchingClients(clientSearch.value);
+        const selected = findClientById(selectedClientId);
+        // The chosen client stays on top, also when the list is long.
+        const shown = (selected && found.includes(selected) ? [selected, ...found.filter(client => client !== selected)] : found).slice(0, CLIENTS_SHOWN);
+        clientList.replaceChildren(...shown.map(client => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'kux-client';
+            button.setAttribute('aria-pressed', String(client === selected));
+            const name = document.createElement('strong');
+            name.textContent = getClientName(client) || {{ translations.client_fallback_name|json_encode|raw }};
+            const phone = document.createElement('span');
+            phone.textContent = client.phone || '';
+            button.append(name, phone);
+            button.addEventListener('click', () => selectClient(client.id));
+            return button;
         }));
-
-        const b2cChoices = (b2cClients || []).map(client => ({
-            value: String(client.id),
-            label: getClientLabel(client),
-            customProperties: getClientSearchBlob(client)
-        }));
-
-        const groups = [];
-
-        if (b2bChoices.length) {
-            groups.push({
-                label: "{{ translations.type_b2b }}",
-                choices: b2bChoices
-            });
+        if (!found.length || found.length > CLIENTS_SHOWN) {
+            const note = document.createElement('p');
+            note.textContent = found.length ? {{ translations.order_client_more|json_encode|raw }} : {{ translations.order_client_none|json_encode|raw }};
+            clientList.append(note);
         }
+    }
 
-        if (b2cChoices.length) {
-            groups.push({
-                label: "{{ translations.type_individual }}",
-                choices: b2cChoices
-            });
-        }
+    function selectClient(id) {
+        selectedClientId = findClientById(id) ? String(id) : '';
+        renderClients();
+        updateSteps();
+    }
 
-        return groups;
+    function openStep(name) {
+        document.querySelector(`.kux-section-nav a[href="#kux-section-order-${name}"]`).click();
+    }
+
+    function updateSteps() {
+        const client = findClientById(selectedClientId);
+        toProducts.disabled = !client;
+        toPickup.disabled = !productRows.querySelector('tr');
+        document.getElementById('orderRecap').textContent = [client && getClientName(client), `${orderTotal.textContent} {{ constant('APP_CURRENCY_SYMBOL') }}`].filter(Boolean).join(', ');
     }
 
     function buildProductChoices() {
@@ -469,46 +367,6 @@
             label: String(product.name || ''),
             customProperties: normalizeText(product.name)
         }));
-    }
-
-    function initClientChoices(selectedValue = '') {
-        if (clientChoices) {
-            clientChoices.destroy();
-        }
-
-        clientSelect.innerHTML = `<option value="">{{ translations.select_client }}</option>`;
-
-        clientChoices = new Choices(clientSelect, {
-            searchEnabled: true,
-            searchFields: ['label', 'value', 'customProperties'],
-            searchPlaceholderValue: '{{ translations.search_client_placeholder }}',
-            position: 'bottom',
-            shouldSort: false,
-            itemSelectText: '',
-            placeholder: true,
-            placeholderValue: "{{ translations.select_client }}",
-            searchResultLimit: 20,
-            allowHTML: false
-        });
-
-        clientChoices.setChoices(buildClientChoiceGroups(), 'value', 'label', true);
-
-        if (selectedValue) {
-            clientChoices.setChoiceByValue(String(selectedValue));
-        }
-
-        syncSelectedClientBadge();
-    }
-
-    function syncSelectedClientBadge() {
-        const selected = findClientById(clientSelect.value);
-        if (!selected) {
-            selectedClientLabel.innerHTML = '<i class="bi bi-person-circle"></i><span>{{ translations.no_client_selected }}</span>';
-            return;
-        }
-
-        selectedClientLabel.innerHTML = `<i class="bi bi-person-circle"></i><span></span>`;
-        selectedClientLabel.querySelector('span').textContent = getClientLabel(selected);
     }
 
     function getProductPrice(product) {
@@ -567,6 +425,7 @@
             total += parseFloat(totalField?.value || '0');
         });
         orderTotal.textContent = total.toLocaleString(document.documentElement.lang || undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+        updateSteps();
     }
 
     function resetProductControls() {
@@ -630,7 +489,6 @@
             return;
         }
 
-        const selectedClientId = orderData.id_client ? String(orderData.id_client) : '';
         const pickupInput = document.getElementById('pickUpDateTime');
         const commentInput = document.getElementById('orderComment');
 
@@ -642,7 +500,7 @@
             commentInput.value = orderData.comment || '';
         }
 
-        initClientChoices(selectedClientId);
+        selectClient(orderData.id_client);
 
         (orderData.products || []).forEach(product => {
             addOrUpdateProductRow(
@@ -689,7 +547,8 @@
             input.min = formattedNow;
         }
 
-        initClientChoices();
+        renderClients();
+        updateSteps();
         initProductChoices();
         renderRecent();
 
@@ -698,7 +557,14 @@
         }
     });
 
-    clientSelect.addEventListener('change', syncSelectedClientBadge);
+    clientSearch.addEventListener('input', renderClients);
+    toProducts.addEventListener('click', () => openStep('products'));
+    toPickup.addEventListener('click', () => openStep('pickup'));
+    showClientForm.addEventListener('click', () => {
+        clientForm.hidden = !clientForm.hidden;
+        showClientForm.setAttribute('aria-expanded', String(!clientForm.hidden));
+        if (!clientForm.hidden) document.getElementById('clientPhone').focus();
+    });
 
     productSelect.addEventListener('change', updateProductPrice);
 
@@ -783,7 +649,10 @@
         document.getElementById('clientName').value = '';
         document.getElementById('clientPhone').value = '';
         document.getElementById('clientEmail').value = '';
-        initClientChoices(String(insertedId));
+        clientSearch.value = '';
+        clientForm.hidden = true;
+        showClientForm.setAttribute('aria-expanded', 'false');
+        selectClient(insertedId);
 
         showMessage(clientFormMessage, 'success', '{{ translations.client_add_success }}');
     });
@@ -792,17 +661,19 @@
         e.preventDefault();
         clearMessage(orderFormMessage);
 
-        const clientId = clientSelect.value;
+        const clientId = selectedClientId;
         const pickup = document.getElementById('pickUpDateTime').value;
         const comment = document.getElementById('orderComment').value;
 
         if (!clientId) {
+            openStep('customer');
             showMessage(orderFormMessage, 'warning', '{{ translations.select_client_required }}');
             return;
         }
 
         const rows = productRows.querySelectorAll('tr');
         if (!rows.length) {
+            openStep('products');
             showMessage(orderFormMessage, 'warning', '{{ translations.select_product_required }}');
             return;
         }

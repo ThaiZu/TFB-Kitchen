@@ -48,5 +48,8 @@
   "device_token_clear": "Cancellare il token di questo tablet",
   "webshop_no_token": "Nessun token del dispositivo è registrato su questo tablet.",
   "webshop_bad_token": "Il token registrato non ha la forma prevista — verificare che sia stato incollato per intero, senza spazi.",
-  "webshop_revoked": "Il token di questo tablet è stato revocato dal back office. Nessun dato viene mostrato."
+  "webshop_revoked": "Il token di questo tablet è stato revocato dal back office. Nessun dato viene mostrato.",
+  "sound_on": "Attivo",
+  "sound_off": "Disattivato",
+  "logout_tablet": "Disconnetti il tablet"
 }

@@ -48,5 +48,8 @@
   "device_token_clear": "Erase this tablet's token",
   "webshop_no_token": "No device token is stored on this tablet.",
   "webshop_bad_token": "The stored token is not in the expected form — check it was pasted whole, without a space.",
-  "webshop_revoked": "This tablet's token was revoked from the back office. No data is shown."
+  "webshop_revoked": "This tablet's token was revoked from the back office. No data is shown.",
+  "sound_on": "On",
+  "sound_off": "Off",
+  "logout_tablet": "Log the tablet out"
 }

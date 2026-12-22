@@ -77,5 +77,9 @@
   "search_clear": "Cancella la ricerca",
   "search_none": "Nessun prodotto consegnato corrisponde.",
   "search_more": "{count} risultati: affina la ricerca per vedere gli altri.",
-  "search_order_result": "Ordine consegnato"
+  "search_order_result": "Ordine consegnato",
+  "complaint_piece_one": "pezzo",
+  "complaint_piece_other": "pezzi",
+  "complaint_answer": "Risposta:",
+  "complaint_supplier_sku": "Codice del fornitore"
 }

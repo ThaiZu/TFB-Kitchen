@@ -1,189 +1,57 @@
 {% extends "layouts/base.twig" %}
 {% block title %}{{ translations.complaints_title }}{% endblock %}
-{% block head %}
-<style>
-    .filter-badge {
-        cursor: pointer;
-        opacity: .45;
-        transition: opacity .15s ease, box-shadow .15s ease, transform .1s ease;
-        user-select: none;
-    }
-    .filter-badge:hover { opacity: .75; transform: translateY(-1px); }
-    .filter-badge.active {
-        opacity: 1;
-        box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0,0,0,.4);
-        transform: none;
-    }
-    .supplier-badge.bg-light.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6c757d; }
-</style>
-{% endblock %}
 {% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.complaints_title }}</h3>
-        <p class="text-subtitle text-muted">{{ translations.complaints_subtitle }}</p>
-    </div>
+    <div class="page-heading"><h3>{{ translations.complaints }}</h3></div>
 {% endblock %}
 {% block content %}
-    <p class="kux-panel">{{ translations.kux_help_claim }} <a href="{{ ROOT }}/deliveries">{{ translations.nav_deliveries }}</a></p>
+{% set statuses = {'NEW': translations.status_new, 'IN_REVIEW': translations.status_in_review, 'ACCEPTED': translations.status_accepted, 'REJECTED': translations.status_rejected} %}
+{% set suppliers = [] %}
+{% for complaint in complaints %}
+    {% if complaint.getSupplierName() and complaint.getSupplierName() not in suppliers %}{% set suppliers = suppliers|merge([complaint.getSupplierName()]) %}{% endif %}
+{% endfor %}
+<a href="{{ ROOT }}/complaints/new" class="btn btn-primary kux-wide">{{ translations.new_complaint }}</a>
 
-<div class="row">
-    <div class="col-12">
-        {# Filtry statusu i dostawcy #}
-        <div class="card mb-3">
-            <div class="card-body py-3">
-                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
-                    <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.status }}:</span>
-                    <button type="button" class="badge filter-badge status-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</button>
-                    <button type="button" class="badge filter-badge status-badge bg-secondary" data-value="NEW">{{ translations.status_new }}</button>
-                    <button type="button" class="badge filter-badge status-badge bg-info text-dark" data-value="IN_REVIEW">{{ translations.status_in_review }}</button>
-                    <button type="button" class="badge filter-badge status-badge bg-success" data-value="ACCEPTED">{{ translations.status_accepted }}</button>
-                    <button type="button" class="badge filter-badge status-badge bg-danger" data-value="REJECTED">{{ translations.status_rejected }}</button>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-1">
-                    <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.supplier }}:</span>
-                    <button type="button" class="badge filter-badge supplier-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</button>
-                    {% set seenSuppliers = [] %}
-                    {% for complaint in complaints %}
-                        {% if complaint.getSupplierName() not in seenSuppliers %}
-                            {% set seenSuppliers = seenSuppliers|merge([complaint.getSupplierName()]) %}
-                            <button type="button" class="badge filter-badge supplier-badge bg-light text-dark border"
-                                  data-value="{{ complaint.getSupplierName() }}">{{ complaint.getSupplierName() }}</button>
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        {# Tabela reklamacji #}
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0">
-                    <i class="bi bi-clipboard2-x me-2"></i>{{ translations.overview }}
-                    <span class="badge bg-secondary ms-2" id="complaintsCount"></span>
-                </h4>
-                <a href="{{ ROOT }}/complaints/new" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-circle me-1"></i>{{ translations.new_complaint }}
-                </a>
-            </div>
-            <div class="card-content">
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0 table-sm" id="complaintsTable" style="font-size:.82rem;">
-                            <thead class="table-light">
-                            <tr>
-                                <th class="ps-3" style="width:12%;">
-                                    {{ translations.complaint_key }}
-                                    <div class="fw-normal text-muted" style="font-size:.75rem;">{{ translations.date_of_report }}</div>
-                                </th>
-                                <th style="width:20%;">
-                                    {{ translations.supplier }}
-                                    <div class="fw-normal text-muted" style="font-size:.75rem;">{{ translations.product_name }}</div>
-                                </th>
-                                <th style="width:18%;">
-                                    {{ translations.order_key }}
-                                    <div class="fw-normal text-muted" style="font-size:.75rem;">{{ translations.complaint_reason }}</div>
-                                </th>
-                                <th class="text-center" style="width:8%;">{{ translations.complained_quantity }}</th>
-                                <th class="text-center" style="width:14%;">
-                                    {{ translations.status }}
-                                    <div class="fw-normal text-muted" style="font-size:.75rem;">{{ translations.last_update }}</div>
-                                </th>
-                                <th class="text-end pe-3" style="width:10%;">{{ translations.actions }}</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% set groups = {'waiting':complaints|filter(c => c.getStatus() in ['NEW','IN_REVIEW']),'closed':complaints|filter(c => c.getStatus() not in ['NEW','IN_REVIEW'])} %}
-                            {% for key,group in groups %}
-                            {% if group %}
-                            <tr class="kux-complaint-group"><th colspan="6" scope="rowgroup">{{ translations['kux_complaints_' ~ key] }}</th></tr>
-                            {% for complaint in group %}
-                                <tr class="complaint-row"
-                                    data-status="{{ complaint.getStatus() }}"
-                                    data-supplier="{{ complaint.getSupplierName() }}">
-                                    <td class="ps-3 align-middle">
-                                        {% if complaint.getComplaintKey() %}
-                                            <code class="text-primary fw-semibold" style="font-size:.78rem;">{{ complaint.getComplaintKey() }}</code>
-                                        {% else %}
-                                            <span class="text-muted">—</span>
-                                        {% endif %}
-                                        <div class="text-muted" style="font-size:.75rem;"><time data-kux-date datetime="{{ complaint.getCreatedAt()|slice(0,10) }}">{{ complaint.getCreatedAt()|slice(0,16)|replace({'T': ' '}) }}</time></div>
-                                    </td>
-                                    <td class="align-middle">
-                                        <span class="fw-semibold d-block">{{ complaint.getSupplierName() }}</span>
-                                        <span class="text-muted d-block text-truncate" style="max-width:15rem; font-size:.78rem;" title="{{ complaint.getMaterialName() }}">{{ complaint.getMaterialName() }}</span>
-                                        {% if complaint.getProductionResponse() %}<p class="kux-complaint-response">{{ complaint.getProductionResponse() }}</p>{% endif %}
-                                        {% if complaint.getSupplierSku() %}
-                                            <span class="text-muted" style="font-size:.72rem;">SKU: {{ complaint.getSupplierSku() }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="align-middle">
-                                        <span class="font-monospace d-block">{{ complaint.getOrderKey() }}</span>
-                                        <span class="text-muted" style="font-size:.78rem;">{{ complaint.getReasonName() }}</span>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {% if complaint.getQty() is not null %}
-                                            {% set unitLower = complaint.getUnitName()|lower %}
-                                            <span class="fw-semibold">
-                                                {% if unitLower in ['pcs', 'g', 'ml'] %}{{ complaint.getQty()|round(0, 'common') }}{% else %}{{ complaint.getQty() }}{% endif %}
-                                            </span>
-                                            {% if complaint.getUnitName() %}
-                                                <div class="text-muted" style="font-size:.75rem;">{{ complaint.getUnitName() }}</div>
-                                            {% endif %}
-                                        {% else %}
-                                            <span class="text-muted">—</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {% set status = complaint.getStatus() %}
-                                        {% if status == 'NEW' %}
-                                            <span class="badge bg-secondary">{{ translations.status_new }}</span>
-                                        {% elseif status == 'IN_REVIEW' %}
-                                            <span class="badge bg-info text-dark">{{ translations.status_in_review }}</span>
-                                        {% elseif status == 'ACCEPTED' %}
-                                            <span class="badge bg-success">{{ translations.status_accepted }}</span>
-                                        {% elseif status == 'REJECTED' %}
-                                            <span class="badge bg-danger">{{ translations.status_rejected }}</span>
-                                        {% else %}
-                                            <span class="badge bg-light text-dark">{{ status }}</span>
-                                        {% endif %}
-                                        <div style="font-size:.72rem;">
-                                            {% if complaint.getUpdatedAt() and complaint.getUpdatedAt() != complaint.getCreatedAt() %}
-                                                <span class="text-muted">{{ complaint.getUpdatedAt()|slice(0,16)|replace({'T': ' '}) }}</span>
-                                            {% else %}
-                                                <span class="text-muted">—</span>
-                                            {% endif %}
-                                        </div>
-                                    </td>
-                                    <td class="text-end pe-3 align-middle">
-                                        {% set attachCount = complaint.getAttachments()|length %}
-                                        {% if attachCount > 0 %}
-                                            <span class="badge bg-light text-dark border me-1">
-                                                <i class="bi bi-paperclip"></i> {{ attachCount }}
-                                            </span>
-                                        {% endif %}
-                                        <button class="btn btn-sm btn-outline-primary"
-                                                onclick="openComplaintDetails({{ complaint.getId() }})">
-                                            <i class="bi bi-eye"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            {% endif %}
-                            {% endfor %}
-                            {% if complaints is empty %}<tr><td colspan="6">{{ translations.no_complaints_found }}</td></tr>{% endif %}
-                            {% if complaints is not empty %}
-                                <tr id="noResultsRow" style="display:none">
-                                    <td colspan="6" class="text-center py-4 text-muted">{{ translations.no_complaints_found }}</td>
-                                </tr>
-                            {% endif %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </div>
+<div class="kux-panel kux-claim-filters">
+    <label>{{ translations.status }}
+        <select class="form-select" id="claimStatus">
+            <option value="all">{{ translations.all }}</option>
+            {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>{{ translations.supplier }}
+        <select class="form-select" id="claimSupplier">
+            <option value="all">{{ translations.all }}</option>
+            {% for supplier in suppliers %}<option value="{{ supplier }}">{{ supplier }}</option>{% endfor %}
+        </select>
+    </label>
 </div>
+
+{% set groups = {'waiting': complaints|filter(c => c.getStatus() in ['NEW','IN_REVIEW']), 'closed': complaints|filter(c => c.getStatus() not in ['NEW','IN_REVIEW'])} %}
+{% for key, group in groups %}
+{% if group %}
+<section class="kux-claim-group">
+    <h2>{{ translations['kux_complaints_' ~ key] }} (<span data-claim-count>{{ group|length }}</span>)</h2>
+    <div class="kux-claims">
+    {% for complaint in group %}
+        {% set status = complaint.getStatus() %}
+        <button type="button" class="kux-claim" data-status="{{ status }}" data-supplier="{{ complaint.getSupplierName() }}" onclick="openComplaintDetails({{ complaint.getId() }})">
+            <span class="kux-claim-head">
+                <strong>{{ complaint.getMaterialName() }}</strong>
+                <span class="kux-status" data-status="{{ status }}">{{ statuses[status] ?? status }}</span>
+            </span>
+            <span>{{ complaint.getReasonName() }}{% if complaint.getQty() is not null %}{% set unit = (complaint.getUnitName() ?? '')|lower|trim %}, {% if unit in ['pcs', 'g', 'ml'] %}{{ complaint.getQty()|round(0, 'common') }}{% else %}{{ complaint.getQty() }}{% endif %} {{ unit == 'pcs' ? (complaint.getQty() < 2 ? translations.complaint_piece_one : translations.complaint_piece_other) : complaint.getUnitName() }}{% endif %}</span>
+            <small>{{ complaint.getSupplierName() }}</small>
+            {% if complaint.getProductionResponse() %}<span>{{ translations.complaint_answer }} « {{ complaint.getProductionResponse() }} »</span>{% endif %}
+            <small>{% if complaint.getComplaintKey() %}{{ complaint.getComplaintKey() }}, {% endif %}<time data-kux-day datetime="{{ complaint.getCreatedAt()|slice(0,10) }}">{{ complaint.getCreatedAt()|slice(0,10) }}</time></small>
+        </button>
+    {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+<p class="kux-panel" id="noResultsRow"{% if complaints is not empty %} hidden{% endif %}>{{ translations.no_complaints_found }}</p>
+<p class="kux-panel">{{ translations.kux_help_claim }} <a href="{{ ROOT }}/deliveries">{{ translations.nav_deliveries }}</a></p>
+
 {# Modal szczegółów reklamacji #}
 <div class="modal fade" id="complaintDetailsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -208,7 +76,11 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label text-muted small mb-1">{{ translations.order_key }}</label>
-                            <div class="font-monospace" id="modalOrderKey"></div>
+                            <div id="modalOrderKey"></div>
+                        </div>
+                        <div class="mb-3" id="modalSkuBlock">
+                            <label class="form-label text-muted small mb-1">{{ translations.complaint_supplier_sku }}</label>
+                            <div id="modalSku"></div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label text-muted small mb-1">{{ translations.requested_action }}</label>
@@ -286,6 +158,7 @@ const complaintsData = {
     complaint_key: {{ complaint.getComplaintKey() ? ('`' ~ complaint.getComplaintKey() ~ '`') : 'null' }},
     supplier_name: `{{ complaint.getSupplierName()|escape('js') }}`,
     material_name: `{{ complaint.getMaterialName()|escape('js') }}`,
+    supplier_sku: `{{ (complaint.getSupplierSku() ?? '')|escape('js') }}`,
     order_key: `{{ complaint.getOrderKey()|escape('js') }}`,
     reason_name: `{{ complaint.getReasonName()|escape('js') }}`,
     qty: {{ complaint.getQty() is not null ? complaint.getQty() : 'null' }},
@@ -330,16 +203,11 @@ const t = {
     compensation_method_credit_note: `{{ translations.compensation_method_credit_note|escape('js') }}`,
     compensation_method_refund: `{{ translations.compensation_method_refund|escape('js') }}`
 };
-let activeStatus = 'all';
-let activeSupplier = 'all';
-function getStatusBadge(status) {
-    const map = {
-        NEW:       `<span class="badge bg-secondary">${t.status_new}</span>`,
-        IN_REVIEW: `<span class="badge bg-info text-dark">${t.status_in_review}</span>`,
-        ACCEPTED:  `<span class="badge bg-success">${t.status_accepted}</span>`,
-        REJECTED:  `<span class="badge bg-danger">${t.status_rejected}</span>`,
-    };
-    return map[status] ?? `<span class="badge bg-light text-dark">${status || '—'}</span>`;
+function getStatusText(status) {
+    const map = { NEW: t.status_new, IN_REVIEW: t.status_in_review, ACCEPTED: t.status_accepted, REJECTED: t.status_rejected };
+    const text = document.createElement('span');
+    text.className = 'kux-status'; text.dataset.status = status; text.textContent = map[status] ?? (status || '—');
+    return text;
 }
 function getMimeIcon(mime) {
     if (!mime) return 'bi-paperclip';
@@ -370,43 +238,22 @@ function labelCompensationMethod(code) {
     return map[code.toUpperCase()] ?? code;
 }
 function applyFilters() {
-    const rows = document.querySelectorAll('#complaintsTable tbody .complaint-row');
-    let visible = 0;
-    rows.forEach(function (row) {
-        const ok = (activeStatus === 'all' || row.dataset.status === activeStatus)
-                && (activeSupplier === 'all' || row.dataset.supplier === activeSupplier);
-        row.hidden = !ok;
-        if (ok) visible++;
-    });
-    for(const heading of document.querySelectorAll('.kux-complaint-group')){
-        let row=heading.nextElementSibling,hasResults=false;
-        while(row?.classList.contains('complaint-row')){hasResults ||= !row.hidden;row=row.nextElementSibling;}
-        heading.hidden=!hasResults;
+    const status = document.getElementById('claimStatus').value, supplier = document.getElementById('claimSupplier').value;
+    let total = 0;
+    for (const group of document.querySelectorAll('.kux-claim-group')) {
+        let visible = 0;
+        for (const card of group.querySelectorAll('.kux-claim')) {
+            card.hidden = !((status === 'all' || card.dataset.status === status) && (supplier === 'all' || card.dataset.supplier === supplier));
+            if (!card.hidden) visible++;
+        }
+        group.querySelector('[data-claim-count]').textContent = visible;
+        group.hidden = visible === 0;
+        total += visible;
     }
-    const nr = document.getElementById('noResultsRow');
-    if (nr) nr.style.display = visible === 0 ? '' : 'none';
-    const badge = document.getElementById('complaintsCount');
-    if (badge) badge.textContent = visible;
+    document.getElementById('noResultsRow').hidden = total > 0;
 }
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.status-badge').forEach(function (el) {
-        el.addEventListener('click', function () {
-            document.querySelectorAll('.status-badge').forEach(b => b.classList.remove('active'));
-            el.classList.add('active');
-            activeStatus = el.dataset.value;
-            applyFilters();
-        });
-    });
-    document.querySelectorAll('.supplier-badge').forEach(function (el) {
-        el.addEventListener('click', function () {
-            document.querySelectorAll('.supplier-badge').forEach(b => b.classList.remove('active'));
-            el.classList.add('active');
-            activeSupplier = el.dataset.value;
-            applyFilters();
-        });
-    });
-    applyFilters();
-});
+for (const id of ['claimStatus', 'claimSupplier']) document.getElementById(id).addEventListener('change', applyFilters);
+applyFilters();
 function openComplaintDetails(id) {
     const c = complaintsData[String(id)];
     if (!c) return;
@@ -418,10 +265,10 @@ function openComplaintDetails(id) {
     document.getElementById('modalQty').textContent          = c.qty !== null
         ? `${formatQty(c.qty, c.unit_name)}${c.unit_name ? ' ' + c.unit_name : ''}`
         : '—';
-    document.getElementById('modalStatus').innerHTML = getStatusBadge(c.status);
-    document.getElementById('modalRequestedAction').innerHTML = c.requested_action
-        ? `<span class="badge bg-secondary">${labelRequestedAction(c.requested_action)}</span>`
-        : `<span class="text-muted fst-italic">${t.not_specified}</span>`;
+    document.getElementById('modalStatus').replaceChildren(getStatusText(c.status));
+    document.getElementById('modalSku').textContent = c.supplier_sku;
+    document.getElementById('modalSkuBlock').hidden = !c.supplier_sku;
+    document.getElementById('modalRequestedAction').textContent = labelRequestedAction(c.requested_action);
     const descEl = document.getElementById('modalDescription');
     if (c.description) { descEl.textContent = c.description; }
     else { descEl.innerHTML = `<span class="text-muted fst-italic">${t.no_description}</span>`; }

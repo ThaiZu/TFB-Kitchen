@@ -153,5 +153,9 @@
   "or_without_lines_one": "{n} order could not be read in detail: its items are not counted.",
   "or_without_lines_other": "{n} orders could not be read in detail: their items are not counted.",
   "or_noscript": "This screen needs JavaScript to show the orders.",
-  "or_max_days": "Period of {n} days at most."
+  "or_max_days": "Period of {n} days at most.",
+  "order_number": "Order #{id}",
+  "order_pickup": "Pickup",
+  "order_total": "Total",
+  "order_price_details": "Prices and VAT"
 }

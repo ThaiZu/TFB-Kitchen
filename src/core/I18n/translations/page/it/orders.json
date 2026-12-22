@@ -153,5 +153,9 @@
   "or_without_lines_one": "{n} ordine non è stato letto in dettaglio: i suoi articoli non sono contati.",
   "or_without_lines_other": "{n} ordini non sono stati letti in dettaglio: i loro articoli non sono contati.",
   "or_noscript": "Questa schermata ha bisogno di JavaScript per mostrare gli ordini.",
-  "or_max_days": "Periodo di {n} giorni al massimo."
+  "or_max_days": "Periodo di {n} giorni al massimo.",
+  "order_number": "Ordine #{id}",
+  "order_pickup": "Ritiro",
+  "order_total": "Totale",
+  "order_price_details": "Prezzi e IVA"
 }

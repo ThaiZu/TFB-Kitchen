@@ -121,5 +121,14 @@
   "ajax_hint": "Zmiany zapisują się automatycznie (AJAX).",
 
   "delete_only_future": "Usunięcie możliwe tylko dla cen z przyszłą datą (dzisiaj < * Obowiązuje od *).",
-  "valid_from_must_be_future": "Data * Obowiązuje od * musi być późniejsza niż dzisiaj (wybierz datę z przyszłości)."
+  "valid_from_must_be_future": "Data * Obowiązuje od * musi być późniejsza niż dzisiaj (wybierz datę z przyszłości).",
+  "order_step_client": "Klient",
+  "order_step_pickup": "Odbiór",
+  "order_which_client": "Który klient?",
+  "order_client_search": "Imię i nazwisko lub telefon",
+  "order_client_none": "Nie znaleziono klienta.",
+  "order_client_more": "Wpisz imię, nazwisko lub numer, aby zobaczyć innych klientów.",
+  "order_create_client": "Utwórz klienta",
+  "order_continue_products": "Dalej do produktów",
+  "order_continue_pickup": "Dalej do odbioru"
 }

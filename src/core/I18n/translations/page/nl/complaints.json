@@ -77,5 +77,9 @@
   "search_clear": "Zoekopdracht wissen",
   "search_none": "Geen geleverd product komt overeen.",
   "search_more": "{count} resultaten: verfijn de zoekopdracht om de andere te zien.",
-  "search_order_result": "Geleverde bestelling"
+  "search_order_result": "Geleverde bestelling",
+  "complaint_piece_one": "stuk",
+  "complaint_piece_other": "stuks",
+  "complaint_answer": "Antwoord:",
+  "complaint_supplier_sku": "Referentie van de leverancier"
 }
