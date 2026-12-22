@@ -17,13 +17,27 @@
 {% block vendor_head %}
     <link rel="stylesheet" href="{{ ROOT }}/assets/vendors/choices.js/choices.min.css">
     <style>
-@media(max-width: 700px) {
-  #productsTable { min-width: 0; }
-  #productsTable tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-bottom: 10px; }
-  #productsTable tbody td:first-child { grid-column: 1 / -1; }
+/* Téléphone et tablette debout : chaque produit devient une fiche. Cinq
+   colonnes n'y tiennent pas, les prix et les noms étaient coupés. */
+@media(max-width: 900px) {
+  #productsTable, #productsTable tbody, #productsTable tfoot { display: block; width: 100%; border: 0; }
   #productsTable thead { display: none; }
-  #productsTable td { min-width: 0; padding: 5px; }
-  #productsTable input { min-width: 0; }
+  #productsTable tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--c-line, rgba(36,26,22,.09)); border-radius: 12px; }
+  #productsTable tfoot tr { margin-bottom: 0; background: var(--c-bg-2, #F4EFE8); }
+  #productsTable td { display: block; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  #productsTable td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: .78rem; font-weight: 700; color: var(--c-muted, #7a7168); }
+  #productsTable input { width: 100%; min-width: 0; }
+  #productsTable .pt-wide { grid-column: 1 / -1; }
+  #productsTable .pt-empty { display: none; }
+  #productsTable .product-name { font-weight: 700; overflow-wrap: anywhere; }
+  #productsTable .choices { margin-bottom: 0; }
+  /* − quantité + sur une seule ligne. */
+  #productsTable .pt-qty { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  #productsTable .pt-qty::before { grid-column: 1 / -1; margin-bottom: -4px; }
+  #productsTable .pt-qty .kux-order-quantity { display: contents; }
+  #productsTable .pt-qty [data-step="-1"] { order: 1; }
+  #productsTable .pt-qty .product-quantity { order: 2; text-align: center; }
+  #productsTable .pt-qty [data-step="1"] { order: 3; }
 }
 
         /* Une sélection multiple ne doit pas être plafonnée en hauteur : on
@@ -277,19 +291,19 @@
                                 <tbody id="productRows"></tbody>
                                 <tfoot>
                                     <tr>
-                                        <td>
+                                        <td class="pt-wide" data-label="{{ translations.product }}">
                                             <select class="form-select" id="productSelect">
                                                 <option value="">{{ translations.select_product }}</option>
                                             </select>
                                         </td>
-                                        <td>
+                                        <td data-label="{{ translations.quantity }}">
                                             <input type="number" class="form-control" id="productQty" min="1" value="1">
                                         </td>
-                                        <td>
+                                        <td data-label="{{ translations.unit_price_short }}">
                                             <input type="number" class="form-control" id="productPrice" step="0.01" readonly>
                                         </td>
-                                        <td></td>
-                                        <td>
+                                        <td class="pt-empty"></td>
+                                        <td class="pt-wide">
                                             <button type="button" class="btn btn-add-row w-100" id="addProductBtn">
                                                 <i class="bi bi-plus-lg me-1"></i>{{ translations.add }}
                                             </button>
@@ -581,14 +595,14 @@
 
         const row = document.createElement('tr');
         row.innerHTML = `
-            <td>
+            <td class="pt-wide">
                 <input type="hidden" class="product-id" value="${productId}">
                 <span class="product-name"></span>
             </td>
-            <td><input type="number" class="form-control product-quantity" value="${quantity}" readonly><div class="kux-order-quantity"><button type="button" class="btn btn-outline-secondary" data-step="-1">−</button><button type="button" class="btn btn-outline-secondary" data-step="1">+</button></div></td>
-            <td><input type="number" class="form-control product-price" value="${unitPrice.toFixed(2)}" readonly></td>
-            <td><input type="number" class="form-control product-total" value="${(unitPrice * quantity).toFixed(2)}" readonly></td>
-            <td><button type="button" class="btn-row-remove remove-row" aria-label="{{ translations.remove }}"><i class="bi bi-trash"></i></button></td>
+            <td class="pt-wide pt-qty" data-label="{{ translations.quantity }}"><input type="number" class="form-control product-quantity" value="${quantity}" readonly><div class="kux-order-quantity"><button type="button" class="btn btn-outline-secondary" data-step="-1">−</button><button type="button" class="btn btn-outline-secondary" data-step="1">+</button></div></td>
+            <td data-label="{{ translations.unit_price_short }}"><input type="number" class="form-control product-price" value="${unitPrice.toFixed(2)}" readonly></td>
+            <td data-label="{{ translations.total_price_short }}"><input type="number" class="form-control product-total" value="${(unitPrice * quantity).toFixed(2)}" readonly></td>
+            <td class="pt-wide"><button type="button" class="btn-row-remove remove-row" aria-label="{{ translations.remove }}"><i class="bi bi-trash"></i></button></td>
         `;
 
         row.querySelector('.product-name').textContent=productName;
