@@ -6,6 +6,7 @@ use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Repositories\Order\OrderRepository;
 use App\Kitchen\app\Services\Knowledge\Product\ProductService;
 use App\Kitchen\core\Support\GlobalRegistry;
+use App\Kitchen\core\Support\ShiftSession;
 
 class OrderService
 {
@@ -147,8 +148,23 @@ class OrderService
 
     public function insert(array $data): array
     {
-        $data['id_shop'] = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
-        return $this->orderRepository->insert($data);
+        $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
+        $data['id_shop'] = $shopId;
+
+        // La personne en service prend la commande. Son identité vient de la
+        // session signée, jamais du navigateur.
+        unset($data['id_accepting_employee']);
+        $shift = $shopId > 0 ? ShiftSession::current($shopId) : null;
+        if ($shift !== null) {
+            $data['id_accepting_employee'] = (int)$shift['id'];
+        }
+
+        $response = $this->orderRepository->insert($data);
+        if (!($response['success'] ?? false)) {
+            $response['without_shift'] = $shift === null;
+        }
+
+        return $response;
     }
 
     public function update(int $id, array $data): array

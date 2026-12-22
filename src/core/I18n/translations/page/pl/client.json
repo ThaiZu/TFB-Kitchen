@@ -70,6 +70,7 @@
   "select_client_required": "Wybierz klienta.",
   "select_product_required": "Dodaj przynajmniej jeden produkt.",
   "order_add_error": "Nie udało się zapisać zamówienia.",
+  "order_shift_hint": "Rozpocznij zmianę i spróbuj ponownie.",
 
   "filter_and_search": "Filtruj i wyszukuj",
   "all_categories": "Wszystkie kategorie",

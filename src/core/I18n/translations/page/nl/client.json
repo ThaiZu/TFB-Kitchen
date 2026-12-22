@@ -64,6 +64,7 @@
   "select_client_required": "Selecteer een klant.",
   "select_product_required": "Voeg minstens één product toe.",
   "order_add_error": "De bestelling kon niet worden opgeslagen.",
+  "order_shift_hint": "Start uw dienst en probeer het opnieuw.",
   "filter_and_search": "Filteren en zoeken",
   "all_categories": "Alle categorieën",
   "search_placeholder": "Product zoeken...",

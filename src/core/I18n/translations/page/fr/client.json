@@ -64,6 +64,7 @@
   "select_client_required": "Sélectionnez un client.",
   "select_product_required": "Ajoutez au moins un produit.",
   "order_add_error": "Impossible d'enregistrer la commande.",
+  "order_shift_hint": "Commencez le service avec votre nom, puis réessayez.",
   "filter_and_search": "Filtrer et rechercher",
   "all_categories": "Toutes les catégories",
   "search_placeholder": "Rechercher un produit...",
