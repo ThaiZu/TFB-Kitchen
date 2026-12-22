@@ -52,6 +52,8 @@
   "invalid_date": "Podaj prawidłową datę i godzinę, nie późniejszą niż teraz.",
   "no_mapped_items": "Brak produktów, które można przyjąć. Uzupełnij powiązania w Panelu.",
   "save_failed": "Nie udało się przyjąć dostawy. Sprawdź ilości i spróbuj ponownie.",
+  "invalid_package": "Produkt z tej dostawy ma opakowanie (jednostka lub ilość w kartonie) niezgodne z katalogiem. Ilości są w porządku. Poproś kierownika o poprawienie katalogu.",
+  "invalid_package_products": "Dotyczy produktów:",
   "status_NEW": "Nowe",
   "status_IN_TRANSIT": "W drodze",
   "status_DELIVERED": "Przyjęte",

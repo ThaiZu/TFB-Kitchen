@@ -52,6 +52,8 @@
   "invalid_date": "Enter a valid date and time, no later than now.",
   "no_mapped_items": "There are no products that can be received. Complete the catalogue mappings in Panel.",
   "save_failed": "Could not receive the delivery. Check quantities and try again.",
+  "invalid_package": "A product in this delivery has a package (unit or quantity per case) that does not match the catalogue. The quantities are not the problem. Ask your manager to fix the catalogue.",
+  "invalid_package_products": "Products concerned:",
   "status_NEW": "New",
   "status_IN_TRANSIT": "In transit",
   "status_DELIVERED": "Received",

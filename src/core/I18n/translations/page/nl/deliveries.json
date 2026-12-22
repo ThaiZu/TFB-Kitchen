@@ -52,6 +52,8 @@
   "invalid_date": "Voer een geldige datum en tijd in, niet later dan nu.",
   "no_mapped_items": "Geen producten beschikbaar voor ontvangst. Vul de koppelingen in Panel aan.",
   "save_failed": "Ontvangst mislukt. Controleer de aantallen en probeer opnieuw.",
+  "invalid_package": "Een product in deze levering heeft een verpakking (eenheid of aantal per doos) die niet overeenkomt met de catalogus. De aantallen zijn niet het probleem. Vraag je verantwoordelijke om de catalogus aan te passen.",
+  "invalid_package_products": "Betrokken producten:",
   "status_NEW": "Nieuw",
   "status_IN_TRANSIT": "Onderweg",
   "status_DELIVERED": "Ontvangen",

@@ -52,6 +52,8 @@
   "invalid_date": "Saisissez une date et une heure valides, au plus tard maintenant.",
   "no_mapped_items": "Aucun produit ne peut être réceptionné. Complétez les correspondances dans Panel.",
   "save_failed": "Échec de la réception. Vérifiez les quantités et réessayez.",
+  "invalid_package": "Un produit de cette livraison a un conditionnement (unité ou nombre par carton) qui ne correspond pas au catalogue. Les quantités ne sont pas en cause. Prévenez le responsable pour corriger le catalogue.",
+  "invalid_package_products": "Produits concernés :",
   "status_NEW": "Nouvelle",
   "status_IN_TRANSIT": "En transit",
   "status_DELIVERED": "Réceptionnée",

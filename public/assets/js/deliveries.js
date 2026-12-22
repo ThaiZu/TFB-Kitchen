@@ -283,6 +283,12 @@
             if(['ORDER_ALREADY_DELIVERED','DELIVERY_ORDER_CLOSED'].includes(reason)){uncertain=true;dirty=false;window.location.replace(`${root}/deliveries/${order.id}`);return;}
             if(reason==='DELIVERY_SHIPMENT_UPDATED'){lockForCheck(m.shipment_updated);return;}
             if(reason.startsWith('KITCHEN_SHIFT_')){fieldset.disabled=true;show(m.shift_required);check.hidden=false;window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));return;}
+            if(reason==='INVALID_MATERIAL_PACKAGE_UNIT_OR_SIZE'){
+                // A catalogue package problem, not a quantity one. Name the products once the API lists them.
+                const items=Array.isArray(result.errors?.invalid_packages)?result.errors.invalid_packages:[];
+                const names=[...new Set(items.map(item=>String(item?.material_name||item?.name||item?.supplier_sku||'').trim()).filter(Boolean))];
+                fieldset.disabled=false;show(m.invalid_package+(names.length?` ${m.invalid_package_products} ${names.join(', ')}.`:''));return;
+            }
             // Show the API refusal code with the generic message, so an unexpected refusal can be traced.
             const code=/^[A-Z0-9_]{1,64}$/.test(reason)?` (${reason})`:` (HTTP ${response.status})`;
             fieldset.disabled=false;show(reason==='INVALID_DELIVERY_DATE'?m.invalid_date:reason==='DELIVERY_NO_MAPPED_ITEMS'?m.no_mapped_items:m.save_failed+code);
