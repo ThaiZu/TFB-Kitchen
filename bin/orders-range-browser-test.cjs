@@ -20,6 +20,9 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    const cards=()=>page.locator('.or-ord').count();
    await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');
    await page.locator('.or-ord').first().waitFor();
+   const annotated = page.locator('.or-ord').filter({hasText:'Sac papier <b>test</b>'});
+   assert.equal(await annotated.count(),1);
+   assert.ok((await annotated.innerText()).includes('Sans <i>sucre</i>'));
 
    // Sans filtre : toutes les commandes, les 8 jours, le compte des commandes non lues.
    assert.equal(await cards(),5);assert.equal(await page.locator('.or-dt').count(),8);assert.equal(await page.locator('.or-day').count(),8);checks+=3;

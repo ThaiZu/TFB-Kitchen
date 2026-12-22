@@ -121,10 +121,11 @@ class OrderRangeBook
                     ];
                 }
 
-                // Deux lignes du même produit dans une commande n'en font qu'une.
+                // Ne regrouper que les lignes avec la même consigne.
+                $note = trim((string)$line->getNote());
                 $found = false;
                 foreach ($lines as &$existing) {
-                    if ($existing['p'] === $key) {
+                    if ($existing['p'] === $key && ($existing['note'] ?? '') === $note) {
                         $existing['q'] = round($existing['q'] + $quantity, 3);
                         $found = true;
                         break;
@@ -132,7 +133,7 @@ class OrderRangeBook
                 }
                 unset($existing);
                 if (!$found) {
-                    $lines[] = ['p' => $key, 'q' => round($quantity, 3)];
+                    $lines[] = ['p' => $key, 'q' => round($quantity, 3)] + ($note === '' ? [] : ['note' => $note]);
                 }
             }
 
@@ -142,6 +143,7 @@ class OrderRangeBook
                 'date'   => $date,
                 'time'   => $time,
                 'client' => $order->getClientName(),
+                'comment' => $order->getComment(),
                 'phone'  => $order->getClientPhone(),
                 'b2b'    => $order->isB2B(),
                 'status' => in_array($status, ['new', 'in_production', 'completed', 'picked_up', 'unpicked'], true) ? $status : 'unknown',

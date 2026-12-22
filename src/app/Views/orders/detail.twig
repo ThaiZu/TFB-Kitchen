@@ -58,13 +58,15 @@
     {% endif %}
 
     {% if order.getComment() %}
-    <div class="kux-panel"><span class="kux-label">{{ translations.order_comment }}</span><strong class="kux-comment">{{ order.getComment() }}</strong></div>
+    <div class="kux-panel"><span class="kux-label">{{ translations.order_comment }}</span><strong class="kux-comment">{{ order.getComment()|e }}</strong></div>
     {% endif %}
 
     <ul class="kux-panel kux-lines">
         {% for product in order.getProducts() %}
         <li>
-            <span><strong>{{ product.getQuantity() }}{% if not product.isPieceBased() %} {{ translations.unit_kg }}{% endif %} ×</strong> {{ product.getName() ?? translations.not_available }}</span>
+            <span><strong>{{ product.getQuantity() }}{% if not product.isPieceBased() %} {{ translations.unit_kg }}{% endif %} ×</strong> {{ product.getName() ?? translations.not_available }}
+                {% if product.getNote() is not empty %}<small class="d-block text-break">{{ product.getNote()|e }}</small>{% endif %}
+            </span>
             <span>{% if product.getTotalGrossValueAfterDiscount() is not null %}{{ f.money(product.getTotalGrossValueAfterDiscount()) }}{% else %}{{ translations.not_available }}{% endif %}</span>
         </li>
         {% else %}
