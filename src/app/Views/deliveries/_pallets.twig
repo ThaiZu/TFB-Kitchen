@@ -1,0 +1,108 @@
+{% set delivery = order.delivery %}
+{% set document_label = delivery.document_type == 'INVOICE' ? translations.invoice : 'WDT' %}
+{% set pending = delivery.pallets|filter(p => p.status == 'PENDING') %}
+{% set recoverable = delivery.pallets|filter(p => p.can_recover) %}
+{% set can_edit = order.status not in ['CANCELLED', 'ARCHIVED'] and ((order.can_receive and pending|length) or recoverable|length) %}
+{% set loose_only = delivery.pallets|length == 1 and delivery.pallets[0].pallet_id == 'loose' %}
+{% set initial = (pending|first).pallet_id ?? (recoverable|first).pallet_id ?? (delivery.pallets|first).pallet_id ?? '' %}
+<section class="dl-heading">
+    <div><h1>{{ order.supplier_name }}</h1>
+        <p>{% include 'deliveries/_document.twig' %} · {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}<br>
+        {{ translations.source_orders }} {{ delivery.order_keys|join(', ') }}</p>
+    </div>
+</section>
+{% if can_edit and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
+<p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
+<a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
+{% if not loose_only %}{% include 'deliveries/_scanner.twig' %}{% endif %}
+
+<div id="dlManifest" data-revision="{{ order.shipment_revision }}" data-shipment="{{ delivery.shipment_key }}">
+    <div class="dl-progress">
+        <strong>{{ attribute(translations, 'status_' ~ delivery.status) }}</strong>
+        {% if not loose_only %}
+        <span>{{ translations.pallets_label }} {{ delivery.received }}/{{ delivery.total }}</span>
+        <progress value="{{ delivery.received }}" max="{{ delivery.total }}" aria-label="{{ translations.pallets_label }}"></progress>
+        {% endif %}
+    </div>
+    {% if not loose_only %}
+    <div id="dlPallet" class="dl-pallet-filter" role="group" aria-label="{{ translations.pallet_preview }}">
+    {% for pallet in delivery.pallets %}
+        <button type="button" data-value="{{ pallet.pallet_id }}" aria-pressed="{{ pallet.pallet_id == initial ? 'true' : 'false' }}">
+            <strong>{{ pallet.pallet_id == 'loose' ? translations.unassigned_pallet : translations.pallet ~ ' ' ~ pallet.pallet_id }}</strong>
+            <small>{{ attribute(translations, 'status_' ~ pallet.status) }}</small>
+        </button>
+    {% endfor %}
+    </div>
+    {% endif %}
+    <form id="dlForm" novalidate>
+    <fieldset>
+    {% for pallet in delivery.pallets %}
+        {% set recover = pallet.status == 'MISSING' and pallet.can_recover %}
+        {% set editable = can_edit and has_shift and ((order.can_receive and pallet.status == 'PENDING') or recover) %}
+        {% set loose = pallet.pallet_id == 'loose' %}
+        <section class="dl-pallet-panel" data-id="{{ pallet.pallet_id }}" data-status="{{ pallet.status }}"
+            {% if editable %}data-editable{% endif %} {% if pallet.pallet_id != initial %}hidden{% endif %}>
+            <header>
+                <h2>{{ loose ? translations.unassigned_pallet : translations.pallet ~ ' ' ~ pallet.pallet_id }}</h2>
+                <span>{{ attribute(translations, 'status_' ~ pallet.status) }}</span>
+                {% if pallet.received_at or pallet.employee %}
+                <strong>{{ pallet.employee }} · {{ pallet.received_at ? pallet.received_at|date('d.m.Y H:i') : '—' }}</strong>
+                {% endif %}
+                {% if editable and not recover and not loose %}
+                <button class="dl-button" type="button" data-action="missing">{{ translations.missing }}</button>
+                {% endif %}
+            </header>
+            {% if pallet.note %}<p>{{ pallet.note }}</p>{% endif %}
+            {% if recover and editable %}<p class="dl-notice">{{ translations.found_hint }}</p>{% endif %}
+            <div class="dl-lines">
+            {% for category,lines in pallet.categories %}
+                <div class="dl-group">
+                {% if category or pallet.categories|length > 1 %}<h3 class="dl-group-title">{{ category ?: translations.uncategorized }}</h3>{% endif %}
+                {% for line in lines %}{% include 'deliveries/_line.twig' with {is_pallet: true} %}{% endfor %}
+                </div>
+            {% endfor %}
+            </div>
+            {% for extra in pallet.extras ?? [] %}
+                <p>{{ translations.extra }} · {{ extra.name }} × {{ extra.quantity }} · {{ translations.no_stock }}</p>
+            {% endfor %}
+            {% if editable %}
+            <div class="dl-extras"></div>
+            <button type="button" class="dl-button" data-add>+ {{ translations.extra }}</button>
+            {% endif %}
+        </section>
+    {% endfor %}
+    {% if can_edit and has_shift %}
+        <label id="dlNoteField">{{ translations.receipt_note }}<textarea id="dlNote" rows="2" maxlength="1000"></textarea></label>
+        <div class="dl-actions">
+            <button class="dl-button dl-primary" type="button" id="dlSave" data-action="receive">{{ loose_only ? translations.confirm_receipt : translations.receive_pallet }}</button>
+            <button class="dl-button" type="button" id="dlFound" data-action="found" hidden>{{ translations.found }}</button>
+            {% if pending|length > 1 %}
+            <button class="dl-button" type="button" data-action="all">{{ translations.receive_remaining }} ({{ pending|length }})</button>
+            {% endif %}
+        </div>
+    {% endif %}
+    </fieldset>
+    </form>
+</div>
+
+{% if can_edit and has_shift %}
+<template id="dlExtra">
+    <div class="dl-extra">
+        <label>{{ translations.product_col }}<input type="text" required maxlength="200" pattern=".*\S.*"></label>
+        <label>{{ translations.received }}<input type="number" inputmode="numeric" min="1" max="99999999" step="1" value="1" required></label>
+        <button class="dl-button" type="button" data-remove>{{ translations.remove_extra }}</button>
+        <small>{{ translations.no_stock }}</small>
+    </div>
+</template>
+<dialog id="dlConfirm" aria-labelledby="dlConfirmTitle">
+    <h2 id="dlConfirmTitle"></h2>
+    <p id="dlConfirmText"></p>
+    <ul id="dlIssues"></ul>
+    <div class="dl-dialog-actions">
+        <button id="dlCancel" class="dl-button" type="button" autofocus>{{ translations.cancel_receipt }}</button>
+        <button id="dlWithout" class="dl-button" type="button">{{ translations.without_claims }}</button>
+        <button id="dlConfirmSave" class="dl-button dl-primary" type="button"></button>
+    </div>
+</dialog>
+{% endif %}
+<script type="application/json" id="dlData">{{ {root: ROOT, id: order.id, messages: translations}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>

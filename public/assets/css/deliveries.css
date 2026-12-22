@@ -105,3 +105,37 @@
 .dl-pallet-scan input { min-height:48px; min-width:8rem; flex:1 1 10rem; width:auto; }
 #dlCamera { max-width:min(32rem,94vw); border:none; border-radius:12px; }
 #dlCamera video { width:100%; max-height:60vh; display:block; margin-bottom:12px; }
+
+/* Grouped documents */
+.dl-order > span, .dl-heading p, #dlManifest, #dlConfirm { overflow-wrap:anywhere; }
+.dl-progress, .dl-pallet-panel header, .dl-damage {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+}
+.dl-progress { margin:16px 0; color:#403831; }
+.dl-progress progress { accent-color:#245c31; height:12px; }
+.dl-pallet-panel header { margin:16px 0 10px; }
+.dl-pallet-panel h2 { font-size:1.2rem; font-weight:800; margin:0; }
+.dl-pallet-panel header .dl-button { margin-left:auto; }
+.dl-pallet-panel .dl-button[data-add] { margin-top:12px; }
+.dl-damage { grid-column:1/-1; justify-content:flex-end; font-size:.9rem; color:#5f544a; order:2; }
+.dl-extra input, .dl-damage input, #dlNote {
+  width:100%; min-width:0; min-height:46px; padding:8px 12px; border:1px solid #cfc5bb;
+  border-radius:10px; background:white; color:#302923; font:inherit;
+}
+.dl-damage input { max-width:110px; }
+.dl-extra { display:grid; grid-template-columns:2fr 1fr auto; align-items:end; gap:8px; margin-top:14px; }
+.dl-extra small { grid-column:1/-1; color:#9a4e00; }
+.dl-extra label, #dlNoteField { display:grid; gap:4px; font-size:.9rem; font-weight:600; min-width:0; }
+#dlNoteField { margin-top:16px; }
+#dlManifest .dl-actions { flex-wrap:wrap; justify-content:flex-end; }
+#dlManifest .dl-actions button { min-width:0; font-size:.95rem; }
+#dlIssues:has(label) { padding:0; list-style:none; }
+#dlIssues label { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid #ded7cf; cursor:pointer; }
+#dlIssues input { width:24px; height:24px; flex:none; accent-color:var(--c-primary,#8d1d2c); }
+@media(max-width:600px) {
+  .dl-extra { grid-template-columns:1fr 1fr; }
+  .dl-extra label:first-child { grid-column:1/-1; }
+  #dlManifest .dl-actions .dl-button { flex:1 1 0; padding:8px; }
+  #dlConfirm .dl-dialog-actions .dl-button { width:100%; }
+  .dl-pallet-panel header .dl-button { margin-left:0; }
+}

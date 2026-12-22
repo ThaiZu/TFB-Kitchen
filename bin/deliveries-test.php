@@ -118,4 +118,99 @@ foreach (['index'=>['orders'=>[$ready]],'receive'=>['order'=>$preparing]] as $vi
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/deliveries'],['GET','/deliveries/40'],['POST','/ajax/deliveries/40/receive']] as [$method,$path])$expect($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Registered route '.$path);
+// Grouped documents use the same routes. A line belongs to exactly one pallet.
+$longId='900719925474099312345';
+$document=array_replace($order,[
+    'product_count'=>4,'pack_count'=>10,
+    'delivery'=>[
+        'document_type'=>'WDT','shipment_key'=>'shipment-a','wdt_number'=>'WDT-13',
+        'order_keys'=>['SO-1','SO-2'],'status'=>'PARTIALLY_RECEIVED','received'=>1,'total'=>4,
+        'pallets'=>[
+            ['pallet_id'=>'123','status'=>'PENDING'],
+            ['pallet_id'=>$longId,'status'=>'PENDING'],
+            ['pallet_id'=>'456','status'=>'RECEIVED','employee'=>'Ada','received_at'=>'2026-11-03 09:45:00','note'=>'<mark>ok</mark>','extras'=>[['name'=>'Butter','quantity'=>1]]],
+            ['pallet_id'=>'789','status'=>'MISSING','can_recover'=>true],
+        ],
+    ],
+]);
+$document['lines']=[];
+foreach ($document['delivery']['pallets'] as $i=>$pallet) {
+    $document['lines'][]=array_replace($order['lines'][0],[
+        'name'=>'Product '.($i+1),'key'=>str_repeat(chr(97+$i),64),'pallet_id'=>$pallet['pallet_id'],
+        'ordered'=>$i+1,'declared'=>$i+1,'quantity'=>$i===3 ? 0 : $i+1,'damaged'=>$i===2 ? 1 : 0,
+    ]);
+}
+$input=[
+    'action'=>'receive','pallet_id'=>$longId,'shipment_revision'=>3,
+    'quantities'=>[str_repeat('b',64)=>2],'damaged'=>[str_repeat('b',64)=>1],
+    'claims'=>[],'extras'=>[['pallet_id'=>$longId,'name'=>'Tea','quantity'=>1,'claim'=>true]],'note'=>'Ok',
+];
+$unsafe=$input+['shop_id'=>123,'employee'=>123];
+$unsafe['extras'][0]+=['price'=>99,'material_id'=>12];
+$service->receive(40,$unsafe);
+$expect(end($repository->writes)==[7,40,$input],'Grouped receipt uses signed context and strips untrusted extra fields');
+$expect($service->receive(40,['quantities'=>[['employee'=>1]]])['code']===422,'Nested quantities rejected');
+$wire=new class extends App\Kitchen\core\Http\ApiClient {
+    public function __construct(){}
+    public function post($endpoint,$data):array{return ['json'=>json_encode($data)];}
+};
+$numeric=(new DeliveryRepository($wire))->receive(7,40,[
+    'action'=>'receive','quantities'=>['0'=>4],'damaged'=>['0'=>1],'claims'=>['0'],
+]);
+$expect($numeric['json']==='{"action":"receive","quantities":{"0":4},"damaged":{"0":1},"claims":["0"]}','Line key 0 remains a string on the wire');
+$one=$document;
+$one['delivery']['pallets'][0]=array_replace($document['delivery']['pallets'][2],['pallet_id'=>'123']);
+$one['delivery']['received']=2;
+$done=$one;
+$done['delivery']['pallets'][1]=array_replace($document['delivery']['pallets'][2],['pallet_id'=>$longId]);
+$done['delivery']['received']=3;
+$done['delivery']['status']='RECEIVED_WITH_ISSUES';
+$done['can_receive']=false;
+$found=$done;
+$found['delivery']['pallets'][3]=array_replace($document['delivery']['pallets'][2],['pallet_id'=>'789']);
+$found['delivery']['received']=4;
+$found['lines'][3]['quantity']=4;
+$resolved=$done;
+$resolved['delivery']['pallets'][3]=['pallet_id'=>'789','status'=>'MISSING_RESOLVED','can_recover'=>false];
+$missing=$document;
+$missing['delivery']['pallets'][0]=['pallet_id'=>'123','status'=>'MISSING','can_recover'=>true];
+$invoice=$document;
+$invoice['delivery']=array_replace($invoice['delivery'],[
+    'document_type'=>'INVOICE','status'=>'IN_TRANSIT','received'=>0,'total'=>1,'pallets'=>[['pallet_id'=>'loose','status'=>'PENDING']],
+]);
+$invoice['lines']=[array_replace($document['lines'][0],['pallet_id'=>'loose','key'=>'0'])];
+
+foreach (['pl','en','fr','nl','it'] as $lang) {
+    GlobalRegistry::set('lang_code',$lang);
+    $fixtures=['grouped'=>$document,'invoice'=>$invoice,'resolved'=>$resolved];
+    if ($lang==='pl') $fixtures+=['one'=>$one,'done'=>$done,'found'=>$found,'missing'=>$missing,'unsigned'=>$document];
+    foreach ($fixtures as $name=>$fixture) {
+        $repository->order=$fixture;
+        $data=$service->screen(40);
+        if ($name==='unsigned') $data['has_shift']=false;
+        ob_start();
+        $container->get(Controller::class)->view('deliveries/receive',$base+$data);
+        $html=ob_get_clean();
+        if ($lang==='pl') file_put_contents($dir.'/'.$name.'.html',$html);
+        $expect(!str_contains($html,'<mark>ok</mark>'),'Pallet notes escaped');
+        if (in_array($name,['unsigned','resolved','found'],true)) {
+            $expect(!str_contains($html,'id="dlSave"')&&!str_contains($html,'class="dl-stepper"'),'Read-only pallets have no action or quantity controls');
+        }
+        if ($name==='grouped') {
+            $expect(str_contains($html,'WDT-13')&&str_contains($html,'SO-1, SO-2'),'Source orders visible');
+            $expect(str_contains($html,'Ada · 03.11.2026 09:45')&&str_contains($html,'Butter'),'Employee, timestamp and unlisted items visible');
+            $expect(substr_count($html,'class="dl-stepper"')===3,'Only pending and recoverable lines editable');
+            $expect(str_contains($html,'data-value="'.$longId.'"'),'String pallet IDs preserved');
+            $expect(!str_contains($html,'id="dlDate"'),'Grouped receipts use server timestamp');
+        }
+    }
+    ob_start();
+    $container->get(Controller::class)->view('deliveries/index',$base+[
+        'available'=>true,'orders'=>[$document,array_replace($done,['id'=>42])],
+    ]);
+    $html=ob_get_clean();
+    $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
+    $expect($xpath->query('//*[@id="kux-section-incoming"]//a[@href="'.ROOT.'/deliveries/40"]')->length===1,'Partial receipt stays incoming');
+    $expect($xpath->query('//*[@id="kux-section-received"]//a[@href="'.ROOT.'/deliveries/42"]')->length===1,'Completed with issues shown in received');
+}
 echo "Kitchen deliveries: $checks checks PASS\n";

@@ -13,7 +13,24 @@ class DeliveryService
         $shop=$this->shop();
         $result=$shop>0 ? ($order===null ? $this->repository->recent($shop) : $this->repository->detail($shop,$order)) : [];
         $detail=$order!==null ? ($result['data'] ?? null) : null;
-        if (is_array($detail) && is_array($detail['lines'] ?? null)) $detail['line_groups']=$this->groups($shop,$detail['lines']);
+        if (is_array($detail) && is_array($detail['lines'] ?? null)) {
+            $groups=$this->groups($shop,$detail['lines']);
+            if (isset($detail['delivery'])) {
+                // Preserve both the WDT pallet number (including very long IDs) and
+                // the original position used for field IDs across categories.
+                $byPallet=[];
+                foreach ($groups as $group) {
+                    foreach ($group['lines'] as $line) {
+                        $byPallet[$line['pallet_id'] ?? 'loose'][$group['name']][]=$line;
+                    }
+                }
+                foreach ($detail['delivery']['pallets'] as $i=>$pallet) {
+                    $detail['delivery']['pallets'][$i]['categories']=$byPallet[$pallet['pallet_id']] ?? [];
+                }
+            } else {
+                $detail['line_groups']=$groups;
+            }
+        }
         return [
             'available'=>($result['success'] ?? false)===true,
             'orders'=>$order===null ? ($result['data'] ?? []) : [],
@@ -26,7 +43,25 @@ class DeliveryService
         $shop=$this->shop(); $shift=$shop>0 ? ShiftSession::current($shop) : null;
         if (!$shift) return ['success'=>false,'code'=>403,'reason'=>'KITCHEN_SHIFT_REQUIRED'];
         // Do not forward browser-supplied employee IDs, prices or material IDs.
-        $payload=array_intersect_key($input,array_flip(['shipment_revision','delivered_on','quantities','confirm_exclude_unmapped_products']));
+        $payload=array_intersect_key($input,array_flip([
+            'shipment_revision','delivered_on','confirm_exclude_unmapped_products',
+            'action','pallet_id','note','confirm_missing',
+        ]));
+        $invalid=['success'=>false,'code'=>422,'reason'=>'INVALID_DELIVERY_LINES'];
+        if (array_filter($payload,'is_array')) return $invalid;
+        foreach (['quantities','damaged','claims','pallet_notes'] as $key) {
+            if (!array_key_exists($key,$input)) continue;
+            if (!is_array($input[$key]) || array_filter($input[$key],'is_array')) return $invalid;
+            $payload[$key]=$input[$key];
+        }
+        if (array_key_exists('extras',$input)) {
+            if (!is_array($input['extras']) || !array_is_list($input['extras'])) return $invalid;
+            $payload['extras']=[];
+            foreach ($input['extras'] as $extra) {
+                if (!is_array($extra) || array_filter($extra,'is_array')) return $invalid;
+                $payload['extras'][]=array_intersect_key($extra,array_flip(['pallet_id','name','quantity','claim']));
+            }
+        }
         $result=$this->repository->receive($shop,$order,$payload);
         if (!($result['success'] ?? false)) return [
             'success'=>false,'code'=>((int)($result['code'] ?? 0)>=400 && (int)$result['code']<=599) ? (int)$result['code'] : 502,
