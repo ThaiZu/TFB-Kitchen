@@ -200,6 +200,14 @@
                 <details class="kux-panel"><summary>{{ translations.quick_add_client }}</summary>
                 <form id="createClientForm" class="d-grid gap-3">
                     <div>
+                        <label class="form-label fw-semibold" for="clientSurname">{{ translations.client_last_name }}</label>
+                        <input type="text" class="form-control form-control-lg" id="clientSurname" name="surname" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold" for="clientName">{{ translations.client_first_name }}</label>
+                        <input type="text" class="form-control form-control-lg" id="clientName" name="name" autocomplete="off" autocapitalize="words" placeholder="{{ translations.optional_placeholder }}">
+                    </div>
+                    <div>
                         <label class="form-label fw-semibold" for="clientPhone">{{ translations.client_phone }}</label>
                         <input type="tel" class="form-control form-control-lg" id="clientPhone" name="phone" required autocomplete="tel" placeholder="+32 …">
                     </div>
@@ -469,7 +477,8 @@
             return;
         }
 
-        selectedClientLabel.innerHTML = `<i class="bi bi-person-circle"></i><span>${getClientLabel(selected)}</span>`;
+        selectedClientLabel.innerHTML = `<i class="bi bi-person-circle"></i><span></span>`;
+        selectedClientLabel.querySelector('span').textContent = getClientLabel(selected);
     }
 
     function getProductPrice(product) {
@@ -684,6 +693,8 @@
         e.preventDefault();
         clearMessage(clientFormMessage);
 
+        const surname = document.getElementById('clientSurname').value.trim();
+        const name = document.getElementById('clientName').value.trim();
         const phone = document.getElementById('clientPhone').value.trim();
         const email = document.getElementById('clientEmail').value.trim();
 
@@ -695,8 +706,8 @@
         const payload = {
             id_main_shop: shopId,
             is_b2b: 0,
-            name: '',
-            surname: '',
+            name,
+            surname,
             company_name: '',
             tax_number: '',
             can_deferral: 0,
@@ -730,14 +741,16 @@
         b2cClients.push({
             id: insertedId,
             is_b2b: 0,
-            name: '',
-            surname: '',
+            name,
+            surname,
             company_name: '',
             tax_number: '',
             phone,
             email
         });
 
+        document.getElementById('clientSurname').value = '';
+        document.getElementById('clientName').value = '';
         document.getElementById('clientPhone').value = '';
         document.getElementById('clientEmail').value = '';
         initClientChoices(String(insertedId));
