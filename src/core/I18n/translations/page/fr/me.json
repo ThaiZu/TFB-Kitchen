@@ -48,5 +48,8 @@
   "device_token_clear": "Effacer le jeton de cette tablette",
   "webshop_no_token": "Aucun jeton d'appareil n'est enregistré sur cette tablette.",
   "webshop_bad_token": "Le jeton enregistré n'a pas la forme attendue — vérifiez qu'il a été collé en entier, sans espace.",
-  "webshop_revoked": "Le jeton de cette tablette a été révoqué depuis le back-office. Aucune donnée n'est affichée."
+  "webshop_revoked": "Le jeton de cette tablette a été révoqué depuis le back-office. Aucune donnée n'est affichée.",
+  "sound_on": "Activé",
+  "sound_off": "Désactivé",
+  "logout_tablet": "Déconnexion de la tablette"
 }

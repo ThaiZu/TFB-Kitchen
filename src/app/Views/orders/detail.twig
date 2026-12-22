@@ -12,414 +12,114 @@
     <script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>
 {% endblock %}
 
-{% block head %}
-<style>
-    .order-status-badge {
-        display: inline-block;
-        padding: .3rem .8rem;
-        border-radius: 999px;
-        font-size: .8rem;
-        font-weight: 600;
-    }
-    /* Mêmes teintes que sur la liste des commandes : les statuts gardent leur
-       sens — vert pour terminé, rouge pour non retiré — dans la palette de la
-       charte plutôt que dans les bleus Bootstrap d'origine. */
-    .status-new           { background: rgba(31,79,107,.11);  color: #1F4F6B; }
-    .status-in_production { background: rgba(193,122,42,.16); color: #8a5a12; }
-    .status-completed     { background: rgba(45,122,62,.13);  color: #2D7A3E; }
-    .status-picked_up     { background: rgba(45,122,62,.13);  color: #2D7A3E; }
-    .status-unpicked      { background: rgba(141,29,44,.11);  color: #8D1D2C; }
-    .status-unknown       { background: rgba(36,26,22,.07);   color: #7a7168; }
-
-    .detail-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted, #7a7168); }
-    .detail-value { font-size: .95rem; font-weight: 500; color: var(--c-ink, #241f1c); }
-
-    .section-card { border-radius: 12px; margin-bottom: 1.25rem; }
-    .section-card .card-header { border-radius: 12px 12px 0 0; }
-
-    .products-table th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
-    .total-row td { font-weight: 700; font-size: 1rem; border-top: 2px solid #dee2e6; }
-
-    .initials-lg {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 2.5rem;
-        height: 2.5rem;
-        border-radius: 50%;
-        background: #e9ecef;
-        font-size: .85rem;
-        font-weight: 700;
-        color: #495057;
-        flex-shrink: 0;
-    }
-</style>
-{% endblock %}
-
 {% block page_heading %}
+    {% set statusKey = order.getOrderStatus()|lower|default('unknown') %}
     <div class="page-heading">
-        <div class="d-flex align-items-center gap-3">
-            <a href="{{ ROOT }}/orders{% if order.getPickUpDatetime() %}?date={{ order.getPickUpDatetime() | date('Y-m-d') }}{% endif %}"
-               class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left"></i>
-                {{ translations.back_to_orders }}
-            </a>
-            <div>
-                <h1 class="mb-0">{{ order.getClientName() ?? translations.not_available }}</h1>
-                <p class="text-subtitle text-muted mb-0">
-                    #{{ order.getId() }}{% if order.getPickUpDatetime() %} · {{ order.getPickUpDatetime()|date('H:i') }}{% endif %}
-                </p>
-            </div>
+        <a class="kux-back" href="{{ ROOT }}/orders{% if order.getPickUpDatetime() %}?date={{ order.getPickUpDatetime()|date('Y-m-d') }}{% endif %}">‹ {{ translations.nav_orders }}</a>
+        <div class="kux-title-line">
+            <h1>{{ order.getClientName() ?? translations.not_available }}</h1>
+            <span class="kux-status" data-status="{{ statusKey }}">{{ translations['status_' ~ statusKey]|default(order.getOrderStatus()|capitalize|default('?')) }}</span>
         </div>
-        <div class="d-flex flex-wrap gap-2 mt-3">
-            <a href="{{ ROOT }}/orders/{{ order.getId() }}/edit" class="btn btn-primary btn-sm">
-                <i class="bi bi-pencil-square me-1"></i>
-                {{ translations.edit_order }}
-            </a>
-            <button type="button"
-                    class="btn btn-outline-danger btn-sm"
-                    id="cancelOrderBtn"
-                    data-order-id="{{ order.getId() }}">
-                <i class="bi bi-trash me-1"></i>
-                {{ translations.cancel_order }}
-            </button>
-        </div>
+        <p class="text-muted mb-0">{{ translations.order_number|replace({'{id}': order.getId()}) }}</p>
     </div>
 {% endblock %}
+
+{% macro money(value) %}{{ value|number_format(2, ',', ' ') }} {{ constant('APP_CURRENCY_SYMBOL') }}{% endmacro %}
 
 {% block content %}
+{% import _self as f %}
+{% set pieces = 0 %}
+{% for product in order.getProducts() %}{% if product.isPieceBased() %}{% set pieces = pieces + product.getQuantity() %}{% endif %}{% endfor %}
 
-<nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
-    <a href="#kux-section-order-items">{{ translations.section_products }}</a>
-    <a href="#kux-section-order-client">{{ translations.section_client }}</a>
-    <a href="#kux-section-order-status">{{ translations.order_status }}</a>
-</nav>
-
-
-{# ── Nagłówek zamówienia (status + termin + wartość) ────────────────────── #}
-<div class="row g-3 mb-4 mt-2" id="kux-section-order-status" tabindex="-1">
-
-    {# Status #}
-    <div class="col-6 col-md-3">
-        <div class="card section-card h-100 p-3 text-center shadow-sm">
-            <div class="detail-label mb-1">{{ translations.order_status }}</div>
-            {% set statusKey = order.getOrderStatus() | lower | default('unknown') %}
-            {% set statusLabel = translations['status_' ~ statusKey] | default(order.getOrderStatus() | capitalize | default('?')) %}
-            <span class="order-status-badge status-{{ statusKey }} mt-1">{{ statusLabel }}</span>
-        </div>
-    </div>
-
-    {# Termin odbioru #}
-    <div class="col-6 col-md-3">
-        <div class="card section-card h-100 p-3 text-center shadow-sm">
-            <div class="detail-label mb-1">{{ translations.order_pickup_datetime }}</div>
+<div class="kux-order-sheet">
+<div>
+    <div class="kux-facts">
+        <div class="kux-panel">
+            <span>{{ translations.order_pickup }}</span>
             {% if order.getPickUpDatetime() %}
-                <div class="fw-bold fs-5 text-primary">{{ order.getPickUpDatetime() | date('H:i') }}</div>
-                <div class="text-muted small">{{ order.getPickUpDatetime() | date('d.m.Y') }}</div>
-            {% else %}
-                <div class="text-muted">{{ translations.not_available }}</div>
-            {% endif %}
+                <strong>{{ order.getPickUpDatetime()|date('H:i') }}</strong>
+                <time data-kux-day datetime="{{ order.getPickUpDatetime()|date('Y-m-d') }}">{{ order.getPickUpDatetime()|date('d.m.Y') }}</time>
+            {% else %}<strong>{{ translations.not_available }}</strong>{% endif %}
+        </div>
+        <div class="kux-panel">
+            <span>{{ translations.order_total }}</span>
+            <strong>{{ f.money(order.getTotalValue()) }}</strong>
+            {# Le polonais a trois formes (sztuka, sztuki, sztuk) ; les autres langues, deux. #}
+            {% set form = pieces == 1 ? 'one' : (pieces % 10 in 2..4 and pieces % 100 not in 12..14 ? 'few' : 'many') %}
+            {% if pieces %}<span>{{ pieces }} {{ translations['or_w_pieces_' ~ form] ?? translations.or_w_pieces_other }}</span>{% endif %}
         </div>
     </div>
 
-    {# Wartość #}
-    <div class="col-6 col-md-3">
-        <div class="card section-card h-100 p-3 text-center shadow-sm">
-            <div class="detail-label mb-1">{{ translations.order_total_value }}</div>
-            <div class="fw-bold fs-5 text-success">
-                {{ order.getTotalValue() | number_format(2, ',', ' ') }}
-                {{ constant('APP_CURRENCY_SYMBOL') }}
-            </div>
-        </div>
+    {% if order.getNonCollectionIdReason() or order.getNonCollectionComment() %}
+    <div class="kux-panel">
+        <span class="kux-status" data-status="unpicked">{{ translations.non_collection_reason }}</span>
+        {% if order.getNonCollectionComment() %}<p class="mb-0">{{ order.getNonCollectionComment() }}</p>{% endif %}
     </div>
+    {% endif %}
 
-    {# Nr zamówienia #}
-    <div class="col-6 col-md-3">
-        <div class="card section-card h-100 p-3 text-center shadow-sm">
-            <div class="detail-label mb-1">{{ translations.order_id }}</div>
-            <div class="fw-bold fs-5">#{{ order.getId() }}</div>
-            {% if order.getPoHash() %}
-                <div class="text-muted small font-monospace">{{ order.getPoHash() }}</div>
-            {% endif %}
-        </div>
-    </div>
+    {% if order.getComment() %}
+    <div class="kux-panel"><span class="kux-label">{{ translations.order_comment }}</span><strong class="kux-comment">{{ order.getComment() }}</strong></div>
+    {% endif %}
 
+    <ul class="kux-panel kux-lines">
+        {% for product in order.getProducts() %}
+        <li>
+            <span><strong>{{ product.getQuantity() }}{% if not product.isPieceBased() %} {{ translations.unit_kg }}{% endif %} ×</strong> {{ product.getName() ?? translations.not_available }}</span>
+            <span>{% if product.getTotalGrossValueAfterDiscount() is not null %}{{ f.money(product.getTotalGrossValueAfterDiscount()) }}{% else %}{{ translations.not_available }}{% endif %}</span>
+        </li>
+        {% else %}
+        <li>{{ translations.no_products }}</li>
+        {% endfor %}
+    </ul>
+
+    <a href="{{ ROOT }}/orders/{{ order.getId() }}/edit" class="btn btn-primary kux-wide">{{ translations.edit_order }}</a>
+    <button type="button" class="btn btn-outline-secondary kux-wide kux-danger" id="cancelOrderBtn" data-order-id="{{ order.getId() }}">{{ translations.cancel_order }}</button>
 </div>
 
-<div class="row g-4">
+<div>
+    <section class="kux-panel">
+        <h2 class="kux-subheading">{{ translations.section_client }}</h2>
+        <dl class="kux-data">
+            <dt>{{ translations.client_type }}</dt><dd>{{ order.isB2B() ? translations.type_b2b : translations.type_individual }}</dd>
+            {% if order.getClientPhone() %}<dt>{{ translations.client_phone }}</dt><dd><a href="tel:{{ order.getClientPhone() }}">{{ order.getClientPhone() }}</a></dd>{% endif %}
+            {% if order.getClientEmail() %}<dt>{{ translations.client_email }}</dt><dd><a href="mailto:{{ order.getClientEmail() }}">{{ order.getClientEmail()|split('@')|map(part => part|e)|join('@<wbr>')|raw }}</a></dd>{% endif %}
+            {% if order.getClientTaxNumber() %}<dt>{{ translations.client_tax_number }}</dt><dd>{{ order.getClientTaxNumber() }}</dd>{% endif %}
+            {% if order.getClientCity() %}<dt>{{ translations.client_city }}</dt><dd>{{ order.getClientCity() }}</dd>{% endif %}
+            {% if order.getClientPaymentTerms() %}<dt>{{ translations.client_payment_terms }}</dt><dd>{{ order.getClientPaymentTerms() }}</dd>{% endif %}
+            {% if order.getClientPersonalDiscountPercent() > 0 %}<dt>{{ translations.client_discount }}</dt><dd>{{ order.getClientPersonalDiscountPercent() }}%</dd>{% endif %}
+            {% if order.getClientComment() %}<dt>{{ translations.client_comment }}</dt><dd>{{ order.getClientComment() }}</dd>{% endif %}
+        </dl>
+    </section>
 
-    {# ── Lewa kolumna: klient + obsługa ────────────────────────────────── #}
-    <div class="col-12 col-lg-4" id="kux-section-order-client" tabindex="-1">
+    {% if order.getProducts() is not empty %}
+    <section class="kux-panel">
+        <h2 class="kux-subheading">{{ translations.order_price_details }}</h2>
+        <dl class="kux-data kux-data--prices">
+        {% for product in order.getProducts() %}
+            <dt>{{ product.getName() ?? translations.not_available }}{% if product.getQuantityPerLabel() %}<small>{{ product.getQuantityPerLabel() }} {{ translations.unit_pcs_per_label }}</small>{% endif %}</dt>
+            <dd>{% if product.getUnitGrossPrice() is not null %}{{ f.money(product.getUnitGrossPrice()) }}{% else %}{{ translations.not_available }}{% endif %}
+                {% if product.getItemTaxPerc() is not null %}<small>{{ translations.product_tax }} {{ product.getItemTaxPerc() }}%</small>{% endif %}
+                {% if product.getItemDiscountValue() > 0 %}<small>{{ translations.product_discount }} −{{ f.money(product.getItemDiscountValue()) }}</small>{% endif %}</dd>
+        {% endfor %}
+        </dl>
+    </section>
+    {% endif %}
 
-        {# Klient #}
-        <div class="card section-card shadow-sm">
-            <div class="card-header bg-light fw-semibold">
-                <i class="bi bi-person-circle me-2"></i>{{ translations.section_client }}
-            </div>
-            <div class="card-body">
-
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_name }}</div>
-                    <div class="detail-value">{{ order.getClientName() ?? translations.not_available }}</div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_type }}</div>
-                    <div class="detail-value">
-                        {% if order.isB2B() %}
-                            <i class="bi bi-building me-1 text-secondary"></i>{{ translations.type_b2b }}
-                        {% else %}
-                            <i class="bi bi-person me-1 text-secondary"></i>{{ translations.type_individual }}
-                        {% endif %}
-                    </div>
-                </div>
-
-                {% if order.getClientPhone() %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_phone }}</div>
-                    <div class="detail-value">
-                        <a href="tel:{{ order.getClientPhone() }}" class="text-decoration-none">
-                            <i class="bi bi-telephone me-1"></i>{{ order.getClientPhone() }}
-                        </a>
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientEmail() %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_email }}</div>
-                    <div class="detail-value">
-                        <a href="mailto:{{ order.getClientEmail() }}" class="text-decoration-none">
-                            <i class="bi bi-envelope me-1"></i>{{ order.getClientEmail() }}
-                        </a>
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientTaxNumber() %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_tax_number }}</div>
-                    <div class="detail-value">{{ order.getClientTaxNumber() }}</div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientCity() %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_city }}</div>
-                    <div class="detail-value">{{ order.getClientCity() }}</div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientPaymentTerms() %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_payment_terms }}</div>
-                    <div class="detail-value">{{ order.getClientPaymentTerms() }}</div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientPersonalDiscountPercent() is not null and order.getClientPersonalDiscountPercent() > 0 %}
-                <div class="mb-3">
-                    <div class="detail-label">{{ translations.client_discount }}</div>
-                    <div class="detail-value">{{ order.getClientPersonalDiscountPercent() }}%</div>
-                </div>
-                {% endif %}
-
-                {% if order.getClientComment() %}
-                <div class="mb-0">
-                    <div class="detail-label">{{ translations.client_comment }}</div>
-                    <div class="detail-value text-muted fst-italic">{{ order.getClientComment() }}</div>
-                </div>
-                {% endif %}
-
-            </div>
-        </div>
-
-        {# Obsługa zamówienia #}
-        <div class="card section-card shadow-sm">
-            <div class="card-header bg-light fw-semibold">
-                <i class="bi bi-people me-2"></i>{{ translations.section_employee }}
-            </div>
-            <div class="card-body">
-
-                {# Przyjmujący #}
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="initials-lg">{{ order.getAcceptingEmployeeInitials() ?? '?' }}</div>
-                    <div>
-                        <div class="detail-label">{{ translations.accepting_employee }}</div>
-                        <div class="detail-value">
-                            {{ order.getAcceptingEmployeeDisplayName() ?? translations.not_available }}
-                        </div>
-                        {% if order.getAcceptingTimestamp() %}
-                            <div class="text-muted small">
-                                {{ order.getAcceptingTimestamp() | date('d.m.Y H:i') }}
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                {# Wydający #}
-                {% if order.getIdIssuingEmployee() %}
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="initials-lg bg-success-subtle text-success">{{ order.getIssuingEmployeeInitials() ?? '?' }}</div>
-                    <div>
-                        <div class="detail-label">{{ translations.issuing_employee }}</div>
-                        <div class="detail-value">
-                            {{ order.getIssuingEmployeeDisplayName() ?? translations.not_available }}
-                        </div>
-                        {% if order.getIssuingTimestamp() %}
-                            <div class="text-muted small">
-                                {{ order.getIssuingTimestamp() | date('d.m.Y H:i') }}
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if order.getCompletionTimestamp() %}
-                <div class="mb-0">
-                    <div class="detail-label">{{ translations.completion_timestamp }}</div>
-                    <div class="detail-value">{{ order.getCompletionTimestamp() | date('d.m.Y H:i') }}</div>
-                </div>
-                {% endif %}
-
-            </div>
-        </div>
-
-        {# Komentarz do zamówienia #}
-        {% if order.getComment() %}
-        <div class="card section-card shadow-sm">
-            <div class="card-header bg-light fw-semibold">
-                <i class="bi bi-chat-left-text me-2"></i>{{ translations.order_comment }}
-            </div>
-            <div class="card-body">
-                <p class="mb-0 fst-italic text-muted">{{ order.getComment() }}</p>
-            </div>
-        </div>
-        {% endif %}
-
-        {# Powód nieodebrania #}
-        {% if order.getNonCollectionIdReason() or order.getNonCollectionComment() %}
-        <div class="card section-card border-danger shadow-sm">
-            <div class="card-header bg-danger text-white fw-semibold">
-                <i class="bi bi-exclamation-triangle me-2"></i>{{ translations.non_collection_reason }}
-            </div>
-            <div class="card-body">
-                {% if order.getNonCollectionComment() %}
-                    <p class="mb-0 text-muted">{{ order.getNonCollectionComment() }}</p>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-    </div>
-
-    {# ── Prawa kolumna: pozycje zamówienia ─────────────────────────────── #}
-    <div class="col-12 col-lg-8" id="kux-section-order-items" tabindex="-1">
-        <div class="card section-card shadow-sm">
-            <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
-                <span>
-                    <i class="bi bi-cart3 me-2"></i>{{ translations.section_products }}
-                </span>
-                <span class="badge bg-primary">{{ order.getProducts() | length }}</span>
-            </div>
-            <div class="card-body p-0">
-
-                {% if order.getProducts() is not empty %}
-                <div class="table-responsive">
-                    <table class="table products-table mb-0 align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>{{ translations.product_name }}</th>
-                                <th class="text-end">{{ translations.product_quantity }}</th>
-                                <th class="text-end">{{ translations.product_unit_price }}</th>
-                                <th class="text-end">{{ translations.product_tax }}</th>
-                                <th class="text-end">{{ translations.product_discount }}</th>
-                                <th class="text-end">{{ translations.product_total }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% set orderTotal = 0 %}
-                            {% for product in order.getProducts() %}
-                            {% set orderTotal = orderTotal + (product.getTotalGrossValueAfterDiscount() ?? 0) %}
-                            <tr>
-                                <td>
-                                    <span class="fw-semibold">{{ product.getName() ?? translations.not_available }}</span>
-                                    {% if product.getQuantityPerLabel() %}
-                                        <div class="text-muted small">
-                                            {{ product.getQuantityPerLabel() }} {{ translations.unit_pcs_per_label }}
-                                        </div>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    {{ product.getQuantity() }}
-                                    {% if product.isPieceBased() %}
-                                        <span class="text-muted small">{{ translations.unit_pcs }}</span>
-                                    {% else %}
-                                        <span class="text-muted small">{{ translations.unit_kg }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    {% if product.getUnitGrossPrice() is not null %}
-                                        {{ product.getUnitGrossPrice() | number_format(2, ',', ' ') }}
-                                        {{ constant('APP_CURRENCY_SYMBOL') }}
-                                    {% else %}
-                                        {{ translations.not_available }}
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    {% if product.getItemTaxPerc() is not null %}
-                                        {{ product.getItemTaxPerc() }}%
-                                    {% else %}
-                                        {{ translations.not_available }}
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    {% if product.getItemDiscountValue() is not null and product.getItemDiscountValue() > 0 %}
-                                        <span class="text-danger">
-                                            -{{ product.getItemDiscountValue() | number_format(2, ',', ' ') }}
-                                            {{ constant('APP_CURRENCY_SYMBOL') }}
-                                        </span>
-                                    {% else %}
-                                        <span class="text-muted">{{ translations.not_available }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end fw-semibold">
-                                    {% if product.getTotalGrossValueAfterDiscount() is not null %}
-                                        {{ product.getTotalGrossValueAfterDiscount() | number_format(2, ',', ' ') }}
-                                        {{ constant('APP_CURRENCY_SYMBOL') }}
-                                    {% else %}
-                                        {{ translations.not_available }}
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                        <tfoot>
-                            <tr class="total-row">
-                                <td colspan="5" class="text-end">
-                                    {{ translations.order_total_value }}
-                                </td>
-                                <td class="text-end text-success">
-                                    {{ order.getTotalValue() | number_format(2, ',', ' ') }}
-                                    {{ constant('APP_CURRENCY_SYMBOL') }}
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-                {% else %}
-                    <div class="p-4 text-center text-muted">
-                        <i class="bi bi-cart-x fs-3 d-block mb-2"></i>
-                        {{ translations.no_products }}
-                    </div>
-                {% endif %}
-
-            </div>
-        </div>
-    </div>
-
+    <section class="kux-panel">
+        <h2 class="kux-subheading">{{ translations.section_employee }}</h2>
+        <dl class="kux-data">
+            <dt>{{ translations.accepting_employee }}</dt>
+            <dd>{{ order.getAcceptingEmployeeDisplayName() ?? translations.not_available }}{% if order.getAcceptingTimestamp() %}<small>{{ order.getAcceptingTimestamp()|date('d.m.Y H:i') }}</small>{% endif %}</dd>
+            {% if order.getIdIssuingEmployee() %}
+            <dt>{{ translations.issuing_employee }}</dt>
+            <dd>{{ order.getIssuingEmployeeDisplayName() ?? translations.not_available }}{% if order.getIssuingTimestamp() %}<small>{{ order.getIssuingTimestamp()|date('d.m.Y H:i') }}</small>{% endif %}</dd>
+            {% endif %}
+            {% if order.getCompletionTimestamp() %}<dt>{{ translations.completion_timestamp }}</dt><dd>{{ order.getCompletionTimestamp()|date('d.m.Y H:i') }}</dd>{% endif %}
+            {% if order.getPoHash() %}<dt>{{ translations.order_id }}</dt><dd>{{ order.getPoHash() }}</dd>{% endif %}
+        </dl>
+    </section>
 </div>
-
+</div>
 {% endblock %}
 
 {% block scripts %}

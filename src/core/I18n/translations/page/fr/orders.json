@@ -153,5 +153,9 @@
   "or_without_lines_one": "{n} commande n'a pas pu être lue en détail : ses articles ne sont pas comptés.",
   "or_without_lines_other": "{n} commandes n'ont pas pu être lues en détail : leurs articles ne sont pas comptés.",
   "or_noscript": "Cet écran a besoin de JavaScript pour afficher les commandes.",
-  "or_max_days": "Période de {n} jours au plus."
+  "or_max_days": "Période de {n} jours au plus.",
+  "order_number": "Commande #{id}",
+  "order_pickup": "Retrait",
+  "order_total": "Total",
+  "order_price_details": "Prix et TVA"
 }

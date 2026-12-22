@@ -153,5 +153,9 @@
   "or_without_lines_one": "{n} bestelling kon niet in detail worden gelezen: haar artikelen worden niet meegeteld.",
   "or_without_lines_other": "{n} bestellingen konden niet in detail worden gelezen: hun artikelen worden niet meegeteld.",
   "or_noscript": "Dit scherm heeft JavaScript nodig om de bestellingen te tonen.",
-  "or_max_days": "Periode van hoogstens {n} dagen."
+  "or_max_days": "Periode van hoogstens {n} dagen.",
+  "order_number": "Bestelling #{id}",
+  "order_pickup": "Afhalen",
+  "order_total": "Totaal",
+  "order_price_details": "Prijzen en btw"
 }

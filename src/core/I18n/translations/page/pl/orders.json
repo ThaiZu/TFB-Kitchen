@@ -175,5 +175,9 @@
   "or_without_lines_many": "{n} zamówień nie udało się wczytać szczegółowo: ich pozycje nie są liczone.",
   "or_without_lines_other": "{n} zamówienia nie udało się wczytać szczegółowo: ich pozycje nie są liczone.",
   "or_noscript": "Ten ekran potrzebuje JavaScriptu, aby pokazać zamówienia.",
-  "or_max_days": "Okres maksymalnie {n} dni."
+  "or_max_days": "Okres maksymalnie {n} dni.",
+  "order_number": "Zamówienie #{id}",
+  "order_pickup": "Odbiór",
+  "order_total": "Razem",
+  "order_price_details": "Ceny i VAT"
 }

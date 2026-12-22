@@ -102,5 +102,14 @@
   "price_list_footer_hint": "Remember to save your changes.",
   "ajax_hint": "Changes are saved automatically (AJAX).",
   "delete_only_future": "Deletion is possible only for prices with a future date (today < Valid from).",
-  "valid_from_must_be_future": "The Valid from date must be later than today (choose a future date)."
+  "valid_from_must_be_future": "The Valid from date must be later than today (choose a future date).",
+  "order_step_client": "Client",
+  "order_step_pickup": "Pickup",
+  "order_which_client": "Which client?",
+  "order_client_search": "Name or phone",
+  "order_client_none": "No client found.",
+  "order_client_more": "Type a name or a number to see the other clients.",
+  "order_create_client": "Create a client",
+  "order_continue_products": "Continue to products",
+  "order_continue_pickup": "Continue to pickup"
 }

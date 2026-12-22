@@ -102,5 +102,14 @@
   "price_list_footer_hint": "Vergeet niet je wijzigingen op te slaan.",
   "ajax_hint": "Wijzigingen worden automatisch opgeslagen (AJAX).",
   "delete_only_future": "Verwijderen is alleen mogelijk voor prijzen met een toekomstige datum (vandaag < Geldig vanaf).",
-  "valid_from_must_be_future": "De datum Geldig vanaf moet later zijn dan vandaag (kies een toekomstige datum)."
+  "valid_from_must_be_future": "De datum Geldig vanaf moet later zijn dan vandaag (kies een toekomstige datum).",
+  "order_step_client": "Klant",
+  "order_step_pickup": "Afhalen",
+  "order_which_client": "Welke klant?",
+  "order_client_search": "Naam of telefoon",
+  "order_client_none": "Geen klant gevonden.",
+  "order_client_more": "Typ een naam of nummer om de andere klanten te zien.",
+  "order_create_client": "Klant aanmaken",
+  "order_continue_products": "Verder naar de producten",
+  "order_continue_pickup": "Verder naar het afhalen"
 }

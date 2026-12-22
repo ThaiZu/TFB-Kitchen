@@ -102,5 +102,14 @@
   "price_list_footer_hint": "N'oubliez pas d'enregistrer vos modifications.",
   "ajax_hint": "Les modifications sont enregistrées automatiquement (AJAX).",
   "delete_only_future": "La suppression est possible uniquement pour les prix avec une date future (aujourd'hui < Valable à partir du).",
-  "valid_from_must_be_future": "La date Valable à partir du doit être postérieure à aujourd'hui (choisissez une date future)."
+  "valid_from_must_be_future": "La date Valable à partir du doit être postérieure à aujourd'hui (choisissez une date future).",
+  "order_step_client": "Client",
+  "order_step_pickup": "Retrait",
+  "order_which_client": "Quel client ?",
+  "order_client_search": "Nom ou téléphone",
+  "order_client_none": "Aucun client trouvé.",
+  "order_client_more": "Écris un nom ou un numéro pour voir les autres clients.",
+  "order_create_client": "Créer un client",
+  "order_continue_products": "Continuer vers les produits",
+  "order_continue_pickup": "Continuer vers le retrait"
 }
