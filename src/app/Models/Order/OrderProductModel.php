@@ -7,6 +7,7 @@ class OrderProductModel
     private ?int $id;
     private ?int $idOrder;
     private ?int $idProduct;
+    private ?string $note;
     private ?string $name;
     private ?float $quantity;
     private ?float $weight;
@@ -23,6 +24,7 @@ class OrderProductModel
         $this->id = isset($data['id']) ? (int)$data['id'] : null;
         $this->idOrder = isset($data['id_order']) ? (int)$data['id_order'] : null;
         $this->idProduct = isset($data['id_product']) ? (int)$data['id_product'] : null;
+        $this->note = $data['note'] ?? null;
         $this->name = $data['name'] ?? null;
         $this->quantity = isset($data['quantity']) ? (float)$data['quantity'] : null;
         $this->weight = isset($data['weight']) ? (float)$data['weight'] : null;
@@ -38,6 +40,7 @@ class OrderProductModel
     public function getId(): ?int { return $this->id; }
     public function getIdOrder(): ?int { return $this->idOrder; }
     public function getIdProduct(): ?int { return $this->idProduct; }
+    public function getNote(): ?string { return $this->note; }
     public function getName(): ?string { return $this->name; }
     public function getQuantity(): ?float { return $this->quantity; }
     public function getWeight(): ?float { return $this->weight; }

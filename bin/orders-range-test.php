@@ -40,8 +40,8 @@ $line=fn($id,$name,$q,$piece=true)=>['id'=>$id*10,'id_product'=>$id,'name'=>$nam
 $orders=[
     ['id'=>4812,'pick_up_datetime'=>'2026-12-18 09:30:00','order_status'=>'picked_up','client'=>$client('Hôtel du Parc',true),
         'products'=>[$line(1,'Baguette tradition',20),$line(5,'Croissant',30),$line(1,'Baguette tradition',5)]],
-    ['id'=>4813,'pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
-        'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1),$line(1,'Baguette tradition',4)]],
+    ['id'=>4813,'comment'=>'Sac papier <b>test</b>','pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
+        'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1)+['note'=>'Sans <i>sucre</i>'],$line(1,'Baguette tradition',4)]],
     ['id'=>4814,'pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'In_Production','client'=>$client('Mme Petit'),'products'=>[]],
     ['id'=>4815,'pick_up_datetime'=>'2026-12-23 16:00:00','order_status'=>'surprise','client'=>$client('J. Martin'),'products'=>[]],
     ['id'=>4816,'pick_up_datetime'=>'2027-01-04 09:00:00','order_status'=>'new','client'=>$client('Hors période'),'products'=>[$line(5,'Croissant',2)]],
@@ -61,6 +61,10 @@ $catalog=[
 ];
 
 // ── Le service pur ──
+$instructions = new OrderModel(['id'=>1,'pick_up_datetime'=>'2026-12-18 10:00:00','comment'=>'Sac papier',
+    'products'=>[$line(1,'Pain',1)+['note'=>'Sans sel'],$line(1,'Pain',2)+['note'=>'Tranché']]]);
+$card=(new OrderRangeBook())->build([$instructions], [], $today, $today)['orders'][0];
+$expect($card['comment']==='Sac papier' && array_column($card['lines'],'note')===['Sans sel','Tranché'],'Different instructions stay on separate lines');
 $models=array_map(fn($o)=>new OrderModel($o),$orders);
 $book=(new OrderRangeBook())->build($models,OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
 $ids=array_column($book['orders'],'id');
@@ -142,7 +146,8 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     foreach(['status_new','status_in_production','status_completed','status_picked_up','status_unpicked','status_unknown'] as $k)$expect(isset($i18n[$k]),'Status text '.$k.' ('.$lang.')');
     if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_w_orders'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
-    $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="true"]')->length===1,'7-day preset marked as active ('.$lang.')');
+    $pressed = date('Y-m-d') === '2026-12-18' ? 'true' : 'false';
+    $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="'. $pressed .'"]')->length===1,'7-day preset selected only if it matches today ('.$lang.')');
     $expect($xpath->query('//*[@id="orWithoutLines" and @data-count="1"]')->length===1,'Unread order count passed to the page ('.$lang.')');
     $expect($xpath->query('//h1')->item(0)?->textContent===$i18n['or_title'],'Localized title ('.$lang.')');
     if($lang==='fr')file_put_contents($dir.'/week.html',$html);
@@ -151,6 +156,7 @@ GlobalRegistry::set('lang_code','fr');
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
 $html=$render([]);
+$expect(str_contains($html,'value="week" aria-pressed="true"'),'Default dates select the week preset');
 $expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contains($html,'id="orTo" value="'.OrderRangeBook::addDays(date('Y-m-d'),7).'"'),'Default screen: today to J+7');
 $repository->fail=true;
 $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);

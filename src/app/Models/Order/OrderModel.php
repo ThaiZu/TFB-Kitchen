@@ -70,6 +70,10 @@ class OrderModel
         $this->fulfilmentMode = self::readFulfilmentMode($data);
         $this->channel = self::readChannel($data);
         $this->clientData = $data['client'] ?? null;
+        if (is_array($data['pickup_contact'] ?? null)) {
+            // Fulfilment uses the contact supplied for this purchase only.
+            $this->clientData = ['is_b2b'=>false] + $data['pickup_contact'];
+        }
 
         foreach ($data['products'] ?? [] as $product) {
             if (is_array($product)) {
