@@ -16,6 +16,7 @@ const num = n => new Intl.NumberFormat(lang, {maximumFractionDigits: 3}).format(
 const pieces = n => t(n > 1 ? 'pieces' : 'piece', num(n));
 const icon = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SEARCH = icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', 20), CROSS = icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+const CUP = icon('<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M9 3v2.5M13 3v2.5"/>', 96);
 const CAMERA = icon('<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>');
 const seg = (id, options, current) => `<div class="or-seg" id="${id}">${Object.entries(options).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === current}">${esc(v)}</button>`).join('')}</div>`;
 const press = (box, b) => [...box.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -320,14 +321,14 @@ function order() {
 
 /* ---------- fiche produit ---------- */
 const two = (k, a, b) => t(k).replace('{a}', a).replace('{b}', b);
-const monthDay = md => new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'long'}).format(day('2024-' + md));
+const monthDay = md => new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'long'}).format(day('2024-' + md)).replace(/^1 /, lang === 'fr' ? '1er ' : '1 ');
 const dates = x => two('o_from_to', monthDay(x.from), monthDay(x.to));
 
 /* ---------- liste des produits ---------- */
 function products() {
     if (S.products === null) { body.innerHTML = failure(t('p_error')); return; }
     // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
-    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', side: U.get('side') || 'on'}, offers = {promos: [], bundles: []};
+    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', side: U.get('side') || 'on'}, offers = {promos: {}, bundles: {}};
     const side = p => !p.periods?.length ? 'none' : p.periods.some(x => x.on) ? 'on' : 'off';
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
     if (!cats.includes(V.cat)) V.cat = '';
@@ -335,14 +336,15 @@ function products() {
     body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lSide"></div></div><div class="or-card vt-list" id="lList"></div>`;
     // Vendu maintenant : la période en cours. Sinon : toutes, pour dire quand il revient.
     const when = p => { const L = (p.periods || []).filter(x => x.on || side(p) === 'off'); return L.some(x => x.on && !x.from) ? t('l_always') : L.map(x => x.from ? dates(x) : x.name).join(', '); };
-    const tags = p => [p.menu && !p.bundle && 'o_menu', (p.bundle || offers.bundles.includes(p.id)) && 'o_bundle', offers.promos.includes(p.id) && 'o_promo'].filter(Boolean).map(k => t(k)).join(', ');
+    const tags = p => { const label = (k, name) => `<span class="vt-tag ${k}">${esc(name || t(k))}</span>`;
+        return (p.id in offers.promos ? label('o_promo', offers.promos[p.id]) : '') + (p.id in offers.bundles ? label('o_bundle', offers.bundles[p.id]) : p.bundle ? label('o_bundle') : '') + (p.menu && !p.bundle ? label('o_menu') : ''); };
     function draw(typed) {
         const rows = S.products.filter(p => (!V.cat || p.cat === V.cat) && finds(p.name + ' ' + p.base, V.q)), n = {on: 0, off: 0, none: 0};
         rows.forEach(p => n[side(p)]++);
         // Rien ici, mais trouvé ailleurs : on y va, plutôt que montrer une liste vide.
         if (typed && !n[V.side]) V.side = ['on', 'off', 'none'].find(k => n[k]) || V.side;
         $('lSide').innerHTML = seg('lSeg', {on: `${t('l_on')} (${n.on})`, off: `${t('l_off')} (${n.off})`, none: `${t('l_none')} (${n.none})`}, V.side);
-        $('lList').innerHTML = rows.filter(p => side(p) === V.side).map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span>${esc(when(p))}</span><span class="vt-tags">${esc(tags(p))}</span><strong class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</strong></a>`).join('') || emptyRow(t('none'));
+        $('lList').innerHTML = rows.filter(p => side(p) === V.side).map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span>${esc(when(p))}</span><span class="vt-tags">${tags(p)}</span><strong class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</strong></a>`).join('') || emptyRow(t('none'));
         const u = new URLSearchParams(Object.entries(V).filter(([k, v]) => v && !(k === 'side' && v === 'on')));
         history.replaceState(history.state, '', location.pathname + (u.size ? '?' + u : ''));
     }
@@ -362,26 +364,49 @@ function product() {
     else {
         const also = p.bundle ? notice(t('al_menu')) : p.menu ? notice(t('p_al_menu')) : '';
         const box = (title, html) => `<section class="or-card vt-box"><h2>${esc(title)}</h2>${html}</section>`;
-        const tile = (title, value, lines, kind, id = '') => `<div class="or-card vt-tile ${kind}" ${id ? `id="${id}"` : ''}><span>${esc(t(title))}</span><strong>${esc(t(value))}</strong>${lines.map(x => `<small>${esc(x)}</small>`).join('')}</div>`;
         // Espaces insécables : le « ? » ne passe jamais seul à la ligne.
         const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?»])|(?<=«) /g, '\u00a0');
-        const span = x => x.name + (x.from ? `, ${dates(x)}` : ''), on = (p.periods || []).some(x => x.on);
-        const off = ([type, v]) => type === 'PERCENTAGE_DISCOUNT' ? `-${num(v)} %` : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : `-${money(v)}`;
+        const L = p.periods || [], on = L.filter(x => x.on), next = L.map(x => x.next).filter(Boolean).sort()[0];
+        const period = on.some(x => !x.from) ? t('o_always') : on.length ? t('o_until', monthDay(on[0].to)) : next ? t('o_back', monthDay(next.slice(5))) : t(L.length ? 'o_off' : 'l_none');
+        // Une vente en quatre temps : une question ouverte, l'avantage, une chose de plus, une question qui conclut.
+        const menu = p.menu && !p.bundle, sweet = p.family === 'morning' ? 'sweet' : 'meal';
+        const steps = [['ask', [t('s_ask_' + p.family)]],
+            ['good', [p.info, on.length && on.every(x => x.from) ? t('s_season', monthDay(on[0].to)) : ''].filter(Boolean)],
+            ['more', menu ? [1, 2, 3].map(n => t(`o_${sweet}_${n}`)) : [t('s_more_' + p.family)]],
+            ['close', [t('s_close_' + p.family)]]].filter(([, says]) => says.length);
         const PART = {ONE_EIGHTH: '1/8', ONE_SIXTH: '1/6', ONE_QUARTER: '1/4', ONE_THIRD: '1/3', ONE_HALF: '1/2', TWO_THIRDS: '2/3', THREE_QUARTERS: '3/4'};
-        // « 5 pour 11,60 €, au lieu de 14,50 € » : l'exemple calculé par TF Buddy pour ce produit.
-        const what = L => L.map(i => num(i.q) + (i.part ? ` × ${PART[i.part] || i.part}` : '') + (L.length > 1 ? ` ${i.name}` : '')).join(' + ');
-        const offer = x => [[x.name, x.off ? off(x.off) : '', ...x.hours.map(h => two('o_hours', ...h))].filter(Boolean).join(', '),
-            x.deal && t('o_deal').replace('{q}', what(x.deal.items)).replace('{a}', money(x.deal.pay)).replace('{b}', money(x.deal.full)), x.min && t('o_min', money(x.min))].filter(Boolean);
-        const show = (id, title, r) => { $(id).outerHTML = r?.rows.length ? tile(title, 'o_yes', r.rows.flatMap(offer), 'yes', id) : r?.sure ? tile(title, 'o_no', [], '', id) : tile(title, 'o_check', [], 'ask', id); };
-        call(`/ajax/vente/products/${p.id}/offers`).then(r => { show('oPromo', 'o_promo', r.ok ? r.promos : null); if (!p.bundle) show('oBundle', 'o_bundle', r.ok ? r.bundles : null); });
+        const off = ([type, v]) => type === 'FREE' || type === 'PERCENTAGE_DISCOUNT' && v === 100 ? t('o_free') : v === null ? '' : type === 'PERCENTAGE_DISCOUNT' ? `-${num(v)} %` : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : type === 'FIXED_AMOUNT_DISCOUNT' ? `-${money(v)}` : '';
+        // Ce que le client y gagne, en grand, puis les trois chiffres : il prend, il paie, il gagne.
+        const win = d => { const i = d.items[0], part = i.part ? `${PART[i.part] || i.part} ` : '', free = d.gift && off(d.gift) === t('o_free') && d.items.length === 1 && i.extra > 0;
+            return free ? t(i.extra > 1 ? 'o_win_frees' : 'o_win_free', `${num(i.extra)}${part ? ` × ${part.trim()}` : ''}`) : t('o_win_less', money(d.full - d.pay)); };
+        const facts = d => { const i = d.items[0], one = d.items.length === 1, each = one && !i.part && i.q > 1;
+            const cell = (k, value, more, kind = '') => `<div class="${kind}"><span>${esc(t(k))}</span><strong>${esc(value)}</strong>${more ? `<small>${esc(more)}</small>` : ''}</div>`;
+            return `<div class="vt-facts">${cell('o_takes', one ? num(i.q) + (i.part ? ` × ${PART[i.part] || i.part}` : '') : num(d.items.reduce((n, x) => n + x.q, 0)), one ? '' : d.items.map(x => `${num(x.q)} ${x.name}${x.part ? ` ${PART[x.part] || x.part}` : ''}`).join(' + '))}
+                ${cell('o_pays', money(d.pay), each ? two('o_each', money(d.pay / i.q), money(d.full / i.q)) : t('o_instead', money(d.full)))}${cell('o_wins', money(d.full - d.pay), '', 'win')}</div>`; };
+        const say = d => { const i = d.items[0], save = money(d.full - d.pay);
+            if (d.items.length > 1) return two('o_say_set', save, '');
+            if (i.part) return '';
+            return d.gift && off(d.gift) === t('o_free') && i.extra > 0 ? two('o_say_free', num(i.q - i.extra), num(i.extra)) : two('o_say_save', num(i.q), save); };
+        const deal = (x, kind) => { const d = x.deal, words = d ? say(d) : '', more = [...x.hours.map(h => two('o_hours', ...h)), x.min ? t('o_min', money(x.min)) : ''].filter(Boolean);
+            return `<section class="vt-deal ${kind}"><span>${esc(t(kind))}${x.name ? ` : ${esc(x.name)}` : ''}</span><h2>${esc(d ? win(d) : x.off ? off(x.off) : x.name || t(kind))}</h2>${d ? facts(d) : ''}${more.map(m => `<p class="vt-more">${esc(m)}</p>`).join('')}${words ? `<p class="vt-words">${esc(quote(words))}</p>` : ''}</section>`; };
+        call(`/ajax/vente/products/${p.id}/offers`).then(r => {
+            const check = [!(r.ok && r.promos.sure) && !r.promos?.rows.length && 'o_promo', !p.bundle && !(r.ok && r.bundles.sure) && !r.bundles?.rows.length && 'o_bundle'].filter(Boolean);
+            $('oDeals').innerHTML = (r.ok ? r.promos.rows.map(x => deal(x, 'o_promo')).join('') + r.bundles.rows.map(x => deal(x, 'o_bundle')).join('') : '') + (check.length ? `<p class="vt-lead">${esc(check.map(k => `${t(k)} : ${t('o_check').toLowerCase()}`).join(', '))}</p>` : '');
+            // La question qui conclut reprend l'offre : « Je vous en mets 5 ? ».
+            const own = r.ok && r.promos.rows.find(x => x.deal?.items.length === 1 && !x.deal.items[0].part);
+            if (own) $('sClose').textContent = quote(t('s_close_deal', num(own.deal.items[0].q)));
+            body.querySelector('.vt-sheet').classList.toggle('plain', !body.querySelector('.vt-deal'));
+        });
         body.innerHTML = `${back}
             <div class="or-card vt-sheet"><div class="vt-face">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span>${esc(t('p_no_photo'))}</span>`}</div>
-            <div><h1>${esc(p.name)}</h1><p class="vt-lead">${esc(p.cat)}</p><p class="vt-price">${esc(p.price == null ? t('no_price') : money(p.price))}</p>
-            <h2>${esc(t('p_info'))}</h2><p class="${p.info ? 'vt-say' : 'vt-lead'}">${esc(p.info || t('p_no_info'))}</p></div></div>
-            <div class="vt-four">${tile('o_period', on ? 'o_on' : p.periods?.length ? 'o_off' : 'o_no_period', (p.periods || []).map(span), on ? 'yes' : '')}${tile('o_promo', 'o_wait', [], '', 'oPromo')}${p.bundle ? tile('o_bundle', 'o_yes', [t('o_is_bundle')], 'yes') : tile('o_bundle', 'o_wait', [], '', 'oBundle')}${tile('o_menu', p.menu ? 'o_yes' : 'o_no', p.menu ? [t('o_menu_yes')] : [], p.menu ? 'yes' : '')}</div>
-            <div class="vt-g2">${box(t('p_comp'), p.comp.length ? `<ul class="vt-comp">${p.comp.map(x => `<li><strong>${esc(x.name)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul>` : notice(t('p_no_comp'), 'or-notice-err'))}
-            ${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${also}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + also) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}</div>
-            ${p.menu && !p.bundle ? `<section class="or-card vt-box"><h2>${esc(t('o_say'))}</h2><div class="vt-says">${[1, 2, 3].map(n => `<p>${esc(quote(t(`o_${p.sweet ? 'sweet' : 'meal'}_${n}`)))}</p>`).join('')}</div></section>` : ''}`;
+            <div><div class="vt-title"><h1>${esc(p.name)}</h1><p class="vt-price">${esc(p.price == null ? t('no_price') : money(p.price))}</p></div>
+            <p class="vt-when ${on.length ? 'yes' : ''}">${esc(period)}</p>${p.bundle ? `<p class="vt-lead">${esc(t('o_is_bundle'))}</p>` : ''}
+            <div id="oDeals" class="vt-deals" aria-live="polite"><p class="vt-lead">${esc(t('o_wait'))}</p></div></div></div>
+            <section class="vt-sell"><h2>${esc(t('s_title'))}</h2><div class="vt-steps">${steps.map(([k, says], i) => `<div class="or-card"><h3>${i + 1}. ${esc(t('s_' + k))}</h3>${says.map(s => `<p ${k === 'close' ? 'id="sClose"' : ''}>${esc(quote(s))}</p>`).join('')}</div>`).join('')}</div></section>
+            ${p.with.length ? `<section class="vt-sell"><h2>${esc(t('s_with'))}</h2><div class="vt-withs">${p.with.map(w => `<a class="or-card vt-prod" href="${ROOT}/vente/products/${w.id}"><span class="vt-pic">${w.image ? `<img src="${esc(w.image)}" alt="">` : CUP}</span><strong>${esc(w.name)}</strong><b>${esc(money(w.price))}</b></a>`).join('')}</div></section>` : ''}
+            <div class="vt-g2">${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${also}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + also) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}
+            ${box(t('p_comp'), p.comp.length ? `<ul class="vt-comp">${p.comp.map(x => `<li><strong>${esc(x.name)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul>` : notice(t('p_no_comp'), 'or-notice-err'))}</div>`;
+        body.querySelectorAll('.vt-withs img').forEach(i => i.onerror = () => i.remove());
         const img = body.querySelector('.vt-face img');
         if (img) img.onerror = () => { img.parentElement.innerHTML = `<span>${esc(t('p_no_photo'))}</span>`; };
     }

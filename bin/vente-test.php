@@ -79,7 +79,7 @@ $ok($names(V::composition('Ingrédients: Quiche roquette, chèvre & miel.', ['Qu
 $ok($names(V::composition('Ingrédients: ETOILE 2,5CM, Sucre (Blanc.')) === ['ETOILE 2,5CM, Sucre (Blanc'], 'parenthèse oubliée : texte entier');
 // Période : récurrente, à cheval sur l'année, sans dates utiles.
 $per = static fn(string $a, string $b, string $today, int $again = 1, int $active = 1) => O::periods([['name' => '🎄 Noël', 'start_date' => $a, 'end_date' => $b, 'is_recurring' => $again, 'is_active' => $active]], $today)[0] ?? null;
-$ok($per('2025-10-18', '2026-01-15', '2030-12-23') === ['name' => 'Noël', 'on' => true, 'from' => '10-18', 'to' => '01-15'], 'à cheval sur l’année');
+$ok($per('2025-10-18', '2026-01-15', '2030-12-23') === ['name' => 'Noël', 'on' => true, 'from' => '10-18', 'to' => '01-15', 'next' => null], 'à cheval sur l’année');
 $ok($per('2025-10-18', '2026-01-15', '2030-01-15')['on'] && !$per('2025-10-18', '2026-01-15', '2030-01-16')['on'] && !$per('2025-10-18', '2026-01-15', '2030-10-17')['on'], 'bords de la période');
 $ok(!$per('2025-06-01', '2025-09-01', '2026-07-01', 0)['on'] && $per('2025-06-01', '2025-09-01', '2026-07-01')['on'], 'une seule fois ou chaque année');
 $ok($per('2000-01-01', '2000-12-31', '2026-05-01')['from'] === null && $per('2026-03-17', '2036-03-17', '2026-05-01', 0)['from'] === null, 'toute l’année : pas de dates');
@@ -103,10 +103,22 @@ $ok(O::items(['data' => [], 'pagination' => ['pages' => 2]]) === null && O::item
 $ok(O::row(['items' => [['id_product' => 1, 'id_category' => 7]]], 99, 7, 4, $now) === false && O::row(['bundle_products' => [['id' => 55, 'id_product' => 1]]], 55, 9, 4, $now) === false && is_array(O::row(['trigger_products' => [5], 'reward_product_ids' => [1]], 5, 9, 4, $now)), 'seulement les bons produits');
 // La forme vraie du calcul de panier du webshop.
 $cougnou = ['id_promotion' => 24, 'name' => 'Cougnou 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '11.60', 'discount_total' => '2.90',
-    'items' => [['id_product' => 10, 'product_name' => 'Cougnou', 'product_portion_type' => null, 'quantity' => '5.00000000']], 'reward_options' => [['id_product' => 10], ['id_product' => 11]]];
+    'items' => [['id_product' => 10, 'product_name' => 'Cougnou', 'product_portion_type' => null, 'quantity' => '5.00000000', 'role' => 'trigger_and_reward', 'trigger_quantity' => '4', 'reward_quantity' => '1']], 'reward' => ['type' => 'FREE', 'quantity' => 1, 'value' => null], 'reward_options' => [['id_product' => 10], ['id_product' => 11]]];
 $s = O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => []]);
-$ok($s[0]['products'] === [10, 11] && !$s[0]['bundle'] && O::deal($s[0], 10)['deal'] === ['items' => [['id' => 10, 'name' => 'Cougnou', 'q' => 5.0, 'part' => '']], 'pay' => 11.6, 'full' => 14.5], 'cougnou 4+1');
+$ok($s[0]['products'] === [10, 11] && !$s[0]['bundle'] && O::deal($s[0], 10)['deal'] === ['items' => [['id' => 10, 'name' => 'Cougnou', 'q' => 5.0, 'extra' => 1.0, 'part' => '']], 'pay' => 11.6, 'full' => 14.5, 'gift' => ['FREE', null]], 'cougnou 4+1');
 $ok(O::deal($s[0], 11)['deal'] === null && O::deal($s[0], 11)['name'] === 'Cougnou 4+1', 'le prix d’un autre produit n’est pas montré');
 $ok(count(O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => [$cougnou]])) === 1 && O::suggestions(['promotion_suggestions' => [['promotion_type' => 'BUNDLE'] + $cougnou]])[0]['bundle'], 'pas en double, bundle reconnu');
 $ok(O::suggestions(null) === null && O::suggestions(['success' => true]) === null && O::suggestions(['promotion_suggestions' => [['name' => 'x']]]) === null && O::suggestions(['promotion_suggestions' => []]) === [], 'illisible n’est pas « aucune »');
+// Ce qu'on propose avec : en vente, avec un prix et une photo, jamais le produit lui-même.
+$sell = 'App\\Kitchen\\app\\Services\\Vente\\VenteSell'; $all = [['id' => 1, 'is_active' => 1, 'start_date' => '2000-01-01', 'end_date' => '2000-12-31', 'is_recurring' => 1]];
+foreach (['Viennoiserie Ind.' => 'morning', 'Cougnou' => 'morning', 'Pain Tradition' => 'bread', 'Petite Boulangerie' => 'bread', 'Sandwiches garnis' => 'lunch', 'Plateau Sandwich' => 'platter', 'Tartes – Ø 28 cm' => 'dessert', 'Boissons froides' => 'drink', 'Chocolaterie' => 'grocery', 'Extra' => 'other', 'Bundle' => 'bundle', 'Cookies' => 'snack', 'Entremets - Individuel' => 'snack', 'Tartissières - 19Ø' => 'dessert'] as $shelf => $family) $ok($sell::family(['shelf' => $shelf, 'base' => 'x', 'name' => 'x']) === $family, "famille $shelf");
+$row = static fn(int $id, string $name, string $shelf, array $x = []) => $x + ['id' => $id, 'name' => $name, 'base' => $name, 'shelf' => $shelf, 'price' => 2.0, 'image' => 'i', 'bundle' => false, 'web' => true, 'periods' => $all];
+$list = [$row(1, 'Croissant', 'Viennoiserie Ind.'), $row(2, 'Cécémel', 'Boissons froides'), $row(3, 'Cookie Lait', 'Cookies', ['image' => null]), $row(4, 'Cookie Noir', 'Cookies', ['periods' => []]), $row(5, 'Brioche', 'Petite Boulangerie', ['price' => null])];
+$ok(array_column($sell::companions($list, $list[0], '2026-12-23'), 'id') === [2], 'ni sans photo, ni sans prix, ni hors période');
+$coffee = $row(6, 'Café', 'Boissons chaudes', ['image' => null, 'web' => false]);
+$ok(array_column($sell::companions([...$list, $coffee], $list[0], '2026-12-23'), 'id') === [6, 2], 'le café se propose sans photo');
+$ok(array_column($sell::companions([$coffee, $row(10, 'Chocolat Chaud', 'Boissons chaudes', ['image' => null]), ...$list], $list[0], '2026-12-23'), 'id') === [6, 2], 'une seule case sans photo');
+$ok($sell::companions($list, $row(9, 'Lunch', 'Bundle'), '2026-12-23') === [] && $sell::family($row(9, 'Cramique', 'Petite Boulangerie')) === 'morning', 'rien avec un bundle, cramique au petit-déjeuner');
+$ok($sell::companions([$row(7, 'Soupe Courgette', 'Soupes')], $row(8, 'Soupe Carotte', 'Soupes'), '2026-12-23') === [], 'pas une soupe avec une soupe');
+$ok($per('2025-03-01', '2025-05-01', '2026-07-01')['next'] === '2027-03-01' && $per('2025-09-01', '2025-11-01', '2026-07-01')['next'] === '2026-09-01' && $per('2026-03-01', '2026-04-01', '2026-07-01', 0)['next'] === null, 'date de retour');
 echo "Vente : $n vérifications OK\n";

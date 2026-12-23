@@ -12,7 +12,7 @@ final class VenteOffers
 {
     /**
      * @param array $periods availability_periods du produit
-     * @return array<array{name:string,on:bool,from:?string,to:?string}> from/to en MM-JJ, null = pas de dates à montrer
+     * @return array<array{name:string,on:bool,from:?string,to:?string,next:?string}> from/to en MM-JJ, null = pas de dates à montrer ; next = AAAA-MM-JJ, le prochain début
      */
     public static function periods(array $periods, string $today): array
     {
@@ -27,14 +27,16 @@ final class VenteOffers
                 $on = $today >= $start && $today <= $end;
                 // Sur plus d'un an, « du 17 mars au 17 mars » ne veut rien dire.
                 $dates = (strtotime($end) - strtotime($start)) < 360 * 86400;
+                $next = $start > $today ? $start : null;
             } else {
                 $on = $from <= $to ? $now >= $from && $now <= $to : $now >= $from || $now <= $to;
                 $length = ((int)strtotime("2001-$to 12:00") - (int)strtotime("2001-$from 12:00")) / 86400;
                 $dates = $from !== $to && round($length < 0 ? $length + 365 : $length) < 360;
+                $next = ((int)substr($today, 0, 4) + ($from > $now ? 0 : 1)) . '-' . $from;
             }
             // Les noms commencent souvent par un dessin.
             $name = trim(preg_replace('/^[^\p{L}\p{N}]+/u', '', (string)($p['name'] ?? '')));
-            $rows[] = ['name' => $name, 'on' => $on, 'from' => $dates ? $from : null, 'to' => $dates ? $to : null];
+            $rows[] = ['name' => $name, 'on' => $on, 'from' => $dates ? $from : null, 'to' => $dates ? $to : null, 'next' => $on ? null : $next];
         }
         usort($rows, static fn($a, $b) => $b['on'] <=> $a['on']);
         return $rows;
@@ -137,7 +139,12 @@ final class VenteOffers
             if (!is_array($s) || !is_array($s['items'] ?? null) || !$s['items']) return null;
             $id = (int)($s['id_promotion'] ?? 0);
             $items = [];
-            foreach ($s['items'] as $item) $items[] = ['id' => (int)($item['id_product'] ?? 0), 'name' => trim((string)($item['product_name'] ?? '')), 'q' => (float)($item['quantity'] ?? 1), 'part' => (string)($item['product_portion_type'] ?? '')];
+            foreach ($s['items'] as $item) {
+                $q = (float)($item['quantity'] ?? 1);
+                // Combien de ces pièces sont la récompense : 1 sur 5 pour « 4+1 ».
+                $extra = ($item['role'] ?? '') === 'reward' ? $q : (float)($item['reward_quantity'] ?? 0);
+                $items[] = ['id' => (int)($item['id_product'] ?? 0), 'name' => trim((string)($item['product_name'] ?? '')), 'q' => $q, 'extra' => $extra <= $q ? $extra : 0.0, 'part' => (string)($item['product_portion_type'] ?? '')];
+            }
             $options = array_map(static fn($o) => (int)($o['id_product'] ?? 0), is_array($s['reward_options'] ?? null) ? $s['reward_options'] : []);
             $pay = $number($s['promotion_total_gross_after_discount'] ?? $s['total_gross_after_discount'] ?? null);
             $less = $number($s['discount_total'] ?? null);
@@ -146,6 +153,7 @@ final class VenteOffers
                 'products' => array_values(array_unique(array_filter([...array_column($items, 'id'), ...$options]))),
                 'bundle' => str_contains(strtoupper((string)($s['promotion_type'] ?? '')), 'BUNDLE') || is_numeric($s['bundle_price'] ?? null),
                 'pay' => $pay, 'full' => $pay !== null && $less > 0 ? round($pay + $less, 2) : null, 'min' => (float)($s['minimum_receipt_gross'] ?? 0),
+                'gift' => is_string($s['reward']['type'] ?? null) ? [$s['reward']['type'], $number($s['reward']['value'] ?? null)] : null,
             ];
         }
         return array_values($rows);
@@ -156,7 +164,7 @@ final class VenteOffers
     {
         $own = in_array($product, array_column($s['items'], 'id'), true) && $s['full'] !== null;
         return ['id' => $s['id'], 'name' => $s['name'], 'off' => null, 'hours' => [], 'min' => $s['min'] ?: null,
-            'deal' => $own ? ['items' => $s['items'], 'pay' => $s['pay'], 'full' => $s['full']] : null];
+            'deal' => $own ? ['items' => $s['items'], 'pay' => $s['pay'], 'full' => $s['full'], 'gift' => $s['gift']] : null];
     }
 
     /** @return array{rows:array[],sure:bool} */

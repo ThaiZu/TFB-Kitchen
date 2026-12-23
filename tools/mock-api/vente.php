@@ -55,9 +55,9 @@ if ($is('POST', '/webshop/cart/quote')) {
     $id = $in['products'][0]['id_product'] ?? 0;
     if ($db['fail'] === 'promo') $out(['description' => 'down'], 503);
     if ($id === 4 || $id === 6) $out(['status' => 'error', 'description' => 'PRODUCT_NOT_AVAILABLE_IN_WEBSHOP'], 422);
-    $item = static fn($n, $q, $part = null) => ['id_product' => $n, 'product_name' => $catalog[$n - 1][1], 'quantity' => "$q.00000000", 'product_portion_type' => $part];
+    $item = static fn($n, $q, $free = 0) => ['id_product' => $n, 'product_name' => $catalog[$n - 1][1], 'quantity' => "$q.00000000", 'product_portion_type' => null, 'trigger_quantity' => (string)($q - $free), 'reward_quantity' => (string)$free];
     $out(['success' => true, 'items' => [], 'bundle_suggestions' => [], 'promotion_suggestions' => [
-        ['id_promotion' => 24, 'name' => 'Pains au chocolat 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '9.60', 'discount_total' => '2.40', 'items' => [$item(2, 5)], 'reward_options' => [$item(2, 1), $item(4, 1)]],
+        ['id_promotion' => 24, 'name' => 'Pains au chocolat 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '9.60', 'discount_total' => '2.40', 'reward' => ['type' => 'FREE', 'quantity' => 1, 'value' => null], 'items' => [$item(2, 5, 1)], 'reward_options' => [$item(2, 1), $item(4, 1)]],
         ['id_promotion' => 3, 'name' => 'Petit-déjeuner', 'promotion_type' => 'BUNDLE', 'bundle_price' => '3.90', 'minimum_receipt_gross' => '10.00', 'promotion_total_gross_after_discount' => '3.90', 'discount_total' => '0.60', 'items' => [$item(1, 1), $item(2, 1)], 'reward_options' => []]]]);
 }
 if ($is('GET', '/shops/\d+/scheduled-product-discounts/active')) $out(['status' => 'success', 'data' => [['id' => 9, 'name' => 'Fin de journée', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => '20.00', 'reward_product_ids' => [1, 3], 'schedule' => array_map(fn($d) => ['day_of_week' => $d, 'time_from' => '17:00:00', 'time_to' => '19:00:00'], range(1, 7))]]]);

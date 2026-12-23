@@ -80,18 +80,14 @@
 @media(max-width:699px){.app-topbar .vt-lang--top{display:none}.app-nav-sheet .vt-lang--menu{display:grid}}
 /* fiche produit */
 .vt-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;text-decoration:none}
-.vt-sheet{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;padding:16px}.vt-sheet h1{margin:4px 0 6px;overflow-wrap:anywhere}.vt-sheet h2{margin:0 0 6px}
-.vt-face{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#F1EAE1;color:var(--or-muted);overflow:hidden}.vt-face img{width:100%;height:100%;object-fit:contain}
-.vt-price{margin:0 0 16px;font-size:24px;font-weight:600}.vt-say{margin:0;font-size:19px;line-height:1.45}
+.vt-sheet{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start;padding:16px}.vt-sheet h1{margin:4px 0 6px;overflow-wrap:anywhere}.vt-sheet h2{margin:0 0 6px}
+.vt-face{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#F1EAE1;color:var(--or-muted);overflow:hidden}.vt-face img{width:100%;height:100%;object-fit:cover}
+.vt-sheet.plain{grid-template-columns:minmax(0,260px) minmax(0,1fr)}.vt-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}.vt .vt-title h1{margin:0;font-size:40px}.vt-price{margin:0;font-size:32px;line-height:1.2;font-weight:600;white-space:nowrap}.vt-when{margin:6px 0 0;color:var(--or-muted);font-size:17px}.vt-when.yes{color:var(--or-vert);font-weight:600}
 .vt-comp,.vt-has{list-style:none;margin:0;padding:0}.vt-comp li{padding:10px 0;border-top:1px solid var(--or-line);font-size:17px;overflow-wrap:anywhere}.vt-comp li:first-child{border-top:0;padding-top:0}
 .vt-has{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px}.vt-has li{display:grid;place-items:center;min-height:56px;padding:6px;border-radius:8px;background:#F6E6E8;color:var(--or-ruby);font-size:17px;font-weight:600;line-height:1.15;text-align:center}
 @media(max-width:700px){.vt-sheet{grid-template-columns:minmax(0,1fr);gap:14px}.vt-face{aspect-ratio:4/3}.vt-face:has(span){aspect-ratio:auto;min-height:64px}}
-.vt-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}.vt-tile{padding:12px 16px;overflow-wrap:anywhere}.vt-tile>span{color:var(--or-muted);font-size:15px}.vt-tile>strong{display:block;margin:2px 0 4px;font-size:21px;line-height:1.2}.vt-tile>small+small{margin-top:4px}
-.vt-tile.yes>strong{color:var(--or-vert)}.vt-tile.ask>strong{color:var(--or-ambre)}
-.vt-says{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vt-says p{display:grid;place-items:center;min-height:64px;margin:0;padding:10px 12px;border-radius:8px;background:#F7F3EE;font-size:18px;line-height:1.3;text-align:center}
-@media(max-width:800px){.vt-four{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-says{grid-template-columns:minmax(0,1fr)}}
 .vt-find{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}.vt-find .vt-in{min-height:52px;height:52px;margin:0;padding-block:0;font-weight:500}
-.vt-prow{grid-template-columns:52px minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.9fr) 90px;text-decoration:none;overflow-wrap:anywhere}a.vt-prow:hover{background:#FBF8F4}.vt-tags{color:var(--or-vert);font-weight:600}
+.vt-prow{grid-template-columns:52px minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.9fr) 90px;text-decoration:none;overflow-wrap:anywhere}a.vt-prow:hover{background:#FBF8F4}.vt-tags{display:flex;flex-wrap:wrap;gap:6px}.vt-tag{padding:6px 10px;border-radius:6px;background:#F1EAE1;font-size:15px;font-weight:600;line-height:1.2}.vt-tag.o_promo{background:var(--or-ruby);color:#fff}.vt-tag.o_bundle{background:#4A2C22;color:#fff}
 @media(max-width:800px){.vt-prow{grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr) 80px}.vt-prow .vt-tags{grid-column:2/4;grid-row:2}.vt-prow .vt-tags:empty{display:none}.vt-prow .r{grid-column:4;grid-row:1}}
 .vt-order{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .vt-ticket{position:sticky;top:calc(var(--app-topbar-height,64px) + 8px);margin-top:12px;padding:16px}.vt-ticket>#nTicket{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100vh - var(--app-topbar-height,64px) - var(--app-tabbar-h,72px) - 190px)}.vt .vt-ticket h2{margin-bottom:8px}
@@ -109,3 +105,19 @@
 @media(max-width:560px){.vt-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Pas de photo : un dessin gris, pas un carré vide. */
 .vt-thumb:empty,.vt-pic:empty{background:#F1EAE1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A89B8C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='8.5' cy='10' r='1.5'/%3E%3Cpath d='m4 17 5-4 3 2 4-4 4 4'/%3E%3C/svg%3E") center/26px no-repeat}
+/* L'offre, en grand : ce que le client prend, ce qu'il paie, ce qu'on lui dit. */
+.vt-deals{display:grid;gap:12px;margin-top:16px}.vt-deals>.vt-lead{margin:0}
+.vt-deal{padding:16px;border-radius:12px;background:var(--or-ruby);color:#fff}.vt-deal.o_bundle{background:#4A2C22}
+.vt-deal>span{font-size:18px}.vt .vt-deal h2{margin:4px 0 14px;font-size:44px;line-height:1.05;color:#fff;overflow-wrap:anywhere}
+.vt-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vt-facts>div{padding:12px;border-radius:8px;background:#fff;color:var(--or-ink)}.vt-facts>.win{background:#FFD98A}
+.vt-facts span{font-size:15px}.vt-facts strong{display:block;margin-top:2px;font-size:28px;line-height:1.15}.vt .vt-facts small{margin-top:4px;color:inherit;font-size:15px}
+.vt-more{margin:12px 0 0;font-size:18px;font-weight:600}.vt-words{margin:14px 0 0;font-size:22px;font-weight:600;line-height:1.3}
+@media(max-width:900px){.vt-sheet:has(.vt-deal){grid-template-columns:minmax(0,1fr)}.vt-sheet:has(.vt-deal) .vt-face{aspect-ratio:16/9}}
+@media(max-width:700px){.vt-sheet.plain{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.vt .vt-title h1{font-size:32px}.vt-price{font-size:26px}.vt .vt-deal h2{font-size:34px}.vt-facts{grid-template-columns:minmax(0,1fr)}}
+/* Les quatre temps d'une vente, puis ce qu'on propose avec. */
+.vt-sell{margin:20px 0}.vt .vt-sell>h2{font-size:24px;margin-bottom:10px}
+.vt-steps,.vt-withs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vt-steps>:last-child:nth-child(odd){grid-column:1/-1}.vt-steps>div{padding:16px}.vt .vt-steps h3{margin:0 0 8px;color:var(--or-ruby);font-size:17px}.vt-steps p{margin:0;font-size:20px;line-height:1.35}.vt-steps p+p{margin-top:10px}
+.vt-withs{grid-template-columns:repeat(4,minmax(0,1fr))}.vt-withs a{text-decoration:none}.vt-withs .vt-pic{aspect-ratio:1;color:var(--or-ruby,#8D1D2C)}.vt-withs .vt-pic svg{display:block;width:50%;height:100%;margin:auto}.vt-withs strong{font-size:17px;line-height:1.25}.vt-withs b{margin-top:auto;padding-top:4px}
+@media(max-width:560px){.vt-steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.vt-withs{grid-template-columns:repeat(2,minmax(0,1fr))}}

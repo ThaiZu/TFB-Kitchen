@@ -70,25 +70,25 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const sent = posts(/^\/client-orders$/); assert.equal(sent.length, 1); assert.equal(sent[0][2].id_client, 71); assert.equal(sent[0][2].products[0].total_gross_value_after_discount, 4.2);
     /* fiche produit */
     await go('/knowledge/products'); assert(p.url().endsWith('/vente/products'), p.url());
-    { await p.waitForFunction(() => /Promotion/.test(document.querySelector('#lList').innerText)); const x = await text('#lList'); await shot('produits'); await fits('produits');
-      assert(/Croissant\s+Viennoiserie\s+Toute l’année\s+Menu, Bundle, Promotion\s+2,10/.test(x), x);
+    { await p.waitForFunction(() => /4\+1/.test(document.querySelector('#lList').innerText)); const x = await text('#lList'); await shot('produits'); await fits('produits');
+      assert(/Croissant\s+Viennoiserie\s+Toute l’année\s+Fin de journée\s+Petit-déjeuner\s+Menu\s+2,10/.test(x), x);
       await p.fill('#lFind', 'croissants'); assert.equal(await p.locator('.vt-prow').count(), 1, 'pluriel'); }
     await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-prow')]); assert(p.url().endsWith('/vente/products/1'), p.url());
     { const s = await text('#venteBody'); for (const w of ['Croissant', '2,10', 'cuit chaque matin', 'Crème pâtissière', 'Lait, Œufs, Sucre (Blanc)', 'Décor 2,5CM', 'Gluten']) assert(s.includes(w), 'fiche : ' + w); assert(!/Ingrédients:|SECRET|roomboter/.test(s)); }
     assert.equal(await p.locator('.vt-comp li').count(), 4); assert(await p.locator('.vt-face img').evaluate(i => i.complete && i.naturalWidth > 0)); await shot('fiche'); await fits('fiche');
     await click('#pBack'); await p.waitForURL('**/vente/products?q=croissants'); assert.equal(await p.inputValue('#lFind'), 'croissants', 'la recherche reste');
     fail('promo'); await go('/vente/products'); assert(await p.locator('.vt-prow').count() > 0); assert(!/TF Buddy/.test(await text('#venteBody'))); fail('catalog'); await go('/vente/products'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
-    await go('/vente/products/4'); { const s = await text('#venteBody'); assert(/Allergènes pas remplis/.test(s) && /Description pas remplie/.test(s) && /Composition pas remplie/.test(s) && !/aucun allergène/i.test(s)); } await shot('fiche-vide');
-    { const tiles = async () => { await p.waitForFunction(() => !/Recherche…|Zoeken…/.test(document.querySelector('.vt-four').innerText)); return text('.vt-four'); };
-      await go('/vente/products/1'); let x = await tiles(); await shot('fiche-offres'); await fits('fiche-offres');
-      assert(/Période\s+En vente\s+Noël, du 18 octobre au 15 janvier\s+Gamme Standard/.test(x), x); assert(/Promotion\s+Oui\s+Fin de journée, -20\s?%, de 17:00 à 19:00/.test(x), x);
-      assert(/Bundle\s+Oui\s+Petit-déjeuner\s+1 Croissant \+ 1 Pain au chocolat pour 3,90\s€, au lieu de 4,50\s€\s+À partir de 10,00\s€ d’achat/.test(x), x); assert(/Menu\s+Oui/.test(x), x); assert.equal(await p.locator('.vt-says p').count(), 3);
-      await go('/vente/products/2'); x = await tiles(); assert(/Promotion\s+Oui\s+Pains au chocolat 4\+1\s+5 pour 9,60\s€, au lieu de 12,00\s€/.test(x), x); assert(await p.locator('.vt-face img').evaluate(i => i.naturalWidth > 0), 'photo du webshop'); await shot('fiche-promo');
-      await go('/vente/products/4'); x = await tiles(); assert(/Promotion\s+Oui\s+Pains au chocolat 4\+1/.test(x) && !/au lieu de/.test(x) && /Bundle\s+À vérifier/.test(x), 'pas sur le webshop : oui ou à vérifier ' + x);
-      await go('/vente/products/5'); x = await tiles(); assert(/Promotion\s+Non/.test(x), x);
-      await go('/vente/products/6'); x = await tiles(); assert(/Pas remplie/.test(x) && /Promotion\s+À vérifier/.test(x) && /Menu\s+Non/.test(x), x); assert.equal(await p.locator('.vt-says').count(), 0);
-      await go('/vente/products/5'); await tiles(); assert.equal(await p.locator('.vt-says').count(), 0, 'un bundle ne se propose pas en menu');
-      fail('promo'); await go('/vente/products/6'); x = await tiles(); assert(/Promotion\s+À vérifier/.test(x) && /Bundle\s+À vérifier/.test(x), 'refus : jamais « Non »'); assert(!/TF Buddy|caisse/.test(x), x); fail(''); }
+    await go('/vente/products/4'); { const s = await text('#venteBody'); assert(/Allergènes pas remplis/.test(s) && /Composition pas remplie/.test(s) && !/aucun allergène/i.test(s)); } await shot('fiche-vide');
+    { const deals = async () => { await p.waitForFunction(() => !/Recherche|zoeken/.test(document.querySelector('#oDeals').innerText)); return text('.vt-sheet'); };
+      await go('/vente/products/1'); let x = await deals(); await shot('fiche-offres'); await fits('fiche-offres');
+      assert(/En vente toute l’année/.test(x) && /Fin de journée/.test(x) && /-20\s?%/.test(x) && /de 17:00 à 19:00/.test(x), x);
+      assert(/Bundle : Petit-déjeuner\s+0,60\s€ de moins\s+Le client prend\s+2\s+1 Croissant \+ 1 Pain au chocolat\s+Il paie\s+3,90\s€\s+au lieu de 4,50\s€\s+Il gagne\s+0,60\s€/.test(x) && /À partir de 10,00\s€ d’achat/.test(x) && /Vous gagnez 0,60\s€/.test(x), x);
+      assert.equal(await p.locator('.vt-steps > div').count(), 4); const s = await text('.vt-steps'); assert(/Croissant pur beurre/.test(s) && /Je vous fais le menu/.test(s) && !/roomboter/.test(s), s);
+      await go('/vente/products/2'); x = await deals(); assert(/Promotion : Pains au chocolat 4\+1\s+1 offert\s+Le client prend\s+5\s+Il paie\s+9,60\s€\s+1,92\s€ pièce au lieu de 2,40\s€\s+Il gagne\s+2,40\s€/.test(x) && /Vous en prenez 4, je vous en offre 1/.test(x), x); assert(await p.locator('.vt-face img').evaluate(i => i.naturalWidth > 0), 'photo du webshop'); await shot('fiche-promo'); await fits('fiche-promo');
+      assert(/Je vous en mets 5\s\?/.test(await text('#sClose')), 'la conclusion reprend l’offre'); assert.deepEqual(await p.locator('.vt-withs strong').allInnerTexts(), ['Croissant'], 'à proposer avec'); assert.equal(await p.locator('.vt-steps > div').count(), 3, 'pas d’avantage inventé');
+      await go('/vente/products/4'); x = await deals(); assert(/jusqu’au 15 janvier/.test(x) && /Pains au chocolat 4\+1/.test(x) && !/12,00/.test(x) && /Bundle : à vérifier/.test(x) && !/Promotion : à vérifier/.test(x), 'pas sur le webshop : oui ou à vérifier ' + x);
+      await go('/vente/products/5'); x = await deals(); assert(!/Promotion/.test(x) && /est un bundle/.test(x), x); assert(!/menu/i.test(await text('.vt-steps')), 'un bundle ne se propose pas en menu');
+      fail('promo'); await go('/vente/products/6'); x = await deals(); assert(/Période pas remplie/.test(x) && /Promotion : à vérifier, Bundle : à vérifier/.test(x), x); assert(!/TF Buddy|caisse/.test(x), x); fail(''); }
     await go('/vente/products/999'); assert(/pas dans la liste/.test(await text('#venteBody'))); fail('catalog'); await go('/vente/products/1'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
     await go('/vente/allergens'); await click('[data-p="1"]'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-draw footer a')]); assert(/Retour aux allergènes/.test(await text('#pBack')));
 

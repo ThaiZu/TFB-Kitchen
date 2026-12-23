@@ -146,24 +146,25 @@ class VenteService
         $codes = $row['webshop']['allergen_codes'] ?? null;
         $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
         $price = (float)($row['portion_price_gross'] ?? $row['portion_price'] ?? 0);
-        // La photo du produit, sinon celle du webshop. La copie de test n'a pas les plus récentes : photos.json les donne.
-        static $recent = null;
-        $recent ??= json_decode((string)file_get_contents(__DIR__ . '/photos.json'), true) ?: [];
-        $image = (new ProductModel($row))->getMainPhotoUrl() ?: ($row['webshop_image']['url'] ?? $recent[(int)$row['id']] ?? null);
+        // Le serveur de test n'a ni Info 1 et 2, ni les dernières photos : on montre les textes publics de la production.
+        static $copy = null;
+        $copy ??= str_contains(API_BASE_URL, '//test.') ? (json_decode((string)file_get_contents(__DIR__ . '/test-copy.json'), true) ?: []) : [];
+        $more = $copy[(int)$row['id']] ?? [];
+        $image = (new ProductModel($row))->getMainPhotoUrl() ?: ($row['webshop_image']['url'] ?? $more['image'] ?? null);
         // Le nom de base du rayon ne change pas avec la langue.
         $shelf = (string)($row['category']['base_name'] ?? $row['base_category_name'] ?? $row['category_name'] ?? '');
         return [
             'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
-            'cat' => (string)($row['category_name'] ?? ''), 'price' => $price > 0 ? round($price, 2) : null,
+            'cat' => (string)($row['category_name'] ?? ''), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
             'image' => is_string($image) && $image !== '' ? $image : null,
             // null = pas rempli. Ne jamais le changer en liste vide.
             'al' => $codes ?: null,
             'ing' => trim((string)($row['webshop']['ingredients'] ?? $row['label_ingredients'] ?? '')),
             // Info 1 est le texte pour le client en français, Info 2 le même en néerlandais.
-            'info' => ['fr' => trim((string)($row['information_1'] ?? '')), 'nl' => trim((string)($row['information_2'] ?? ''))],
+            'info' => ['fr' => trim((string)($row['information_1'] ?? '')) ?: $more['fr'] ?? '', 'nl' => trim((string)($row['information_2'] ?? '')) ?: $more['nl'] ?? ''],
             // Les allergènes d'un menu dépendent de ce que le client choisit.
             'menu' => !empty($row['has_menu_options']), 'web' => !empty($row['webshop_active']),
-            'bundle' => preg_match('/\bbundles?\b/i', $shelf) === 1, 'sweet' => preg_match('/viennois/i', $shelf) === 1,
+            'bundle' => preg_match('/\bbundles?\b/i', $shelf) === 1,
             'id_cat' => (int)($row['id_category'] ?? 0), 'periods' => is_array($row['availability_periods'] ?? null) ? $row['availability_periods'] : null,
             'weight' => (float)($row['single_weight'] ?? 0), 'tax' => isset($row['tax_val_perc']) ? (float)$row['tax_val_perc'] : null,
         ];
@@ -176,7 +177,8 @@ class VenteService
         if ($catalog === null) return null;
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
-            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu', 'bundle', 'sweet']))
+            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu', 'bundle']))
+                + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($catalog, $p, $today)]
                 + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];
         }
@@ -234,7 +236,7 @@ class VenteService
         return $out;
     }
 
-    /** @return array{promos:int[],bundles:int[]}|null pour la liste : les numéros des produits en promotion, et ceux d'un bundle */
+    /** @return array{promos:object,bundles:object}|null pour la liste : numéro du produit => nom de l'offre */
     public function offerIds(\DateTimeImmutable $now): ?array
     {
         $catalog = $this->catalog();
@@ -243,11 +245,11 @@ class VenteService
         $out = ['promos' => [], 'bundles' => []];
         foreach (($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) ?? [] : [] as $s) {
             $kind = $s['bundle'] ? 'bundles' : 'promos';
-            $out[$kind] = [...$out[$kind], ...$s['products']];
+            foreach ($s['products'] as $id) $out[$kind][$id] ??= $s['name'];
         }
         $till = $this->discounts($shop);
-        foreach ($till['items'] ? $catalog : [] as $p) if (VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now)['rows']) $out['promos'][] = $p['id'];
-        return array_map(static fn($ids) => array_values(array_unique($ids)), $out);
+        foreach ($till['items'] ? $catalog : [] as $p) if ($row = VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now)['rows'][0] ?? null) $out['promos'][$p['id']] ??= $row['name'];
+        return array_map(static fn($names) => (object)$names, $out);
     }
 
     /**
