@@ -30,7 +30,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     /* choix du module */
     assert.equal(await text('.app-brand-module'), 'Production');
     await click('#appHamburger'); await click('#ventePickButton');
-    assert.deepEqual((await p.locator('#ventePop > *').allInnerTexts()).map(s => s.trim()), ['Production', 'Vente', 'Mon profil']);
+    assert.deepEqual((await p.locator('#ventePop > *').allInnerTexts()).map(s => s.trim()), ['Production', 'Vente']);
     await p.keyboard.press('Escape');
     assert(await p.locator('#ventePop').isHidden() && await p.locator('#appNavSheet.is-open').count(), 'Échap ferme la liste, pas le menu');
     await go('/dashboard'); await pick('vente');
@@ -64,6 +64,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await p.fill('#nDay', new Date(Date.now() + 864e5 * 2).toISOString().slice(0, 10)); await click('[data-h="10:00"]'); await shot('commande-retrait'); await fits('commande');
     await click('#nNext'); await p.waitForSelector('#nAgain'); await shot('commande-ok');
     const sent = posts(/^\/client-orders$/); assert.equal(sent.length, 1); assert.equal(sent[0][2].id_client, 71); assert.equal(sent[0][2].products[0].total_gross_value_after_discount, 4.2);
+    /* fiche produit */
+    await go('/knowledge/products'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('[data-product-id="1"] a')]); assert(p.url().endsWith('/vente/products/1'), p.url());
+    { const s = await text('#venteBody'); for (const w of ['Croissant', '2,10', 'cuit chaque matin', 'Crème pâtissière', 'Lait, Œufs, Sucre (Blanc)', 'Décor 2,5CM', 'Gluten']) assert(s.includes(w), 'fiche : ' + w); assert(!/Ingrédients:|SECRET|roomboter/.test(s)); }
+    assert.equal(await p.locator('.vt-comp li').count(), 4); assert(await p.locator('.vt-face img').evaluate(i => i.complete && i.naturalWidth > 0)); await shot('fiche'); await fits('fiche');
+    await click('#pBack'); await p.waitForURL('**/knowledge/products');
+    await go('/vente/products/4'); { const s = await text('#venteBody'); assert(/Allergènes pas remplis/.test(s) && /Description pas remplie/.test(s) && /Composition pas remplie/.test(s) && !/aucun allergène/i.test(s)); } await shot('fiche-vide');
+    await go('/vente/products/999'); assert(/pas dans la liste/.test(await text('#venteBody'))); fail('catalog'); await go('/vente/products/1'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
+    await go('/vente/allergens'); await click('[data-p="1"]'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-draw footer a')]); assert(/Retour aux allergènes/.test(await text('#pBack')));
+
     // brouillon : la langue change, la commande reste
     await go('/vente/order'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await click('[data-p="2"] [data-d="1"]');
     for (const l of ['nl', 'fr']) { await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click(`.vt-lang--top [data-vente-lang=${l}]`)]); assert.equal(await text('[data-p="2"] .vt-step b'), '1', 'brouillon gardé'); }
@@ -102,7 +111,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
     /* néerlandais */
     const words = async () => (await p.evaluate(() => document.body.innerText)).split('\n').map(s => s.trim()).filter(Boolean), french = {};
-    const PAGES = ['/vente/pickup', '/vente/order', '/vente/allergens', '/vente/waste', '/vente/end', '/vente/day', '/orders', '/orders/new', '/knowledge/products', '/me'];
+    { const c = await p.evaluate(async b => (await (await fetch(b + '/vente/products/1')).text()), B); assert(c.includes('cuit chaque matin')); }
+    const PAGES = ['/vente/pickup', '/vente/order', '/vente/allergens', '/vente/waste', '/vente/end', '/vente/products/1', '/vente/day', '/orders', '/orders/new', '/knowledge/products', '/me'];
     for (const u of PAGES) { await go(u); await p.waitForTimeout(150); french[u] = new Set(await words()); }
     await go('/vente/pickup'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-lang--top [data-vente-lang=nl]')]);
     assert.equal(await p.getAttribute('html', 'lang'), 'nl'); assert.equal(await text('.app-brand-module'), 'Verkoop');

@@ -174,5 +174,17 @@
   "v_w_partial": "De voorraad kon niet herladen worden. Wat nog in je lijst staat, is nog niet opgeslagen.",
   "v_orders_stale": "De lijst wordt niet meer bijgewerkt. Laatste versie: {n}.",
   "v_order_twice": "Er bestaat al een identieke bestelling: zelfde klant, zelfde uur. Tik nog een keer om er een tweede te maken.",
-  "v_e_left": "Weggegooide artikelen zijn nog niet ingegeven: {n}. Ze blijven in de lijst op deze tablet."
+  "v_e_left": "Weggegooide artikelen zijn nog niet ingegeven: {n}. Ze blijven in de lijst op deze tablet.",
+  "v_p_info": "Beschrijving",
+  "v_p_no_info": "Beschrijving niet ingevuld in TF Buddy.",
+  "v_p_comp": "Samenstelling",
+  "v_p_no_comp": "Samenstelling niet ingevuld. Vraag het aan de verantwoordelijke voor je de klant antwoordt.",
+  "v_p_allergens": "Allergenen",
+  "v_p_al_help": "De fiche kan onvolledig zijn. Vraag het aan de verantwoordelijke voor een allergeen dat hier niet staat.",
+  "v_p_al_empty": "Allergenen niet ingevuld. Bevestig niets aan de klant, vraag het aan de verantwoordelijke.",
+  "v_p_back": "Alle producten",
+  "v_p_back_al": "Terug naar de allergenen",
+  "v_p_none": "Dit product staat niet in de lijst van deze winkel.",
+  "v_p_error": "De fiche kon niet worden geladen. Bevestig niets aan de klant.",
+  "v_p_no_photo": "Geen foto"
 }

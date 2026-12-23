@@ -69,4 +69,11 @@ $ok($print(['order_status' => 'picked_up']) === $print([]) && $print(['products'
 $half = V::orderRow(new OrderModel(['products' => [['id_product' => 1, 'quantity' => 1, 'product_portion_type' => 'ONE_HALF', 'id_product_portion' => 4]]] + $order));
 $ok($half['lines'][0]['part'] === '1/2' && $half['give'] === false, 'demi, et remise fermée');
 $ok(V::canHandOver(new OrderModel(['comment' => 'TEST tablette'] + $order)) && !V::canHandOver(new OrderModel(['comment' => 'attester'] + $order)), 'commande TEST');
+$names = static fn(array $rows) => array_column($rows, 'name');
+$ok(V::composition('') === [] && V::composition('Ingrédients: .') === [], 'composition vide');
+$c = V::composition('Ingrediënten: Framboises, Crème Chibouste (Crème fraiche 40%, Sucre (Blanc), Crème pâtissière (Poche)), Crème sucrée (15%) (Crème, Sucre (Blanc)), Cookie (cru).');
+$ok($names($c) === ['Framboises', 'Crème Chibouste', 'Crème sucrée (15%)', 'Cookie (cru)'], 'composition en lignes');
+$ok($c[1]['sub'] === 'Crème fraiche 40%, Sucre (Blanc), Crème pâtissière (Poche)' && $c[2]['sub'] === 'Crème, Sucre (Blanc)', 'détail des préparations');
+$ok($names(V::composition('Ingrédients: Quiche roquette, chèvre & miel.', ['Quiche roquette, chèvre & miel'])) === ['Quiche roquette, chèvre & miel'], 'nom avec virgule');
+$ok($names(V::composition('Ingrédients: ETOILE 2,5CM, Sucre (Blanc.')) === ['ETOILE 2,5CM, Sucre (Blanc'], 'parenthèse oubliée : texte entier');
 echo "Vente : $n vérifications OK\n";

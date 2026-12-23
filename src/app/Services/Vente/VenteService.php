@@ -154,10 +154,67 @@ class VenteService
             // null = pas rempli. Ne jamais le changer en liste vide.
             'al' => $codes ?: null,
             'ing' => trim((string)($row['webshop']['ingredients'] ?? $row['label_ingredients'] ?? '')),
+            // Info 1 est le texte pour le client en français, Info 2 le même en néerlandais.
+            'info' => ['fr' => trim((string)($row['information_1'] ?? '')), 'nl' => trim((string)($row['information_2'] ?? ''))],
             // Les allergènes d'un menu dépendent de ce que le client choisit.
             'menu' => !empty($row['has_menu_options']),
             'weight' => (float)($row['single_weight'] ?? 0), 'tax' => isset($row['tax_val_perc']) ? (float)$row['tax_val_perc'] : null,
         ];
+    }
+
+    /** @return array|false|null null = catalogue indisponible, false = pas dans ce magasin */
+    public function product(int $id, string $lang): array|false|null
+    {
+        $catalog = $this->catalog();
+        if ($catalog === null) return null;
+        foreach ($catalog as $p) {
+            if ($p['id'] !== $id) continue;
+            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu']))
+                + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];
+        }
+        return false;
+    }
+
+    /**
+     * « Ingrédients: Fraises, Crème Chibouste (Crème, Sucre (Blanc)). » devient une ligne par
+     * ingrédient, avec le détail d'une préparation en dessous. Aucun mot n'est ajouté ni retiré.
+     *
+     * @return array<array{name:string,sub:string}>
+     */
+    public static function composition(string $text, array $names = []): array
+    {
+        $text = trim(preg_replace('/^\p{L}{4,20}\s*:\s*/u', '', trim($text)));
+        if (str_ends_with($text, '.')) $text = rtrim(substr($text, 0, -1));
+        if ($text === '') return [];
+        // Un nom de produit peut contenir une virgule.
+        foreach ($names as $name) if (self::flat($text) === self::flat(trim($name))) return [['name' => $text, 'sub' => '']];
+        $rows = [];
+        foreach (self::split($text) as $part) {
+            if (str_ends_with($part, ')')) {
+                for ($i = strlen($part) - 1, $depth = 0; $i >= 0; $i--) {
+                    $depth += $part[$i] === ')' ? 1 : ($part[$i] === '(' ? -1 : 0);
+                    if ($depth === 0) break;
+                }
+                $inner = $i > 0 ? substr($part, $i + 1, -1) : '';
+                // « Sucre (Blanc) » est un nom ; « Crème (lait, sucre) » est une préparation.
+                if (count(self::split($inner)) > 1) { $rows[] = ['name' => trim(substr($part, 0, $i)), 'sub' => $inner]; continue; }
+            }
+            $rows[] = ['name' => $part, 'sub' => ''];
+        }
+        return $rows;
+    }
+
+    /** Coupe aux virgules suivies d'un espace, hors parenthèses : « 2,5CM » reste entier. */
+    private static function split(string $text): array
+    {
+        if (substr_count($text, '(') !== substr_count($text, ')')) return [$text];
+        $parts = [''];
+        for ($i = $depth = 0, $n = strlen($text); $i < $n; $i++) {
+            $c = $text[$i];
+            $depth += $c === '(' ? 1 : ($c === ')' ? -1 : 0);
+            if ($c === ',' && $depth === 0 && ($text[$i + 1] ?? '') === ' ') $parts[] = ''; else $parts[array_key_last($parts)] .= $c;
+        }
+        return array_values(array_filter(array_map('trim', $parts), static fn($p) => $p !== ''));
     }
 
     /* ---------- clients ---------- */

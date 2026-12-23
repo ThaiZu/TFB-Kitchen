@@ -78,3 +78,11 @@
 /* En Production, l’atelier prend déjà la place : sous 900 px, FR / NL va dans le menu. */
 @media(max-width:900px){body:not(:has(.vt-tabs)) .vt-lang--top{display:none}body:not(:has(.vt-tabs)) .vt-lang--menu{display:grid}}
 @media(max-width:699px){.app-topbar .vt-lang--top{display:none}.app-nav-sheet .vt-lang--menu{display:grid}}
+/* fiche produit */
+.vt-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;text-decoration:none}
+.vt-sheet{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;padding:16px}.vt-sheet h1{margin:4px 0 6px;overflow-wrap:anywhere}.vt-sheet h2{margin:0 0 6px}
+.vt-face{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#F1EAE1;color:var(--or-muted);overflow:hidden}.vt-face img{width:100%;height:100%;object-fit:contain}
+.vt-price{margin:0 0 16px;font-size:24px;font-weight:600}.vt-say{margin:0;font-size:19px;line-height:1.45}
+.vt-comp,.vt-has{list-style:none;margin:0;padding:0}.vt-comp li{padding:10px 0;border-top:1px solid var(--or-line);font-size:17px;overflow-wrap:anywhere}.vt-comp li:first-child{border-top:0;padding-top:0}
+.vt-has{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px}.vt-has li{display:grid;place-items:center;min-height:56px;padding:6px;border-radius:8px;background:#F6E6E8;color:var(--or-ruby);font-size:17px;font-weight:600;line-height:1.15;text-align:center}
+@media(max-width:700px){.vt-sheet{grid-template-columns:minmax(0,1fr);gap:14px}.vt-face{aspect-ratio:4/3}.vt-face:has(span){aspect-ratio:auto;min-height:64px}}

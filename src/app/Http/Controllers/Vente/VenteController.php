@@ -65,6 +65,13 @@ class VenteController extends Controller
         $this->page('allergens', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
     }
 
+    /** La fiche produit de la vendeuse : ce qu'on dit au client, rien de la recette. */
+    public function product(string $id): void
+    {
+        $this->speak();
+        $this->page('product', ['product' => $this->vente->product((int)$id, (string)GlobalRegistry::get('lang_code'))]);
+    }
+
     public function waste(): void { $this->speak(); $this->page('waste', ['worker' => $this->worker()]); }
     public function end(): void { $this->speak(); $this->page('end', ['worker' => $this->worker()]); }
     public function soon(string $page): void { $this->speak(); $this->view('vente/soon', ['soon' => $page]); }

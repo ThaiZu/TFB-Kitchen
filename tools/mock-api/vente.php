@@ -24,7 +24,7 @@ if ($is('POST', '/kitchen/employees/verify-pin')) ($in['pin'] ?? '') === '1234' 
 if ($is('GET', '/shops/\d+/production-day/sectors')) $out(['items' => [['id' => 1, 'name' => $nl ? 'Broodatelier' : 'Atelier pain'], ['id' => 2, 'name' => $nl ? 'Gebaksatelier' : 'Atelier pâtisserie']]]);
 
 $catalog = [
-    [1, 'Croissant', 'Croissant', 'Viennoiserie', '2.10', ['cereals_gluten', 'milk', 'eggs'], 'Farine de BLÉ, BEURRE, ŒUFS', 14],
+    [1, 'Croissant', 'Croissant', 'Viennoiserie', '2.10', ['cereals_gluten', 'milk', 'eggs'], 'Ingrédients: Farine de blé, Beurre, Crème pâtissière (Lait, Œufs, Sucre (Blanc)), Décor 2,5CM.', 14],
     [2, 'Pain au chocolat', 'Chocoladebroodje', 'Viennoiserie', '2.40', ['cereals_gluten', 'milk'], 'Farine de BLÉ, BEURRE, chocolat', 9],
     [3, 'Granola noisette', 'Granola hazelnoot', 'Épicerie', '6.90', ['cereals_gluten'], 'Flocons d’avoine, NOISETTES, miel', 6],
     [4, 'Tarte aux fraises', 'Aardbeientaart', 'Pâtisserie', '18.50', null, '', 2],
@@ -35,7 +35,8 @@ if ($is('GET', '/shops/\d+/products/available')) {
     if ($db['fail'] === 'catalog') $out(['description' => 'down'], 503);
     $out(array_map(fn($p) => ['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
         'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => $p[0] === 5,
-        'shelf_life_category' => 'SSL', 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
+        'shelf_life_category' => 'SSL', 'information_1' => $p[0] === 1 ? 'Croissant pur beurre, cuit chaque matin.' : null, 'information_2' => $p[0] === 1 ? 'Croissant met roomboter, elke ochtend gebakken.' : null,
+        'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
 }
 if ($is('GET', '/shops/\d+/production-day')) {
     $reasons = [['key' => 'expiration', 'label' => 'Date dépassée'], ['key' => 'damage', 'label' => 'Abîmé'], ['key' => 'quality', 'label' => 'Qualité'], ['key' => 'tasting', 'label' => 'Dégustation'], ['key' => 'other_waste', 'label' => 'Autre']];

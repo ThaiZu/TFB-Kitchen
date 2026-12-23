@@ -65,7 +65,7 @@ function keepDraft(name, data, light) {
     }
 }
 
-const PAGES = {pickup, order, allergens, waste, end};
+const PAGES = {pickup, order, allergens, waste, end, product};
 
 /* ---------- à retirer ---------- */
 function pickup() {
@@ -160,7 +160,7 @@ function allergens() {
         const b = e.target.closest('[data-p]'); if (!b) return;
         const p = S.products.find(x => x.id === +b.dataset.p);
         drawer(p.name, p.cat, `<p class="or-notice or-notice-err">${esc(contains(p))}</p>${p.menu ? notice(t('al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(p.al ? 'al_check_help' : 'al_empty_help'))}`,
-            `<a class="or-btn" href="${ROOT}/knowledge/products/${p.id}">${esc(t('open_sheet'))}</a>`, b);
+            `<a class="or-btn" href="${ROOT}/vente/products/${p.id}">${esc(t('open_sheet'))}</a>`, b);
     };
     draw();
 }
@@ -264,6 +264,27 @@ function order() {
         known ? tell(t(known)) : warn();
     }
     draw();
+}
+
+/* ---------- fiche produit ---------- */
+function product() {
+    const p = S.product, al = /\/vente\/allergens$/.test(document.referrer.split(/[?#]/)[0]);
+    const href = ROOT + (al ? '/vente/allergens' : '/knowledge/products');
+    const back = `<a class="or-btn vt-back" id="pBack" href="${href}">${icon('<path d="m15 18-6-6 6-6"/>', 20)}<span>${esc(t(al ? 'p_back_al' : 'p_back'))}</span></a>`;
+    if (!p) { body.innerHTML = back + (p === null ? failure(t('p_error')) : notice(t('p_none'))); }
+    else {
+        const box = (title, html) => `<section class="or-card vt-box"><h2>${esc(title)}</h2>${html}</section>`;
+        body.innerHTML = `${back}
+            <div class="or-card vt-sheet"><div class="vt-face">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span>${esc(t('p_no_photo'))}</span>`}</div>
+            <div><h1>${esc(p.name)}</h1><p class="vt-lead">${esc(p.cat)}</p><p class="vt-price">${esc(p.price == null ? t('no_price') : money(p.price))}</p>
+            <h2>${esc(t('p_info'))}</h2><p class="${p.info ? 'vt-say' : 'vt-lead'}">${esc(p.info || t('p_no_info'))}</p></div></div>
+            <div class="vt-g2">${box(t('p_comp'), p.comp.length ? `<ul class="vt-comp">${p.comp.map(x => `<li><strong>${esc(x.name)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul>` : notice(t('p_no_comp'), 'or-notice-err'))}
+            ${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${p.menu ? notice(t('al_menu')) : ''}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + (p.menu ? notice(t('al_menu')) : '')) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}</div>`;
+        const img = body.querySelector('.vt-face img');
+        if (img) img.onerror = () => { img.parentElement.innerHTML = `<span>${esc(t('p_no_photo'))}</span>`; };
+    }
+    // Revenir en arrière garde la recherche et l'endroit dans la liste.
+    $('pBack').onclick = e => { if (document.referrer.split(/[?#]/)[0] === new URL(href, location.href).href && history.length > 1) { e.preventDefault(); history.back(); } };
 }
 
 /* ---------- poubelle ---------- */
