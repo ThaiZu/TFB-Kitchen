@@ -146,7 +146,10 @@ class VenteService
         $codes = $row['webshop']['allergen_codes'] ?? null;
         $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
         $price = (float)($row['portion_price_gross'] ?? $row['portion_price'] ?? 0);
-        $image = (new ProductModel($row))->getMainPhotoUrl();
+        // La photo du produit, sinon celle du webshop. La copie de test n'a pas les plus récentes : photos.json les donne.
+        static $recent = null;
+        $recent ??= json_decode((string)file_get_contents(__DIR__ . '/photos.json'), true) ?: [];
+        $image = (new ProductModel($row))->getMainPhotoUrl() ?: ($row['webshop_image']['url'] ?? $recent[(int)$row['id']] ?? null);
         // Le nom de base du rayon ne change pas avec la langue.
         $shelf = (string)($row['category']['base_name'] ?? $row['base_category_name'] ?? $row['category_name'] ?? '');
         return [
@@ -159,7 +162,7 @@ class VenteService
             // Info 1 est le texte pour le client en français, Info 2 le même en néerlandais.
             'info' => ['fr' => trim((string)($row['information_1'] ?? '')), 'nl' => trim((string)($row['information_2'] ?? ''))],
             // Les allergènes d'un menu dépendent de ce que le client choisit.
-            'menu' => !empty($row['has_menu_options']),
+            'menu' => !empty($row['has_menu_options']), 'web' => !empty($row['webshop_active']),
             'bundle' => preg_match('/\bbundles?\b/i', $shelf) === 1, 'sweet' => preg_match('/viennois/i', $shelf) === 1,
             'id_cat' => (int)($row['id_category'] ?? 0), 'periods' => is_array($row['availability_periods'] ?? null) ? $row['availability_periods'] : null,
             'weight' => (float)($row['single_weight'] ?? 0), 'tax' => isset($row['tax_val_perc']) ? (float)$row['tax_val_perc'] : null,
@@ -180,30 +183,37 @@ class VenteService
         return false;
     }
 
-    /** @return array{bundles:array,promos:array} sure = false quand TF Buddy n'a pas tout dit */
-    private function promotions(int $shop, \DateTimeImmutable $now): array
+    /**
+     * Le calcul de panier du webshop pour une pièce : il ne réserve et n'enregistre rien, et sa
+     * réponse donne toutes les promotions du magasin. Route publique, donc sans le jeton de la tablette.
+     */
+    private function quote(int $shop, int $product): ?array
     {
-        $query = '?' . http_build_query(['status' => 'ACTIVE', 'id_shop' => $shop, 'limit' => 200]);
-        $lists = ['bundles' => "/admin/promotions/bundles{$query}", 'quantity' => "/admin/promotions/quantity{$query}",
-            'buy-x-get-y' => "/admin/promotions/buy-x-get-y{$query}", 'discount' => "/shops/{$shop}/scheduled-product-discounts/active"];
-        $out = ['bundles' => ['items' => [], 'sure' => true], 'promos' => ['items' => [], 'sure' => true]];
-        $detail = [];
-        foreach ($this->fetch($lists) as $kind => $answer) {
-            $box = $kind === 'bundles' ? 'bundles' : 'promos';
-            [$items, $again, $sure] = ($answer['success'] ?? false) ? VenteOffers::read($answer['data'], $shop, $now) : [[], [], false];
-            $out[$box]['items'] = [...$out[$box]['items'], ...$items];
-            if (!$sure || ($again && $kind === 'discount') || count($again) > 30) { $out[$box]['sure'] = false; continue; }
-            foreach ($again as $promotion) $detail["$box:$promotion:$kind"] = "/admin/promotions/$kind/$promotion";
-        }
-        // La liste ne dit pas toujours sur quels produits : on relit alors chaque promotion.
-        foreach ($detail ? $this->fetch($detail) : [] as $key => $answer) {
-            $box = strstr($key, ':', true);
-            $item = $answer['data']['data'] ?? $answer['data'] ?? null;
-            [$items, $again, $sure] = ($answer['success'] ?? false) && is_array($item) ? VenteOffers::read([$item], $shop, $now) : [[], [], false];
-            $out[$box]['items'] = [...$out[$box]['items'], ...$items];
-            if (!$sure || $again) $out[$box]['sure'] = false;
-        }
-        return $out;
+        $line = ['line_key' => 'web-1', 'id_product' => $product, 'quantity' => 1, 'shopping_context' => ['mode' => 'standard']];
+        $ch = curl_init(API_BASE_URL . '/webshop/cart/quote');
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+            CURLOPT_POSTFIELDS => json_encode(['id_shop' => $shop, 'fulfilment_mode' => 'collect', 'shopping_context' => ['mode' => 'standard'], 'products' => [$line], 'promotion_preview_line_key' => 'web-1'])]);
+        $body = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code !== 200) error_log("Vente: cart quote for product {$product} in shop {$shop} answered {$code}");
+        return $code === 200 ? VenteOffers::suggestions(json_decode((string)$body, true)) : null;
+    }
+
+    /** Un produit vendu sur le webshop : le calcul refuse les autres. */
+    private static function anchor(array $catalog): int
+    {
+        foreach ($catalog as $p) if ($p['web'] && $p['price'] !== null) return $p['id'];
+        return 0;
+    }
+
+    /** Les remises à heure fixe de la caisse. @return array{items:array[],sure:bool} */
+    private function discounts(int $shop): array
+    {
+        $answer = $this->fetch(['d' => "/shops/{$shop}/scheduled-product-discounts/active"])['d'] ?? [];
+        $items = ($answer['success'] ?? false) ? VenteOffers::items($answer['data']) : null;
+        if ($items === null) error_log("Vente: scheduled discounts of shop {$shop} not readable, code " . json_encode($answer['error'] ?? null));
+        return ['items' => $items ?? [], 'sure' => $items !== null];
     }
 
     /** @return array|null les bundles et promotions du jour pour un produit */
@@ -212,28 +222,32 @@ class VenteService
         $catalog = array_column($this->catalog() ?? [], null, 'id');
         if (!isset($catalog[$id])) return null;
         $shop = $this->shop();
-        return array_map(static function (array $box) use ($catalog, $id, $shop, $now) {
-            $box = VenteOffers::forProduct($box, $id, $catalog[$id]['id_cat'], $shop, $now);
-            foreach ($box['rows'] as &$row) $row['with'] = array_map(static fn($w) => ['name' => $catalog[$w['id']]['name'] ?? '', 'q' => $w['q']], $row['with']);
-            return $box;
-        }, $this->promotions($shop, $now));
+        $own = $catalog[$id]['web'] ? $this->quote($shop, $id) : null;
+        // Pas sur le webshop : la liste du magasin peut dire oui, jamais non.
+        $all = $own ?? (($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) : null) ?? [];
+        $out = ['promos' => ['rows' => [], 'sure' => $own !== null], 'bundles' => ['rows' => [], 'sure' => $own !== null]];
+        foreach ($all as $s) if (in_array($id, $s['products'], true)) $out[$s['bundle'] ? 'bundles' : 'promos']['rows'][] = VenteOffers::deal($s, $id);
+        $till = VenteOffers::forProduct($this->discounts($shop), $id, $catalog[$id]['id_cat'], $shop, $now);
+        $known = array_filter(array_column($out['promos']['rows'], 'id'));
+        foreach ($till['rows'] as $row) if (!in_array($row['id'], $known, true)) $out['promos']['rows'][] = $row;
+        $out['promos']['sure'] = $out['promos']['sure'] && $till['sure'];
+        return $out;
     }
 
-    /** @return array|null pour la liste : les numéros des produits en promotion, et ceux d'un bundle */
+    /** @return array{promos:int[],bundles:int[]}|null pour la liste : les numéros des produits en promotion, et ceux d'un bundle */
     public function offerIds(\DateTimeImmutable $now): ?array
     {
         $catalog = $this->catalog();
         if ($catalog === null) return null;
         $shop = $this->shop();
-        return array_map(static function (array $box) use ($catalog, $shop, $now) {
-            $out = ['ids' => [], 'sure' => $box['sure']];
-            foreach ($box['items'] ? $catalog : [] as $p) {
-                $found = VenteOffers::forProduct($box, $p['id'], $p['id_cat'], $shop, $now);
-                if ($found['rows']) $out['ids'][] = $p['id'];
-                $out['sure'] = $out['sure'] && $found['sure'];
-            }
-            return $out;
-        }, $this->promotions($shop, $now));
+        $out = ['promos' => [], 'bundles' => []];
+        foreach (($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) ?? [] : [] as $s) {
+            $kind = $s['bundle'] ? 'bundles' : 'promos';
+            $out[$kind] = [...$out[$kind], ...$s['products']];
+        }
+        $till = $this->discounts($shop);
+        foreach ($till['items'] ? $catalog : [] as $p) if (VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now)['rows']) $out['promos'][] = $p['id'];
+        return array_map(static fn($ids) => array_values(array_unique($ids)), $out);
     }
 
     /**

@@ -4,9 +4,9 @@ namespace App\Kitchen\app\Services\Vente;
 /**
  * Période de vente, promotions et bundles d'un produit.
  *
- * L'API ne décrit pas la réponse des promotions : on lit les noms de champs de
- * ses formulaires, et tout ce qu'on ne comprend pas compte comme « à vérifier »,
- * jamais comme « pas de promotion ».
+ * Les promotions viennent du calcul de panier du webshop, le même qui fait le prix
+ * du client. Ce qu'on ne comprend pas compte comme « à vérifier », jamais comme
+ * « pas de promotion ».
  */
 final class VenteOffers
 {
@@ -114,35 +114,49 @@ final class VenteOffers
         }
         if ($schedule && !$hours) return false;
 
-        $price = $promotion['bundle_promotion']['bundle_price'] ?? $promotion['bundle_price'] ?? null;
-        $with = [];
-        foreach (is_array($promotion['items'] ?? null) ? $promotion['items'] : [] as $item) {
-            $id = (int)($item['id_product'] ?? 0);
-            if ($id > 0) $with[] = ['id' => $id, 'q' => (float)($item['quantity'] ?? 1)];
-        }
         $type = strtoupper((string)($promotion['discount_type'] ?? ''));
         $value = $promotion['discount_value'] ?? null;
         return [
-            'name' => trim((string)($promotion['name'] ?? '')),
-            'price' => is_numeric($price) ? round((float)$price, 2) : null,
+            'id' => (int)($promotion['id'] ?? $promotion['id_promotion'] ?? 0), 'name' => trim((string)($promotion['name'] ?? '')),
             'off' => is_numeric($value) && in_array($type, ['PERCENTAGE_DISCOUNT', 'FIXED_AMOUNT_DISCOUNT', 'FIXED_PRICE'], true) ? [$type, (float)$value] : null,
-            'hours' => $hours, 'with' => $with,
+            'hours' => $hours,
         ];
     }
 
-    /** @return array{0:array[],1:int[],2:bool} promotions lisibles, promotions à relire une par une, tout compris ? */
-    public static function read(mixed $data, int $shop, \DateTimeImmutable $now): array
+    /**
+     * Les promotions du magasin, lues dans la réponse du calcul de panier.
+     *
+     * @return array[]|null null = réponse illisible
+     */
+    public static function suggestions(mixed $quote): ?array
     {
-        $items = self::items($data);
-        if ($items === null) return [[], [], false];
-        [$good, $again, $sure] = [[], [], true];
-        foreach ($items as $item) {
-            // Aucun produit ne porte le numéro 0 : null veut donc dire « cible inconnue ».
-            if (self::row($item, 0, 0, $shop, $now) !== null) { $good[] = $item; continue; }
-            $id = (int)($item['id'] ?? $item['id_promotion'] ?? 0);
-            if ($id > 0) $again[] = $id; else $sure = false;
+        if (!is_array($quote) || !is_array($quote['promotion_suggestions'] ?? null)) return null;
+        $number = static fn($v) => is_numeric($v) ? round((float)$v, 2) : null;
+        $rows = [];
+        foreach ([...$quote['promotion_suggestions'], ...(is_array($quote['bundle_suggestions'] ?? null) ? $quote['bundle_suggestions'] : [])] as $s) {
+            if (!is_array($s) || !is_array($s['items'] ?? null) || !$s['items']) return null;
+            $id = (int)($s['id_promotion'] ?? 0);
+            $items = [];
+            foreach ($s['items'] as $item) $items[] = ['id' => (int)($item['id_product'] ?? 0), 'name' => trim((string)($item['product_name'] ?? '')), 'q' => (float)($item['quantity'] ?? 1), 'part' => (string)($item['product_portion_type'] ?? '')];
+            $options = array_map(static fn($o) => (int)($o['id_product'] ?? 0), is_array($s['reward_options'] ?? null) ? $s['reward_options'] : []);
+            $pay = $number($s['promotion_total_gross_after_discount'] ?? $s['total_gross_after_discount'] ?? null);
+            $less = $number($s['discount_total'] ?? null);
+            $rows[$id ?: 'x' . count($rows)] = [
+                'id' => $id, 'name' => trim((string)($s['name'] ?? '')), 'items' => $items,
+                'products' => array_values(array_unique(array_filter([...array_column($items, 'id'), ...$options]))),
+                'bundle' => str_contains(strtoupper((string)($s['promotion_type'] ?? '')), 'BUNDLE') || is_numeric($s['bundle_price'] ?? null),
+                'pay' => $pay, 'full' => $pay !== null && $less > 0 ? round($pay + $less, 2) : null, 'min' => (float)($s['minimum_receipt_gross'] ?? 0),
+            ];
         }
-        return [$good, $again, $sure];
+        return array_values($rows);
+    }
+
+    /** Une promotion du webshop, pour la fiche. Le prix n'est montré que si l'exemple calculé porte sur ce produit. */
+    public static function deal(array $s, int $product): array
+    {
+        $own = in_array($product, array_column($s['items'], 'id'), true) && $s['full'] !== null;
+        return ['id' => $s['id'], 'name' => $s['name'], 'off' => null, 'hours' => [], 'min' => $s['min'] ?: null,
+            'deal' => $own ? ['items' => $s['items'], 'pay' => $s['pay'], 'full' => $s['full']] : null];
     }
 
     /** @return array{rows:array[],sure:bool} */

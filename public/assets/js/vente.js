@@ -332,7 +332,7 @@ function products() {
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
     if (!cats.includes(V.cat)) V.cat = '';
     if (!['on', 'off', 'none'].includes(V.side)) V.side = 'on';
-    body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lSide"></div></div><div id="lNote" hidden>${notice(t('l_unsure'))}</div><div class="or-card vt-list" id="lList"></div>`;
+    body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lSide"></div></div><div class="or-card vt-list" id="lList"></div>`;
     // Vendu maintenant : la période en cours. Sinon : toutes, pour dire quand il revient.
     const when = p => { const L = (p.periods || []).filter(x => x.on || side(p) === 'off'); return L.some(x => x.on && !x.from) ? t('l_always') : L.map(x => x.from ? dates(x) : x.name).join(', '); };
     const tags = p => [p.menu && !p.bundle && 'o_menu', (p.bundle || offers.bundles.includes(p.id)) && 'o_bundle', offers.promos.includes(p.id) && 'o_promo'].filter(Boolean).map(k => t(k)).join(', ');
@@ -351,7 +351,7 @@ function products() {
     $('lSide').onclick = e => { const b = e.target.closest('button'); if (b) { V.side = b.dataset.k; draw(); $('lSide').querySelector(`[data-k="${V.side}"]`).focus({preventScroll: true}); } };
     $('lList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
-    call('/ajax/vente/offers').then(r => { if (r.ok) { offers.promos = r.promos.ids; offers.bundles = r.bundles.ids; draw(); } $('lNote').hidden = r.ok && r.promos.sure && r.bundles.sure; });
+    call('/ajax/vente/offers').then(r => { if (r.ok) { offers.promos = r.promos; offers.bundles = r.bundles; draw(); } });
 }
 
 function product() {
@@ -367,8 +367,12 @@ function product() {
         const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?»])|(?<=«) /g, '\u00a0');
         const span = x => x.name + (x.from ? `, ${dates(x)}` : ''), on = (p.periods || []).some(x => x.on);
         const off = ([type, v]) => type === 'PERCENTAGE_DISCOUNT' ? `-${num(v)} %` : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : `-${money(v)}`;
-        const offer = x => [[x.name, x.price == null ? '' : t('o_price_at', money(x.price)), x.off ? off(x.off) : '', ...x.hours.map(h => two('o_hours', ...h))].filter(Boolean).join(', '), x.with.filter(w => w.name).map(w => `${num(w.q)} × ${w.name}`).join(', ')].filter(Boolean);
-        const show = (id, title, r) => { $(id).outerHTML = r?.rows.length ? tile(title, 'o_yes', r.rows.flatMap(offer), 'yes', id) : r?.sure ? tile(title, 'o_no', [], '', id) : tile(title, 'o_check', [t('o_check_help')], 'ask', id); };
+        const PART = {ONE_EIGHTH: '1/8', ONE_SIXTH: '1/6', ONE_QUARTER: '1/4', ONE_THIRD: '1/3', ONE_HALF: '1/2', TWO_THIRDS: '2/3', THREE_QUARTERS: '3/4'};
+        // « 5 pour 11,60 €, au lieu de 14,50 € » : l'exemple calculé par TF Buddy pour ce produit.
+        const what = L => L.map(i => num(i.q) + (i.part ? ` × ${PART[i.part] || i.part}` : '') + (L.length > 1 ? ` ${i.name}` : '')).join(' + ');
+        const offer = x => [[x.name, x.off ? off(x.off) : '', ...x.hours.map(h => two('o_hours', ...h))].filter(Boolean).join(', '),
+            x.deal && t('o_deal').replace('{q}', what(x.deal.items)).replace('{a}', money(x.deal.pay)).replace('{b}', money(x.deal.full)), x.min && t('o_min', money(x.min))].filter(Boolean);
+        const show = (id, title, r) => { $(id).outerHTML = r?.rows.length ? tile(title, 'o_yes', r.rows.flatMap(offer), 'yes', id) : r?.sure ? tile(title, 'o_no', [], '', id) : tile(title, 'o_check', [], 'ask', id); };
         call(`/ajax/vente/products/${p.id}/offers`).then(r => { show('oPromo', 'o_promo', r.ok ? r.promos : null); if (!p.bundle) show('oBundle', 'o_bundle', r.ok ? r.bundles : null); });
         body.innerHTML = `${back}
             <div class="or-card vt-sheet"><div class="vt-face">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span>${esc(t('p_no_photo'))}</span>`}</div>

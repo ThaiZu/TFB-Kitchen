@@ -94,15 +94,19 @@ foreach ([['status' => 'DRAFT'], ['activation_mode' => 'VOUCHER_ONLY'], ['valid_
     ['shop_scope_type' => 'SELECTED_SHOPS', 'shop_ids' => [2]], ['schedule' => [['day_of_week' => 4, 'time_from' => '08:00', 'time_to' => '09:00']]]] as $x) $ok($promo($x) === false, json_encode($x));
 $ok(is_array($promo(['valid_to' => '2026-12-23'])) && $promo(['schedule' => [['day_of_week' => 3, 'time_from' => '17:00:00', 'time_to' => '19:00:00']]])['hours'] === [['17:00', '19:00']], 'dernier jour, heures du jour');
 $ok($promo(['reward_product_ids' => null]) === null, 'cible inconnue : à vérifier');
-$ok(O::read(['foo' => 1], 4, $now) === [[], [], false] && O::read(null, 4, $now)[2] === false && O::read(['items' => [], 'pagination' => ['pages' => 2]], 4, $now)[2] === false, 'réponse inconnue ou coupée : pas « non »');
-$ok(O::read(['items' => []], 4, $now) === [[], [], true] && O::read(['status' => 'success', 'data' => []], 4, $now)[2] === true, 'vraiment aucune');
-$ok(O::read([['id' => 3, 'status' => 'ACTIVE']], 4, $now) === [[], [3], true] && O::read([['status' => 'ACTIVE']], 4, $now)[2] === false, 'à relire une par une');
-$one = O::read([['status' => 'ACTIVE', 'reward_product_ids' => [1]]], 4, $now)[0];
+$ok(O::items(['foo' => 1]) === null && O::items(null) === null && O::items(['items' => []]) === [] && O::items(['status' => 'success', 'data' => []]) === [], 'réponse inconnue : pas « aucune »');
+$one = [['status' => 'ACTIVE', 'reward_product_ids' => [1]]];
 $ok(count(O::forProduct(['items' => $one, 'sure' => true], 1, 7, 4, $now)['rows']) === 1 && O::forProduct(['items' => $one, 'sure' => true], 2, 7, 4, $now) === ['rows' => [], 'sure' => true], 'par produit');
 $ok(O::forProduct(['items' => [['reward_product_ids' => [1], 'schedule' => [['x' => 1]]]], 'sure' => true], 1, 7, 4, $now) === ['rows' => [], 'sure' => false], 'horaire illisible : à vérifier');
 foreach ([['status' => 'RUNNING'], ['status' => 1], ['schedule' => [['day_of_week' => 0]]], ['schedule' => [['day_of_week' => 'SUNDAY']]], ['products' => ['x']]] as $x) $ok($promo($x) === null, 'pas clair : à vérifier ' . json_encode($x));
 $ok(O::items(['data' => [], 'pagination' => ['pages' => 2]]) === null && O::items(['items' => [], 'pagination' => ['total_pages' => 2]]) === null && O::items(['items' => [], 'pagination' => ['total' => 3]]) === null && O::items(array_fill(0, 200, [])) === null, 'liste coupée');
 $ok(O::row(['items' => [['id_product' => 1, 'id_category' => 7]]], 99, 7, 4, $now) === false && O::row(['bundle_products' => [['id' => 55, 'id_product' => 1]]], 55, 9, 4, $now) === false && is_array(O::row(['trigger_products' => [5], 'reward_product_ids' => [1]], 5, 9, 4, $now)), 'seulement les bons produits');
-$b = O::row(['bundle_promotion' => ['bundle_price' => '3.9'], 'items' => [['id_product' => 1, 'quantity' => 1], ['id_product' => 2, 'quantity' => 2]]], 1, 7, 4, $now);
-$ok($b['price'] === 3.9 && $b['with'] === [['id' => 1, 'q' => 1.0], ['id' => 2, 'q' => 2.0]], 'bundle');
+// La forme vraie du calcul de panier du webshop.
+$cougnou = ['id_promotion' => 24, 'name' => 'Cougnou 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '11.60', 'discount_total' => '2.90',
+    'items' => [['id_product' => 10, 'product_name' => 'Cougnou', 'product_portion_type' => null, 'quantity' => '5.00000000']], 'reward_options' => [['id_product' => 10], ['id_product' => 11]]];
+$s = O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => []]);
+$ok($s[0]['products'] === [10, 11] && !$s[0]['bundle'] && O::deal($s[0], 10)['deal'] === ['items' => [['id' => 10, 'name' => 'Cougnou', 'q' => 5.0, 'part' => '']], 'pay' => 11.6, 'full' => 14.5], 'cougnou 4+1');
+$ok(O::deal($s[0], 11)['deal'] === null && O::deal($s[0], 11)['name'] === 'Cougnou 4+1', 'le prix d’un autre produit n’est pas montré');
+$ok(count(O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => [$cougnou]])) === 1 && O::suggestions(['promotion_suggestions' => [['promotion_type' => 'BUNDLE'] + $cougnou]])[0]['bundle'], 'pas en double, bundle reconnu');
+$ok(O::suggestions(null) === null && O::suggestions(['success' => true]) === null && O::suggestions(['promotion_suggestions' => [['name' => 'x']]]) === null && O::suggestions(['promotion_suggestions' => []]) === [], 'illisible n’est pas « aucune »');
 echo "Vente : $n vérifications OK\n";

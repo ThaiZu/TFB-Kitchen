@@ -18,7 +18,7 @@ $save = static function () use (&$db, $file) { file_put_contents($file, json_enc
 $out = static function ($data, int $code = 200): never { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; };
 $is = static fn(string $method, string $re) => $verb === $method && preg_match("#^$re$#", $path);
 
-if ($verb !== 'GET' && !str_contains($path, 'verify-pin') && !str_contains($path, 'photos')) { $db['posts'][] = [$verb, $path, $in]; $save(); }
+if ($verb !== 'GET' && !str_contains($path, 'verify-pin') && !str_contains($path, 'photos') && !str_contains($path, 'quote')) { $db['posts'][] = [$verb, $path, $in]; $save(); }
 if ($is('GET', '/shops/\d+/business-clock')) $out(['shop_id' => $shop, 'today' => $today, 'timezone' => 'Europe/Brussels']);
 if ($is('POST', '/kitchen/employees/verify-pin')) ($in['pin'] ?? '') === '1234' ? $out(['success' => true, 'name' => 'Nora Test']) : $out(['description' => 'invalid_pin'], 422);
 if ($is('GET', '/shops/\d+/production-day/sectors')) $out(['items' => [['id' => 1, 'name' => $nl ? 'Broodatelier' : 'Atelier pain'], ['id' => 2, 'name' => $nl ? 'Gebaksatelier' : 'Atelier pâtisserie']]]);
@@ -34,7 +34,7 @@ $catalog = [
 if ($is('GET', '/shops/\d+/products/available')) {
     if ($db['fail'] === 'catalog') $out(['description' => 'down'], 503);
     $out(array_map(fn($p) => ['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
-        'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => in_array($p[0], [1, 3, 5], true), 'base_category_name' => $p[0] === 5 ? 'Bundle' : $p[3],
+        'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => in_array($p[0], [1, 3, 5], true), 'webshop_active' => $p[0] === 4 || $p[0] === 6 ? 0 : 1, 'webshop_image' => $p[0] === 2 ? ['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg'] : null, 'base_category_name' => $p[0] === 5 ? 'Bundle' : $p[3],
         'availability_periods' => $p[0] === 6 ? [] : [['id' => 8, 'name' => $nl ? '🎄 Kerst' : '🎄 Noël', 'start_date' => '2025-10-18', 'end_date' => '2026-01-15', 'is_recurring' => 1, 'is_active' => 1], ['id' => 14, 'name' => '🥖 Gamme Standard', 'start_date' => '2000-01-01', 'end_date' => '2000-12-31', 'is_recurring' => $p[0] === 4 ? 0 : 1, 'is_active' => 1]],
         'shelf_life_category' => 'SSL', 'information_1' => $p[0] === 1 ? 'Croissant pur beurre, cuit chaque matin.' : null, 'information_2' => $p[0] === 1 ? 'Croissant met roomboter, elke ochtend gebakken.' : null,
         'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
@@ -50,11 +50,16 @@ if ($is('GET', '/shops/\d+/production-day')) {
                 'is_mandatory_assortment' => false, 'category_id' => 1, 'category_name' => $p[3], 'category_groups' => [], 'webshop_image' => null];
         }, $catalog)]);
 }
-$pages = static fn(array $items) => ['items' => $items, 'pagination' => ['page' => 1, 'limit' => 200, 'total' => count($items), 'pages' => 1]];
-if ($is('GET', '/admin/promotions/(bundles|quantity|buy-x-get-y)') && $db['fail'] === 'promo') $out(['description' => 'forbidden'], 403);
-if ($is('GET', '/admin/promotions/bundles')) $out($pages([['id' => 3, 'name' => 'Petit-déjeuner', 'status' => 'ACTIVE']]));
-if ($is('GET', '/admin/promotions/bundles/3')) $out(['id' => 3, 'name' => 'Petit-déjeuner', 'status' => 'ACTIVE', 'bundle_promotion' => ['bundle_price' => '3.90'], 'items' => [['id_product' => 1, 'quantity' => 1], ['id_product' => 2, 'quantity' => 1]]]);
-if ($is('GET', '/admin/promotions/(quantity|buy-x-get-y)')) $out($pages([]));
+// Comme le vrai calcul du webshop : toutes les promotions du magasin, avec un exemple pour le produit demandé.
+if ($is('POST', '/webshop/cart/quote')) {
+    $id = $in['products'][0]['id_product'] ?? 0;
+    if ($db['fail'] === 'promo') $out(['description' => 'down'], 503);
+    if ($id === 4 || $id === 6) $out(['status' => 'error', 'description' => 'PRODUCT_NOT_AVAILABLE_IN_WEBSHOP'], 422);
+    $item = static fn($n, $q, $part = null) => ['id_product' => $n, 'product_name' => $catalog[$n - 1][1], 'quantity' => "$q.00000000", 'product_portion_type' => $part];
+    $out(['success' => true, 'items' => [], 'bundle_suggestions' => [], 'promotion_suggestions' => [
+        ['id_promotion' => 24, 'name' => 'Pains au chocolat 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '9.60', 'discount_total' => '2.40', 'items' => [$item(2, 5)], 'reward_options' => [$item(2, 1), $item(4, 1)]],
+        ['id_promotion' => 3, 'name' => 'Petit-déjeuner', 'promotion_type' => 'BUNDLE', 'bundle_price' => '3.90', 'minimum_receipt_gross' => '10.00', 'promotion_total_gross_after_discount' => '3.90', 'discount_total' => '0.60', 'items' => [$item(1, 1), $item(2, 1)], 'reward_options' => []]]]);
+}
 if ($is('GET', '/shops/\d+/scheduled-product-discounts/active')) $out(['status' => 'success', 'data' => [['id' => 9, 'name' => 'Fin de journée', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => '20.00', 'reward_product_ids' => [1, 3], 'schedule' => array_map(fn($d) => ['day_of_week' => $d, 'time_from' => '17:00:00', 'time_to' => '19:00:00'], range(1, 7))]]]);
 if ($is('POST', '/shops/\d+/production-day/photos')) { $db['photos'][$in['upload_id']] = $in['id_product']; $save(); $out(['id' => $in['upload_id']], 201); }
 if ($verb === 'GET' && preg_match('#^/shops/\d+/production-day/photos/([a-f0-9]{32})$#', $path, $m)) isset($db['photos'][$m[1]]) ? $out(['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg']) : $out([], 404);
