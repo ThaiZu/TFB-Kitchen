@@ -4,6 +4,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Services\Vente\VenteService as V;
+use App\Kitchen\app\Services\Vente\VenteOffers as O;
 use App\Kitchen\core\Support\{AppModule, Language, VenteGate as G};
 
 $n = 0;
@@ -76,4 +77,32 @@ $ok($names($c) === ['Framboises', 'Crème Chibouste', 'Crème sucrée (15%)', 'C
 $ok($c[1]['sub'] === 'Crème fraiche 40%, Sucre (Blanc), Crème pâtissière (Poche)' && $c[2]['sub'] === 'Crème, Sucre (Blanc)', 'détail des préparations');
 $ok($names(V::composition('Ingrédients: Quiche roquette, chèvre & miel.', ['Quiche roquette, chèvre & miel'])) === ['Quiche roquette, chèvre & miel'], 'nom avec virgule');
 $ok($names(V::composition('Ingrédients: ETOILE 2,5CM, Sucre (Blanc.')) === ['ETOILE 2,5CM, Sucre (Blanc'], 'parenthèse oubliée : texte entier');
+// Période : récurrente, à cheval sur l'année, sans dates utiles.
+$per = static fn(string $a, string $b, string $today, int $again = 1, int $active = 1) => O::periods([['name' => '🎄 Noël', 'start_date' => $a, 'end_date' => $b, 'is_recurring' => $again, 'is_active' => $active]], $today)[0] ?? null;
+$ok($per('2025-10-18', '2026-01-15', '2030-12-23') === ['name' => 'Noël', 'on' => true, 'from' => '10-18', 'to' => '01-15'], 'à cheval sur l’année');
+$ok($per('2025-10-18', '2026-01-15', '2030-01-15')['on'] && !$per('2025-10-18', '2026-01-15', '2030-01-16')['on'] && !$per('2025-10-18', '2026-01-15', '2030-10-17')['on'], 'bords de la période');
+$ok(!$per('2025-06-01', '2025-09-01', '2026-07-01', 0)['on'] && $per('2025-06-01', '2025-09-01', '2026-07-01')['on'], 'une seule fois ou chaque année');
+$ok($per('2000-01-01', '2000-12-31', '2026-05-01')['from'] === null && $per('2026-03-17', '2036-03-17', '2026-05-01', 0)['from'] === null, 'toute l’année : pas de dates');
+$ok($per('2025-01-01', '2025-12-31', '2026-05-01', 1, 0) === null && O::periods([['is_active' => 1]], '2026-05-01') === [], 'période coupée ou illisible');
+
+// Promotions : seulement ce qui vaut pour ce produit, ici, aujourd'hui.
+$now = new DateTimeImmutable('2026-12-23 10:00'); // un mercredi
+$promo = static fn(array $x = []) => O::row($x + ['status' => 'ACTIVE', 'name' => 'P', 'reward_product_ids' => [1], 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => '20.00'], 1, 7, 4, $now);
+$ok($promo()['off'] === ['PERCENTAGE_DISCOUNT', 20.0], 'promotion du produit');
+$ok(is_array($promo(['reward_product_ids' => [], 'reward_category_ids' => [7]])) && is_array($promo(['reward_product_ids' => [['id_product' => 1]]])) && is_array($promo(['reward_product_ids' => null, 'reward' => ['product_ids' => [1]]])) && is_array($promo(['reward_product_ids' => null, 'products' => [['id' => 1]]])), 'formes de la cible');
+foreach ([['status' => 'DRAFT'], ['activation_mode' => 'VOUCHER_ONLY'], ['valid_from' => '2026-12-24'], ['valid_to' => '2026-12-22'], ['reward_product_ids' => [2]], ['reward_category_ids' => [7], 'excluded_product_ids' => [1]], ['reward_product_ids' => [], 'reward_category_ids' => [7], 'excluded_product_ids' => [['id_product' => 1]]],
+    ['shop_scope_type' => 'SELECTED_SHOPS', 'shop_ids' => [2]], ['schedule' => [['day_of_week' => 4, 'time_from' => '08:00', 'time_to' => '09:00']]]] as $x) $ok($promo($x) === false, json_encode($x));
+$ok(is_array($promo(['valid_to' => '2026-12-23'])) && $promo(['schedule' => [['day_of_week' => 3, 'time_from' => '17:00:00', 'time_to' => '19:00:00']]])['hours'] === [['17:00', '19:00']], 'dernier jour, heures du jour');
+$ok($promo(['reward_product_ids' => null]) === null, 'cible inconnue : à vérifier');
+$ok(O::read(['foo' => 1], 4, $now) === [[], [], false] && O::read(null, 4, $now)[2] === false && O::read(['items' => [], 'pagination' => ['pages' => 2]], 4, $now)[2] === false, 'réponse inconnue ou coupée : pas « non »');
+$ok(O::read(['items' => []], 4, $now) === [[], [], true] && O::read(['status' => 'success', 'data' => []], 4, $now)[2] === true, 'vraiment aucune');
+$ok(O::read([['id' => 3, 'status' => 'ACTIVE']], 4, $now) === [[], [3], true] && O::read([['status' => 'ACTIVE']], 4, $now)[2] === false, 'à relire une par une');
+$one = O::read([['status' => 'ACTIVE', 'reward_product_ids' => [1]]], 4, $now)[0];
+$ok(count(O::forProduct(['items' => $one, 'sure' => true], 1, 7, 4, $now)['rows']) === 1 && O::forProduct(['items' => $one, 'sure' => true], 2, 7, 4, $now) === ['rows' => [], 'sure' => true], 'par produit');
+$ok(O::forProduct(['items' => [['reward_product_ids' => [1], 'schedule' => [['x' => 1]]]], 'sure' => true], 1, 7, 4, $now) === ['rows' => [], 'sure' => false], 'horaire illisible : à vérifier');
+foreach ([['status' => 'RUNNING'], ['status' => 1], ['schedule' => [['day_of_week' => 0]]], ['schedule' => [['day_of_week' => 'SUNDAY']]], ['products' => ['x']]] as $x) $ok($promo($x) === null, 'pas clair : à vérifier ' . json_encode($x));
+$ok(O::items(['data' => [], 'pagination' => ['pages' => 2]]) === null && O::items(['items' => [], 'pagination' => ['total_pages' => 2]]) === null && O::items(['items' => [], 'pagination' => ['total' => 3]]) === null && O::items(array_fill(0, 200, [])) === null, 'liste coupée');
+$ok(O::row(['items' => [['id_product' => 1, 'id_category' => 7]]], 99, 7, 4, $now) === false && O::row(['bundle_products' => [['id' => 55, 'id_product' => 1]]], 55, 9, 4, $now) === false && is_array(O::row(['trigger_products' => [5], 'reward_product_ids' => [1]], 5, 9, 4, $now)), 'seulement les bons produits');
+$b = O::row(['bundle_promotion' => ['bundle_price' => '3.9'], 'items' => [['id_product' => 1, 'quantity' => 1], ['id_product' => 2, 'quantity' => 2]]], 1, 7, 4, $now);
+$ok($b['price'] === 3.9 && $b['with'] === [['id' => 1, 'q' => 1.0], ['id' => 2, 'q' => 2.0]], 'bundle');
 echo "Vente : $n vérifications OK\n";

@@ -3,14 +3,14 @@
     {key: 'day', href: '/vente/day', icon: 'home', label: translations.vt_day},
     {key: 'orders', href: '/orders', icon: 'receipt', label: translations.nav_orders},
     {key: 'pickup', href: '/vente/pickup', icon: 'shopping-bag', label: translations.vt_pickup},
-    {key: 'products', href: '/knowledge/products', icon: 'package', label: translations.vt_products},
+    {key: 'products', href: '/vente/products', icon: 'package', label: translations.vt_products},
     {key: 'allergens', href: '/vente/allergens', icon: 'shield', label: translations.vt_allergens},
     {key: 'waste', href: '/vente/waste', icon: 'trash', label: translations.vt_waste},
     {key: 'sales', href: '/vente/sales', icon: 'bar-chart', label: translations.vt_sales}
 ] %}
 <nav class="app-tabbar-bar vt-tabs" aria-label="{{ translations.menu }}">
     {% for t in tabs %}
-        {% set on = current_path starts with t.href or (t.key == 'products' and (current_path starts with '/knowledge/product' or current_path starts with '/vente/products/')) or (t.key == 'pickup' and current_path == '/vente/order') %}
+        {% set on = current_path starts with t.href or (t.key == 'pickup' and current_path == '/vente/order') %}
         <a href="{{ ROOT }}{{ t.href }}" class="app-tab vt-tab--{{ t.key }} {{ on ? 'is-active' : '' }}" {% if on %}aria-current="page"{% endif %}>
             {% if t.key == 'orders' %}<span class="app-tab-ic">{{ icons.svg(t.icon, 23) }}<span class="app-tab-count" id="ordersCount" hidden></span></span>{% else %}{{ icons.svg(t.icon, 23) }}{% endif %}
             <span>{{ t.label }}</span>

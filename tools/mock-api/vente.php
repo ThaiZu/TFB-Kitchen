@@ -34,7 +34,8 @@ $catalog = [
 if ($is('GET', '/shops/\d+/products/available')) {
     if ($db['fail'] === 'catalog') $out(['description' => 'down'], 503);
     $out(array_map(fn($p) => ['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
-        'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => $p[0] === 5,
+        'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => in_array($p[0], [1, 3, 5], true), 'base_category_name' => $p[0] === 5 ? 'Bundle' : $p[3],
+        'availability_periods' => $p[0] === 6 ? [] : [['id' => 8, 'name' => $nl ? '🎄 Kerst' : '🎄 Noël', 'start_date' => '2025-10-18', 'end_date' => '2026-01-15', 'is_recurring' => 1, 'is_active' => 1], ['id' => 14, 'name' => '🥖 Gamme Standard', 'start_date' => '2000-01-01', 'end_date' => '2000-12-31', 'is_recurring' => $p[0] === 4 ? 0 : 1, 'is_active' => 1]],
         'shelf_life_category' => 'SSL', 'information_1' => $p[0] === 1 ? 'Croissant pur beurre, cuit chaque matin.' : null, 'information_2' => $p[0] === 1 ? 'Croissant met roomboter, elke ochtend gebakken.' : null,
         'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
 }
@@ -49,6 +50,12 @@ if ($is('GET', '/shops/\d+/production-day')) {
                 'is_mandatory_assortment' => false, 'category_id' => 1, 'category_name' => $p[3], 'category_groups' => [], 'webshop_image' => null];
         }, $catalog)]);
 }
+$pages = static fn(array $items) => ['items' => $items, 'pagination' => ['page' => 1, 'limit' => 200, 'total' => count($items), 'pages' => 1]];
+if ($is('GET', '/admin/promotions/(bundles|quantity|buy-x-get-y)') && $db['fail'] === 'promo') $out(['description' => 'forbidden'], 403);
+if ($is('GET', '/admin/promotions/bundles')) $out($pages([['id' => 3, 'name' => 'Petit-déjeuner', 'status' => 'ACTIVE']]));
+if ($is('GET', '/admin/promotions/bundles/3')) $out(['id' => 3, 'name' => 'Petit-déjeuner', 'status' => 'ACTIVE', 'bundle_promotion' => ['bundle_price' => '3.90'], 'items' => [['id_product' => 1, 'quantity' => 1], ['id_product' => 2, 'quantity' => 1]]]);
+if ($is('GET', '/admin/promotions/(quantity|buy-x-get-y)')) $out($pages([]));
+if ($is('GET', '/shops/\d+/scheduled-product-discounts/active')) $out(['status' => 'success', 'data' => [['id' => 9, 'name' => 'Fin de journée', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => '20.00', 'reward_product_ids' => [1, 3], 'schedule' => array_map(fn($d) => ['day_of_week' => $d, 'time_from' => '17:00:00', 'time_to' => '19:00:00'], range(1, 7))]]]);
 if ($is('POST', '/shops/\d+/production-day/photos')) { $db['photos'][$in['upload_id']] = $in['id_product']; $save(); $out(['id' => $in['upload_id']], 201); }
 if ($verb === 'GET' && preg_match('#^/shops/\d+/production-day/photos/([a-f0-9]{32})$#', $path, $m)) isset($db['photos'][$m[1]]) ? $out(['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg']) : $out([], 404);
 if ($path === '/photo.svg') { header('Content-Type: image/svg+xml'); exit('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path fill="#c58b45" d="M0 0h4v3H0z"/></svg>'); }

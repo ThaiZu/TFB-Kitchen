@@ -126,11 +126,11 @@ class VenteService
     /* ---------- produits et allergènes ---------- */
 
     /** @return array[]|null null = catalogue indisponible, jamais « aucun allergène » */
-    public function catalog(): ?array
+    public function catalog(string $more = ''): ?array
     {
         $shop = $this->shop();
         if ($shop < 1) return null;
-        $answer = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards"])['p'] ?? [];
+        $answer = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards{$more}"])['p'] ?? [];
         if (!($answer['success'] ?? false) || !is_array($answer['data'] ?? null) || !$answer['data']) return null;
         $rows = [];
         foreach ($answer['data'] as $row) {
@@ -147,6 +147,8 @@ class VenteService
         $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
         $price = (float)($row['portion_price_gross'] ?? $row['portion_price'] ?? 0);
         $image = (new ProductModel($row))->getMainPhotoUrl();
+        // Le nom de base du rayon ne change pas avec la langue.
+        $shelf = (string)($row['category']['base_name'] ?? $row['base_category_name'] ?? $row['category_name'] ?? '');
         return [
             'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
             'cat' => (string)($row['category_name'] ?? ''), 'price' => $price > 0 ? round($price, 2) : null,
@@ -158,21 +160,80 @@ class VenteService
             'info' => ['fr' => trim((string)($row['information_1'] ?? '')), 'nl' => trim((string)($row['information_2'] ?? ''))],
             // Les allergènes d'un menu dépendent de ce que le client choisit.
             'menu' => !empty($row['has_menu_options']),
+            'bundle' => preg_match('/\bbundles?\b/i', $shelf) === 1, 'sweet' => preg_match('/viennois/i', $shelf) === 1,
+            'id_cat' => (int)($row['id_category'] ?? 0), 'periods' => is_array($row['availability_periods'] ?? null) ? $row['availability_periods'] : null,
             'weight' => (float)($row['single_weight'] ?? 0), 'tax' => isset($row['tax_val_perc']) ? (float)$row['tax_val_perc'] : null,
         ];
     }
 
     /** @return array|false|null null = catalogue indisponible, false = pas dans ce magasin */
-    public function product(int $id, string $lang): array|false|null
+    public function product(int $id, string $lang, string $today): array|false|null
     {
-        $catalog = $this->catalog();
+        $catalog = $this->catalog(',availability_periods');
         if ($catalog === null) return null;
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
-            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu']))
+            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu', 'bundle', 'sweet']))
+                + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];
         }
         return false;
+    }
+
+    /** @return array{bundles:array,promos:array} sure = false quand TF Buddy n'a pas tout dit */
+    private function promotions(int $shop, \DateTimeImmutable $now): array
+    {
+        $query = '?' . http_build_query(['status' => 'ACTIVE', 'id_shop' => $shop, 'limit' => 200]);
+        $lists = ['bundles' => "/admin/promotions/bundles{$query}", 'quantity' => "/admin/promotions/quantity{$query}",
+            'buy-x-get-y' => "/admin/promotions/buy-x-get-y{$query}", 'discount' => "/shops/{$shop}/scheduled-product-discounts/active"];
+        $out = ['bundles' => ['items' => [], 'sure' => true], 'promos' => ['items' => [], 'sure' => true]];
+        $detail = [];
+        foreach ($this->fetch($lists) as $kind => $answer) {
+            $box = $kind === 'bundles' ? 'bundles' : 'promos';
+            [$items, $again, $sure] = ($answer['success'] ?? false) ? VenteOffers::read($answer['data'], $shop, $now) : [[], [], false];
+            $out[$box]['items'] = [...$out[$box]['items'], ...$items];
+            if (!$sure || ($again && $kind === 'discount') || count($again) > 30) { $out[$box]['sure'] = false; continue; }
+            foreach ($again as $promotion) $detail["$box:$promotion:$kind"] = "/admin/promotions/$kind/$promotion";
+        }
+        // La liste ne dit pas toujours sur quels produits : on relit alors chaque promotion.
+        foreach ($detail ? $this->fetch($detail) : [] as $key => $answer) {
+            $box = strstr($key, ':', true);
+            $item = $answer['data']['data'] ?? $answer['data'] ?? null;
+            [$items, $again, $sure] = ($answer['success'] ?? false) && is_array($item) ? VenteOffers::read([$item], $shop, $now) : [[], [], false];
+            $out[$box]['items'] = [...$out[$box]['items'], ...$items];
+            if (!$sure || $again) $out[$box]['sure'] = false;
+        }
+        return $out;
+    }
+
+    /** @return array|null les bundles et promotions du jour pour un produit */
+    public function offers(int $id, \DateTimeImmutable $now): ?array
+    {
+        $catalog = array_column($this->catalog() ?? [], null, 'id');
+        if (!isset($catalog[$id])) return null;
+        $shop = $this->shop();
+        return array_map(static function (array $box) use ($catalog, $id, $shop, $now) {
+            $box = VenteOffers::forProduct($box, $id, $catalog[$id]['id_cat'], $shop, $now);
+            foreach ($box['rows'] as &$row) $row['with'] = array_map(static fn($w) => ['name' => $catalog[$w['id']]['name'] ?? '', 'q' => $w['q']], $row['with']);
+            return $box;
+        }, $this->promotions($shop, $now));
+    }
+
+    /** @return array|null pour la liste : les numéros des produits en promotion, et ceux d'un bundle */
+    public function offerIds(\DateTimeImmutable $now): ?array
+    {
+        $catalog = $this->catalog();
+        if ($catalog === null) return null;
+        $shop = $this->shop();
+        return array_map(static function (array $box) use ($catalog, $shop, $now) {
+            $out = ['ids' => [], 'sure' => $box['sure']];
+            foreach ($box['items'] ? $catalog : [] as $p) {
+                $found = VenteOffers::forProduct($box, $p['id'], $p['id_cat'], $shop, $now);
+                if ($found['rows']) $out['ids'][] = $p['id'];
+                $out['sure'] = $out['sure'] && $found['sure'];
+            }
+            return $out;
+        }, $this->promotions($shop, $now));
     }
 
     /**

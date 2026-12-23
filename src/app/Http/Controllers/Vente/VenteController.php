@@ -3,7 +3,7 @@ namespace App\Kitchen\app\Http\Controllers\Vente;
 
 use App\Kitchen\app\Http\Controllers\Controller;
 use App\Kitchen\app\Services\Production\ProductionDayService;
-use App\Kitchen\app\Services\Vente\VenteService;
+use App\Kitchen\app\Services\Vente\{VenteOffers, VenteService};
 use App\Kitchen\core\Support\{AppModule, GlobalRegistry, Language, ProductionSector, ShiftSession, ShopClock};
 use Symfony\Component\HttpFoundation\{JsonResponse, RedirectResponse, Response};
 
@@ -52,9 +52,12 @@ class VenteController extends Controller
     public function order(): void
     {
         $this->speak();
-        $products = $this->vente->catalog();
-        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al']);
-        $this->page('order', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
+        $products = $this->vente->catalog(',availability_periods');
+        $today = $this->today();
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al', 'image']);
+        // null = période pas remplie : on n'en conclut rien.
+        $on = static fn($p) => ($rows = VenteOffers::periods($p['periods'] ?? [], $today)) ? in_array(true, array_column($rows, 'on'), true) : null;
+        $this->page('order', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep) + ['on' => $on($p)], $products)]);
     }
 
     public function allergens(): void
@@ -65,11 +68,40 @@ class VenteController extends Controller
         $this->page('allergens', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
     }
 
+    /** La liste de la vendeuse. Celle de Production ne change pas. */
+    public function products(): void
+    {
+        $this->speak();
+        $today = $this->today();
+        $products = $this->vente->catalog(',availability_periods');
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'image', 'menu', 'bundle']);
+        $this->page('products', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep)
+            + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)], $products)]);
+    }
+
+    public function offerIds(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $offers = $this->vente->offerIds($this->now());
+        return $this->json(['success' => $offers !== null] + ($offers ?? []), $offers === null ? 502 : 200);
+    }
+
+    private function now(): \DateTimeImmutable { return new \DateTimeImmutable('now', new \DateTimeZone('Europe/Brussels')); }
+
     /** La fiche produit de la vendeuse : ce qu'on dit au client, rien de la recette. */
     public function product(string $id): void
     {
         $this->speak();
-        $this->page('product', ['product' => $this->vente->product((int)$id, (string)GlobalRegistry::get('lang_code'))]);
+        $this->page('product', ['product' => $this->vente->product((int)$id, (string)GlobalRegistry::get('lang_code'), $this->today())]);
+    }
+
+    public function offers(string $id): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $offers = $this->vente->offers((int)$id, $this->now());
+        return $this->json(['success' => $offers !== null] + ($offers ?? []), $offers === null ? 502 : 200);
     }
 
     public function waste(): void { $this->speak(); $this->page('waste', ['worker' => $this->worker()]); }

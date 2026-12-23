@@ -9,6 +9,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const t = (k, n) => (T['v_' + k] ?? '').replace('{n}', n ?? '');
 const flat = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase();
+// Chaque mot compte, dans n'importe quel ordre, au singulier ou au pluriel : « cougnous chocolat ».
+const finds = (text, q) => { const all = flat(text); return flat(q).split(/\s+/).filter(Boolean).every(w => all.includes(w) || (w.length > 3 && /[sx]$/.test(w) && all.includes(w.slice(0, -1)))); };
 const money = n => new Intl.NumberFormat(lang === 'nl' ? 'nl-BE' : lang === 'fr' ? 'fr-BE' : lang, {style: 'currency', currency: 'EUR'}).format(n);
 const num = n => new Intl.NumberFormat(lang, {maximumFractionDigits: 3}).format(n);
 const pieces = n => t(n > 1 ? 'pieces' : 'piece', num(n));
@@ -65,7 +67,7 @@ function keepDraft(name, data, light) {
     }
 }
 
-const PAGES = {pickup, order, allergens, waste, end, product};
+const PAGES = {pickup, order, allergens, waste, end, products, product};
 
 /* ---------- à retirer ---------- */
 function pickup() {
@@ -144,7 +146,7 @@ function allergens() {
     // Jamais « sans » : une fiche peut avoir des codes et en oublier un.
     const side = p => !p.al ? 'empty' : hits(p).length ? 'with' : 'check';
     function draw() {
-        const q = flat(V.q.trim()), rows = S.products.filter(p => !q || flat(p.name + ' ' + p.base).includes(q)), n = {with: 0, check: 0, empty: 0};
+        const rows = S.products.filter(p => finds(p.name + ' ' + p.base, V.q)), n = {with: 0, check: 0, empty: 0};
         rows.forEach(p => n[side(p)]++);
         const on = V.pick.size > 0;
         $('aSide').innerHTML = on ? seg('aSeg', {with: `${t('al_with')} (${n.with})`, check: `${t('al_check')} (${n.check})`, empty: `${t('al_empty')} (${n.empty})`}, V.side) : '';
@@ -169,50 +171,92 @@ function allergens() {
 function order() {
     if (S.products === null) { body.innerHTML = failure(t('catalog_error')); return; }
     const byId = new Map(S.products.map(p => [p.id, p]));
-    const N = {step: 0, client: null, q: new Map(), date: S.today, time: '', note: '', find: '', who: '', sending: false, done: false};
+    const N = {step: 0, client: null, q: new Map(), date: S.today, time: '', note: '', find: '', cat: null, who: '', form: false, touched: false, other: false, sending: false, done: false};
+    const NEXT = [0, 1, 2, 3, 4, 5, 6].map(n => { const d = day(S.today); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const locked = () => N.sending;
     const sum = () => [...N.q].reduce((a, [id, q]) => a + Math.round(byId.get(id).price * q * 100), 0) / 100;
     const count = () => [...N.q.values()].reduce((a, b) => a + b, 0);
     const ready = () => [N.client, count() > 0, N.date && N.time][N.step];
     const old = readDraft('order');
-    if (old) { Object.assign(N, old, {q: new Map(old.q.filter(([id]) => byId.get(id)?.price != null))}); if (N.date < S.today) N.date = S.today; if (old.sent) N.sending = N.unknown = true; if (!N.client) N.step = 0; else if (N.step === 2 && !N.q.size) N.step = 1; }
+    if (old) { Object.assign(N, old, {q: new Map(old.q.filter(([id]) => byId.get(id)?.price != null))}); if (N.date < S.today) N.date = S.today; N.other = !NEXT.includes(N.date); if (old.sent) N.sending = N.unknown = true; if (!N.client) N.step = 0; else if (N.step === 2 && !N.q.size) N.step = 1; }
     // « sent » : la commande est partie sans réponse claire. Après un retour, elle ne repart pas toute seule.
     const stash = () => keepDraft('order', !N.done && (N.client || N.q.size) ? {step: N.step, client: N.client, q: [...N.q], date: N.date, time: N.time, note: N.note, sent: N.sending} : null);
     addEventListener('pagehide', stash);
     document.addEventListener('visibilitychange', stash);
     addEventListener('beforeunload', e => { if (N.sending && !N.unknown && !N.done) e.preventDefault(); });
     addEventListener('kitchen:worker-session-restored', () => { if ($('nMsg') && !N.unknown) $('nMsg').hidden = true; });
-    const productRow = p => { const q = N.q.get(p.id) || 0; return `<div class="vt-row vt-nrow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc(contains(p))}</small></span><span class="r">${p.price === null ? `<b class="vt-out">${esc(t('no_price'))}</b>` : `<b>${esc(money(p.price))}</b>`}</span><div class="vt-step"><button type="button" class="or-btn" data-d="-1" aria-label="${esc(t('remove', p.name))}" ${q ? '' : 'disabled'}>−</button><b>${q}</b><button type="button" class="or-btn" data-d="1" aria-label="${esc(t('add', p.name))}" ${p.price === null || q > 998 ? 'disabled' : ''}>+</button></div></div>`; };
-    const rows = () => { const q = flat(N.find.trim()); return S.products.filter(p => !q || flat(p.name + ' ' + p.base + ' ' + p.cat).includes(q)).sort((a, b) => N.q.has(b.id) - N.q.has(a.id)).map(productRow).join('') || emptyRow(t('none')); };
+    const step = (p, q) => `<div class="vt-step"><button type="button" class="or-btn" data-d="-1" aria-label="${esc(t('remove', p.name))}">−</button><b>${q}</b><button type="button" class="or-btn" data-d="1" aria-label="${esc(t('add', p.name))}" ${q > 998 ? 'disabled' : ''}>+</button></div>`;
+    const face = src => `<span class="vt-pic">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</span>`;
+    const tile = p => { const q = N.q.get(p.id) || 0; return `<div class="or-card vt-prod ${q ? 'on' : ''}" data-p="${p.id}"><button type="button" class="vt-add" data-d="1" ${p.price === null || q > 998 ? 'disabled' : ''}>${face(p.image)}<strong>${esc(p.name)}</strong>${p.on === false ? `<small class="vt-low">${esc(t('l_off'))}</small>` : ''}<b class="${p.price === null ? 'vt-out' : ''}">${esc(p.price === null ? t('no_price') : money(p.price))}</b></button>${q ? step(p, q) : ''}</div>`; };
+    // Ce qui ne se vend pas en ce moment passe après, mais reste possible pour une autre date.
+    const late = p => p.price === null ? 2 : p.on === false ? 1 : 0;
+    const shelves = () => { const M = new Map(); S.products.forEach(p => { if (!M.has(p.cat)) M.set(p.cat, []); M.get(p.cat).push(p); }); return [...M].map(([name, L]) => ({name, n: L.length, late: Math.min(...L.map(late)), image: (L.find(p => p.image && !late(p)) || L.find(p => p.image))?.image})).sort((a, b) => a.late - b.late || !a.image - !b.image || a.name.localeCompare(b.name, lang)); };
+    const goods = () => {
+        if (!N.find.trim() && N.cat === null) return `<h2 tabindex="-1">${esc(t('c_shelves'))}</h2><div class="vt-tiles">${shelves().map(s => `<button type="button" class="or-card vt-shelf" data-cat="${esc(s.name)}">${face(s.image)}<strong>${esc(s.name || t('c_others'))}</strong><small>${esc(t(s.n > 1 ? 'c_products' : 'c_product', s.n))}</small></button>`).join('')}</div>`;
+        const L = S.products.filter(p => N.find.trim() ? finds(p.name + ' ' + p.base + ' ' + p.cat, N.find) : p.cat === N.cat).sort((a, b) => late(a) - late(b));
+        return `<div class="vt-shelfbar"><button type="button" class="or-btn" id="nShelves">${icon('<path d="m15 18-6-6 6-6"/>', 20)}<span>${esc(t('l_all'))}</span></button><h2 tabindex="-1">${esc(N.find.trim() ? t('c_found', L.length) : N.cat || t('c_others'))}</h2></div>${L.length ? `<div class="vt-tiles">${L.map(tile).join('')}</div>` : `<div class="or-card">${emptyRow(t('none'))}</div>`}${L.some(p => p.price === null) ? `<p class="vt-foot-note">${esc(t('no_price_help'))}</p>` : ''}`;
+    };
     const total = () => `<span>${esc(pieces(count()))}</span><b>${esc(money(sum()))}</b>`;
-    const chosen = () => `<div class="vt-line"><span><small>${esc(t('chosen'))}</small><strong>${esc(N.client.name || t('no_client'))}</strong><small>${esc(N.client.phone)}</small></span><button type="button" class="or-btn" id="nChange">${esc(t('change_client'))}</button></div>`;
+    const form = () => {
+        const who = N.who.trim(), number = /^[\d\s+()./-]+$/.test(who), words = number ? [] : who.split(/\s+/), last = words.pop() || '';
+        return `<form class="or-card vt-box" id="nNew" novalidate><h2>${esc(t('new_client'))}</h2><label class="vt-lab">${esc(t('phone'))}<input class="vt-in" name="phone" inputmode="tel" autocomplete="off" maxlength="25" value="${esc(number ? who : '')}"></label><div class="vt-g2"><label class="vt-lab">${esc(t('first'))}<input class="vt-in" name="first" autocomplete="off" maxlength="70" value="${esc(words.join(' '))}"></label><label class="vt-lab">${esc(t('last'))}<input class="vt-in" name="last" autocomplete="off" maxlength="70" value="${esc(last)}"></label></div><p class="vt-err" id="nErr" role="alert" hidden></p><button type="submit" class="or-btn or-btn-p vt-wide">${esc(t('add_client'))}</button></form>`;
+    };
+    const dayTile = d => { const [name, ...rest] = dayName(d).split(' '); return `<button type="button" class="or-btn" data-day="${d}" aria-pressed="${!N.other && d === N.date}"><strong>${esc(d === NEXT[0] ? t('c_today') : d === NEXT[1] ? t('c_tomorrow') : name)}</strong><small>${esc(rest.join(' '))}</small></button>`; };
+    const gone = h => N.date === S.today && new Date(N.date + 'T' + h) < new Date();
+    const hours = () => ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '16:00', '17:00'].map(h => `<button type="button" class="or-btn" data-h="${h}" aria-pressed="${h === N.time}" ${gone(h) ? 'disabled' : ''}>${h}</button>`).join('');
     const steps = [
-        () => `<div class="or-card vt-box"><h2 tabindex="-1">${esc(t('who'))}</h2>${N.client ? chosen() : `${search('nWho', t('find_client'), N.who)}<div id="nFound" class="vt-found"><p class="vt-lead">${esc(t('find_help'))}</p></div>`}</div>${N.client ? '' : `<form class="or-card vt-box" id="nNew" novalidate><h2>${esc(t('new_client'))}</h2><div class="vt-g3"><label class="vt-lab">${esc(t('first'))}<input class="vt-in" name="first" autocomplete="off" maxlength="70"></label><label class="vt-lab">${esc(t('last'))}<input class="vt-in" name="last" autocomplete="off" maxlength="70"></label><label class="vt-lab">${esc(t('phone'))}<input class="vt-in" name="phone" inputmode="tel" autocomplete="off" maxlength="25"></label></div><p class="vt-err" id="nErr" role="alert" hidden></p><button type="submit" class="or-btn vt-wide">${esc(t('add_client'))}</button></form>`}`,
-        () => `<div class="vt-bar">${search('nFind', t('search'), N.find)}</div><div class="or-card vt-list" id="nRows">${rows()}</div><p class="vt-foot-note">${esc(t('no_price_help'))}</p>`,
-        () => `<div class="vt-g2"><div class="or-card vt-box"><h2 tabindex="-1">${esc(t('when'))}</h2><label class="vt-lab">${esc(t('day_label'))}<input type="date" class="vt-in" id="nDay" min="${S.today}" value="${N.date}"></label><label class="vt-lab">${esc(t('hour_label'))}<input type="time" class="vt-in" id="nTime" value="${N.time}"></label><div class="vt-hours">${['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '16:00', '17:00'].map(h => `<button type="button" class="or-btn" data-h="${h}" aria-pressed="${h === N.time}">${h}</button>`).join('')}</div><label class="vt-lab">${esc(t('note'))}<input class="vt-in" id="nNote" maxlength="500" value="${esc(N.note)}" placeholder="${esc(t('note_help'))}" autocomplete="off"></label></div><div class="or-card vt-box"><h2>${esc(t('summary'))}</h2><p><strong>${esc(N.client.name)}</strong><br>${esc(N.client.phone)}</p><ul class="vt-rec">${[...N.q].map(([id, q]) => `<li><span>${q} × ${esc(byId.get(id).name)}</span><span>${esc(money(byId.get(id).price * q))}</span></li>`).join('')}<li><strong>${esc(t('total'))}</strong><strong>${esc(money(sum()))}</strong></li></ul>${notice(t('pay_help'))}</div></div>`];
-    function draw(focus) {
-        body.innerHTML = `${seg('nSteps', {0: t('step_client'), 1: t('step_products'), 2: t('step_when')}, String(N.step))}<div id="nStep">${steps[N.step]()}</div><div class="or-card vt-foot"><div class="vt-line" id="nTot">${total()}</div><button type="button" class="or-btn or-btn-p" id="nNext" ${ready() && !(N.step === 2 && N.sending) ? '' : 'disabled'}>${esc(t(['next_products', 'next_when', 'save_order'][N.step]))}</button></div><p class="vt-err" id="nMsg" role="alert" hidden></p>`;
-        if (N.unknown) warn(); else stash();
-        if (N.step === 0 && !N.client && N.who) lookup();
-        if (focus) { scrollTo(0, 0); body.querySelector('#nStep h2,#nStep input')?.focus({preventScroll: true}); }
+        () => N.client ? `<div class="or-card vt-box"><h2 tabindex="-1">${esc(t('chosen'))}</h2><div class="vt-line"><span><strong>${esc(N.client.name || t('no_client'))}</strong><small>${esc(N.client.phone)}</small></span><button type="button" class="or-btn" id="nChange">${esc(t('change_client'))}</button></div></div>`
+            : `<div class="or-card vt-box"><h2 tabindex="-1">${esc(t('who'))}</h2>${search('nWho', t('find_client'), N.who)}<div id="nFound"><p class="vt-lead">${esc(t('find_help'))}</p></div></div><div id="nForm"></div>`,
+        () => `<div class="vt-bar">${search('nFind', t('l_search'), N.find)}</div><div id="nRows">${goods()}</div>`,
+        () => `<div class="or-card vt-box"><h2 tabindex="-1">${esc(t('day_label'))}</h2><div class="vt-days" id="nDays">${NEXT.map(dayTile).join('')}<button type="button" class="or-btn" data-day="other" aria-pressed="${N.other}"><strong>${esc(t('c_other_day'))}</strong></button></div><label class="vt-lab" ${N.other ? '' : 'hidden'}>${esc(t('c_other_day'))}<input type="date" class="vt-in" id="nDay" min="${S.today}" value="${N.date}"></label></div>
+            <div class="or-card vt-box"><h2>${esc(t('hour_label'))}</h2><div class="vt-hours" id="nHours">${hours()}</div><label class="vt-lab">${esc(t('c_other_hour'))}<input type="time" class="vt-in" id="nTime" value="${N.time}"></label></div>
+            <div class="or-card vt-box"><label class="vt-lab">${esc(t('note'))}<input class="vt-in" id="nNote" maxlength="500" value="${esc(N.note)}" placeholder="${esc(t('note_help'))}" autocomplete="off"></label></div>`];
+    // La commande, toujours visible à côté.
+    function ticket() {
+        const L = [...N.q].map(([id, q]) => [byId.get(id), q]), al = [...new Set(L.flatMap(([p]) => p.al || []))], empty = L.filter(([p]) => !p.al);
+        return `<h2>${esc(t('summary'))}</h2><div class="vt-tbody"><p class="vt-twho"><strong>${esc(N.client ? N.client.name || t('no_client') : t('c_no_client'))}</strong>${N.client ? `<small>${esc(N.client.phone)}</small>` : ''}${N.date && N.time ? `<small>${esc(dayName(N.date))}, ${esc(N.time)}</small>` : ''}</p>
+            ${L.length ? L.map(([p, q]) => `<div class="vt-tline" data-l="${p.id}"><strong>${esc(p.name)}</strong><span>${esc(money(p.price * q))}</span>${step(p, q)}</div>`).join('') : `<p class="vt-lead">${esc(t('c_empty'))}</p>`}
+            ${L.length ? `<p class="vt-tal"><strong>${esc(t('p_allergens'))}</strong> ${esc(al.map(allergenName).join(', '))}${empty.length ? `<small class="vt-low">${esc(t('c_al_empty', empty.map(([p]) => p.name).join(', ')))}</small>` : ''}<small>${esc(t('c_al_help'))}</small></p>` : ''}${N.step === 2 ? `<p class="vt-foot-note">${esc(t('pay_help'))}</p>` : ''}</div>
+            <div class="vt-tfoot"><div class="vt-line" id="nTot">${total()}</div><button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && N.sending) ? '' : 'disabled'}>${esc(t(['next_products', 'next_when', 'save_order'][N.step]))}</button></div>`;
     }
-    const refresh = () => { $('nTot').innerHTML = total(); $('nNext').disabled = !ready() || (N.step === 2 && N.sending); };
+    function draw(focus) {
+        body.innerHTML = `${seg('nSteps', {0: t('step_client'), 1: t('step_products'), 2: t('step_when')}, String(N.step))}<div class="vt-order" data-step="${N.step}"><div id="nStep">${steps[N.step]()}</div><aside class="or-card vt-ticket"><div id="nTicket">${ticket()}</div><p class="vt-err" id="nMsg" role="alert" hidden></p></aside></div>`;
+        if (N.unknown) warn(); else stash();
+        if (N.step === 0 && !N.client) { if (N.who) lookup(); else open(false); }
+        if (focus) { scrollTo(0, 0); body.querySelector(N.step === 0 && !N.client ? '#nWho' : '#nStep h2')?.focus({preventScroll: true}); }
+    }
+    const refresh = () => { $('nStep').inert = N.step === 2 && N.sending; const y = body.querySelector('.vt-tbody').scrollTop; $('nTicket').innerHTML = ticket(); body.querySelector('.vt-tbody').scrollTop = y; };
+    // Nouveau client : le formulaire reprend ce qui a été tapé dans la recherche.
+    function open(on) {
+        if (N.touched || !$('nForm')) return;
+        N.form = on;
+        $('nForm').innerHTML = on ? form() : `<button type="button" class="or-btn vt-wide vt-gap" id="nAdd">${esc(t('new_client'))}</button>`;
+    }
     const warn = () => { tell(t('order_unknown')); $('nMsg').insertAdjacentHTML('beforeend', ` <a href="${ROOT}/orders?from=${N.date}&to=${N.date}">${esc(t('order_check'))}</a><button type="button" class="or-btn vt-wide" id="nAgain">${esc(t('order_again'))}</button>`); };
     const tell = text => { const m = $('nMsg'); m.textContent = text; m.hidden = false; m.scrollIntoView({block: 'center'}); };
+    // La page reste parfois ouverte toute la nuit : « Demain » doit rester demain.
+    const born = new Date().toDateString(), stale = () => { if (N.sending || new Date().toDateString() === born) return false; N.done = true; stash(); location.reload(); return true; };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) stale(); });
+    const choose = c => { N.again = false; N.client = c; N.step = N.q.size && N.time ? 2 : 1; N.who = ''; N.touched = N.form = false; };
     let timer, turn = 0;
     async function lookup() {
         const q = N.who.trim(), box = $('nFound'), mine = ++turn;
         if (!box) return;
+        open(false);
         if (q.length < 2 || (/^[\d\s+./-]+$/.test(q) && q.replace(/\D/g, '').length < 4)) { box.innerHTML = `<p class="vt-lead">${esc(t('find_help'))}</p>`; return; }
         box.innerHTML = `<p class="vt-lead">${esc(t('searching'))}</p>`;
         const r = await call('/ajax/vente/clients?q=' + encodeURIComponent(q));
         if (mine !== turn || !$('nFound')) return;
-        $('nFound').innerHTML = !r.ok ? notice(t('clients_error'), 'or-notice-err') : r.clients.map(c => `<button type="button" class="vt-row vt-crow" data-client='${esc(JSON.stringify(c))}'><strong>${esc(c.name || t('no_client'))}</strong><span class="r">${esc(c.phone || t('no_phone'))}</span></button>`).join('') || emptyRow(t('none'));
+        $('nFound').innerHTML = !r.ok ? notice(t('clients_error'), 'or-notice-err') : r.clients.length ? `<div class="vt-clients">${r.clients.map(c => `<button type="button" class="or-btn" data-client='${esc(JSON.stringify(c))}'><strong>${esc(c.name || t('no_client'))}</strong><small>${esc(c.phone || t('no_phone'))}</small></button>`).join('')}</div>` : `<p class="vt-lead">${esc(t('c_nobody', q))}</p>`;
+        if (r.ok && !r.clients.length) open(true);
     }
     body.addEventListener('input', e => {
         const id = e.target.id;
+        if (['nDay', 'nTime', 'nNote'].includes(id)) N.again = false;
         if (id === 'nWho') { N.who = e.target.value; clearTimeout(timer); timer = setTimeout(lookup, 350); }
-        else if (id === 'nFind') { N.find = e.target.value; $('nRows').innerHTML = rows(); }
-        else if (id === 'nDay') { N.date = e.target.value; refresh(); }
+        else if (id === 'nFind') { N.find = e.target.value; $('nRows').innerHTML = goods(); }
+        else if (id === 'nDay') { N.date = e.target.value; $('nHours').innerHTML = hours(); refresh(); }
+        else if (e.target.closest('#nNew')) N.touched = true;
         else if (id === 'nTime') { N.time = e.target.value; body.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.h === N.time))); refresh(); }
         else if (id === 'nNote') N.note = e.target.value;
     });
@@ -224,30 +268,37 @@ function order() {
         const r = await call('/ajax/vente/clients', d);
         b.disabled = false;
         if (!r.ok) { err.textContent = t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'); err.hidden = false; return; }
-        N.client = r.client; N.step = 1;
+        choose(r.client);
         if (r.existing) snack(true, t('client_known', r.client.name));
         draw(true);
     });
     body.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.client) { N.client = JSON.parse(b.dataset.client); N.step = 1; draw(true); }
+        if (locked() && !b.closest('#nSteps') && b.id !== 'nAgain' && b.id !== 'nNext') return;
+        if (b.dataset.d || b.dataset.h || b.dataset.day) N.again = false;
+        if (b.dataset.client) { choose(JSON.parse(b.dataset.client)); draw(true); }
+        else if (b.id === 'nAdd') { clearTimeout(timer); turn++; open(true); $('nNew').querySelector(N.who.trim() ? 'input[value=""]' : 'input')?.focus(); }
+        else if (b.dataset.cat !== undefined || b.id === 'nShelves') { N.cat = b.dataset.cat ?? null; N.find = $('nFind').value = ''; $('nRows').innerHTML = goods(); scrollTo(0, 0); $('nRows').querySelector('h2').focus({preventScroll: true}); }
+        else if (b.dataset.day) { N.other = b.dataset.day === 'other'; if (!N.other) N.date = b.dataset.day; if (gone(N.time)) N.time = ''; draw(); body.querySelector(N.other ? '#nDay' : `[data-day="${N.date}"]`).focus({preventScroll: true}); }
         else if (b.id === 'nChange') { N.client = null; draw(true); }
         else if (b.dataset.d) {
-            const row = b.closest('[data-p]'), id = +row.dataset.p, q = (N.q.get(id) || 0) + +b.dataset.d;
+            const box = b.closest('[data-p],[data-l]'), id = +(box.dataset.p || box.dataset.l), where = box.dataset.p ? `[data-p="${id}"]` : `[data-l="${id}"]`, big = b.classList.contains('vt-add');
+            const q = (N.q.get(id) || 0) + +b.dataset.d;
             q > 0 ? N.q.set(id, q) : N.q.delete(id);
-            row.outerHTML = productRow(byId.get(id));
-            const next = body.querySelector(`[data-p="${id}"] [data-d="${b.dataset.d}"]`);
-            (next.disabled ? body.querySelector(`[data-p="${id}"] [data-d="1"]`) : next).focus({preventScroll: true});
+            const shown = body.querySelector(`[data-p="${id}"]`);
+            if (shown) shown.outerHTML = tile(byId.get(id));
             refresh();
+            (body.querySelector(`${where} ${big ? '.vt-add' : `.vt-step [data-d="${b.dataset.d}"]`}`) || body.querySelector(`${where} .vt-add`) || $('nNext')).focus({preventScroll: true});
+            if (big) body.querySelector(`[data-l="${id}"]`)?.scrollIntoView({block: 'nearest'});
         }
         else if (b.dataset.h) { N.time = b.dataset.h; $('nTime').value = N.time; press(b.parentElement, b); refresh(); }
         else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t('order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(true); }
-        else if (b.id === 'nNext') { if (N.step < 2) { N.step++; draw(true); } else save(); }
+        else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; draw(true); } else save(); }
         else if (b.id === 'nAgain') { N.done = true; stash(); location.reload(); }
     });
     async function save() {
         const at = new Date(N.date + 'T' + N.time);
-        if (N.sending) return;
+        if (N.sending || stale()) return;
         if (!N.time || N.date < S.today || (N.date === S.today && at < new Date())) return tell(t('order_when'));
         N.sending = true; stash(); refresh();
         const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again: N.again === true, lines: [...N.q].map(([id, q]) => ({id, q}))});
@@ -263,23 +314,70 @@ function order() {
         N.sending = N.unknown = !known; N.again = r.reason === 'twice'; stash(); refresh();
         known ? tell(t(known)) : warn();
     }
+    body.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
 }
 
 /* ---------- fiche produit ---------- */
+const two = (k, a, b) => t(k).replace('{a}', a).replace('{b}', b);
+const monthDay = md => new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'long'}).format(day('2024-' + md));
+const dates = x => two('o_from_to', monthDay(x.from), monthDay(x.to));
+
+/* ---------- liste des produits ---------- */
+function products() {
+    if (S.products === null) { body.innerHTML = failure(t('p_error')); return; }
+    // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
+    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', side: U.get('side') || 'on'}, offers = {promos: [], bundles: []};
+    const side = p => !p.periods?.length ? 'none' : p.periods.some(x => x.on) ? 'on' : 'off';
+    const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
+    if (!cats.includes(V.cat)) V.cat = '';
+    if (!['on', 'off', 'none'].includes(V.side)) V.side = 'on';
+    body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lSide"></div></div><div id="lNote" hidden>${notice(t('l_unsure'))}</div><div class="or-card vt-list" id="lList"></div>`;
+    // Vendu maintenant : la période en cours. Sinon : toutes, pour dire quand il revient.
+    const when = p => { const L = (p.periods || []).filter(x => x.on || side(p) === 'off'); return L.some(x => x.on && !x.from) ? t('l_always') : L.map(x => x.from ? dates(x) : x.name).join(', '); };
+    const tags = p => [p.menu && !p.bundle && 'o_menu', (p.bundle || offers.bundles.includes(p.id)) && 'o_bundle', offers.promos.includes(p.id) && 'o_promo'].filter(Boolean).map(k => t(k)).join(', ');
+    function draw(typed) {
+        const rows = S.products.filter(p => (!V.cat || p.cat === V.cat) && finds(p.name + ' ' + p.base, V.q)), n = {on: 0, off: 0, none: 0};
+        rows.forEach(p => n[side(p)]++);
+        // Rien ici, mais trouvé ailleurs : on y va, plutôt que montrer une liste vide.
+        if (typed && !n[V.side]) V.side = ['on', 'off', 'none'].find(k => n[k]) || V.side;
+        $('lSide').innerHTML = seg('lSeg', {on: `${t('l_on')} (${n.on})`, off: `${t('l_off')} (${n.off})`, none: `${t('l_none')} (${n.none})`}, V.side);
+        $('lList').innerHTML = rows.filter(p => side(p) === V.side).map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span>${esc(when(p))}</span><span class="vt-tags">${esc(tags(p))}</span><strong class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</strong></a>`).join('') || emptyRow(t('none'));
+        const u = new URLSearchParams(Object.entries(V).filter(([k, v]) => v && !(k === 'side' && v === 'on')));
+        history.replaceState(history.state, '', location.pathname + (u.size ? '?' + u : ''));
+    }
+    $('lFind').oninput = e => { V.q = e.target.value; draw(true); };
+    $('lCat').onchange = e => { V.cat = e.target.value; draw(true); };
+    $('lSide').onclick = e => { const b = e.target.closest('button'); if (b) { V.side = b.dataset.k; draw(); $('lSide').querySelector(`[data-k="${V.side}"]`).focus({preventScroll: true}); } };
+    $('lList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+    draw();
+    call('/ajax/vente/offers').then(r => { if (r.ok) { offers.promos = r.promos.ids; offers.bundles = r.bundles.ids; draw(); } $('lNote').hidden = r.ok && r.promos.sure && r.bundles.sure; });
+}
+
 function product() {
     const p = S.product, al = /\/vente\/allergens$/.test(document.referrer.split(/[?#]/)[0]);
-    const href = ROOT + (al ? '/vente/allergens' : '/knowledge/products');
+    const href = ROOT + (al ? '/vente/allergens' : '/vente/products');
     const back = `<a class="or-btn vt-back" id="pBack" href="${href}">${icon('<path d="m15 18-6-6 6-6"/>', 20)}<span>${esc(t(al ? 'p_back_al' : 'p_back'))}</span></a>`;
     if (!p) { body.innerHTML = back + (p === null ? failure(t('p_error')) : notice(t('p_none'))); }
     else {
+        const also = p.bundle ? notice(t('al_menu')) : p.menu ? notice(t('p_al_menu')) : '';
         const box = (title, html) => `<section class="or-card vt-box"><h2>${esc(title)}</h2>${html}</section>`;
+        const tile = (title, value, lines, kind, id = '') => `<div class="or-card vt-tile ${kind}" ${id ? `id="${id}"` : ''}><span>${esc(t(title))}</span><strong>${esc(t(value))}</strong>${lines.map(x => `<small>${esc(x)}</small>`).join('')}</div>`;
+        // Espaces insécables : le « ? » ne passe jamais seul à la ligne.
+        const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?»])|(?<=«) /g, '\u00a0');
+        const span = x => x.name + (x.from ? `, ${dates(x)}` : ''), on = (p.periods || []).some(x => x.on);
+        const off = ([type, v]) => type === 'PERCENTAGE_DISCOUNT' ? `-${num(v)} %` : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : `-${money(v)}`;
+        const offer = x => [[x.name, x.price == null ? '' : t('o_price_at', money(x.price)), x.off ? off(x.off) : '', ...x.hours.map(h => two('o_hours', ...h))].filter(Boolean).join(', '), x.with.filter(w => w.name).map(w => `${num(w.q)} × ${w.name}`).join(', ')].filter(Boolean);
+        const show = (id, title, r) => { $(id).outerHTML = r?.rows.length ? tile(title, 'o_yes', r.rows.flatMap(offer), 'yes', id) : r?.sure ? tile(title, 'o_no', [], '', id) : tile(title, 'o_check', [t('o_check_help')], 'ask', id); };
+        call(`/ajax/vente/products/${p.id}/offers`).then(r => { show('oPromo', 'o_promo', r.ok ? r.promos : null); if (!p.bundle) show('oBundle', 'o_bundle', r.ok ? r.bundles : null); });
         body.innerHTML = `${back}
             <div class="or-card vt-sheet"><div class="vt-face">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span>${esc(t('p_no_photo'))}</span>`}</div>
             <div><h1>${esc(p.name)}</h1><p class="vt-lead">${esc(p.cat)}</p><p class="vt-price">${esc(p.price == null ? t('no_price') : money(p.price))}</p>
             <h2>${esc(t('p_info'))}</h2><p class="${p.info ? 'vt-say' : 'vt-lead'}">${esc(p.info || t('p_no_info'))}</p></div></div>
+            <div class="vt-four">${tile('o_period', on ? 'o_on' : p.periods?.length ? 'o_off' : 'o_no_period', (p.periods || []).map(span), on ? 'yes' : '')}${tile('o_promo', 'o_wait', [], '', 'oPromo')}${p.bundle ? tile('o_bundle', 'o_yes', [t('o_is_bundle')], 'yes') : tile('o_bundle', 'o_wait', [], '', 'oBundle')}${tile('o_menu', p.menu ? 'o_yes' : 'o_no', p.menu ? [t('o_menu_yes')] : [], p.menu ? 'yes' : '')}</div>
             <div class="vt-g2">${box(t('p_comp'), p.comp.length ? `<ul class="vt-comp">${p.comp.map(x => `<li><strong>${esc(x.name)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul>` : notice(t('p_no_comp'), 'or-notice-err'))}
-            ${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${p.menu ? notice(t('al_menu')) : ''}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + (p.menu ? notice(t('al_menu')) : '')) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}</div>`;
+            ${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${also}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + also) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}</div>
+            ${p.menu && !p.bundle ? `<section class="or-card vt-box"><h2>${esc(t('o_say'))}</h2><div class="vt-says">${[1, 2, 3].map(n => `<p>${esc(quote(t(`o_${p.sweet ? 'sweet' : 'meal'}_${n}`)))}</p>`).join('')}</div></section>` : ''}`;
         const img = body.querySelector('.vt-face img');
         if (img) img.onerror = () => { img.parentElement.innerHTML = `<span>${esc(t('p_no_photo'))}</span>`; };
     }

@@ -58,30 +58,47 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     fail('catalog'); await go('/vente/allergens'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
 
     /* commande au comptoir */
-    await go('/vente/order'); await p.fill('#nWho', '0470 00 00 01'); await click('[data-client]');
-    assert(await p.locator('[data-p="6"] [data-d="1"]').isDisabled(), 'produit sans prix'); await click('[data-p="1"] [data-d="1"]'); await click('[data-p="1"] [data-d="1"]'); await click('[data-p="4"] [data-d="1"]'); await shot('commande');
+    const find = async (q, id) => { await p.fill('#nFind', q); await click(`[data-p="${id}"] .vt-add`); }, day = async n => { await click('[data-day=other]'); await p.fill('#nDay', new Date(Date.now() + 864e5 * n).toISOString().slice(0, 10)); };
+    await go('/vente/order'); await shot('commande-client'); await p.fill('#nWho', '0470 00 00 01'); await p.waitForSelector('[data-client]'); await shot('commande-trouve'); await click('[data-client]');
+    await p.waitForSelector('.vt-shelf'); await shot('commande-rayons'); await fits('commande-rayons'); await click('.vt-shelf[data-cat="Viennoiserie"]'); await click('[data-p="1"] .vt-add'); await click('[data-p="1"] .vt-add'); await click('[data-p="1"] .vt-step [data-d="1"]'); await click('[data-l="1"] [data-d="-1"]');
+    assert.equal(await text('[data-p="1"] .vt-step b'), '2', 'la tuile suit la commande'); await click('#nShelves'); assert(await p.locator('.vt-shelf').count() > 1);
+    await p.fill('#nFind', ''); await p.fill('#nFind', 'e'); assert(await p.locator('[data-p="6"] .vt-add').isDisabled(), 'produit sans prix'); await click('[data-p="4"] .vt-add'); await shot('commande');
+    assert(/Pas remplis pour/.test(await text('#nTicket')) && !/sans /i.test(await text('#nTicket')), 'allergènes de la commande');
     assert(/22,70/.test(await text('#nTot'))); await click('#nNext');
-    await p.fill('#nDay', new Date(Date.now() + 864e5 * 2).toISOString().slice(0, 10)); await click('[data-h="10:00"]'); await shot('commande-retrait'); await fits('commande');
+    await click('#nDays button:nth-child(3)'); await click('[data-h="10:00"]'); assert(/10:00/.test(await text('.vt-twho'))); await shot('commande-retrait'); await fits('commande');
     await click('#nNext'); await p.waitForSelector('#nAgain'); await shot('commande-ok');
     const sent = posts(/^\/client-orders$/); assert.equal(sent.length, 1); assert.equal(sent[0][2].id_client, 71); assert.equal(sent[0][2].products[0].total_gross_value_after_discount, 4.2);
     /* fiche produit */
-    await go('/knowledge/products'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('[data-product-id="1"] a')]); assert(p.url().endsWith('/vente/products/1'), p.url());
+    await go('/knowledge/products'); assert(p.url().endsWith('/vente/products'), p.url());
+    { await p.waitForFunction(() => /Promotion/.test(document.querySelector('#lList').innerText)); const x = await text('#lList'); await shot('produits'); await fits('produits');
+      assert(/Croissant\s+Viennoiserie\s+Toute l’année\s+Menu, Bundle, Promotion\s+2,10/.test(x), x);
+      await p.fill('#lFind', 'croissants'); assert.equal(await p.locator('.vt-prow').count(), 1, 'pluriel'); assert(await p.locator('#lNote').isHidden()); }
+    await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-prow')]); assert(p.url().endsWith('/vente/products/1'), p.url());
     { const s = await text('#venteBody'); for (const w of ['Croissant', '2,10', 'cuit chaque matin', 'Crème pâtissière', 'Lait, Œufs, Sucre (Blanc)', 'Décor 2,5CM', 'Gluten']) assert(s.includes(w), 'fiche : ' + w); assert(!/Ingrédients:|SECRET|roomboter/.test(s)); }
     assert.equal(await p.locator('.vt-comp li').count(), 4); assert(await p.locator('.vt-face img').evaluate(i => i.complete && i.naturalWidth > 0)); await shot('fiche'); await fits('fiche');
-    await click('#pBack'); await p.waitForURL('**/knowledge/products');
+    await click('#pBack'); await p.waitForURL('**/vente/products?q=croissants'); assert.equal(await p.inputValue('#lFind'), 'croissants', 'la recherche reste');
+    fail('promo'); await go('/vente/products'); await p.waitForSelector('#lNote:not([hidden])'); fail('catalog'); await go('/vente/products'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
     await go('/vente/products/4'); { const s = await text('#venteBody'); assert(/Allergènes pas remplis/.test(s) && /Description pas remplie/.test(s) && /Composition pas remplie/.test(s) && !/aucun allergène/i.test(s)); } await shot('fiche-vide');
+    { const tiles = async () => { await p.waitForFunction(() => !/Recherche…|Zoeken…/.test(document.querySelector('.vt-four').innerText)); return text('.vt-four'); };
+      await go('/vente/products/1'); let x = await tiles(); await shot('fiche-offres'); await fits('fiche-offres');
+      assert(/Période\s+En vente\s+Noël, du 18 octobre au 15 janvier\s+Gamme Standard/.test(x), x); assert(/Promotion\s+Oui\s+Fin de journée, -20\s?%, de 17:00 à 19:00/.test(x), x);
+      assert(/Bundle\s+Oui\s+Petit-déjeuner, à 3,90\s€\s+1 × /.test(x), x); assert(/Menu\s+Oui/.test(x), x); assert.equal(await p.locator('.vt-says p').count(), 3);
+      await go('/vente/products/6'); x = await tiles(); assert(/Pas remplie/.test(x) && /Promotion\s+Non/.test(x) && /Bundle\s+Non/.test(x) && /Menu\s+Non/.test(x), x); assert.equal(await p.locator('.vt-says').count(), 0);
+      await go('/vente/products/5'); await tiles(); assert.equal(await p.locator('.vt-says').count(), 0, 'un bundle ne se propose pas en menu');
+      fail('promo'); await go('/vente/products/6'); x = await tiles(); assert(/Promotion\s+À vérifier/.test(x) && /Bundle\s+À vérifier/.test(x), 'refus : jamais « Non »'); fail(''); }
     await go('/vente/products/999'); assert(/pas dans la liste/.test(await text('#venteBody'))); fail('catalog'); await go('/vente/products/1'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
     await go('/vente/allergens'); await click('[data-p="1"]'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-draw footer a')]); assert(/Retour aux allergènes/.test(await text('#pBack')));
 
     // brouillon : la langue change, la commande reste
-    await go('/vente/order'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await click('[data-p="2"] [data-d="1"]');
-    for (const l of ['nl', 'fr']) { await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click(`.vt-lang--top [data-vente-lang=${l}]`)]); assert.equal(await text('[data-p="2"] .vt-step b'), '1', 'brouillon gardé'); }
-    const last = async () => { await click('#nNext'); await p.fill('#nDay', new Date(Date.now() + 864e5 * 9).toISOString().slice(0, 10)); await click('[data-h="10:00"]'); await click('#nNext'); };
+    await go('/vente/order'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await find('chocolat', 2);
+    for (const l of ['nl', 'fr']) { await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click(`.vt-lang--top [data-vente-lang=${l}]`)]); assert.equal(await text('[data-l="2"] .vt-step b'), '1', 'brouillon gardé'); }
+    const last = async () => { await click('#nNext'); await day(9); await click('[data-h="10:00"]'); await click('#nNext'); };
     fail('order'); await last(); await p.waitForSelector('#nMsg a'); await click('#nSteps [data-k="1"]'); await click('#nNext'); assert(await p.locator('#nNext').isDisabled() && await p.locator('#nMsg a').isVisible(), 'résultat inconnu : pas de second envoi');
-    await go('/vente/order'); assert(await p.locator('#nMsg a').isVisible() && await p.locator('#nNext').isDisabled(), 'toujours inconnu après un retour'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('#nAgain')]); assert(await p.locator('#nWho').count(), 'brouillon vidé'); await p.fill('#nWho', '0470'); await p.waitForSelector('[data-client]'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await click('[data-p="2"] [data-d="1"]'); fail('order-lost'); await last(); await p.waitForSelector('#nAgain'); assert(/778/.test(await text('#venteBody')), 'commande retrouvée'); fail('');
-    { const many = posts(/^\/client-orders$/).length; await go('/vente/order'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await click('[data-p="2"] [data-d="1"]'); await last(); await p.waitForSelector('#nMsg:visible'); assert(/identique/.test(await text('#nMsg'))); assert.equal(posts(/^\/client-orders$/).length, many, 'doublon arrêté'); await click('#nNext'); await p.waitForSelector('#nAgain'); assert.equal(posts(/^\/client-orders$/).length, many + 1); }
-    await go('/vente/order'); await p.fill('[name=last]', 'Exemple'); await p.fill('[name=phone]', '0470000001'); await click('#nNew [type=submit]'); await p.waitForSelector('#nFind'); assert.equal(posts(/shops.*clients$/).length, 0, 'client connu : pas de doublon');
-    await click('#nSteps [data-k="0"]'); await click('#nChange'); await p.fill('[name=last]', 'Nouveau'); await p.fill('[name=phone]', '0470999999'); await click('#nNew [type=submit]'); await p.waitForSelector('#nFind'); assert.equal(posts(/shops.*clients$/).length, 1);
+    await go('/vente/order'); assert(await p.locator('#nMsg a').isVisible() && await p.locator('#nNext').isDisabled(), 'toujours inconnu après un retour'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('#nAgain')]); assert(await p.locator('#nWho').count(), 'brouillon vidé'); await p.fill('#nWho', '0470'); await p.waitForSelector('[data-client]'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await find('chocolat', 2); fail('order-lost'); await last(); await p.waitForSelector('#nAgain'); assert(/778/.test(await text('#venteBody')), 'commande retrouvée'); fail('');
+    { const many = posts(/^\/client-orders$/).length; await go('/vente/order'); await p.fill('#nWho', 'zoe'); await click('[data-client*="Zoë"]'); await find('chocolat', 2); await last(); await p.waitForSelector('#nMsg:visible'); assert(/identique/.test(await text('#nMsg'))); assert.equal(posts(/^\/client-orders$/).length, many, 'doublon arrêté'); await click('#nNext'); await p.waitForSelector('#nAgain'); assert.equal(posts(/^\/client-orders$/).length, many + 1); }
+    await go('/vente/order'); await p.fill('#nWho', 'Lou Exemplaire'); await p.waitForSelector('#nNew'); assert.deepEqual([await p.inputValue('[name=first]'), await p.inputValue('[name=last]')], ['Lou', 'Exemplaire'], 'formulaire prérempli'); await shot('commande-nouveau');
+    await p.fill('#nWho', '0479 99 88 77'); await p.waitForFunction(() => document.querySelector('[name=phone]')?.value === '0479 99 88 77'); await p.fill('#nWho', ''); await click('#nAdd'); await p.fill('[name=last]', 'Exemple'); await p.fill('[name=phone]', '0470000001'); await click('#nNew [type=submit]'); await p.waitForSelector('#nFind'); assert.equal(posts(/shops.*clients$/).length, 0, 'client connu : pas de doublon');
+    await click('#nSteps [data-k="0"]'); await click('#nChange'); await click('#nAdd'); await p.fill('[name=last]', 'Nouveau'); await p.fill('[name=phone]', '0470999999'); await click('#nNew [type=submit]'); await p.waitForSelector('#nFind'); assert.equal(posts(/shops.*clients$/).length, 1);
 
     /* poubelle : une photo par article */
     await go('/vente/waste'); await p.waitForSelector('#wRows');
@@ -107,12 +124,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
     /* en construction, pages communes */
     for (const s of ['day', 'sales', 'team', 'goals']) { await go('/vente/' + s); assert(/En construction\s+Cette page arrivera plus tard/.test(await text('.vt-soon'))); }
-    for (const s of ['/orders', '/orders/new', '/knowledge/products', '/me']) { await go(s); assert.equal(await text('.app-brand-module'), 'Vente'); assert(await p.locator('.vt-tabs').isVisible()); }
+    for (const s of ['/orders', '/orders/new', '/vente/products', '/me']) { await go(s); assert.equal(await text('.app-brand-module'), 'Vente'); assert(await p.locator('.vt-tabs').isVisible()); }
 
     /* néerlandais */
     const words = async () => (await p.evaluate(() => document.body.innerText)).split('\n').map(s => s.trim()).filter(Boolean), french = {};
     { const c = await p.evaluate(async b => (await (await fetch(b + '/vente/products/1')).text()), B); assert(c.includes('cuit chaque matin')); }
-    const PAGES = ['/vente/pickup', '/vente/order', '/vente/allergens', '/vente/waste', '/vente/end', '/vente/products/1', '/vente/day', '/orders', '/orders/new', '/knowledge/products', '/me'];
+    const PAGES = ['/vente/pickup', '/vente/order', '/vente/allergens', '/vente/waste', '/vente/end', '/vente/products/1', '/vente/day', '/orders', '/orders/new', '/vente/products', '/me'];
     for (const u of PAGES) { await go(u); await p.waitForTimeout(150); french[u] = new Set(await words()); }
     await go('/vente/pickup'); await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-lang--top [data-vente-lang=nl]')]);
     assert.equal(await p.getAttribute('html', 'lang'), 'nl'); assert.equal(await text('.app-brand-module'), 'Verkoop');
