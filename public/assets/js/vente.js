@@ -134,15 +134,34 @@ function pickup() {
 }
 
 /* ---------- allergènes ---------- */
+/* Les 14 dessins d'allergènes du webshop, repris tels quels de webshop-allergens.jsx. */
+const ALLERGEN_ICONS = {
+    cereals_gluten: '<path d="M12 3v18"/><path d="M12 7c-1.6 0-3 -1 -3.6 -2.4 1.6 0 3 1 3.6 2.4z"/><path d="M12 7c1.6 0 3 -1 3.6 -2.4 -1.6 0 -3 1 -3.6 2.4z"/><path d="M12 11c-1.8 0-3.4 -1.2 -4 -3 1.8 0 3.4 1.2 4 3z"/><path d="M12 11c1.8 0 3.4 -1.2 4 -3 -1.8 0 -3.4 1.2 -4 3z"/><path d="M12 15c-2 0 -3.7 -1.3 -4.4 -3.3 2 0 3.7 1.3 4.4 3.3z"/><path d="M12 15c2 0 3.7 -1.3 4.4 -3.3 -2 0 -3.7 1.3 -4.4 3.3z"/><path d="M12 19c-2.2 0-4 -1.4 -4.8 -3.6 2.2 0 4 1.4 4.8 3.6z"/><path d="M12 19c2.2 0 4 -1.4 4.8 -3.6 -2.2 0 -4 1.4 -4.8 3.6z"/>',
+    crustaceans: '<path d="M5 14c0 -4 3.5 -7 8 -7 2.8 0 5 1.4 5.5 2.6 .3 .8 -.4 1.4 -1.2 1.4H14"/><path d="M19 8.5l2 -1.5"/><path d="M21 10l1.2 .3"/><path d="M7 14.5c1 1.5 3 2.5 5.5 2.5 3 0 5.5 -1.4 6.5 -3"/><path d="M9 17l-1 2.2"/><path d="M12 17.5l-.4 2.5"/><path d="M15 17l1 2.2"/><circle cx="6.4" cy="13.4" r=".7" fill="currentColor" stroke="none"/><path d="M5.5 12.5c-1 -.6 -2 -1.6 -2.5 -2.8"/><path d="M5 13c-1.4 0 -2.7 .6 -3.5 1.6"/>',
+    eggs: '<path d="M12 3.5c-3.6 0 -6.5 4.5 -6.5 9 0 4 2.9 7 6.5 7s6.5 -3 6.5 -7c0 -4.5 -2.9 -9 -6.5 -9z"/><path d="M9 12.5l1.5 -1.5 1 1.5 1.4 -1.5 1.6 1.5"/>',
+    fish: '<path d="M3 12c2 -4 6 -6 10 -6 4 0 7 2 8 4l-2 2 2 2c-1 2 -4 4 -8 4 -4 0 -8 -2 -10 -6z"/><path d="M3 12l-1 -3 3 1.5"/><path d="M3 12l-1 3 3 -1.5"/><circle cx="16" cy="11" r=".8" fill="currentColor" stroke="none"/><path d="M11 12c1.5 1 3 1 4.5 0"/>',
+    peanuts: '<path d="M12 3c-2.5 0 -4.5 2 -4.5 4.5 0 1.4 .7 2.5 1.5 3.3 -1 .9 -1.7 2.2 -1.7 3.7 0 3 2.4 5.5 4.7 5.5s4.7 -2.5 4.7 -5.5c0 -1.5 -.7 -2.8 -1.7 -3.7 .8 -.8 1.5 -1.9 1.5 -3.3 0 -2.5 -2 -4.5 -4.5 -4.5z"/><path d="M9.5 9c1.5 1 3.5 1 5 0"/><path d="M9 8c.4 -.4 .9 -.7 1.4 -.9"/><path d="M14 16c.5 .3 .9 .8 1 1.3"/>',
+    soybeans: '<path d="M4 16c0 -5 4.5 -10 10 -10 2 0 4 .6 5.5 1.5 -1 5.5 -5.5 11.5 -11 11.5 -2.5 0 -4.5 -1 -4.5 -3z"/><circle cx="9.5" cy="14" r="1.6"/><circle cx="13" cy="11.5" r="1.6"/><circle cx="16" cy="9" r="1.6"/><path d="M5 17c-.4 .8 -1.2 1.5 -2 1.8"/>',
+    milk: '<path d="M9 3h6"/><path d="M9 3v3l-1.5 3c-.3 .6 -.5 1.3 -.5 2v8.5c0 1.4 1.1 2.5 2.5 2.5h5c1.4 0 2.5 -1.1 2.5 -2.5V11c0 -.7 -.2 -1.4 -.5 -2L15 6V3"/><path d="M7 13h10"/><path d="M9.5 16.5h2"/>',
+    nuts: '<path d="M12 7c-3.5 0 -6 2.8 -6 6.5 0 3.5 2.5 6.5 6 6.5s6 -3 6 -6.5c0 -3.7 -2.5 -6.5 -6 -6.5z"/><path d="M9 13c1 -1 2 -1.5 3 -1.5s2 .5 3 1.5"/><path d="M9 16c1 1 2 1.5 3 1.5s2 -.5 3 -1.5"/><path d="M12 11.5v6"/><path d="M12 7c0 -2.2 1.5 -4 3.5 -4.5 .5 2 -.5 4 -2.5 4.8"/><path d="M12 7c-.3 -1.5 -1.5 -2.7 -3 -3"/>',
+    celery: '<path d="M9 21c-1 -3 -1.5 -7 -1 -11"/><path d="M12 21c-.3 -3.5 -.3 -7.5 .5 -11.5"/><path d="M15 21c.5 -3 1.2 -7 1 -11"/><path d="M8 10h8"/><path d="M8 10c-2 -1 -3 -3 -2.5 -5 1.8 .5 3 2 3 4"/><path d="M12.5 9.5c0 -2.5 1 -4.5 3 -5.5 1 2 .5 4.5 -1.5 6"/><path d="M16 10c2 -1.5 2.8 -3.5 2 -5.5 -1.8 .5 -3 2 -3.2 4"/>',
+    mustard: '<path d="M10 3h4v3h-4z"/><path d="M9.5 6h5l1.2 2.5c.2 .4 .3 .9 .3 1.4V20a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1 -1V9.9c0 -.5 .1 -1 .3 -1.4z"/><path d="M12 4.5v -2"/><path d="M12 13v3"/>',
+    sesame_seeds: '<ellipse cx="8" cy="9" rx="2.6" ry="1.6" transform="rotate(-25 8 9)"/><ellipse cx="16" cy="10" rx="2.6" ry="1.6" transform="rotate(20 16 10)"/><ellipse cx="12" cy="16" rx="2.8" ry="1.7" transform="rotate(-5 12 16)"/><path d="M7 8.6l1 .6"/><path d="M15.4 9.7l1 .4"/><path d="M11.2 15.6l1.2 .6"/>',
+    sulphur_dioxide_sulphites: '<path d="M7 3h10c0 4.5 -2.2 9 -5 9s-5 -4.5 -5 -9z"/><path d="M12 12v7"/><path d="M8.5 20h7"/><path d="M8.5 7h7"/>',
+    lupin: '<path d="M12 21v-7"/><path d="M9 14c1 -1 2 -1.5 3 -1.5s2 .5 3 1.5"/><ellipse cx="10.5" cy="11.5" rx="1.5" ry="1"/><ellipse cx="13.5" cy="11.5" rx="1.5" ry="1"/><ellipse cx="10.8" cy="9" rx="1.4" ry="1"/><ellipse cx="13.2" cy="9" rx="1.4" ry="1"/><ellipse cx="11" cy="6.5" rx="1.3" ry=".9"/><ellipse cx="13" cy="6.5" rx="1.3" ry=".9"/><ellipse cx="12" cy="4.2" rx="1.2" ry=".8"/><path d="M9 17l-3 -1"/><path d="M15 17l3 -1"/>',
+    molluscs: '<path d="M21 14c0 4.4 -4 7 -9 7s-9 -2.6 -9 -7c0 -4 3.6 -7 8 -7 3.6 0 6.5 2.2 6.5 5.2 0 2.4 -1.8 4 -4 4 -1.7 0 -3 -1.1 -3 -2.6 0 -1.2 1 -2 2.2 -2 .9 0 1.5 .5 1.5 1.2"/><path d="M3 14c4 1.5 12 1.5 18 0"/>',
+};
+const allergenIcon = code => ALLERGEN_ICONS[code] ? `<svg class="vt-ai" viewBox="0 0 24 24" aria-hidden="true">${ALLERGEN_ICONS[code]}</svg>` : '';
+// Le nom reste toujours écrit : un dessin seul se confond, et un code inconnu n'en a pas.
+const allergenList = (codes, lead = '') => `<span class="vt-als">${lead && `<span>${esc(lead)}</span>`}${codes.map(a => `<span>${allergenIcon(a)}${esc(allergenName(a))}</span>`).join('')}</span>`;
 const allergenName = code => T['v_a_' + code] ?? code.replace(/_/g, ' ');
-const contains = p => p.al ? t('al_contains', p.al.map(allergenName).join(', ').toLowerCase()) : t('al_none');
 function allergens() {
     if (S.products === null) { body.innerHTML = failure(t('al_error')); return; }
     const KNOWN = ['cereals_gluten', 'milk', 'eggs', 'nuts', 'peanuts', 'soybeans', 'sesame_seeds', 'fish', 'mustard'];
     const found = [...new Set(S.products.flatMap(p => p.al || []))], codes = [...KNOWN.filter(c => found.includes(c)), ...found.filter(c => !KNOWN.includes(c)).sort()];
     const V = {pick: new Set(), side: 'with', q: ''};
     const complete = KNOWN.every(c => found.includes(c)) && found.length === KNOWN.length;
-    body.innerHTML = `<p class="vt-lead">${esc(t('al_lead'))}</p><div class="vt-al" id="aPick">${codes.map(c => `<button type="button" data-a="${esc(c)}" aria-pressed="false">${esc(allergenName(c))}</button>`).join('')}</div>${notice(t(complete ? 'al_missing' : 'al_missing_one'))}<div class="vt-bar">${search('aFind', t('search'))}<div id="aSide"></div></div><p class="vt-lead" id="aHelp"></p><div class="or-card vt-list" id="aList"></div><p class="vt-foot-note">${esc(t('al_trace'))}</p>`;
+    body.innerHTML = `<p class="vt-lead">${esc(t('al_lead'))}</p><div class="vt-al" id="aPick" style="--n:${codes.length}">${codes.map(c => `<button type="button" data-a="${esc(c)}" aria-pressed="false">${allergenIcon(c)}${esc(allergenName(c))}</button>`).join('')}</div>${notice(t(complete ? 'al_missing' : 'al_missing_one'))}<div class="vt-bar">${search('aFind', t('search'))}<div id="aSide"></div></div><p class="vt-lead" id="aHelp"></p><div class="or-card vt-list" id="aList"></div><p class="vt-foot-note">${esc(t('al_trace'))}</p>`;
     const hits = p => (p.al || []).filter(a => V.pick.has(a));
     // Jamais « sans » : une fiche peut avoir des codes et en oublier un.
     const side = p => !p.al ? 'empty' : hits(p).length ? 'with' : 'check';
@@ -154,7 +173,7 @@ function allergens() {
         $('aHelp').textContent = on ? t('al_' + V.side + '_help') : '';
         $('aHelp').hidden = !on;
         const L = on ? rows.filter(p => side(p) === V.side) : rows;
-        $('aList').innerHTML = L.map(p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span class="${!p.al || hits(p).length ? 'vt-out' : ''}">${esc(hits(p).length ? t('al_contains', hits(p).map(allergenName).join(', ').toLowerCase()) : contains(p))}${p.menu ? `<small>${esc(t('al_menu'))}</small>` : ''}</span></button>`).join('') || emptyRow(t('none'));
+        $('aList').innerHTML = L.map(p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span class="${!p.al || hits(p).length ? 'vt-out' : ''}">${p.al ? allergenList(hits(p).length ? hits(p) : p.al, t('al_contains')) : esc(t('al_none'))}${p.menu ? `<small>${esc(t('al_menu'))}</small>` : ''}</span></button>`).join('') || emptyRow(t('none'));
     }
     $('aPick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; V.pick.has(a) ? V.pick.delete(a) : V.pick.add(a); b.setAttribute('aria-pressed', String(V.pick.has(a))); if (V.pick.size === 1) V.side = 'with'; draw(); };
     $('aSide').onclick = e => { const b = e.target.closest('button'); if (b) { V.side = b.dataset.k; draw(); $('aSide').querySelector(`[data-k="${V.side}"]`).focus({preventScroll: true}); } };
@@ -162,7 +181,7 @@ function allergens() {
     $('aList').onclick = e => {
         const b = e.target.closest('[data-p]'); if (!b) return;
         const p = S.products.find(x => x.id === +b.dataset.p);
-        drawer(p.name, p.cat, `<p class="or-notice or-notice-err">${esc(contains(p))}</p>${p.menu ? notice(t('al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(p.al ? 'al_check_help' : 'al_empty_help'))}`,
+        drawer(p.name, p.cat, `${p.al ? allergenList(p.al, t('al_contains')) : notice(t('al_none'), 'or-notice-err')}${p.menu ? notice(t('al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(p.al ? 'al_check_help' : 'al_empty_help'))}`,
             `<a class="or-btn" href="${ROOT}/vente/products/${p.id}">${esc(t('open_sheet'))}</a>`, b);
     };
     draw();
@@ -217,7 +236,7 @@ function order() {
         const L = [...N.q].map(([id, q]) => [byId.get(id), q]), al = [...new Set(L.flatMap(([p]) => p.al || []))], empty = L.filter(([p]) => !p.al);
         return `<h2>${esc(t('summary'))}</h2><div class="vt-tbody"><p class="vt-twho"><strong>${esc(N.client ? N.client.name || t('no_client') : t('c_no_client'))}</strong>${N.client ? `<small>${esc(N.client.phone)}</small>` : ''}${N.date && N.time ? `<small>${esc(dayName(N.date))}, ${esc(N.time)}</small>` : ''}</p>
             ${L.length ? L.map(([p, q]) => `<div class="vt-tline" data-l="${p.id}"><strong>${esc(p.name)}</strong><span>${esc(money(p.price * q))}</span>${step(p, q)}</div>`).join('') : `<p class="vt-lead">${esc(t('c_empty'))}</p>`}
-            ${L.length ? `<p class="vt-tal"><strong>${esc(t('p_allergens'))}</strong> ${esc(al.map(allergenName).join(', '))}${empty.length ? `<small class="vt-low">${esc(t('c_al_empty', empty.map(([p]) => p.name).join(', ')))}</small>` : ''}<small>${esc(t('c_al_help'))}</small></p>` : ''}${N.step === 2 ? `<p class="vt-foot-note">${esc(t('pay_help'))}</p>` : ''}</div>
+            ${L.length ? `<p class="vt-tal"><strong>${esc(t('p_allergens'))}</strong> ${allergenList(al)}${empty.length ? `<small class="vt-low">${esc(t('c_al_empty', empty.map(([p]) => p.name).join(', ')))}</small>` : ''}<small>${esc(t('c_al_help'))}</small></p>` : ''}${N.step === 2 ? `<p class="vt-foot-note">${esc(t('pay_help'))}</p>` : ''}</div>
             <div class="vt-tfoot"><div class="vt-line" id="nTot">${total()}</div><button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && N.sending) ? '' : 'disabled'}>${esc(t(['next_products', 'next_when', 'save_order'][N.step]))}</button></div>`;
     }
     function draw(focus) {
@@ -271,17 +290,17 @@ function order() {
         if (!r.ok) { err.textContent = t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'); err.hidden = false; return; }
         choose(r.client);
         if (r.existing) snack(true, t('client_known', r.client.name));
-        draw(true);
+        draw();
     });
     body.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (locked() && !b.closest('#nSteps') && b.id !== 'nAgain' && b.id !== 'nNext') return;
         if (b.dataset.d || b.dataset.h || b.dataset.day) N.again = false;
-        if (b.dataset.client) { choose(JSON.parse(b.dataset.client)); draw(true); }
+        if (b.dataset.client) { choose(JSON.parse(b.dataset.client)); draw(); }
         else if (b.id === 'nAdd') { clearTimeout(timer); turn++; open(true); $('nNew').querySelector(N.who.trim() ? 'input[value=""]' : 'input')?.focus(); }
         else if (b.dataset.cat !== undefined || b.id === 'nShelves') { N.cat = b.dataset.cat ?? null; N.find = $('nFind').value = ''; $('nRows').innerHTML = goods(); scrollTo(0, 0); $('nRows').querySelector('h2').focus({preventScroll: true}); }
         else if (b.dataset.day) { N.other = b.dataset.day === 'other'; if (!N.other) N.date = b.dataset.day; if (gone(N.time)) N.time = ''; draw(); body.querySelector(N.other ? '#nDay' : `[data-day="${N.date}"]`).focus({preventScroll: true}); }
-        else if (b.id === 'nChange') { N.client = null; draw(true); }
+        else if (b.id === 'nChange') { N.client = null; draw(); }
         else if (b.dataset.d) {
             const box = b.closest('[data-p],[data-l]'), id = +(box.dataset.p || box.dataset.l), where = box.dataset.p ? `[data-p="${id}"]` : `[data-l="${id}"]`, big = b.classList.contains('vt-add');
             const q = (N.q.get(id) || 0) + +b.dataset.d;
@@ -293,8 +312,8 @@ function order() {
             if (big) body.querySelector(`[data-l="${id}"]`)?.scrollIntoView({block: 'nearest'});
         }
         else if (b.dataset.h) { N.time = b.dataset.h; $('nTime').value = N.time; press(b.parentElement, b); refresh(); }
-        else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t('order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(true); }
-        else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; draw(true); } else save(); }
+        else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t('order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(); }
+        else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; draw(); } else save(); }
         else if (b.id === 'nAgain') { N.done = true; stash(); location.reload(); }
     });
     async function save() {
@@ -328,29 +347,21 @@ const dates = x => two('o_from_to', monthDay(x.from), monthDay(x.to));
 function products() {
     if (S.products === null) { body.innerHTML = failure(t('p_error')); return; }
     // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
-    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', side: U.get('side') || 'on'}, offers = {promos: {}, bundles: {}};
-    const side = p => !p.periods?.length ? 'none' : p.periods.some(x => x.on) ? 'on' : 'off';
+    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || ''}, offers = {promos: {}, bundles: {}};
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
     if (!cats.includes(V.cat)) V.cat = '';
-    if (!['on', 'off', 'none'].includes(V.side)) V.side = 'on';
-    body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lSide"></div></div><div class="or-card vt-list" id="lList"></div>`;
-    // Vendu maintenant : la période en cours. Sinon : toutes, pour dire quand il revient.
-    const when = p => { const L = (p.periods || []).filter(x => x.on || side(p) === 'off'); return L.some(x => x.on && !x.from) ? t('l_always') : L.map(x => x.from ? dates(x) : x.name).join(', '); };
+    body.innerHTML = `<div class="vt-bar"><div class="vt-find">${search('lFind', t('l_search'), V.q)}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div></div><div class="or-card vt-list" id="lList"></div>`;
+    const when = p => { const L = (p.periods || []).filter(x => x.on); return L.some(x => !x.from) ? t('l_always') : L.map(x => x.from ? dates(x) : x.name).join(', '); };
     const tags = p => { const label = (k, name) => `<span class="vt-tag ${k}">${esc(name || t(k))}</span>`;
         return (p.id in offers.promos ? label('o_promo', offers.promos[p.id]) : '') + (p.id in offers.bundles ? label('o_bundle', offers.bundles[p.id]) : p.bundle ? label('o_bundle') : '') + (p.menu && !p.bundle ? label('o_menu') : ''); };
-    function draw(typed) {
-        const rows = S.products.filter(p => (!V.cat || p.cat === V.cat) && finds(p.name + ' ' + p.base, V.q)), n = {on: 0, off: 0, none: 0};
-        rows.forEach(p => n[side(p)]++);
-        // Rien ici, mais trouvé ailleurs : on y va, plutôt que montrer une liste vide.
-        if (typed && !n[V.side]) V.side = ['on', 'off', 'none'].find(k => n[k]) || V.side;
-        $('lSide').innerHTML = seg('lSeg', {on: `${t('l_on')} (${n.on})`, off: `${t('l_off')} (${n.off})`, none: `${t('l_none')} (${n.none})`}, V.side);
-        $('lList').innerHTML = rows.filter(p => side(p) === V.side).map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span>${esc(when(p))}</span><span class="vt-tags">${tags(p)}</span><strong class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</strong></a>`).join('') || emptyRow(t('none'));
-        const u = new URLSearchParams(Object.entries(V).filter(([k, v]) => v && !(k === 'side' && v === 'on')));
+    function draw() {
+        const rows = S.products.filter(p => (!V.cat || p.cat === V.cat) && finds(p.name + ' ' + p.base, V.q));
+        $('lList').innerHTML = rows.map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(p.cat)}</small></span><span>${esc(when(p))}</span><span class="vt-tags">${tags(p)}</span><strong class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</strong></a>`).join('') || emptyRow(t('none'));
+        const u = new URLSearchParams(Object.entries(V).filter(([, v]) => v));
         history.replaceState(history.state, '', location.pathname + (u.size ? '?' + u : ''));
     }
-    $('lFind').oninput = e => { V.q = e.target.value; draw(true); };
-    $('lCat').onchange = e => { V.cat = e.target.value; draw(true); };
-    $('lSide').onclick = e => { const b = e.target.closest('button'); if (b) { V.side = b.dataset.k; draw(); $('lSide').querySelector(`[data-k="${V.side}"]`).focus({preventScroll: true}); } };
+    $('lFind').oninput = e => { V.q = e.target.value; draw(); };
+    $('lCat').onchange = e => { V.cat = e.target.value; draw(); };
     $('lList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
     call('/ajax/vente/offers').then(r => { if (r.ok) { offers.promos = r.promos; offers.bundles = r.bundles; draw(); } });
@@ -404,7 +415,7 @@ function product() {
             <div id="oDeals" class="vt-deals" aria-live="polite"><p class="vt-lead">${esc(t('o_wait'))}</p></div></div></div>
             <section class="vt-sell"><h2>${esc(t('s_title'))}</h2><div class="vt-steps">${steps.map(([k, says], i) => `<div class="or-card"><h3>${i + 1}. ${esc(t('s_' + k))}</h3>${says.map(s => `<p ${k === 'close' ? 'id="sClose"' : ''}>${esc(quote(s))}</p>`).join('')}</div>`).join('')}</div></section>
             ${p.with.length ? `<section class="vt-sell"><h2>${esc(t('s_with'))}</h2><div class="vt-withs">${p.with.map(w => `<a class="or-card vt-prod" href="${ROOT}/vente/products/${w.id}"><span class="vt-pic">${w.image ? `<img src="${esc(w.image)}" alt="">` : CUP}</span><strong>${esc(w.name)}</strong><b>${esc(money(w.price))}</b></a>`).join('')}</div></section>` : ''}
-            <div class="vt-g2">${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${esc(allergenName(a))}</li>`).join('')}</ul>${also}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + also) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}
+            <div class="vt-g2">${box(t('p_allergens'), (p.al ? `<ul class="vt-has" style="--n:${p.al.length === 1 ? 1 : p.al.length % 2 ? 3 : 2}">${p.al.map(a => `<li>${allergenIcon(a)}${esc(allergenName(a))}</li>`).join('')}</ul>${also}${notice(t('p_al_help'))}` : notice(t('p_al_empty'), 'or-notice-err') + also) + `<p class="vt-foot-note">${esc(t('al_trace'))}</p>`)}
             ${box(t('p_comp'), p.comp.length ? `<ul class="vt-comp">${p.comp.map(x => `<li><strong>${esc(x.name)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul>` : notice(t('p_no_comp'), 'or-notice-err'))}</div>`;
         body.querySelectorAll('.vt-withs img').forEach(i => i.onerror = () => i.remove());
         const img = body.querySelector('.vt-face img');

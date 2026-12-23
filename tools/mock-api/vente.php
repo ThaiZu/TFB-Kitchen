@@ -39,6 +39,12 @@ if ($is('GET', '/shops/\d+/products/available')) {
         'shelf_life_category' => 'SSL', 'information_1' => $p[0] === 1 ? 'Croissant pur beurre, cuit chaque matin.' : null, 'information_2' => $p[0] === 1 ? 'Croissant met roomboter, elke ochtend gebakken.' : null,
         'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
 }
+// Ce que la caisse vend : 1 épuisé, 4 hors période, 5 pas ouvert dans ce magasin, 6 sans prix.
+if ($is('GET', '/shops/\d+/products/sale-diagnostics')) {
+    if ($db['fail'] === 'till') $out(['description' => 'TOKEN_MISSING'], 401);
+    $why = [1 => ['STOCK_POSITIVE'], 4 => ['ACTIVE_PERIOD'], 5 => ['SHOP_SALE_ENABLED'], 6 => ['ACTIVE_PERIOD', 'PRICE_CONFIGURED']];
+    $out(['status' => 'success', 'data' => ['products' => array_map(static fn($p) => ['id' => $p[0], 'name' => $p[1], 'category_name' => $p[3], 'available' => !isset($why[$p[0]]), 'reasons' => $why[$p[0]] ?? []], $catalog)]]);
+}
 if ($is('GET', '/shops/\d+/production-day')) {
     $reasons = [['key' => 'expiration', 'label' => 'Date dépassée'], ['key' => 'damage', 'label' => 'Abîmé'], ['key' => 'quality', 'label' => 'Qualité'], ['key' => 'tasting', 'label' => 'Dégustation'], ['key' => 'other_waste', 'label' => 'Autre']];
     $out(['sector_id' => null, 'sectors' => [], 'shop_id' => $shop, 'date' => $today, 'today' => $today, 'timezone' => 'Europe/Brussels', 'status' => $db['fail'] === 'closed' ? 'CLOSED' : 'OPEN', 'revision' => $db['rev'],

@@ -121,4 +121,11 @@ $ok(array_column($sell::companions([$coffee, $row(10, 'Chocolat Chaud', 'Boisson
 $ok($sell::companions($list, $row(9, 'Lunch', 'Bundle'), '2026-12-23') === [] && $sell::family($row(9, 'Cramique', 'Petite Boulangerie')) === 'morning', 'rien avec un bundle, cramique au petit-déjeuner');
 $ok($sell::companions([$row(7, 'Soupe Courgette', 'Soupes')], $row(8, 'Soupe Carotte', 'Soupes'), '2026-12-23') === [], 'pas une soupe avec une soupe');
 $ok($per('2025-03-01', '2025-05-01', '2026-07-01')['next'] === '2027-03-01' && $per('2025-09-01', '2025-11-01', '2026-07-01')['next'] === '2026-09-01' && $per('2026-03-01', '2026-04-01', '2026-07-01', 0)['next'] === null, 'date de retour');
+$svc = V::class;
+$till = static fn(...$why) => $svc::sold(['data' => ['products' => [['id' => 1, 'reasons' => []], ['id' => 2, 'reasons' => $why]]]])[2];
+$ok($till('STOCK_POSITIVE', 'INVENTORY_INITIALIZED') === 'now' && $till(['code' => 'STOCK_POSITIVE']) === 'now', 'épuisé reste vendu ici');
+$ok($till('ACTIVE_PERIOD', 'STOCK_POSITIVE') === 'later' && $till('SHOP_SALE_ENABLED', 'ACTIVE_PERIOD') === 'no' && $till('PRICE_CONFIGURED') === 'no' && $till('AUTRE') === 'no', 'hors période, pas ce magasin');
+$ok($svc::sold(null) === null && $svc::sold([]) === null && $svc::sold(['products' => [['id' => 1, 'reasons' => ['PRODUCT_ACTIVE']]]]) === null, 'réponse illisible ou vide : on ne vide pas la liste');
+$ok($svc::onSale(['sold' => 'now'] + $list[0], '2026-12-23') && !$svc::onSale(['sold' => 'no'] + $list[0], '2026-12-23') && $svc::onSale(['sold' => null] + $list[0], '2026-12-23')
+    && !$svc::onSale(['sold' => null] + $row(20, 'Carton', 'B.2.B - Cartons'), '2026-12-23') && !$svc::onSale(['sold' => null, 'price' => null] + $list[0], '2026-12-23') && !$svc::onSale(['sold' => null, 'periods' => []] + $list[0], '2026-12-23'), 'sans la caisse : période, prix, rayon');
 echo "Vente : $n vérifications OK\n";

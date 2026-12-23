@@ -52,7 +52,9 @@ class VenteController extends Controller
     public function order(): void
     {
         $this->speak();
-        $products = $this->vente->catalog(',availability_periods');
+        $products = $this->vente->catalog(',availability_periods', true);
+        // Un produit d'une prochaine période se commande déjà ; un produit que ce magasin ne vend pas, non.
+        if ($products !== null) $products = array_values(array_filter($products, static fn($p) => $p['sold'] !== 'no'));
         $today = $this->today();
         $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al', 'image']);
         // null = période pas remplie : on n'en conclut rien.
@@ -68,12 +70,13 @@ class VenteController extends Controller
         $this->page('allergens', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
     }
 
-    /** La liste de la vendeuse. Celle de Production ne change pas. */
+    /** La liste de la vendeuse : seulement ce que son magasin vend aujourd'hui. Celle de Production ne change pas. */
     public function products(): void
     {
         $this->speak();
         $today = $this->today();
-        $products = $this->vente->catalog(',availability_periods');
+        $products = $this->vente->catalog(',availability_periods', true);
+        if ($products !== null) $products = array_values(array_filter($products, static fn($p) => VenteService::onSale($p, $today)));
         $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'image', 'menu', 'bundle']);
         $this->page('products', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep)
             + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)], $products)]);

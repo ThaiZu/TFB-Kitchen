@@ -54,6 +54,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await go('/vente/allergens'); await click('[data-a="milk"]');
     const seg = await text('#aSeg'); assert(/Contient \(2\)/.test(seg) && /Pas signalé \(2\)/.test(seg) && /Pas rempli \(2\)/.test(seg) && !/Sans/.test(seg), seg);
     await shot('allergenes'); await click('#aSeg [data-k=check]'); assert(/demande au responsable/.test(await text('#aHelp'))); await fits('allergènes');
+    assert.equal(await p.locator('#aPick button svg').count(), await p.locator('#aPick button').count(), 'un dessin par allergène'); assert(await p.locator('.vt-tab--allergens svg').count() === 1);
     assert(!(await p.content()).includes('SECRET-COST'), 'aucun coût dans la page');
     fail('catalog'); await go('/vente/allergens'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
 
@@ -62,7 +63,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await go('/vente/order'); await shot('commande-client'); await p.fill('#nWho', '0470 00 00 01'); await p.waitForSelector('[data-client]'); await shot('commande-trouve'); await click('[data-client]');
     await p.waitForSelector('.vt-shelf'); await shot('commande-rayons'); await fits('commande-rayons'); await click('.vt-shelf[data-cat="Viennoiserie"]'); await click('[data-p="1"] .vt-add'); await click('[data-p="1"] .vt-add'); await click('[data-p="1"] .vt-step [data-d="1"]'); await click('[data-l="1"] [data-d="-1"]');
     assert.equal(await text('[data-p="1"] .vt-step b'), '2', 'la tuile suit la commande'); await click('#nShelves'); assert(await p.locator('.vt-shelf').count() > 1);
-    await p.fill('#nFind', ''); await p.fill('#nFind', 'e'); assert(await p.locator('[data-p="6"] .vt-add').isDisabled(), 'produit sans prix'); await click('[data-p="4"] .vt-add'); await shot('commande');
+    await p.fill('#nFind', ''); await p.fill('#nFind', 'e'); assert.equal(await p.locator('[data-p="6"], [data-p="5"]').count(), 0, 'pas vendu dans ce magasin'); await click('[data-p="4"] .vt-add'); await shot('commande');
     assert(/Pas remplis pour/.test(await text('#nTicket')) && !/sans /i.test(await text('#nTicket')), 'allergènes de la commande');
     assert(/22,70/.test(await text('#nTot'))); await click('#nNext');
     await click('#nDays button:nth-child(3)'); await click('[data-h="10:00"]'); assert(/10:00/.test(await text('.vt-twho'))); await shot('commande-retrait'); await fits('commande');
@@ -72,6 +73,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await go('/knowledge/products'); assert(p.url().endsWith('/vente/products'), p.url());
     { await p.waitForFunction(() => /4\+1/.test(document.querySelector('#lList').innerText)); const x = await text('#lList'); await shot('produits'); await fits('produits');
       assert(/Croissant\s+Viennoiserie\s+Toute l’année\s+Fin de journée\s+Petit-déjeuner\s+Menu\s+2,10/.test(x), x);
+      assert.deepEqual(await p.$$eval('.vt-prow', L => L.map(a => +a.href.split('/').pop())), [1, 3, 2], 'vendu dans ce magasin : épuisé oui, hors période et pas ouvert non'); assert.equal(await p.locator('.or-seg').count(), 0);
+      fail('till'); await go('/vente/products'); assert.deepEqual(await p.$$eval('.vt-prow', L => L.map(a => +a.href.split('/').pop())), [1, 3, 5, 2, 4], 'sans la caisse : jamais vide'); fail(''); await go('/vente/products');
       await p.fill('#lFind', 'croissants'); assert.equal(await p.locator('.vt-prow').count(), 1, 'pluriel'); }
     await Promise.all([p.waitForNavigation({waitUntil: 'load'}), click('.vt-prow')]); assert(p.url().endsWith('/vente/products/1'), p.url());
     { const s = await text('#venteBody'); for (const w of ['Croissant', '2,10', 'cuit chaque matin', 'Crème pâtissière', 'Lait, Œufs, Sucre (Blanc)', 'Décor 2,5CM', 'Gluten']) assert(s.includes(w), 'fiche : ' + w); assert(!/Ingrédients:|SECRET|roomboter/.test(s)); }

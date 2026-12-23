@@ -4,7 +4,7 @@
     {title: translations.vt_shortcuts, items: [
         {href: '/vente/order', icon: 'plus', label: translations.vt_order},
         {href: '/vente/waste', icon: 'trash', label: translations.vt_throw},
-        {href: '/vente/allergens', icon: 'shield', label: translations.vt_check}]},
+        {href: '/vente/allergens', icon: 'wheat', label: translations.vt_check}]},
     {title: translations.vt_vente, narrow: true, items: [
         {href: '/vente/day', icon: 'home', label: translations.vt_day},
         {href: '/vente/products', icon: 'package', label: translations.vt_products},
@@ -19,7 +19,7 @@
         <div class="app-nav-grid">
             {% for it in g.items %}{% set on = current_path == it.href %}
                 <a href="{{ ROOT }}{{ it.href }}" class="app-nav-card {{ on ? 'is-active' : '' }}" {% if on %}aria-current="page"{% endif %}>
-                    <span class="app-nav-card-icon" aria-hidden="true">{{ icons.svg(it.icon, 20) }}</span>
+                    <span class="app-nav-card-icon" aria-hidden="true">{{ it.icon == 'wheat' ? include('components/vente_wheat.twig', {size: 22}) : icons.svg(it.icon, 20) }}</span>
                     <span class="app-nav-card-label">{{ it.label }}</span>
                 </a>
             {% endfor %}

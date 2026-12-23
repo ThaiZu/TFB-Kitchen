@@ -126,18 +126,51 @@ class VenteService
     /* ---------- produits et allergènes ---------- */
 
     /** @return array[]|null null = catalogue indisponible, jamais « aucun allergène » */
-    public function catalog(string $more = ''): ?array
+    public function catalog(string $more = '', bool $till = false): ?array
     {
         $shop = $this->shop();
         if ($shop < 1) return null;
-        $answer = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards{$more}"])['p'] ?? [];
+        $answers = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards{$more}"]
+            + ($till ? ['t' => "/shops/{$shop}/products/sale-diagnostics"] : []));
+        $answer = $answers['p'] ?? [];
         if (!($answer['success'] ?? false) || !is_array($answer['data'] ?? null) || !$answer['data']) return null;
         $rows = [];
         foreach ($answer['data'] as $row) {
             if (is_array($row) && (int)($row['id'] ?? 0) > 0) $rows[] = self::productRow($row);
         }
         usort($rows, static fn($a, $b) => strcasecmp($a['name'], $b['name']));
-        return $rows;
+        if (!$till) return $rows;
+        $sold = ($answers['t']['success'] ?? false) ? self::sold($answers['t']['data']) : null;
+        if ($sold === null) error_log("Vente: sale diagnostics of shop {$shop} not readable, code " . json_encode($answers['t']['error'] ?? null));
+        return array_map(static fn($p) => $p + ['sold' => $sold === null ? null : $sold[$p['id']] ?? 'no'], $rows);
+    }
+
+    /**
+     * Ce que la caisse de ce magasin vend : `now`, `later` (seule la période manque), `no`.
+     * Un stock à zéro n'enlève rien : le produit reste vendu ici, il est juste épuisé.
+     *
+     * @return array<int,string>|null null = réponse illisible, ou qui ne vend rien du tout
+     */
+    public static function sold(mixed $data): ?array
+    {
+        $rows = is_array($data) ? $data['data']['products'] ?? $data['products'] ?? null : null;
+        if (!is_array($rows)) return null;
+        $sold = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || (int)($row['id'] ?? 0) < 1 || !is_array($row['reasons'] ?? null)) continue;
+            $why = array_map(static fn($r) => is_array($r) ? $r['code'] ?? '?' : $r, $row['reasons']);
+            $why = array_diff($why, ['INVENTORY_INITIALIZED', 'STOCK_POSITIVE']);
+            $sold[(int)$row['id']] = !$why ? 'now' : (array_values(array_unique($why)) === ['ACTIVE_PERIOD'] ? 'later' : 'no');
+        }
+        return array_diff($sold, ['no']) ? $sold : null;
+    }
+
+    /** Vendu aujourd'hui dans ce magasin. Sans la réponse de la caisse : une période en cours, un prix, et un rayon pour les clients. */
+    public static function onSale(array $p, string $today): bool
+    {
+        if (($p['sold'] ?? null) !== null) return $p['sold'] === 'now';
+        return $p['price'] !== null && !preg_match('/^\s*(b\.?2\.?b|extra)\b/iu', $p['shelf'])
+            && in_array(true, array_column(VenteOffers::periods($p['periods'] ?? [], $today), 'on'), true);
     }
 
     /** Liste blanche : les lignes de l'API portent aussi des coûts et des marges. */
@@ -173,12 +206,13 @@ class VenteService
     /** @return array|false|null null = catalogue indisponible, false = pas dans ce magasin */
     public function product(int $id, string $lang, string $today): array|false|null
     {
-        $catalog = $this->catalog(',availability_periods');
+        $catalog = $this->catalog(',availability_periods', true);
         if ($catalog === null) return null;
+        $here = array_values(array_filter($catalog, static fn($p) => self::onSale($p, $today)));
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
             return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'shelf', 'price', 'image', 'al', 'menu', 'bundle']))
-                + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($catalog, $p, $today)]
+                + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($here, $p, $today)]
                 + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];
         }
