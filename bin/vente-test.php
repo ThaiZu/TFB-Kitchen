@@ -128,4 +128,7 @@ $ok($till('ACTIVE_PERIOD', 'STOCK_POSITIVE') === 'later' && $till('SHOP_SALE_ENA
 $ok($svc::sold(null) === null && $svc::sold([]) === null && $svc::sold(['products' => [['id' => 1, 'reasons' => ['PRODUCT_ACTIVE']]]]) === null, 'réponse illisible ou vide : on ne vide pas la liste');
 $ok($svc::onSale(['sold' => 'now'] + $list[0], '2026-12-23') && !$svc::onSale(['sold' => 'no'] + $list[0], '2026-12-23') && $svc::onSale(['sold' => null] + $list[0], '2026-12-23')
     && !$svc::onSale(['sold' => null] + $row(20, 'Carton', 'B.2.B - Cartons'), '2026-12-23') && !$svc::onSale(['sold' => null, 'price' => null] + $list[0], '2026-12-23') && !$svc::onSale(['sold' => null, 'periods' => []] + $list[0], '2026-12-23'), 'sans la caisse : période, prix, rayon');
+$ok($svc::allergenCodes("Céréales contenant du gluten, Œufs, Lait, Fruits à coque, Arachides, Graines de sésame, Poisson, Moutarde, Soja") === ['cereals_gluten', 'eggs', 'milk', 'nuts', 'peanuts', 'sesame_seeds', 'fish', 'mustard', 'soybeans']
+    && $svc::allergenCodes("Glutenhoudende granen, Eieren, Melk, Noten, Pinda's, Sesamzaad, Vis, Mosterd, Soja") === ['cereals_gluten', 'eggs', 'milk', 'nuts', 'peanuts', 'sesame_seeds', 'fish', 'mustard', 'soybeans'], 'allergènes par leur nom');
+$ok($svc::allergenCodes('Lait, Truc inconnu') === ['milk', 'Truc inconnu'] && $svc::allergenCodes('') === [], 'un nom inconnu reste écrit');
 echo "Vente : $n vérifications OK\n";

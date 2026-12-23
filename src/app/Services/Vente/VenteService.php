@@ -133,6 +133,11 @@ class VenteService
         $answers = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards{$more}"]
             + ($till ? ['t' => "/shops/{$shop}/products/sale-diagnostics"] : []));
         $answer = $answers['p'] ?? [];
+        // Quand TF Buddy ne sait plus lire la partie webshop, la liste simple porte encore prix, périodes, allergènes et ingrédients.
+        if (!($answer['success'] ?? false) && (int)($answer['error'] ?? 0) >= 500) {
+            error_log("Vente: products of shop {$shop} with webshop data answered {$answer['error']}, plain list used");
+            $answer = $this->fetch(['p' => "/shops/{$shop}/products/available?include=kitchen_cards{$more}"])['p'] ?? [];
+        }
         if (!($answer['success'] ?? false) || !is_array($answer['data'] ?? null) || !$answer['data']) return null;
         $rows = [];
         foreach ($answer['data'] as $row) {
@@ -173,11 +178,25 @@ class VenteService
             && in_array(true, array_column(VenteOffers::periods($p['periods'] ?? [], $today), 'on'), true);
     }
 
+    /** « Œufs, Lait » ou « Eieren, Melk » en codes. Un nom inconnu reste écrit tel quel : un allergène ne se perd jamais. */
+    public static function allergenCodes(string $names): array
+    {
+        $known = ['cereals_gluten' => 'gluten', 'crustaceans' => 'crustac|schaaldier', 'molluscs' => 'mollus|weekdier', 'peanuts' => 'arachide|pinda|aardno', 'nuts' => 'coque|noten|schaalvrucht',
+            'eggs' => 'œuf|oeuf|eieren', 'fish' => 'poisson|^vis', 'soybeans' => 'soja', 'milk' => 'lait|melk', 'celery' => 'c[ée]leri|selder', 'mustard' => 'moutarde|mosterd',
+            'sesame_seeds' => 's[ée]same?', 'sulphur_dioxide_sulphites' => 'sulfi|zwavel', 'lupin' => 'lupin'];
+        $codes = [];
+        foreach (array_filter(array_map('trim', explode(',', $names))) as $name) {
+            $found = array_filter($known, static fn($re) => preg_match("/$re/iu", $name) === 1);
+            $codes[] = count($found) === 1 ? array_key_first($found) : $name;
+        }
+        return array_values(array_unique($codes));
+    }
+
     /** Liste blanche : les lignes de l'API portent aussi des coûts et des marges. */
     public static function productRow(array $row): array
     {
         $codes = $row['webshop']['allergen_codes'] ?? null;
-        $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
+        $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : self::allergenCodes((string)($row['grouped_allergens'] ?? ''));
         $price = (float)($row['portion_price_gross'] ?? $row['portion_price'] ?? 0);
         // Le serveur de test n'a ni Info 1 et 2, ni les dernières photos : on montre les textes publics de la production.
         static $copy = null;

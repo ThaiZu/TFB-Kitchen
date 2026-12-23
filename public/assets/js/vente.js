@@ -345,7 +345,7 @@ const dates = x => two('o_from_to', monthDay(x.from), monthDay(x.to));
 
 /* ---------- liste des produits ---------- */
 function products() {
-    if (S.products === null) { body.innerHTML = failure(t('p_error')); return; }
+    if (S.products === null) { body.innerHTML = failure(t('catalog_error')); return; }
     // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
     const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || ''}, offers = {promos: {}, bundles: {}};
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));

@@ -32,12 +32,15 @@ $catalog = [
     [6, 'Buffet de démonstration', 'Demobuffet', 'Traiteur', '0.00', null, '', 0],
 ];
 if ($is('GET', '/shops/\d+/products/available')) {
-    if ($db['fail'] === 'catalog') $out(['description' => 'down'], 503);
-    $out(array_map(fn($p) => ['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
+    $web = str_contains($_GET['include'] ?? '', 'webshop');
+    if ($db['fail'] === 'catalog' || $db['fail'] === 'webshop' && $web) $out(['description' => 'down'], 503);
+    $names = ['cereals_gluten' => 'Céréales contenant du gluten', 'milk' => 'Lait', 'eggs' => 'Œufs'];
+    $out(array_map(fn($p) => array_diff_key(['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
         'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => in_array($p[0], [1, 3, 5], true), 'webshop_active' => $p[0] === 4 || $p[0] === 6 ? 0 : 1, 'webshop_image' => $p[0] === 2 ? ['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg'] : null, 'base_category_name' => $p[0] === 5 ? 'Bundle' : $p[3],
         'availability_periods' => $p[0] === 6 ? [] : [['id' => 8, 'name' => $nl ? '🎄 Kerst' : '🎄 Noël', 'start_date' => '2025-10-18', 'end_date' => '2026-01-15', 'is_recurring' => 1, 'is_active' => 1], ['id' => 14, 'name' => '🥖 Gamme Standard', 'start_date' => '2000-01-01', 'end_date' => '2000-12-31', 'is_recurring' => $p[0] === 4 ? 0 : 1, 'is_active' => 1]],
         'shelf_life_category' => 'SSL', 'information_1' => $p[0] === 1 ? 'Croissant pur beurre, cuit chaque matin.' : null, 'information_2' => $p[0] === 1 ? 'Croissant met roomboter, elke ochtend gebakken.' : null,
-        'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
+        'main_photo_path' => $p[0] === 1 ? 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg' : null, 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]],
+        'grouped_allergens' => implode(', ', array_map(static fn($c) => $names[$c], $p[5] ?? [])), 'label_ingredients' => $p[6]], $web ? [] : array_flip(['webshop', 'webshop_image', 'has_menu_options', 'information_1', 'information_2'])), $catalog));
 }
 // Ce que la caisse vend : 1 épuisé, 4 hors période, 5 pas ouvert dans ce magasin, 6 sans prix.
 if ($is('GET', '/shops/\d+/products/sale-diagnostics')) {
