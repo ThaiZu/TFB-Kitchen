@@ -177,7 +177,7 @@ class VenteService
         if ($catalog === null) return null;
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
-            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'price', 'image', 'al', 'menu', 'bundle']))
+            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'shelf', 'price', 'image', 'al', 'menu', 'bundle']))
                 + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($catalog, $p, $today)]
                 + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];

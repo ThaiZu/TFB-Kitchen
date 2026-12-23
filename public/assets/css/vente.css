@@ -108,13 +108,12 @@
 /* L'offre, en grand : ce que le client prend, ce qu'il paie, ce qu'on lui dit. */
 .vt-deals{display:grid;gap:12px;margin-top:16px}.vt-deals>.vt-lead{margin:0}
 .vt-deal{padding:16px;border-radius:12px;background:var(--or-ruby);color:#fff}.vt-deal.o_bundle{background:#4A2C22}
-.vt-deal>span{font-size:18px}.vt .vt-deal h2{margin:4px 0 14px;font-size:44px;line-height:1.05;color:#fff;overflow-wrap:anywhere}
-.vt-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vt-facts>div{padding:12px;border-radius:8px;background:#fff;color:var(--or-ink)}.vt-facts>.win{background:#FFD98A}
-.vt-facts span{font-size:15px}.vt-facts strong{display:block;margin-top:2px;font-size:28px;line-height:1.15}.vt .vt-facts small{margin-top:4px;color:inherit;font-size:15px}
-.vt-more{margin:12px 0 0;font-size:18px;font-weight:600}.vt-words{margin:14px 0 0;font-size:22px;font-weight:600;line-height:1.3}
+.vt-deal>span{font-size:18px}.vt .vt-deal h2{margin:4px 0 14px;font-size:38px;line-height:1.1;color:#fff;overflow-wrap:anywhere;text-wrap:balance}.vt .vt-price small{display:block;font-size:16px;font-weight:400;text-align:right}
+.vt-do{display:grid;gap:8px;margin:0}.vt-do>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:baseline;padding:12px;border-radius:8px;background:#fff;color:var(--or-ink)}.vt-do>.pay{background:#FFD98A}
+.vt-do dt{font-size:17px;font-weight:400}.vt-do dd{margin:0}.vt-do strong{display:block;font-size:21px;line-height:1.3;overflow-wrap:anywhere}.vt-do .pay strong{font-size:32px;line-height:1.1}.vt .vt-do small{color:inherit;font-size:17px}
 @media(max-width:900px){.vt-sheet:has(.vt-deal){grid-template-columns:minmax(0,1fr)}.vt-sheet:has(.vt-deal) .vt-face{aspect-ratio:16/9}}
 @media(max-width:700px){.vt-sheet.plain{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.vt .vt-title h1{font-size:32px}.vt-price{font-size:26px}.vt .vt-deal h2{font-size:34px}.vt-facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.vt .vt-title h1{font-size:32px}.vt-price{font-size:26px}.vt .vt-deal h2{font-size:34px}.vt-do>div{grid-template-columns:minmax(0,1fr);gap:2px}}
 /* Les quatre temps d'une vente, puis ce qu'on propose avec. */
 .vt-sell{margin:20px 0}.vt .vt-sell>h2{font-size:24px;margin-bottom:10px}
 .vt-steps,.vt-withs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vt-steps>:last-child:nth-child(odd){grid-column:1/-1}.vt-steps>div{padding:16px}.vt .vt-steps h3{margin:0 0 8px;color:var(--or-ruby);font-size:17px}.vt-steps p{margin:0;font-size:20px;line-height:1.35}.vt-steps p+p{margin-top:10px}

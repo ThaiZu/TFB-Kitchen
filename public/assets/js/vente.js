@@ -365,36 +365,36 @@ function product() {
         const also = p.bundle ? notice(t('al_menu')) : p.menu ? notice(t('p_al_menu')) : '';
         const box = (title, html) => `<section class="or-card vt-box"><h2>${esc(title)}</h2>${html}</section>`;
         // Espaces insécables : le « ? » ne passe jamais seul à la ligne.
-        const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?»])|(?<=«) /g, '\u00a0');
+        const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?!»:])|(?<=«) /g, '\u00a0');
         const L = p.periods || [], on = L.filter(x => x.on), next = L.map(x => x.next).filter(Boolean).sort()[0];
         const period = on.some(x => !x.from) ? t('o_always') : on.length ? t('o_until', monthDay(on[0].to)) : next ? t('o_back', monthDay(next.slice(5))) : t(L.length ? 'o_off' : 'l_none');
         // Une vente en quatre temps : une question ouverte, l'avantage, une chose de plus, une question qui conclut.
         const menu = p.menu && !p.bundle, sweet = p.family === 'morning' ? 'sweet' : 'meal';
         const steps = [['ask', [t('s_ask_' + p.family)]],
-            ['good', [p.info, on.length && on.every(x => x.from) ? t('s_season', monthDay(on[0].to)) : ''].filter(Boolean)],
+            ['good', [p.info, on.length && on.every(x => x.from) ? t('s_season', monthDay(on[0].to).replace(' ', '\u00a0')) : ''].filter(Boolean)],
             ['more', menu ? [1, 2, 3].map(n => t(`o_${sweet}_${n}`)) : [t('s_more_' + p.family)]],
             ['close', [t('s_close_' + p.family)]]].filter(([, says]) => says.length);
-        const PART = {ONE_EIGHTH: '1/8', ONE_SIXTH: '1/6', ONE_QUARTER: '1/4', ONE_THIRD: '1/3', ONE_HALF: '1/2', TWO_THIRDS: '2/3', THREE_QUARTERS: '3/4'};
-        const off = ([type, v]) => type === 'FREE' || type === 'PERCENTAGE_DISCOUNT' && v === 100 ? t('o_free') : v === null ? '' : type === 'PERCENTAGE_DISCOUNT' ? `-${num(v)} %` : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : type === 'FIXED_AMOUNT_DISCOUNT' ? `-${money(v)}` : '';
-        // Ce que le client y gagne, en grand, puis les trois chiffres : il prend, il paie, il gagne.
-        const win = d => { const i = d.items[0], part = i.part ? `${PART[i.part] || i.part} ` : '', free = d.gift && off(d.gift) === t('o_free') && d.items.length === 1 && i.extra > 0;
-            return free ? t(i.extra > 1 ? 'o_win_frees' : 'o_win_free', `${num(i.extra)}${part ? ` × ${part.trim()}` : ''}`) : t('o_win_less', money(d.full - d.pay)); };
-        const facts = d => { const i = d.items[0], one = d.items.length === 1, each = one && !i.part && i.q > 1;
-            const cell = (k, value, more, kind = '') => `<div class="${kind}"><span>${esc(t(k))}</span><strong>${esc(value)}</strong>${more ? `<small>${esc(more)}</small>` : ''}</div>`;
-            return `<div class="vt-facts">${cell('o_takes', one ? num(i.q) + (i.part ? ` × ${PART[i.part] || i.part}` : '') : num(d.items.reduce((n, x) => n + x.q, 0)), one ? '' : d.items.map(x => `${num(x.q)} ${x.name}${x.part ? ` ${PART[x.part] || x.part}` : ''}`).join(' + '))}
-                ${cell('o_pays', money(d.pay), each ? two('o_each', money(d.pay / i.q), money(d.full / i.q)) : t('o_instead', money(d.full)))}${cell('o_wins', money(d.full - d.pay), '', 'win')}</div>`; };
-        const say = d => { const i = d.items[0], save = money(d.full - d.pay);
-            if (d.items.length > 1) return two('o_say_set', save, '');
-            if (i.part) return '';
-            return d.gift && off(d.gift) === t('o_free') && i.extra > 0 ? two('o_say_free', num(i.q - i.extra), num(i.extra)) : two('o_say_save', num(i.q), save); };
-        const deal = (x, kind) => { const d = x.deal, words = d ? say(d) : '', more = [...x.hours.map(h => two('o_hours', ...h)), x.min ? t('o_min', money(x.min)) : ''].filter(Boolean);
-            return `<section class="vt-deal ${kind}"><span>${esc(t(kind))}${x.name ? ` : ${esc(x.name)}` : ''}</span><h2>${esc(d ? win(d) : x.off ? off(x.off) : x.name || t(kind))}</h2>${d ? facts(d) : ''}${more.map(m => `<p class="vt-more">${esc(m)}</p>`).join('')}${words ? `<p class="vt-words">${esc(quote(words))}</p>` : ''}</section>`; };
+        const off = ([type, v]) => type === 'FREE' || type === 'PERCENTAGE_DISCOUNT' && v === 100 ? t('o_free') : v === null ? '' : type === 'PERCENTAGE_DISCOUNT' ? t('o_win_less', `${num(v)} %`) : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : type === 'FIXED_AMOUNT_DISCOUNT' ? t('o_win_less', money(v)) : '';
+        // Pour quelqu'un qui remplace un jour : la promotion en une phrase, puis quoi dire, quoi donner et combien demander.
+        const count = (i, n = i.q) => i.part ? `${num(n)} ${t(`part_${i.part}${n > 1 ? 's' : ''}`)}` : num(n);
+        const read = d => { const i = d.items[0], full = money(d.full), pay = money(d.pay);
+            if (d.items.length > 1) return {title: t('o_t_set', pay), say: two('o_say_set', pay, full)};
+            // « 5 pour le prix de 4 » seulement si le prix demandé est bien celui de 4.
+            const paid = i.q - i.extra, free = i.extra > 0 && paid > 0 && d.gift && off(d.gift) === t('o_free') && Math.abs(d.full * paid / i.q - d.pay) < .005;
+            return free ? {title: two('o_t_free', count(i), num(paid)), say: two(i.part ? 'o_say_free_part' : 'o_say_free', num(i.q), num(paid)).replace('{c}', count(i, i.extra))}
+                : {title: two('o_t_price', count(i), pay), say: t('o_say_price', count(i)).replace('{a}', pay).replace('{b}', full)}; };
+        const line = (k, value, more = '', kind = '') => `<div class="${kind}"><dt>${esc(t(k))}</dt><dd>${[value].flat().map(v => `<strong>${esc(v)}</strong>`).join('')}${more ? `<small>${esc(more)}</small>` : ''}</dd></div>`;
+        const deal = (x, kind) => { const d = x.deal, r = d && read(d), only = [...x.hours.map(h => two('o_hours', ...h)), x.min ? t('o_min', money(x.min)) : ''].filter(Boolean);
+            const lines = (only.length ? line('o_only', only) : '') + (d ? line('o_say', quote(r.say)) + line('o_give', d.items.map(i => `${count(i)} ${i.part ? (d.items.length === 1 && /^(tarte|taart)/i.test(p.shelf || '') ? t('o_of_tart') : '') : '× '}${d.items.length > 1 ? i.name : p.name}`)) + line('o_pays', money(d.pay), t('o_instead', money(d.full)), 'pay') : '');
+            return `<section class="vt-deal ${kind}"><span>${esc(t(kind))}${x.name ? `${lang === 'nl' ? '' : ' '}: ${esc(x.name)}` : ''}</span><h2>${esc(d ? r.title : x.off ? off(x.off) : x.name || t(kind))}</h2>${lines ? `<dl class="vt-do">${lines}</dl>` : ''}</section>`; };
         call(`/ajax/vente/products/${p.id}/offers`).then(r => {
             const check = [!(r.ok && r.promos.sure) && !r.promos?.rows.length && 'o_promo', !p.bundle && !(r.ok && r.bundles.sure) && !r.bundles?.rows.length && 'o_bundle'].filter(Boolean);
             $('oDeals').innerHTML = (r.ok ? r.promos.rows.map(x => deal(x, 'o_promo')).join('') + r.bundles.rows.map(x => deal(x, 'o_bundle')).join('') : '') + (check.length ? `<p class="vt-lead">${esc(check.map(k => `${t(k)} : ${t('o_check').toLowerCase()}`).join(', '))}</p>` : '');
             // La question qui conclut reprend l'offre : « Je vous en mets 5 ? ».
             const own = r.ok && r.promos.rows.find(x => x.deal?.items.length === 1 && !x.deal.items[0].part);
             if (own) $('sClose').textContent = quote(t('s_close_deal', num(own.deal.items[0].q)));
+            // Une promotion en quarts : le prix du haut est celui de la pièce entière, on le dit.
+            if (r.ok && r.promos.rows.some(x => x.deal?.items.some(i => i.part)) && p.price != null) body.querySelector('.vt-price').insertAdjacentHTML('beforeend', `<small>${esc(t('o_whole'))}</small>`);
             body.querySelector('.vt-sheet').classList.toggle('plain', !body.querySelector('.vt-deal'));
         });
         body.innerHTML = `${back}
