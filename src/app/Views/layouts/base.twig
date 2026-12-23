@@ -85,6 +85,10 @@
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/tablet-production.css?v=3">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css?v={{ atelier_theme_version }}">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/kitchen-ux.css?v=9">
+{% if vente_available|default(false) %}
+    <link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v={{ vente_assets.orders }}">
+    <link rel="stylesheet" href="{{ ROOT }}/assets/css/vente.css?v={{ vente_assets.css }}">
+{% endif %}
 
     {# ── L'application s'installe ──
        Manifeste et service worker : la tablette de magasin gagne son icône
@@ -132,7 +136,7 @@
                    sortir la tablette de son rôle sans le dire. #}
                 <a href="{{ ROOT }}{{ mode_home | default('/dashboard') }}" class="app-brand">
                     <img src="{{ ROOT }}/assets/brand/logo.png" alt="L'Atelier" class="app-brand-logo">
-                    <span class="app-brand-module">{{ translations.module_name }}</span>
+                    <span class="app-brand-module">{{ vente_available|default(false) ? (app_module == 'vente' ? translations.vt_vente : translations.vt_production) : translations.module_name }}</span>
                 </a>
 
                 <div class="d-flex align-items-center gap-2 app-topbar-actions">
@@ -155,8 +159,13 @@
                         </button>
                     {% endif %}
                     </div>
+{% if app_module|default('production') != 'vente' %}
                     <button type="button" id="productionSectorButton" class="badge rounded-pill app-shift-status border-0" data-bs-toggle="modal" data-bs-target="#productionSectorModal">{{ production_sector_name|default(translations.production_sector_all, true) }}</button>
+{% endif %}
                     {% block topbar_actions %}{% endblock %}
+{% if vente_available|default(false) %}
+{% include "components/vente_language.twig" with {place: 'vt-lang--top'} %}
+{% endif %}
                     <button class="app-hamburger" id="appHamburger"
                             aria-label="{{ translations.menu }}"
                             aria-expanded="false" aria-controls="appNavSheet">
@@ -262,6 +271,9 @@
 } %}
 {# These destinations are always shown on the dashboard and must remain
    reachable on every page, even when optional device configuration is absent. #}
+{% if app_module|default('production') == 'vente' %}
+{% include "components/vente_tabs.twig" %}
+{% else %}
 {% set visible_tab_keys = ['dashboard', 'production_day', 'production_cards', 'checklists', 'orders', 'deliveries'] %}
 {% for key in tab_keys|default([]) %}
     {% if key not in ['production','production_list','inventory'] and key not in visible_tab_keys %}{% set visible_tab_keys = visible_tab_keys|merge([key]) %}{% endif %}
@@ -294,6 +306,7 @@
         {{ icons.svg('menu', 23) }}<span>{{ translations.kux_more }}</span>
     </button>
 </nav>
+{% endif %}
 
 {# Bootstrap seul est global : modales, offcanvas et infobulles servent partout.
    Voir l'inventaire en tête de fichier pour les six autres, qui ne servaient
@@ -302,6 +315,9 @@
 
 {% block vendor_scripts %}{% endblock %}
 <script src="{{ ROOT }}/assets/js/kitchen-ux.js?v=8" defer></script>
+{% if vente_available|default(false) %}
+<script src="{{ ROOT }}/assets/js/vente-shell.js?v={{ vente_assets.shell }}" data-root="{{ ROOT }}" data-codes="{{ {invalid_pin: translations.vt_pin_invalid, pin_locked: translations.vt_pin_locked, employee_not_scheduled: translations.vt_pin_planning, employee_not_in_shop: translations.vt_pin_shop, verification_unavailable: translations.vt_pin_down, employees_unavailable: translations.vt_pin_down, employee_and_pin_required: translations.tablet_worker_selection_error, shop_not_found: translations.vt_pin_down, network: translations.vt_network, lang_busy: translations.vt_lang_busy, lang_lose: translations.vt_lang_lose}|json_encode }}" defer></script>
+{% endif %}
 
 <script>
     function showSnack(resp, message = "") {

@@ -1,0 +1,10 @@
+{% extends "layouts/base.twig" %}
+{% import "components/_icons.twig" as icons %}
+{% set page_title = {day: translations.vt_day, sales: translations.vt_sales, team: translations.vt_team, goals: translations.vt_goals}[soon] %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="or vt">
+    <h1>{{ page_title }}</h1>
+    <div class="or-card vt-soon">{{ icons.svg('hourglass', 64) }}<strong>{{ translations.v_soon }}</strong><span>{{ translations.v_soon_text }}</span></div>
+</div>
+{% endblock %}

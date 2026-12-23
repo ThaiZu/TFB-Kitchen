@@ -17,7 +17,7 @@ require __DIR__ . '/../src/core/Support/functions.php';
 DEBUG ? ini_set('display_errors', 1) : ini_set('display_errors', 0);
 
 
-GlobalRegistry::set('lang_code', getUserLanguage());
+GlobalRegistry::set('lang_code', \App\Kitchen\core\Support\Language::chosen() ?? getUserLanguage());
 
 $container = require __DIR__ . '/../src/core/Container/Container.php';
 

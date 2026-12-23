@@ -29,7 +29,7 @@ final class SessionResponse
             'it' => 'Impossibile aggiornare la sessione al momento. Ricarica la pagina tra poco.',
             'nl' => 'De sessie kon tijdelijk niet worden vernieuwd. Laad de pagina zo opnieuw.',
         ];
-        $language = strtolower(substr($server['HTTP_ACCEPT_LANGUAGE'] ?? 'en', 0, 2));
+        $language = \App\Kitchen\core\Support\Language::chosen() ?? strtolower(substr($server['HTTP_ACCEPT_LANGUAGE'] ?? 'en', 0, 2));
         return new Response(
             '<p>' . htmlspecialchars($messages[$language] ?? $messages['en'], ENT_QUOTES, 'UTF-8') . '</p>',
             $status, $headers + ['Content-Type' => 'text/html; charset=utf-8']

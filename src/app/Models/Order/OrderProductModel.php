@@ -18,6 +18,8 @@ class OrderProductModel
     private ?float $totalTaxValueAfterDiscount;
     private ?int $quantityPerLabel;
     private ?bool $isPieceBased;
+    private ?int $portionId;
+    private ?string $portionType;
 
     public function __construct(array $data)
     {
@@ -35,6 +37,9 @@ class OrderProductModel
         $this->totalTaxValueAfterDiscount = isset($data['total_tax_value_after_discount']) ? (float)$data['total_tax_value_after_discount'] : null;
         $this->quantityPerLabel = isset($data['quantity_per_label']) ? (int)$data['quantity_per_label'] : null;
         $this->isPieceBased = isset($data['is_piece_based']) ? (bool)$data['is_piece_based'] : null;
+        $portion = $data['id_product_portion'] ?? $data['product_portion_id'] ?? null;
+        $this->portionId = $portion !== null ? (int)$portion : null;
+        $this->portionType = is_string($data['product_portion_type'] ?? null) ? $data['product_portion_type'] : null;
     }
 
     public function getId(): ?int { return $this->id; }
@@ -50,6 +55,9 @@ class OrderProductModel
     public function getTotalGrossValueAfterDiscount(): ?float { return $this->totalGrossValueAfterDiscount; }
     public function getTotalTaxValueAfterDiscount(): ?float { return $this->totalTaxValueAfterDiscount; }
     public function getQuantityPerLabel(): ?int { return $this->quantityPerLabel; }
+    public function getPortionId(): ?int { return $this->portionId; }
+    /** ONE_HALF, ONE_QUARTER… ; null = produit entier */
+    public function getPortionType(): ?string { return $this->portionType; }
     public function isPieceBased(): ?bool { return $this->isPieceBased; }
 }
 

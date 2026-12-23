@@ -1,0 +1,161 @@
+<?php
+namespace App\Kitchen\app\Http\Controllers\Vente;
+
+use App\Kitchen\app\Http\Controllers\Controller;
+use App\Kitchen\app\Services\Production\ProductionDayService;
+use App\Kitchen\app\Services\Vente\VenteService;
+use App\Kitchen\core\Support\{AppModule, GlobalRegistry, Language, ProductionSector, ShiftSession, ShopClock};
+use Symfony\Component\HttpFoundation\{JsonResponse, RedirectResponse, Response};
+
+class VenteController extends Controller
+{
+    public function __construct(private VenteService $vente, private ProductionDayService $day) {}
+
+    /** Le module parle français et néerlandais ; une tablette réglée autrement le voit en français. */
+    private function speak(): void
+    {
+        if (!in_array(GlobalRegistry::get('lang_code'), Language::CHOICES, true)) GlobalRegistry::set('lang_code', 'fr');
+    }
+
+    private function today(): string
+    {
+        return ShopClock::today($this->vente->shop()) ?? date('Y-m-d');
+    }
+
+    private function page(string $name, array $seed = []): void
+    {
+        header('Cache-Control: private, no-store');
+        $shop = $this->vente->shop();
+        $this->view('vente/' . $name, ['seed' => $seed + ['shop' => $shop, 'today' => $this->today(),
+            'shift' => ShiftSession::current($shop, $this->today()) !== null]]);
+    }
+
+    public function home(): Response { return new RedirectResponse(ROOT . AppModule::HOMES[AppModule::VENTE]); }
+
+    public function pickup(): void { $this->speak(); $this->page('pickup', ['orders' => $this->nextOrders()]); }
+
+    private function nextOrders(): ?array
+    {
+        $from = $this->today();
+        return $this->vente->pickup($from, date('Y-m-d', strtotime($from . ' +6 days')));
+    }
+
+    /** L'écran reste ouvert toute la journée : il se met à jour par ici. */
+    public function pickupData(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $orders = $this->nextOrders();
+        return $this->json(['success' => $orders !== null, 'today' => $this->today(), 'orders' => $orders], $orders === null ? 502 : 200);
+    }
+
+    public function order(): void
+    {
+        $this->speak();
+        $products = $this->vente->catalog();
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al']);
+        $this->page('order', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
+    }
+
+    public function allergens(): void
+    {
+        $this->speak();
+        $products = $this->vente->catalog();
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'al', 'ing', 'menu']);
+        $this->page('allergens', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
+    }
+
+    public function waste(): void { $this->speak(); $this->page('waste', ['worker' => $this->worker()]); }
+    public function end(): void { $this->speak(); $this->page('end', ['worker' => $this->worker()]); }
+    public function soon(string $page): void { $this->speak(); $this->view('vente/soon', ['soon' => $page]); }
+
+    private function worker(): string
+    {
+        return (string)(ShiftSession::current($this->vente->shop(), $this->today())['name'] ?? '');
+    }
+
+    /* ---------- écritures ---------- */
+
+    private function local(): bool
+    {
+        return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest' && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'cross-site';
+    }
+
+    private function input(): ?array
+    {
+        if (!$this->local() || stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) return null;
+        $input = json_decode((string)file_get_contents('php://input', false, null, 0, 262144), true);
+        return is_array($input) && !array_is_list($input) ? $input : [];
+    }
+
+    private function answer(array $result): JsonResponse
+    {
+        $code = (int)($result['code'] ?? 200);
+        return $this->json($result, $code >= 200 && $code < 600 ? $code : 502);
+    }
+
+    private function write(callable $action): JsonResponse
+    {
+        $input = $this->input();
+        return $input === null ? $this->json(['success' => false, 'reason' => 'forbidden'], 403) : $this->answer($action($input));
+    }
+
+    public function module(): JsonResponse
+    {
+        return $this->write(function (array $input) {
+            $home = AppModule::HOMES[$module = (string)($input['module'] ?? '')] ?? null;
+            if ($home === null) return ['success' => false, 'code' => 422];
+            AppModule::save($module);
+            return ['success' => true, 'home' => $home];
+        });
+    }
+
+    public function language(): JsonResponse
+    {
+        return $this->write(function (array $input) {
+            $lang = $input['lang'] ?? null;
+            if (!in_array($lang, Language::CHOICES, true)) return ['success' => false, 'code' => 422];
+            AppModule::cookie(Language::COOKIE, $lang);
+            GlobalRegistry::set('lang_code', $lang);
+            // Le nom de l'atelier est gardé tel quel dans un cookie : on le reprend dans la nouvelle langue.
+            $sector = ProductionSector::current($this->vente->shop());
+            if ($sector !== null) {
+                try { $this->day->selectSector($sector); } catch (\Throwable) { /* l'ancien nom reste */ }
+            }
+            return ['success' => true];
+        });
+    }
+
+    public function clients(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $found = $this->vente->findClients(mb_substr((string)($_GET['q'] ?? ''), 0, 80));
+        return $this->json(['success' => $found !== null, 'clients' => $found ?? []], $found === null ? 502 : 200);
+    }
+
+    public function addClient(): JsonResponse { return $this->write(fn(array $i) => $this->vente->addClient($i)); }
+    public function createOrder(): JsonResponse { return $this->write(fn(array $i) => $this->vente->createOrder($i, $this->today())); }
+    public function handover(string $id): JsonResponse { return $this->write(fn(array $i) => $this->vente->handover((int)$id, $this->today())); }
+
+    public function saveWaste(): JsonResponse
+    {
+        return $this->write(function (array $input) {
+            $payload = VenteService::wastePayload($input);
+            if ($payload === null) return ['success' => false, 'code' => 422, 'reason' => 'invalid'];
+            $worker = $this->worker();
+            if ($worker === '') return ['success' => false, 'code' => 403, 'reason' => 'KITCHEN_SHIFT_REQUIRED'];
+            $result = $this->day->command('adjust', $payload);
+            if ($result['success'] ?? false) return ['success' => true, 'worker' => $worker];
+            $code = (int)($result['code'] ?? 0);
+            return ['success' => false, 'code' => $code >= 400 ? $code : 502, 'reason' => (string)($result['description'] ?? '')];
+        });
+    }
+
+    public function photo(string $token): Response
+    {
+        $url = $this->vente->photoUrl($token);
+        $headers = ['Cache-Control' => 'private, no-store'];
+        return $url === null ? new Response('', 404, $headers) : new RedirectResponse($url, 302, $headers);
+    }
+}

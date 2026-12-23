@@ -1,0 +1,4 @@
+{# FR / NL : toute l'app suit, y compris les noms envoyés par TF Buddy. #}
+<div class="vt-lang {{ place }}" role="group" aria-label="{{ translations.vt_language }}">
+    {% for code in ['fr', 'nl'] %}<button type="button" data-vente-lang="{{ code }}" lang="{{ code }}" aria-label="{{ code == 'fr' ? 'Français' : 'Nederlands' }}" aria-pressed="{{ lang_code == code ? 'true' : 'false' }}">{{ code|upper }}</button>{% endfor %}
+</div>

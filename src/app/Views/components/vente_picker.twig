@@ -1,0 +1,16 @@
+{# En bas du menu : Production, Vente, Mon profil. Des noms, rien d'autre. #}
+{% import "components/_icons.twig" as icons %}
+{% set modules = {production: {label: translations.vt_production, icon: 'chef-hat'}, vente: {label: translations.vt_vente, icon: 'shopping-bag'}} %}
+<div class="vt-pick" id="ventePick" data-error="{{ translations.vt_module_error }}">
+    <div class="vt-pop" id="ventePop" role="menu" aria-label="{{ translations.vt_module }}" hidden>
+        {% for key, m in modules %}
+            <button type="button" role="menuitemradio" aria-checked="{{ key == app_module ? 'true' : 'false' }}" data-vente-module="{{ key }}">{{ icons.svg(m.icon, 26) }}<span>{{ m.label }}</span></button>
+        {% endfor %}
+        <a role="menuitem" href="{{ ROOT }}/me">{{ icons.svg('user', 26) }}<span>{{ translations.my_profile }}</span></a>
+    </div>
+    <button type="button" class="app-nav-profile" id="ventePickButton" aria-haspopup="menu" aria-expanded="false" aria-controls="ventePop">
+        <span class="app-nav-profile-avatar" aria-hidden="true">{{ icons.svg(modules[app_module].icon, 20) }}</span>
+        <span class="app-nav-profile-txt"><span class="app-nav-profile-name">{{ modules[app_module].label }}</span></span>
+        <span class="app-nav-profile-chev" aria-hidden="true">{{ icons.svg('chevron-up', 20) }}</span>
+    </button>
+</div>

@@ -600,6 +600,7 @@ function ficheImgErrorSmall(img) {
     {% set preparation = product.getPreparation() %}
     {% set package = product.getPackage() %}
     {% set allAllergens = product.getAllAllergens() %}
+    {% if vente_available|default(false) %}{% set allergenNames = [] %}{% for a in allAllergens %}{% set allergenNames = allergenNames|merge([translations['vt_a_' ~ a]|default(a)]) %}{% endfor %}{% set allAllergens = allergenNames|reduce((l, a) => a in l ? l : l|merge([a]), []) %}{% endif %}
 
     {% set decimalSep = (lang_code ?? 'fr') == 'en' ? '.' : ',' %}
     {% set hasPrepTypes = preparation and preparation.hasTypes() %}
@@ -804,7 +805,7 @@ function ficheImgErrorSmall(img) {
                                     <div class="kux-work-row{{ row.ref ? ' is-sub' }}">
                                         <span>{{ row.name }}
                                             {%- if row.ref %}<small>{{ translations.recipe_work_ref|replace({'%d': row.ref}) }}</small>
-                                            {%- elseif row.allergens %}<em>{{ row.allergens|join(', ') }}</em>{% endif -%}
+                                            {%- elseif row.allergens %}<em>{{ (vente_available|default(false) ? row.allergens|map(a => translations['vt_a_' ~ a]|default(a)) : row.allergens)|join(', ') }}</em>{% endif -%}
                                         </span>
                                         {% if row.quantity is null %}
                                             <b class="text-muted">{{ row.raw }}&nbsp;{{ row.unit }}</b>

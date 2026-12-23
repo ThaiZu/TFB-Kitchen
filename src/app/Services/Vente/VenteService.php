@@ -1,0 +1,353 @@
+<?php
+namespace App\Kitchen\app\Services\Vente;
+
+use App\Kitchen\app\Models\Knowledge\Product\ProductModel;
+use App\Kitchen\app\Models\Order\OrderModel;
+use App\Kitchen\app\Repositories\Order\OrderRepository;
+use App\Kitchen\app\Services\Order\OrderService;
+use App\Kitchen\core\Http\ApiClient;
+use App\Kitchen\core\Support\GlobalRegistry;
+use App\Kitchen\core\Support\ShiftSession;
+
+class VenteService
+{
+    public const STATUSES = ['new', 'in_production', 'completed', 'picked_up', 'unpicked'];
+    public const PICKED_UP = 3;
+    public const PORTIONS = ['ONE_EIGHTH' => '1/8', 'ONE_SIXTH' => '1/6', 'ONE_QUARTER' => '1/4', 'ONE_THIRD' => '1/3', 'ONE_HALF' => '1/2', 'TWO_THIRDS' => '2/3', 'THREE_QUARTERS' => '3/4'];
+    /**
+     * L'API ne dit pas ce que devient le reste d'une commande quand on ne lui
+     * envoie que le statut. Tant que ce n'est pas vérifié sur une commande
+     * d'essai, seule une commande marquée TEST peut être remise.
+     */
+    public const HANDOVER_PROVEN = false;
+    public const REASONS = ['expiration', 'damage', 'quality', 'tasting', 'other_waste'];
+
+    public function __construct(
+        private ApiClient $api,
+        private OrderRepository $orders,
+        private OrderService $orderService
+    ) {}
+
+    public function shop(): int
+    {
+        return (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
+    }
+
+    /** getMany : délai de 20 s, et rien d'écrit dans la page si le réseau tombe. */
+    private function fetch(array $endpoints): array
+    {
+        return $this->api->getMany($endpoints);
+    }
+
+    /* ---------- commandes à retirer ---------- */
+
+    /** @return array[]|null null = la liste n'a pas pu être chargée */
+    public function pickup(string $from, string $to): ?array
+    {
+        $shop = $this->shop();
+        if ($shop < 1) return null;
+        $answer = $this->fetch(['list' => "/shops/{$shop}/client-orders?" . http_build_query(['date_from' => $from, 'date_to' => $to, 'include' => 'products'])])['list'] ?? [];
+        if (!($answer['success'] ?? false)) {
+            // L'API répond 404 pour une période sans commande : ce n'est pas une panne.
+            return ($answer['error'] ?? null) === 404 ? [] : null;
+        }
+        if (!is_array($answer['data'] ?? null)) return null;
+        $models = $missing = [];
+        foreach ($answer['data'] as $row) {
+            if (!is_array($row)) continue;
+            $order = new OrderModel($row);
+            $models[(int)$order->getId()] = $order;
+            if (!$order->getProducts()) $missing[] = (int)$order->getId();
+        }
+        foreach ($this->orders->getManyByIds($missing) as $id => $order) $models[$id] = $order;
+        $rows = array_values(array_filter(array_map([self::class, 'orderRow'], $models)));
+        usort($rows, static fn($a, $b) => [$a['date'], $a['time'], $a['id']] <=> [$b['date'], $b['time'], $b['id']]);
+        return $rows;
+    }
+
+    public static function orderRow(OrderModel $order): ?array
+    {
+        if (!preg_match('/^(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d))?/', (string)$order->getPickUpDatetime(), $m)) return null;
+        $lines = [];
+        foreach ($order->getProducts() as $line) {
+            $lines[] = ['name' => (string)$line->getName(), 'q' => (float)$line->getQuantity(), 'note' => (string)$line->getNote(),
+                'part' => $line->getPortionType() === null ? '' : (self::PORTIONS[$line->getPortionType()] ?? $line->getPortionType())];
+        }
+        $status = (string)$order->getOrderStatus();
+        return [
+            'id' => (int)$order->getId(), 'date' => $m[1], 'time' => $m[2] ?? '',
+            'client' => (string)$order->getClientName(), 'phone' => (string)$order->getClientPhone(),
+            'comment' => (string)$order->getComment(), 'status' => in_array($status, self::STATUSES, true) ? $status : 'unknown',
+            'total' => $order->getTotalValue(),
+            // Une vente liée se voit ; son absence ne prouve pas que rien n'est payé.
+            'sale' => $order->getIdTransaction() !== null,
+            'give' => self::canHandOver($order),
+            'lines' => $lines,
+        ];
+    }
+
+    public static function canHandOver(OrderModel $order): bool
+    {
+        return self::HANDOVER_PROVEN || preg_match('/\bTEST\b/', (string)$order->getComment()) === 1;
+    }
+
+    /** Ce qui ne doit pas bouger quand on note qu'une commande est remise. */
+    public static function fingerprint(OrderModel $order): array
+    {
+        $lines = array_map(static fn($l) => [$l->getIdProduct(), $l->getPortionId(), $l->getQuantity(), $l->getTotalGrossValueAfterDiscount(), (string)$l->getNote()], $order->getProducts());
+        sort($lines);
+        return [$order->getIdClient(), (string)$order->getComment(), (string)$order->getPickUpDatetime(), $lines];
+    }
+
+    public function handover(int $id, string $today): array
+    {
+        $shop = $this->shop();
+        $shift = $shop > 0 ? ShiftSession::current($shop, $today) : null;
+        if ($shift === null) return ['success' => false, 'code' => 403, 'reason' => 'shift'];
+        $before = $this->orders->getById($id);
+        if ($before === null || $before->getIdShop() !== $shop) return ['success' => false, 'code' => 404, 'reason' => 'order'];
+        if (in_array($before->getOrderStatus(), ['picked_up', 'unpicked'], true)) return ['success' => false, 'code' => 409, 'reason' => 'done', 'order' => self::orderRow($before)];
+        if (!self::canHandOver($before)) return ['success' => false, 'code' => 409, 'reason' => 'not_ready'];
+
+        $answer = $this->orders->update($id, ['id_order_status' => self::PICKED_UP, 'id_issuing_employee' => (int)$shift['id']]);
+        // La réponse est vide : on relit la commande, et on vérifie que rien d'autre n'a changé.
+        $after = $this->orders->getById($id);
+        if (!($answer['success'] ?? false) && $after?->getOrderStatus() !== 'picked_up') return ['success' => false, 'code' => 502, 'reason' => 'failed'];
+        if ($after === null) return ['success' => false, 'code' => 502, 'reason' => 'unknown'];
+        if (self::fingerprint($after) !== self::fingerprint($before)) {
+            error_log("Vente: order {$id} changed during handover, before " . json_encode(self::fingerprint($before), JSON_UNESCAPED_UNICODE) . ' after ' . json_encode(self::fingerprint($after), JSON_UNESCAPED_UNICODE));
+            return ['success' => false, 'code' => 502, 'reason' => 'changed'];
+        }
+        if ($after->getOrderStatus() !== 'picked_up') return ['success' => false, 'code' => 502, 'reason' => 'failed'];
+        ShiftSession::touch($shift);
+        return ['success' => true, 'code' => 200, 'order' => self::orderRow($after)];
+    }
+
+    /* ---------- produits et allergènes ---------- */
+
+    /** @return array[]|null null = catalogue indisponible, jamais « aucun allergène » */
+    public function catalog(): ?array
+    {
+        $shop = $this->shop();
+        if ($shop < 1) return null;
+        $answer = $this->fetch(['p' => "/shops/{$shop}/products/available?include=webshop,kitchen_cards"])['p'] ?? [];
+        if (!($answer['success'] ?? false) || !is_array($answer['data'] ?? null) || !$answer['data']) return null;
+        $rows = [];
+        foreach ($answer['data'] as $row) {
+            if (is_array($row) && (int)($row['id'] ?? 0) > 0) $rows[] = self::productRow($row);
+        }
+        usort($rows, static fn($a, $b) => strcasecmp($a['name'], $b['name']));
+        return $rows;
+    }
+
+    /** Liste blanche : les lignes de l'API portent aussi des coûts et des marges. */
+    public static function productRow(array $row): array
+    {
+        $codes = $row['webshop']['allergen_codes'] ?? null;
+        $codes = is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
+        $price = (float)($row['portion_price_gross'] ?? $row['portion_price'] ?? 0);
+        $image = (new ProductModel($row))->getMainPhotoUrl();
+        return [
+            'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
+            'cat' => (string)($row['category_name'] ?? ''), 'price' => $price > 0 ? round($price, 2) : null,
+            'image' => is_string($image) && $image !== '' ? $image : null,
+            // null = pas rempli. Ne jamais le changer en liste vide.
+            'al' => $codes ?: null,
+            'ing' => trim((string)($row['webshop']['ingredients'] ?? $row['label_ingredients'] ?? '')),
+            // Les allergènes d'un menu dépendent de ce que le client choisit.
+            'menu' => !empty($row['has_menu_options']),
+            'weight' => (float)($row['single_weight'] ?? 0), 'tax' => isset($row['tax_val_perc']) ? (float)$row['tax_val_perc'] : null,
+        ];
+    }
+
+    /* ---------- clients ---------- */
+
+    private function clients(): ?array
+    {
+        $shop = $this->shop();
+        if ($shop < 1) return null;
+        $all = [];
+        foreach ($this->fetch(['b2c' => "/shops/{$shop}/clients?type=b2c", 'b2b' => "/shops/{$shop}/clients?type=b2b"]) as $answer) {
+            if (!($answer['success'] ?? false) || !is_array($answer['data'] ?? null)) {
+                if (($answer['error'] ?? null) === 404) continue;
+                return null;
+            }
+            foreach ($answer['data'] as $row) if (is_array($row) && (int)($row['id'] ?? 0) > 0) $all[(int)$row['id']] = self::clientRow($row);
+        }
+        return $all;
+    }
+
+    public static function clientRow(array $row): array
+    {
+        $person = trim(($row['name'] ?? '') . ' ' . ($row['surname'] ?? ''));
+        return ['id' => (int)$row['id'], 'name' => !empty($row['is_b2b']) && !empty($row['company_name']) ? (string)$row['company_name'] : $person, 'phone' => (string)($row['phone'] ?? '')];
+    }
+
+    /** « +32 470 00 00 01 », « 0032 470… » et « 0470 00 00 01 » sont le même numéro. */
+    public static function phoneKey(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', str_replace('(0)', '', $phone));
+        if (preg_match('/^\s*(\+|00)\s*32/', $phone)) $digits = preg_replace('/^(00)?32/', '', $digits);
+        return ltrim(preg_replace('/^32(?=0?\d{8,9}$)/', '', $digits), '0');
+    }
+
+    public static function flat(string $text): string
+    {
+        $text = mb_strtolower($text);
+        return strtr($text, ['à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','œ'=>'oe','æ'=>'ae']);
+    }
+
+    public static function matches(array $client, string $query): bool
+    {
+        $phone = self::phoneKey($query);
+        if ($phone !== '' && strlen(preg_replace('/\D/', '', $query)) >= 4 && !preg_match('/\p{L}/u', $query)) return str_contains(self::phoneKey($client['phone']), $phone);
+        foreach (preg_split('/\s+/', trim(self::flat($query))) as $word) {
+            if ($word !== '' && !str_contains(self::flat($client['name']), $word)) return false;
+        }
+        return trim($query) !== '';
+    }
+
+    public function findClients(string $query): ?array
+    {
+        $all = $this->clients();
+        return $all === null ? null : array_slice(array_values(array_filter($all, static fn($c) => self::matches($c, $query))), 0, 20);
+    }
+
+    public function addClient(array $input): array
+    {
+        $first = trim((string)($input['first'] ?? ''));
+        $last = trim((string)($input['last'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $key = self::phoneKey($phone);
+        if ($last === '' || strlen($key) < 8 || strlen($key) > 15 || mb_strlen($first . $last) > 150) return ['success' => false, 'code' => 422, 'reason' => 'client'];
+        $all = $this->clients();
+        if ($all === null) return ['success' => false, 'code' => 502, 'reason' => 'clients'];
+        foreach ($all as $client) {
+            if (self::phoneKey($client['phone']) === $key) return ['success' => true, 'code' => 200, 'client' => $client, 'existing' => true];
+        }
+        // Retrouve ou crée le client par son numéro : pas de doublon.
+        $answer = $this->api->post("/shops/{$this->shop()}/clients", ['phone' => $phone, 'surname' => $last] + ($first !== '' ? ['name' => $first] : []));
+        $row = $answer['data']['data'] ?? null;
+        if (!($answer['success'] ?? false) || !is_array($row) || (int)($row['id'] ?? 0) < 1) {
+            return ['success' => false, 'code' => 502, 'reason' => (int)($answer['code'] ?? 0) === 422 ? 'client' : 'client_failed'];
+        }
+        return ['success' => true, 'code' => 200, 'existing' => ($answer['data']['client_created'] ?? true) === false,
+            'client' => self::clientRow($row + ['name' => $first, 'surname' => $last, 'phone' => $phone])];
+    }
+
+    /* ---------- commande au comptoir ---------- */
+
+    /**
+     * Le navigateur n'envoie que des numéros et des quantités ; les prix
+     * viennent du catalogue, ici.
+     *
+     * @return array{data?:array,total?:float,reason?:string}
+     */
+    public static function orderPayload(array $input, array $catalog, string $today): array
+    {
+        $date = (string)($input['date'] ?? '');
+        $time = (string)($input['time'] ?? '');
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$day || $day->format('Y-m-d') !== $date || $date < $today || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) return ['reason' => 'when'];
+        $client = $input['client'] ?? null;
+        if (!is_int($client) || $client < 1) return ['reason' => 'client'];
+        $byId = array_column($catalog, null, 'id');
+        $lines = $input['lines'] ?? null;
+        if (!is_array($lines) || !$lines || count($lines) > 200) return ['reason' => 'lines'];
+        $products = [];
+        $total = 0.0;
+        foreach ($lines as $line) {
+            $id = is_array($line) ? ($line['id'] ?? null) : null;
+            $q = is_array($line) ? ($line['q'] ?? null) : null;
+            if (!is_int($id) || !is_int($q) || $q < 1 || $q > 999 || isset($products[$id])) return ['reason' => 'lines'];
+            $p = $byId[$id] ?? null;
+            if ($p === null || $p['price'] === null) return ['reason' => 'price'];
+            $sum = round($p['price'] * $q, 2);
+            $total += $sum;
+            $products[$id] = ['id_product' => $id, 'name' => $p['name'], 'weight' => $p['weight'], 'item_discount_value' => 0,
+                'quantity' => $q, 'unit_gross_price' => $p['price'], 'total_gross_value_after_discount' => $sum]
+                + ($p['tax'] !== null ? ['item_tax_perc' => $p['tax']] : []);
+        }
+        $comment = mb_substr(trim((string)($input['comment'] ?? '')), 0, 500);
+        return ['total' => round($total, 2), 'data' => ['id_client' => $client, 'pick_up_datetime' => "$date $time:00", 'comment' => $comment, 'products' => array_values($products)]];
+    }
+
+    public function createOrder(array $input, string $today): array
+    {
+        // Une commande porte le nom de la personne qui la prend.
+        if (ShiftSession::current($this->shop(), $today) === null) return ['success' => false, 'code' => 403, 'reason' => 'shift'];
+        $catalog = $this->catalog();
+        if ($catalog === null) return ['success' => false, 'code' => 502, 'reason' => 'catalog'];
+        $order = self::orderPayload($input, $catalog, $today);
+        if (isset($order['reason'])) return ['success' => false, 'code' => 422, 'reason' => $order['reason']];
+        // Le total affiché à la vendeuse doit être celui qui part.
+        if (abs((float)($input['total'] ?? -1) - $order['total']) > 0.004) return ['success' => false, 'code' => 409, 'reason' => 'price_changed'];
+        $clients = $this->clients();
+        if ($clients === null) return ['success' => false, 'code' => 502, 'reason' => 'clients'];
+        if (!isset($clients[$input['client']])) return ['success' => false, 'code' => 422, 'reason' => 'client'];
+        $known = $this->sameOrders($order['data']);
+        if ($known && ($input['again'] ?? false) !== true) return ['success' => false, 'code' => 409, 'reason' => 'twice'];
+        $answer = $this->orderService->insert($order['data']);
+        if ($answer['success'] ?? false) return ['success' => true, 'code' => 200, 'id' => (int)($answer['inserted_id'] ?? 0)];
+        error_log('Vente: order not confirmed, ' . (int)($answer['code'] ?? 0) . ' ' . json_encode($answer['description'] ?? null));
+        if (in_array((int)($answer['code'] ?? 0), [400, 404, 422], true)) return ['success' => false, 'code' => 502, 'reason' => 'order_refused'];
+        // Sans réponse claire, on regarde si la commande est arrivée quand même.
+        $found = $known === null ? null : $this->sameOrders($order['data']);
+        $new = $found === null ? [] : array_values(array_diff($found, $known));
+        return $new ? ['success' => true, 'code' => 200, 'id' => $new[0]] : ['success' => false, 'code' => 502, 'reason' => 'order_unknown'];
+    }
+
+    /** @return int[]|null les commandes de ce client, à cette heure, avec cette remarque */
+    private function sameOrders(array $data): ?array
+    {
+        $date = substr($data['pick_up_datetime'], 0, 10);
+        $answer = $this->fetch(['l' => "/shops/{$this->shop()}/client-orders?" . http_build_query(['date_from' => $date, 'date_to' => $date])])['l'] ?? [];
+        if (!($answer['success'] ?? false)) return ($answer['error'] ?? null) === 404 ? [] : null;
+        if (!is_array($answer['data'] ?? null)) return null;
+        $ids = [];
+        foreach ($answer['data'] as $row) {
+            if (!is_array($row)) continue;
+            $o = new OrderModel($row);
+            if ($o->getIdClient() === $data['id_client'] && substr((string)$o->getPickUpDatetime(), 0, 16) === substr($data['pick_up_datetime'], 0, 16)
+                && (string)$o->getComment() === $data['comment']) $ids[] = (int)$o->getId();
+        }
+        return $ids;
+    }
+
+    /* ---------- poubelle ---------- */
+
+    /** Un article, une photo : vérifié ici, pas seulement à l'écran. */
+    public static function wastePayload(array $input): ?array
+    {
+        $line = $input['line'] ?? null;
+        if (!is_array($line)) return null;
+        $text = static fn(string $k): ?string => is_string($line[$k] ?? null) && $line[$k] !== '' ? $line[$k] : null;
+        $comment = trim((string)($text('comment') ?? ''));
+        $sector = $input['sector_id'] ?? null;
+        $ok = preg_match('/^\d{4}-\d\d-\d\d$/', (string)($input['date'] ?? ''))
+            && is_int($input['expected_revision'] ?? null) && $input['expected_revision'] >= 0
+            && preg_match('/^[0-9a-f-]{36}$/', (string)($input['request_id'] ?? ''))
+            && ($sector === null || is_int($sector))
+            && is_int($line['id_product'] ?? null) && $line['id_product'] > 0
+            && preg_match('/^[1-9]\d{0,4}$/', (string)($text('quantity') ?? ''))
+            && in_array($text('reason'), self::REASONS, true)
+            && ($text('reason') !== 'other_waste' || $comment !== '') && mb_strlen($comment) <= 500
+            && preg_match('/^[a-f0-9]{32}$/', (string)($text('photo') ?? ''))
+            && $text('expected_stock') !== null && $text('expected_movement_id') !== null;
+        if (!$ok) return null;
+        return (($input['workflow_version'] ?? null) === 2 ? ['workflow_version' => 2] : []) + [
+            'sector_id' => $sector, 'date' => $input['date'], 'expected_revision' => $input['expected_revision'], 'request_id' => $input['request_id'],
+            'lines' => [['id_product' => $line['id_product'], 'expected_stock' => $line['expected_stock'],
+                'expected_initialized_at' => $text('expected_initialized_at'), 'expected_movement_id' => $line['expected_movement_id'],
+                'mode' => 'waste', 'quantity' => $line['quantity'], 'reason' => $line['reason'], 'comment' => $comment === '' ? null : $comment,
+                'photo_ids' => [$line['photo']], 'discard_confirmed' => true]],
+        ];
+    }
+
+    public function photoUrl(string $token): ?string
+    {
+        $answer = $this->fetch(['p' => "/shops/{$this->shop()}/production-day/photos/{$token}"])['p'] ?? [];
+        $url = ($answer['success'] ?? false) ? ($answer['data']['url'] ?? null) : null;
+        return is_string($url) && preg_match('#^https?://#i', $url) ? $url : null;
+    }
+}

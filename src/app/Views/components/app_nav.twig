@@ -67,6 +67,9 @@
     </div>
 
     <div class="app-nav-groups">
+{% if app_module|default('production') == 'vente' %}
+{% include "components/vente_menu.twig" %}
+{% else %}
         <button type="button" class="app-nav-sector" data-bs-toggle="modal" data-bs-target="#productionSectorModal">
             {{ icons.svg('package', 19) }} {{ production_sector_name|default(translations.production_sector_all, true) }}
         </button>
@@ -88,13 +91,20 @@
                 </section>
             {% endif %}
         {% endfor %}
+{% endif %}
     </div>
 
+{% if vente_available|default(false) %}
+{% include "components/vente_language.twig" with {place: 'vt-lang--menu'} %}
+{% endif %}
     <footer class="app-nav-footer">
     {# Profil — ligne pleine en bas du menu, comme chez le consultant #}
     {% set _dn = (user.displayName ?? 'Kitchen')|trim %}
     {% set _parts = _dn|split(' ') %}
     {% set _initials = (_parts[0]|first ~ (_parts[1] is defined ? _parts[1]|first : ''))|upper %}
+{% if vente_available|default(false) %}
+{% include "components/vente_picker.twig" %}
+{% else %}
     <a href="{{ ROOT }}/me" class="app-nav-profile {{ (active_nav ?? '') == 'me' ? 'is-active' : '' }}">
         <span class="app-nav-profile-avatar" aria-hidden="true">{{ _initials }}</span>
         <span class="app-nav-profile-txt">
@@ -103,11 +113,16 @@
         </span>
         <span class="app-nav-profile-chev">{{ icons.svg('chevron-right', 16) }}</span>
     </a>
+{% endif %}
 
+{% if app_module|default('production') == 'vente' %}
+    <a href="{{ ROOT }}/vente/end" class="app-nav-logout">{{ icons.svg('log-out', 17) }}<span>{{ translations.vt_end }}</span></a>
+{% else %}
     <a href="{{ ROOT }}/logout" class="app-nav-logout">
         {{ icons.svg('log-out', 17) }}
         <span>{{ translations.logout }}</span>
     </a>
+{% endif %}
 
     </footer>
 </div>

@@ -1,0 +1,14 @@
+{# Les pages du module Vente : un cadre, une graine de données, assets/js/vente.js fait le reste. #}
+{% extends "layouts/base.twig" %}
+{% set page_title = {pickup: translations.vt_pickup, order: translations.vt_order, allergens: translations.vt_allergens, waste: translations.vt_waste, end: translations.vt_end}[vente_page] %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="or vt" id="vente" data-page="{{ vente_page }}" data-root="{{ ROOT }}">
+    <h1>{{ page_title }}</h1>
+    <div id="venteBody"></div>
+</div>
+<div class="or vt" id="venteDrawer"></div>
+<script type="application/json" id="venteSeed">{{ seed|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<script type="application/json" id="venteText">{{ translations|filter((v, k) => k starts with 'v_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ ROOT }}/assets/js/vente.js?v={{ vente_assets.js }}"></script>{% endblock %}

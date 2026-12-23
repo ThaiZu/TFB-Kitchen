@@ -1,0 +1,93 @@
+<?php
+/**
+ * Le bouchon de tools/mock-api, plus ce que le module Vente demande.
+ * Données inventées. L'état (stock, commandes) vit dans VENTE_MOCK_STATE.
+ *   php -S 127.0.0.1:8081 tools/mock-api/vente.php
+ */
+$path = '/' . trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
+$verb = $_SERVER['REQUEST_METHOD'];
+$today = date('Y-m-d');
+$nl = str_starts_with(strtolower($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), 'nl');
+$file = getenv('VENTE_MOCK_STATE') ?: sys_get_temp_dir() . '/vente-mock.json';
+$db = is_file($file) ? json_decode(file_get_contents($file), true) : ['rev' => 3, 'stock' => [], 'orders' => [], 'clients' => [], 'photos' => [], 'posts' => [], 'fail' => ''];
+$in = json_decode(file_get_contents('php://input') ?: '', true) ?? [];
+$was = $db['shop'] ?? null;
+if (preg_match('#^/shops/(\d+)/#', $path, $m)) $db['shop'] = (int)$m[1];
+$shop = $db['shop'] ?? 1;
+$save = static function () use (&$db, $file) { file_put_contents($file, json_encode($db), LOCK_EX); };
+$out = static function ($data, int $code = 200): never { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; };
+$is = static fn(string $method, string $re) => $verb === $method && preg_match("#^$re$#", $path);
+
+if ($verb !== 'GET' && !str_contains($path, 'verify-pin') && !str_contains($path, 'photos')) { $db['posts'][] = [$verb, $path, $in]; $save(); }
+if ($is('GET', '/shops/\d+/business-clock')) $out(['shop_id' => $shop, 'today' => $today, 'timezone' => 'Europe/Brussels']);
+if ($is('POST', '/kitchen/employees/verify-pin')) ($in['pin'] ?? '') === '1234' ? $out(['success' => true, 'name' => 'Nora Test']) : $out(['description' => 'invalid_pin'], 422);
+if ($is('GET', '/shops/\d+/production-day/sectors')) $out(['items' => [['id' => 1, 'name' => $nl ? 'Broodatelier' : 'Atelier pain'], ['id' => 2, 'name' => $nl ? 'Gebaksatelier' : 'Atelier pâtisserie']]]);
+
+$catalog = [
+    [1, 'Croissant', 'Croissant', 'Viennoiserie', '2.10', ['cereals_gluten', 'milk', 'eggs'], 'Farine de BLÉ, BEURRE, ŒUFS', 14],
+    [2, 'Pain au chocolat', 'Chocoladebroodje', 'Viennoiserie', '2.40', ['cereals_gluten', 'milk'], 'Farine de BLÉ, BEURRE, chocolat', 9],
+    [3, 'Granola noisette', 'Granola hazelnoot', 'Épicerie', '6.90', ['cereals_gluten'], 'Flocons d’avoine, NOISETTES, miel', 6],
+    [4, 'Tarte aux fraises', 'Aardbeientaart', 'Pâtisserie', '18.50', null, '', 2],
+    [5, 'Menu du midi', 'Lunchmenu', 'Menus', '9.50', ['cereals_gluten'], '', 0],
+    [6, 'Buffet de démonstration', 'Demobuffet', 'Traiteur', '0.00', null, '', 0],
+];
+if ($is('GET', '/shops/\d+/products/available')) {
+    if ($db['fail'] === 'catalog') $out(['description' => 'down'], 503);
+    $out(array_map(fn($p) => ['id' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'base_name' => $p[1], 'category_name' => $p[3], 'id_category' => 1, 'sector_id' => 1, 'sector_name' => 'Atelier', 'is_active' => 1,
+        'is_piece_based' => 1, 'is_divisible' => 0, 'single_weight' => 80, 'tax_val_perc' => 6, 'portion_price_gross' => $p[4], 'calculated_cost' => 'SECRET-COST', 'has_menu_options' => $p[0] === 5,
+        'shelf_life_category' => 'SSL', 'webshop' => ['allergen_codes' => $p[5], 'ingredients' => $p[6]]], $catalog));
+}
+if ($is('GET', '/shops/\d+/production-day')) {
+    $reasons = [['key' => 'expiration', 'label' => 'Date dépassée'], ['key' => 'damage', 'label' => 'Abîmé'], ['key' => 'quality', 'label' => 'Qualité'], ['key' => 'tasting', 'label' => 'Dégustation'], ['key' => 'other_waste', 'label' => 'Autre']];
+    $out(['sector_id' => null, 'sectors' => [], 'shop_id' => $shop, 'date' => $today, 'today' => $today, 'timezone' => 'Europe/Brussels', 'status' => $db['fail'] === 'closed' ? 'CLOSED' : 'OPEN', 'revision' => $db['rev'],
+        'read_only' => false, 'opening' => [], 'closing' => null, 'previous_date' => null, 'wizard_version' => 2, 'opening_blocker' => null, 'stock_check' => null, 'production_issue' => null, 'late_closing' => false,
+        'waste_reasons' => $reasons, 'products' => array_map(function ($p) use ($db, $nl) {
+            $s = number_format($db['stock'][$p[0]] ?? $p[7], 4, '.', '');
+            return ['id_product' => $p[0], 'name' => $nl ? $p[2] : $p[1], 'stock_quantity' => $s, 'in_stock' => $s, 'inventory_initialized_at' => '2026-01-01 06:00:00', 'last_movement_id' => (string)(20 + $db['rev']),
+                'is_piece_based' => 1, 'is_divisible' => 0, 'unit' => 'piece', 'sector_id' => 1, 'sector_name' => 'Atelier', 'supported' => true, 'is_active' => 1, 'sale_enabled' => 1, 'shelf_life_category' => 'SSL',
+                'is_mandatory_assortment' => false, 'category_id' => 1, 'category_name' => $p[3], 'category_groups' => [], 'webshop_image' => null];
+        }, $catalog)]);
+}
+if ($is('POST', '/shops/\d+/production-day/photos')) { $db['photos'][$in['upload_id']] = $in['id_product']; $save(); $out(['id' => $in['upload_id']], 201); }
+if ($verb === 'GET' && preg_match('#^/shops/\d+/production-day/photos/([a-f0-9]{32})$#', $path, $m)) isset($db['photos'][$m[1]]) ? $out(['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/photo.svg']) : $out([], 404);
+if ($path === '/photo.svg') { header('Content-Type: image/svg+xml'); exit('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path fill="#c58b45" d="M0 0h4v3H0z"/></svg>'); }
+if ($is('POST', '/shops/\d+/production-day/adjust')) {
+    $line = $in['lines'][0];
+    if (isset($db['done'][$in['request_id']])) $out(['revision' => $db['rev']]);
+    if ($db['fail'] === 'gone') { $db['stock'][$line['id_product']] = 0; $db['fail'] = ''; $db['rev']++; $save(); $out(['description' => 'KITCHEN_DAY_STATE_CHANGED'], 409); }
+    if ($in['expected_revision'] !== $db['rev']) $out(['description' => 'KITCHEN_DAY_STATE_CHANGED'], 409);
+    if (($db['photos'][$line['photo_ids'][0] ?? ''] ?? null) !== $line['id_product']) $out(['description' => 'KITCHEN_WASTE_PHOTO_INVALID'], 422);
+    $db['stock'][$line['id_product']] = (float)$line['expected_stock'] - (float)$line['quantity'];
+    $db['rev']++; $db['done'][$in['request_id']] = true;
+    $lost = $db['fail'] === 'lost'; if ($lost) $db['fail'] = '';
+    $save();
+    $lost ? $out(['description' => 'timeout'], 504) : $out(['revision' => $db['rev']]);
+}
+$clients = [['id' => 71, 'is_b2b' => 0, 'name' => 'Emma', 'surname' => 'Exemple', 'phone' => '+32 470 00 00 01'], ['id' => 72, 'is_b2b' => 0, 'name' => 'Zoë', 'surname' => 'Voorbeeld', 'phone' => '0470 00 00 02'], ...$db['clients']];
+if ($is('GET', '/shops/\d+/clients')) $out(($_GET['type'] ?? '') === 'b2b' ? [['id' => 90, 'is_b2b' => 1, 'company_name' => 'Bureau Fictif', 'phone' => '02 000 00 00']] : $clients);
+if ($is('POST', '/shops/\d+/clients')) { $row = ['id' => 100 + count($db['clients']), 'is_b2b' => 0] + $in; $db['clients'][] = $row; $save(); $out(['success' => true, 'type' => 'b2c', 'client_created' => true, 'shop_assignment_created' => true, 'data' => $row], 201); }
+$line = fn($p, $q, $name, $price) => ['id' => $p, 'id_product' => $p, 'name' => $name, 'quantity' => $q, 'unit_gross_price' => $price, 'total_gross_value_after_discount' => $q * $price, 'note' => ''];
+$base = fn($id, $day, $time, $status, $client, $tx, $lines, $comment = '') => ['id' => $id, 'id_shop' => $shop, 'id_client' => $client['id'], 'id_transaction' => $tx, 'pick_up_datetime' => date('Y-m-d', strtotime("+$day day")) . " $time:00",
+    'comment' => $comment, 'id_order_status' => 1, 'order_status' => $db['orders'][$id] ?? $status, 'client' => $client, 'products' => $lines];
+$orders = [
+    $base(501, 0, '09:30', 'completed', $clients[0], 88, [$line(1, 4, 'Croissant', 2.1), $line(2, 2, 'Pain au chocolat', 2.4)], 'Sans sac'),
+    $base(502, 0, '11:00', 'new', $clients[1], null, [$line(4, 1, 'Tarte aux fraises', 18.5), ['id_product_portion' => 9, 'product_portion_type' => 'ONE_HALF'] + $line(7, 1, 'Quiche', 11.9)], 'TEST'),
+    $base(503, 0, '08:15', 'picked_up', $clients[0], 87, [$line(1, 2, 'Croissant', 2.1)]),
+    $base(504, 1, '10:00', 'new', $clients[1], null, [$line(2, 6, 'Pain au chocolat', 2.4)]),
+    ['id_shop' => 999] + $base(505, 0, '10:00', 'new', $clients[0], null, [$line(1, 1, 'Croissant', 2.1)]),
+];
+if ($is('GET', '/shops/\d+/client-orders')) {
+    if ($was !== $shop) $save();
+    if ($db['fail'] === 'orders') $out(['description' => 'down'], 503);
+    if ($db['fail'] === 'none') $out(['description' => 'not found'], 404);
+    $orders = [...$orders, ...($db['sent'] ?? [])];
+    $out(array_values(array_filter($orders, fn($o) => $o['id_shop'] === $shop && substr($o['pick_up_datetime'], 0, 10) >= $_GET['date_from'] && substr($o['pick_up_datetime'], 0, 10) <= $_GET['date_to'])));
+}
+if (preg_match('#^/client-orders/(\d+)$#', $path, $m)) {
+    $found = array_values(array_filter($orders, fn($o) => $o['id'] === (int)$m[1]))[0] ?? null;
+    if (!$found) $out(['description' => 'not found'], 404);
+    if ($verb === 'GET') { if ($db['fail'] === 'wiped' && isset($db['orders'][$found['id']])) $found['products'] = []; $out($found); }
+    if ($verb === 'PATCH') { if (($in['id_order_status'] ?? 0) === 3) $db['orders'][$found['id']] = 'picked_up'; $save(); http_response_code(204); exit; }
+}
+if ($is('POST', '/client-orders')) { if ($db['fail'] === 'order-lost') { $db['sent'][] = ['id' => 778, 'id_shop' => $shop] + $in; $save(); } str_starts_with($db['fail'], 'order') ? $out(['description' => 'timeout'], 504) : $out(['inserted_id' => 777], 201); }
+require __DIR__ . '/index.php';

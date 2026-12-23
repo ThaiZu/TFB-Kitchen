@@ -18,6 +18,10 @@ class DashboardController extends Controller
     #[Route('GET', '/dashboard')]
     public function index()
     {
+        // Une tablette réglée sur Vente s'ouvre sur Vente, même après la connexion.
+        if (\App\Kitchen\core\Support\AppModule::current() === \App\Kitchen\core\Support\AppModule::VENTE) {
+            return new \Symfony\Component\HttpFoundation\RedirectResponse(ROOT . \App\Kitchen\core\Support\AppModule::HOMES['vente']);
+        }
         $shopId = $this->checklistService->shopId();
         $result = $shopId > 0 ? $this->safeFetch(
             fn () => $this->production->sheet($shopId, null, ProductionSector::current($shopId)),

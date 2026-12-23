@@ -48,7 +48,7 @@ class Controller
             $errors[] = $e->getMessage();
             return $default;
         } catch (Exception $e) {
-            $errors[] = "Nieoczekiwany błąd: " . $e->getMessage();
+            $errors[] = $this->unexpected($e);
             error_log($e->getMessage());
             return $default;
         } catch (\Throwable $e) {
@@ -58,7 +58,7 @@ class Controller
             // C'est ainsi que « Nouvelle réclamation » rendait un 500 muet.
             // L'erreur reste journalisée — on cesse seulement de la laisser
             // remonter jusqu'à l'écran.
-            $errors[] = "Nieoczekiwany błąd: " . $e->getMessage();
+            $errors[] = $this->unexpected($e);
             error_log($e->getMessage());
             return $default;
         }
@@ -108,6 +108,18 @@ class Controller
         }
         $data['current_path'] = '/' . trim($_GET['url'] ?? '', '/');
 
+        // Le module Vente n'est servi que sur le serveur de test (core/Support/VenteGate).
+        $data['vente_available'] = \App\Kitchen\core\Support\VenteGate::open();
+        if ($data['vente_available']) {
+            $data['translations'] = array_merge($data['translations'], loadTranslations('page', $langCode, 'vente_shell'));
+        }
+        $data['app_module'] = \App\Kitchen\core\Support\AppModule::forPath($data['current_path']);
+        if ($data['vente_available']) {
+            foreach (['css' => 'css/vente.css', 'orders' => 'css/orders-range.css', 'js' => 'js/vente.js', 'shell' => 'js/vente-shell.js'] as $key => $file) {
+                $data['vente_assets'][$key] = substr(hash_file('sha256', __DIR__ . '/../../../../public/assets/' . $file), 0, 16);
+            }
+        }
+
         // Le mode de la tablette décide de la navigation, donc de toutes les
         // pages : il est exposé ici, au seul endroit par où passent toutes les
         // vues, plutôt que répété dans chaque contrôleur. Voir
@@ -119,6 +131,10 @@ class Controller
         $data['session_script_version'] = substr(hash_file('sha256', __DIR__.'/../../../../public/assets/js/kitchen-session.js'), 0, 16);
         $data['production_sector_id'] = \App\Kitchen\core\Support\ProductionSector::current($shopId);
         $data['production_sector_name']=\App\Kitchen\core\Support\ProductionSector::name($shopId);
+        // Dans Vente, aucun bouton ne montre l'atelier : il ne doit donc pas filtrer les produits en cachette.
+        if ($data['app_module'] === \App\Kitchen\core\Support\AppModule::VENTE) {
+            $data['production_sector_id'] = $data['production_sector_name'] = null;
+        }
         $shopDate = \App\Kitchen\core\Support\ShopClock::today($shopId);
         $shift = $shopDate !== null ? ShiftSession::current($shopId, $shopDate) : null;
 
@@ -130,7 +146,7 @@ class Controller
             'device_mode' => $mode,
             'nav_keys'    => $rules->navKeys($mode),
             'tab_keys'    => $rules->tabKeys($mode),
-            'mode_home'   => $rules->home($mode),
+            'mode_home'   => $data['app_module'] === \App\Kitchen\core\Support\AppModule::VENTE ? \App\Kitchen\core\Support\AppModule::HOMES['vente'] : $rules->home($mode),
             // Tożsamość wykonawcy checklist jest niezależna od konta urządzenia.
             // Każda strona pokazuje ten sam stan, aby nie podpisać zadania pod
             // cudzym nazwiskiem po przejściu między modułami.
@@ -200,6 +216,14 @@ class Controller
     protected function getJson(Request $request): array
     {
         return json_decode($request->getContent(), true) ?? [];
+    }
+
+    /** Sur le serveur de test, une phrase dans la langue choisie ; ailleurs, le texte d'origine. */
+    private function unexpected(\Throwable $e): string
+    {
+        $text = \App\Kitchen\core\Support\VenteGate::open()
+            ? (loadTranslations('page', (string)GlobalRegistry::get('lang_code'), 'vente_shell')['vt_partial'] ?? '') : '';
+        return $text !== '' ? $text : "Nieoczekiwany błąd: " . $e->getMessage();
     }
 
     protected function json($data, int $status = 200): JsonResponse

@@ -120,7 +120,7 @@ class App {
             if ($access) {
                 $claims = $container->get(\App\Kitchen\app\Services\Auth\JwtService::class)
                                     ->getClaimsUnsafe($access);
-                $lang = strtolower((string)($claims['dv_lncd'] ?? ''));
+                $lang = \App\Kitchen\core\Support\Language::chosen() ?? strtolower((string)($claims['dv_lncd'] ?? ''));
                 if (in_array($lang, APP_SUPPORTED_LANGUAGES, true)) {
                     \App\Kitchen\core\Support\GlobalRegistry::set('lang_code', $lang);
                 }
