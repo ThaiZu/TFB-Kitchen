@@ -30,6 +30,14 @@ validée : `docs/maquettes/commandes-periode.html`.
   jours. Une commande aux articles non lus reste listée à son heure, avec un
   lien vers sa fiche. Un appui sur un produit ouvre ses commandes ce jour-là.
   Les consignes par article ne s'affichent que dans « Par commande ».
+- **Rechercher** : un bouton à côté de « Nouvelle commande » ouvre un panneau
+  (un tiroir sur mobile), le curseur dans « Nom du client ». Avant de taper, il
+  montre les 5 dernières commandes passées dans le magasin, tous clients
+  confondus. En tapant, les commandes du client les remplacent : une partie du
+  nom suffit, sans accents et dans n'importe quel ordre ; les retraits à venir
+  d'abord, puis les passés. Un appui ouvre la commande. La recherche couvre les
+  retraits des 30 derniers jours et des 90 suivants, quelle que soit la période
+  affichée, et ne touche ni aux filtres ni aux vues.
 - Les filtres et la vue restent dans l'URL (`cat`, `prod`, `view`) : un lien
   rouvre le même écran.
 
@@ -56,6 +64,14 @@ leur nombre. Seule la liste des commandes est indispensable.
 `OrderRangeBook` (service pur) met le tout à plat pour la page ;
 `public/assets/js/orders-range.js` filtre et dessine.
 
+Le panneau « Rechercher » a sa propre lecture, à chaque ouverture :
+`GET /ajax/orders/search` → `OrderService::getSearchList` → un seul appel
+`GET /shops/{id}/client-orders?date_from&date_to`, sans les lignes. « Dernières
+passées » suit le numéro de commande, du plus grand au plus petit : la liste ne
+garantit pas la date de prise de commande. `public/assets/js/orders-search.js`
+est indépendant du reste de l'écran et marche aussi quand la période n'a pas pu
+être chargée.
+
 Ce qui manque côté API pour se passer des appels de détail :
 `docs/ENDPOINTS_COMMANDES_WEB.md`, section 6.
 
@@ -64,6 +80,7 @@ Ce qui manque côté API pour se passer des appels de détail :
 ```bash
 php bin/orders-range-test.php
 node bin/orders-range-browser-test.cjs
+node bin/orders-search-browser-test.cjs
 ```
 
-Le second lit les pages écrites par le premier.
+Les deux derniers lisent les pages écrites par le premier.

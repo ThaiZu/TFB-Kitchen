@@ -3,7 +3,7 @@
 {% block title %}{{ translations.or_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=2">
+<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=3">
 {% endblock %}
 
 {% block content %}
@@ -18,7 +18,17 @@
             <h1>{{ translations.or_title }}</h1>
             <p>{{ translations.or_subtitle }}</p>
         </div>
-        <a class="or-btn or-new" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+        <div class="or-acts">
+            <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel"><i class="bi bi-search" aria-hidden="true"></i>{{ translations.filter_search }}</button>
+            <a class="or-btn" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            <div class="or-find" id="orFindPanel" role="dialog" aria-modal="false" aria-labelledby="orFind" data-root="{{ ROOT }}" hidden>
+                <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}"><i class="bi bi-x" aria-hidden="true"></i></button></div>
+                <label class="or-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="orFindInput" placeholder="{{ translations.filter_client_name }}" aria-label="{{ translations.filter_client_name }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+                <p class="or-find-lbl" id="orFindLabel">{{ translations.or_last_orders }}</p>
+                <div class="or-find-list" id="orFindList"></div>
+                <p class="visually-hidden" role="status" id="orFindStatus"></p>
+            </div>
+        </div>
     </header>
 
     <form class="or-card or-filters" method="GET" action="{{ ROOT }}/orders" id="orForm" aria-label="{{ translations.or_filters }}">
@@ -91,12 +101,13 @@
 
         <noscript><p class="or-notice">{{ translations.or_noscript }}</p></noscript>
         <script type="application/json" id="orData">{{ book_json|raw }}</script>
-        <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k starts with 'status_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
     {% endif %}
+    <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k starts with 'status_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
     <div class="or-scrim" id="orScrim"></div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 {% if available %}<script src="{{ ROOT }}/assets/js/orders-range.js?v=2" defer></script>{% endif %}
+<script src="{{ ROOT }}/assets/js/orders-search.js?v=1" defer></script>
 {% endblock %}

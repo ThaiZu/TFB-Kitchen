@@ -19,6 +19,7 @@ use App\Kitchen\app\Repositories\Order\OrderRepository;
 use App\Kitchen\app\Services\Knowledge\Product\ProductService;
 use App\Kitchen\app\Services\Order\OrderRangeBook;
 use App\Kitchen\app\Services\Order\OrderService;
+use App\Kitchen\core\Http\ApiClient;
 use App\Kitchen\core\Support\GlobalRegistry;
 
 $checks=0;$expect=function($value,$message)use(&$checks){++$checks;if(!$value)throw new RuntimeException($message);};
@@ -89,6 +90,12 @@ $repository=new class($orders,$details) extends OrderRepository {
         if($this->fail)return null;
         return array_map(fn($o)=>new OrderModel($o),$this->orders);
     }
+    public array $listRange=[];
+    public function getListByShopRange(int $shopId,string $from,string $to):?array{
+        $this->listRange=[$shopId,$from,$to];
+        if($this->fail)return null;
+        return array_map(fn($o)=>new OrderModel($o),$this->orders);
+    }
     public function getManyByIds(array $ids):array{
         $this->asked=$ids;$out=[];
         foreach($ids as $id)if(isset($this->details[$id]))$out[$id]=new OrderModel($this->details[$id]);
@@ -122,6 +129,41 @@ GlobalRegistry::set('user',['shop_id'=>0]);
 $expect(!$service->getRangeBook('2026-12-18','2026-12-25')['available'],'No shop, no orders');
 GlobalRegistry::set('user',['shop_id'=>7,'device_id'=>16]);
 
+// ── La recherche par client et les dernières commandes ──
+$rows=OrderRangeBook::searchRows(array_merge($models,[
+    new OrderModel(['id'=>4900,'pick_up_datetime'=>null,'client'=>$client('Sans date')]),
+    new OrderModel(['id'=>4901,'pick_up_datetime'=>'2026-12-30','order_status'=>'NEW']),
+]));
+$expect(array_column($rows,'id')===[4901,4817,4816,4815,4814,4813,4812],'Search list: last placed first, whatever the pickup day; an order without pickup date is left out');
+$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new'],'Search row without time or client');
+$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up'],'Search row: company name, and nothing more than the panel shows');
+$found=$service->getSearchList('2026-12-18');
+$expect($repository->listRange===[7,'2026-11-18','2027-03-18'],'Search covers the last 30 days and the next 90');
+$expect(count($found??[])===6&&$found[0]['id']===4817,'Search list served');
+$repository->fail=true;
+$expect($service->getSearchList('2026-12-18')===null,'Search list failure distinguished from no order');
+$repository->fail=false;
+GlobalRegistry::set('user',['shop_id'=>0]);
+$expect($service->getSearchList('2026-12-18')===null,'No shop, no search');
+GlobalRegistry::set('user',['shop_id'=>7,'device_id'=>16]);
+
+$api=new class extends ApiClient {
+    public array $asked=[];public array $answer=[];
+    public function __construct(){}
+    public function getMany(array $endpoints,int $concurrency=8):array{$this->asked=$endpoints;return array_map(fn()=>$this->answer,$endpoints);}
+};
+$real=new OrderRepository($api);
+$api->answer=['success'=>true,'data'=>[$orders[0],'garbage'],'error'=>[]];
+$list=$real->getListByShopRange(7,'2026-11-18','2027-03-18');
+$expect(count($list)===1&&$list[0]->getId()===4812,'List rows read, unreadable ones skipped');
+$expect(array_values($api->asked)===['/shops/7/client-orders?date_from=2026-11-18&date_to=2027-03-18'],'One light call, without the order lines');
+$api->answer=['success'=>false,'data'=>[],'error'=>404];
+$expect($real->getListByShopRange(7,'2026-11-18','2027-03-18')===[],'404 = no order in the period, not a failure');
+$api->answer=['success'=>false,'data'=>[],'error'=>500];
+$expect($real->getListByShopRange(7,'2026-11-18','2027-03-18')===null,'500 = failure');
+$api->answer=['success'=>true,'data'=>null,'error'=>[]];
+$expect($real->getListByShopRange(7,'2026-11-18','2027-03-18')===null,'Unreadable answer = failure');
+
 // ── L'écran ──
 $dir=getenv('KITCHEN_ORDERS_FIXTURE_DIR')?:sys_get_temp_dir().'/kitchen-orders';if(!is_dir($dir))mkdir($dir,0777,true);
 $container=require __DIR__.'/../src/core/Container/Container.php';
@@ -152,6 +194,10 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $expect($xpath->query('//h1')->item(0)?->textContent===$i18n['or_title'],'Localized title ('.$lang.')');
     $expect($xpath->query('//*[@id="orViews"]/button')->length===3&&$xpath->query('//*[@id="orViews"]/button[@data-view="hours"]')->item(0)?->textContent===($i18n['or_by_hour']??null),'Three views, by hour included ('.$lang.')');
     $expect(str_contains($i18n['or_hour']??'','{h}')&&isset($i18n['or_no_hour'],$i18n['or_hours_nav']),'Hour texts ('.$lang.')');
+    $find=$xpath->query('//button[@id="orFind" and @aria-expanded="false" and @aria-controls="orFindPanel"]')->item(0);
+    $expect($find!==null&&trim($find->textContent)!=='','Search button ('.$lang.')');
+    $expect($xpath->query('//*[@id="orFindPanel" and @hidden]//input[@type="search"]')->length===1,'Search panel closed at first, with one field ('.$lang.')');
+    $expect(str_contains($i18n['or_last_orders']??'','5')&&isset($i18n['or_loading'],$i18n['or_no_result'],$i18n['or_unavailable']),'Search texts ('.$lang.')');
     if(in_array($lang,['fr','pl'],true))file_put_contents($dir.'/week'.($lang==='fr'?'':'-'.$lang).'.html',$html);
 }
 GlobalRegistry::set('lang_code','fr');
@@ -167,7 +213,14 @@ $expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contain
 $repository->fail=true;
 $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
 $expect(str_contains($html,'or-notice-err')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a notice, no empty screen');
+$expect(str_contains($html,'id="orFind"')&&str_contains($html,'orders-search.js')&&str_contains($html,'id="orI18n"'),'Search still offered when the period could not be loaded');
 file_put_contents($dir.'/unavailable.html',$html);
+$search=function()use($container){ob_start();$container->get(OrderController::class)->search();return json_decode(ob_get_clean(),true);};
+$expect($search()===['available'=>false],'Search answer: failure');
+$repository->fail=false;
+$answer=$search();
+$expect($answer['available']===true&&$answer['today']===date('Y-m-d')&&count($answer['orders'])===6,'Search answer: today and the orders');
+$repository->fail=true;
 $repository->fail=false;$products->fail=true;
 $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
 $fr=json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/fr/orders.json'),true);
@@ -177,4 +230,5 @@ $products->fail=false;
 
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 $expect($dispatcher->dispatch('GET','/orders')[0]===FastRoute\Dispatcher::FOUND,'Registered route /orders');
+$expect($dispatcher->dispatch('GET','/ajax/orders/search')[0]===FastRoute\Dispatcher::FOUND,'Registered route /ajax/orders/search');
 echo "Kitchen orders range: $checks checks PASS\n";

@@ -96,6 +96,26 @@ class OrderController extends Controller
         $json->send();
     }
 
+    /**
+     * Les commandes pour le panneau « Rechercher », lues à son ouverture.
+     *
+     * GET /ajax/orders/search
+     *
+     * Toute la liste d'un coup : les 5 dernières commandes passées et la
+     * recherche par nom se font dans la page, sans appel à chaque lettre.
+     */
+    #[Route('GET', '/ajax/orders/search')]
+    public function search(): void
+    {
+        $today = date('Y-m-d');
+        $orders = $this->orderService->getSearchList($today);
+
+        $json = $orders === null
+            ? $this->json(['available' => false], 502)
+            : $this->json(['available' => true, 'today' => $today, 'orders' => $orders]);
+        $json->send();
+    }
+
     #[Route('GET', '/orders/new')]
     public function newOrder(): void
     {
