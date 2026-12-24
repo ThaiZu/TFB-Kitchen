@@ -23,6 +23,19 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    const annotated = page.locator('.or-ord').filter({hasText:'Sac papier <b>test</b>'});
    assert.equal(await annotated.count(),1);
    assert.ok((await annotated.innerText()).includes('Sans <i>sucre</i>'));
+   // La remarque de la commande se lit sous l'heure et le client, jamais dans la liste des articles.
+   const remark=await annotated.evaluate(e=>{const box=s=>{const r=e.querySelector(s).getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
+    const ul=e.querySelector('ul');ul.insertAdjacentHTML('beforeend','<li>x</li>'.repeat(12));
+    const out={text:e.querySelector('.or-com').textContent,inList:ul.textContent.includes('Sac papier'),com:box('.or-com'),t:box('.or-t'),who:box('.or-who'),ul:box('ul')};
+    [...ul.children].slice(-12).forEach(li=>li.remove());return out;});
+   assert.equal(remark.text.trim(),'Sac papier <b>test</b>');assert.equal(remark.inList,false);checks+=2;
+   assert.ok(Math.abs(remark.com.l-remark.t.l)<=1,'Remark starts under the time');checks++;
+   assert.ok(remark.com.t>=remark.who.b&&remark.com.t-remark.who.b<=12,'Remark right under the client, even with a long list: '+JSON.stringify(remark));checks++;
+   assert.ok(mobile?remark.com.b<=remark.ul.t:remark.com.r<=remark.ul.l&&Math.abs(remark.ul.t-remark.t.t)<=1,'Remark never touches the items: '+JSON.stringify(remark));checks++;
+   assert.equal(await page.locator('.or-com').count(),1,'No remark, no empty line');checks++;
+   const iconGap=await annotated.locator('.or-com').evaluate(e=>{const s=e.querySelector('span'),old=s.textContent;s.textContent='Bien cuit, merci de couper en tranches fines '.repeat(4);
+    const i=e.querySelector('i'),out=s.getBoundingClientRect().left-i.getBoundingClientRect().left-parseFloat(getComputedStyle(i).fontSize);s.textContent=old;return out;});
+   assert.ok(iconGap>=7,'Long remark: the icon keeps its distance, got '+iconGap);checks++;
 
    // Sans filtre : toutes les commandes, les 8 jours, le compte des commandes non lues.
    assert.equal(await cards(),5);assert.equal(await page.locator('.or-dt').count(),8);assert.equal(await page.locator('.or-day').count(),8);checks+=3;

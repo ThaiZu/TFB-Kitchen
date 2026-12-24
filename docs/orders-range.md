@@ -19,6 +19,8 @@ validée : `docs/maquettes/commandes-periode.html`.
   jusqu'au jour et y met le focus. Une commande apparaît si au moins une de ses
   lignes correspond aux filtres ; seules ces lignes sont listées, les autres sont
   résumées (« + 2 autres articles »). Les jours sans commande restent visibles.
+  La remarque de la commande se lit sous l'heure et le client, pas dans la liste
+  des articles ; la consigne d'un article reste à côté de cet article.
 - **Web, Comptoir ou Livraison** : un mot sous le statut de chaque commande, ici
   et dans « Rechercher » ; un camion abricot pour une livraison. Une commande web
   à livrer est « Livraison ». Rien ne s'affiche tant que l'API ne donne pas
