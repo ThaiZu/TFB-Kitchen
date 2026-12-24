@@ -132,6 +132,12 @@
 .or-ord ul{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:15px}
 .or-ord li b{display:inline-block;min-width:40px;font-weight:600;font-variant-numeric:tabular-nums}
 .or-ord li.or-more{color:var(--or-muted);font-size:14px}
+/* la remarque de la commande : une vignette abricot sous l'heure et le client, à gauche des articles */
+.or-ord-com{grid-template-rows:auto 1fr;row-gap:8px}
+.or-com{grid-area:2 / 1 / auto / 3;justify-self:start;display:flex;gap:8px;padding:6px 10px;border-radius:8px;background:var(--or-abricot-soft);color:var(--or-on-abricot);font-size:15px}
+.or-com i{flex:none}
+.or-ord-com ul{grid-area:1 / 3 / 3 / auto}
+.or-ord-com .or-side{grid-area:1 / 4 / 3 / auto}
 .or-st{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;justify-self:end;text-align:right}
 .or-st-new,.or-st-picked_up,.or-st-unknown{color:var(--or-muted)}
 .or-st-in_production{color:var(--or-ambre)}
@@ -207,7 +213,8 @@
   .or-side{display:contents}
   .or-fr .or-side{display:grid}
   .or-ord .or-st{grid-column:2;grid-row:1;align-self:center}
-  .or-who,.or-ord ul{grid-column:1 / -1}
+  .or-ord-com{grid-template-rows:none}
+  .or-who,.or-com,.or-ord ul{grid-area:auto / 1 / auto / -1}
   /* l'origine partage la ligne du nom du client, dans une colonne à sa largeur */
   .or-ord-from{grid-template-columns:auto minmax(0,1fr) auto}
   .or-ord-from .or-st{grid-column:2 / -1}
