@@ -271,10 +271,10 @@ function order() {
     let onShow = null, onList = [];
     // Ce qui ne se vend pas en ce moment passe après, mais reste possible pour une autre date.
     const late = p => p.price === null ? 2 : p.on === false ? 1 : 0;
-    const shelves = () => { const M = new Map(); S.products.forEach(p => { if (!M.has(p.cat)) M.set(p.cat, []); M.get(p.cat).push(p); }); return [...M].map(([name, L]) => ({name, n: L.length, late: Math.min(...L.map(late)), image: (L.find(p => p.image && !late(p)) || L.find(p => p.image))?.image, draw: L[0].draw})).sort((a, b) => a.late - b.late || !a.image - !b.image || a.name.localeCompare(b.name, lang)); };
+    const shelves = () => { const M = new Map(); S.products.forEach(p => { if (!M.has(p.cat)) M.set(p.cat, []); M.get(p.cat).push(p); }); return [...M].map(([name, L]) => ({name, late: Math.min(...L.map(late)), image: (L.find(p => p.image && !late(p)) || L.find(p => p.image))?.image, draw: L[0].draw})).sort((a, b) => a.late - b.late || !a.image - !b.image || a.name.localeCompare(b.name, lang)); };
     const goods = () => {
         onShow = null; onList = [];
-        if (!N.find.trim() && N.cat === null) return `<h2 tabindex="-1">${esc(t('c_shelves'))}</h2><div class="vt-tiles">${shelves().map(s => `<button type="button" class="or-card vt-shelf" data-cat="${esc(s.name)}">${face(s.image, s.draw)}<strong>${esc(s.name || t('c_others'))}</strong><small>${esc(t(s.n > 1 ? 'c_products' : 'c_product', s.n))}</small></button>`).join('')}</div>`;
+        if (!N.find.trim() && N.cat === null) return `<h2 tabindex="-1">${esc(t('c_shelves'))}</h2><div class="vt-tiles">${shelves().map(s => `<button type="button" class="or-card vt-shelf" data-cat="${esc(s.name)}">${face(s.image, s.draw)}<strong>${esc(s.name || t('c_others'))}</strong></button>`).join('')}</div>`;
         const L = S.products.filter(p => N.find.trim() ? finds(p.name + ' ' + p.base + ' ' + p.cat, N.find) : p.cat === N.cat).sort((a, b) => late(a) - late(b));
         onShow = shown(L) || null; onList = L.map(p => p.id);
         // En promotion d'abord. L'ordre ne dépend pas de la commande : rien ne bouge sous le doigt.

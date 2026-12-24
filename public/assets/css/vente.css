@@ -131,7 +131,7 @@
 :is(html:has(#vente),#vente *,#venteDrawer *)::-webkit-scrollbar-button{display:none}
 @supports not selector(::-webkit-scrollbar){:is(html:has(#vente),#vente *,#venteDrawer *){scrollbar-width:thin;scrollbar-color:#8D1D2C transparent}}
 /* Commande : le nom, le prix, la quantité, chacun à sa taille. Une case garde sa hauteur avec ou sans quantité. */
-.vt-order :is(.vt-shelf,.vt-add) strong{font-size:17px;font-weight:400;line-height:1.25}.vt .vt-shelf small{margin-top:2px;font-size:15px}.vt .vt-order .vt-shelfbar h2{font-size:26px;line-height:1.1}
+.vt-order :is(.vt-shelf,.vt-add) strong{font-size:17px;font-weight:400;line-height:1.25}.vt .vt-order .vt-shelfbar h2{font-size:26px;line-height:1.1}
 .vt-buy{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-top:auto}.vt-buy b{font-size:18px;font-weight:400;white-space:nowrap}.vt-buy b.vt-out{font-size:15px;white-space:normal}
 .vt-buy i{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:#F6E6E8;color:var(--or-ruby);font-size:26px;font-style:normal;font-weight:400;line-height:1}
 .vt-add strong{margin-bottom:8px}.vt-prod .vt-step{margin-top:0}
