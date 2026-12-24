@@ -44,6 +44,13 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','19px',''],'Apricot truck on deliveries only');checks++;
    for(const id of [4812,4813,4814]){const f=from[id];assert.ok(f.size>=13&&f.plain&&f.right&&f.under&&f.clear,'Origin of '+id+': '+JSON.stringify(f));checks++;}
    for(const id of mobile?[4812,4814]:[4812,4813,4814]){assert.equal(from[id].grows,0,'The row does not grow: '+id);checks++;}
+   const label=id=>page.locator(`.or-ord[href$="/orders/${id}"]`).getAttribute('aria-label');
+   assert.match(await label(4813),/, Livraison$/,'Origin read aloud too');assert.match(await label(4815),/16:00$/,'No origin: same label as before');checks+=2;
+   // Texte agrandi sur le téléphone : la mention ne touche jamais le nom du client.
+   const gap=await page.locator('.or-ord[href$="/orders/4813"]').evaluate(e=>{const f=e.querySelector('.or-from'),n=e.querySelector('.or-who strong'),old=n.textContent;
+    f.style.fontSize='22px';n.style.fontSize='26px';n.textContent='Hôtel du Parc Vandenbroucke';const g=document.createRange();g.selectNodeContents(n);
+    const out=Math.round(f.getBoundingClientRect().left-Math.max(...[...g.getClientRects()].map(r=>r.right)));f.style.fontSize=n.style.fontSize='';n.textContent=old;return out;});
+   assert.ok(gap>=8,'Enlarged text: name and origin stay apart, got '+gap);checks++;
    // Les vignettes d'une rangée ont la même largeur.
    const widths=await page.locator('#orKpis .or-kpi').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().width)));
    assert.equal(new Set(widths).size,1);checks++;

@@ -208,10 +208,11 @@
   .or-fr .or-side{display:grid}
   .or-ord .or-st{grid-column:2;grid-row:1;align-self:center}
   .or-who,.or-ord ul{grid-column:1 / -1}
-  /* l'origine partage la ligne du nom du client */
-  .or-ord .or-who{grid-row:2}
-  .or-ord .or-from{grid-column:2;grid-row:2;justify-self:end;align-self:start;line-height:24px}
-  .or-ord-from .or-who strong{padding-right:104px}
+  /* l'origine partage la ligne du nom du client, dans une colonne à sa largeur */
+  .or-ord-from{grid-template-columns:auto minmax(0,1fr) auto}
+  .or-ord-from .or-st{grid-column:2 / -1}
+  .or-ord-from .or-who{grid-area:2 / 1 / auto / 3}
+  .or-ord-from .or-from{grid-area:2 / 3;justify-self:end;align-self:start;line-height:24px}
   .or-matrix tr>:first-child{min-width:150px;padding-left:12px}
   .or-views button{font-size:14px;padding:0 4px}
   .or-hour{grid-template-columns:minmax(0,1fr);gap:0;padding:12px 16px 4px}
