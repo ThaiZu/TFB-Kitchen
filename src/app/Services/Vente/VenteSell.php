@@ -60,8 +60,19 @@ final class VenteSell
         for ($turn = 0; $turn < 4 && count($found) < 4; $turn++) {
             foreach ($groups as $group) if (isset($group[$turn]) && count($found) < 4
                 // Une seule sans photo.
-                && ($group[$turn]['image'] !== null || !in_array(null, array_column($found, 'image'), true))) $found[$group[$turn]['id']] ??= array_intersect_key($group[$turn], array_flip(['id', 'name', 'price', 'image']));
+                && ($group[$turn]['image'] !== null || !in_array(null, array_column($found, 'image'), true))) $found[$group[$turn]['id']] ??= array_intersect_key($group[$turn], array_flip(['id', 'name', 'price', 'image', 'draw']));
         }
         return array_values($found);
+    }
+
+    /** Le dessin du webshop pour un rayon (public/assets/images/vente), d'après son nom de base français. */
+    public static function drawing(string $shelf): ?string
+    {
+        foreach (['boissons chaudes' => 'bc.png', 'boisson' => 'bf.png', 'glace' => 'ice.png', 'quiche' => 'quiches.png', 'viennois' => 'viennoiserie.png', 'cougnou|petite boulangerie' => 'pb.png',
+            'pain tradition' => 'bt.png', '\bpain' => 'pains.png', 'boulang|galette' => 'boulangerie.png', 'plateau sandwich' => 'ps.png', 'sandwi|wrap|snack' => 'sandwiches.png', 'salade' => 'salads.png',
+            'fromage' => 'pf.png', 'cookie' => 'cookie.png', 'biscuit|financier|choco' => 'biscuiterie.png', 'tarte|tartiss|tartocake|cro[uû]te' => 'tartes.png', 'individuel|mignardise|dessert' => 'p1.png',
+            'p[aâ]tiss|cake|entremet|b[uû]che' => 'patisserie.png', 'soupe|\bplat|traiteur' => 'traiteur.svg', '[eé]picerie' => 'epicerie.svg', 'no[eë]l' => 'noel.png', 'valentin' => 'saint-valentin.png',
+            'f[eê]te' => 'fetes-occasions.svg', 'bundle' => 'bundle-promotion.svg', 'b\.?2\.?b' => 'b-2-b.svg'] as $pattern => $file) if (preg_match("/$pattern/iu", $shelf)) return $file;
+        return null;
     }
 }

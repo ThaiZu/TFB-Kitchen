@@ -131,4 +131,8 @@ $ok($svc::onSale(['sold' => 'now'] + $list[0], '2026-12-23') && !$svc::onSale(['
 $ok($svc::allergenCodes("Céréales contenant du gluten, Œufs, Lait, Fruits à coque, Arachides, Graines de sésame, Poisson, Moutarde, Soja") === ['cereals_gluten', 'eggs', 'milk', 'nuts', 'peanuts', 'sesame_seeds', 'fish', 'mustard', 'soybeans']
     && $svc::allergenCodes("Glutenhoudende granen, Eieren, Melk, Noten, Pinda's, Sesamzaad, Vis, Mosterd, Soja") === ['cereals_gluten', 'eggs', 'milk', 'nuts', 'peanuts', 'sesame_seeds', 'fish', 'mustard', 'soybeans'], 'allergènes par leur nom');
 $ok($svc::allergenCodes('Lait, Truc inconnu') === ['milk', 'Truc inconnu'] && $svc::allergenCodes('') === [], 'un nom inconnu reste écrit');
+foreach (['Tartes – Ø 28 cm' => 'tartes.png', 'Tarte Fruits Frais' => 'tartes.png', 'Croutes Fruits Frais' => 'tartes.png', 'Boissons chaudes' => 'bc.png', 'Boissons froides' => 'bf.png', 'Plateau Sandwich' => 'ps.png', 'Plat Prepare - Chaud' => 'traiteur.svg', 'Petite Boulangerie' => 'pb.png', 'Pâtisserie individuelle' => 'p1.png', 'Épicerie' => 'epicerie.svg', 'B.2.B - Cartons' => 'b-2-b.svg'] as $shelf => $file) $ok($sell::drawing($shelf) === $file, "dessin de $shelf");
+$ok($sell::drawing('Autre') === null, 'rayon sans dessin');
+preg_match_all("/=> '([a-z0-9-]+\\.(?:png|svg))'/", file_get_contents(__DIR__ . '/../src/app/Services/Vente/VenteSell.php'), $files);
+foreach ($files[1] as $file) $ok(is_file(__DIR__ . "/../public/assets/images/vente/$file"), "fichier $file");
 echo "Vente : $n vérifications OK\n";

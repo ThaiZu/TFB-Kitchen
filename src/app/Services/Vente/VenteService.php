@@ -208,7 +208,7 @@ class VenteService
         return [
             'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
             'cat' => (string)($row['category_name'] ?? ''), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
-            'image' => is_string($image) && $image !== '' ? $image : null,
+            'image' => is_string($image) && $image !== '' ? $image : null, 'draw' => VenteSell::drawing($shelf),
             // null = pas rempli. Ne jamais le changer en liste vide.
             'al' => $codes ?: null,
             'ing' => trim((string)($row['webshop']['ingredients'] ?? $row['label_ingredients'] ?? '')),
@@ -230,7 +230,7 @@ class VenteService
         $here = array_values(array_filter($catalog, static fn($p) => self::onSale($p, $today)));
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
-            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'shelf', 'price', 'image', 'al', 'menu', 'bundle']))
+            return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'shelf', 'price', 'image', 'draw', 'al', 'menu', 'bundle']))
                 + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($here, $p, $today)]
                 + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];

@@ -22,7 +22,7 @@
 .vt-out{color:var(--or-ruby);font-weight:600}.vt small.vt-low{color:var(--or-ambre);font-weight:600}.vt small.vt-ok{color:var(--or-vert);font-weight:600}
 .vt-err{margin:10px 0 0;color:var(--or-ruby);font-weight:600;font-size:15px}.vt-err a{color:inherit;text-decoration:underline}
 .vt-al{display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));gap:8px}@media(max-width:900px){.vt-al{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.vt-ai{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.vt-ai .f{fill:currentColor;fill-opacity:.14}.vt-ai .n{stroke:none}.vt-als{display:flex;flex-wrap:wrap;gap:6px 14px}.vt-als>span{display:inline-flex;align-items:center;gap:5px;font-weight:600}.vt-als .vt-ai{color:var(--or-ruby)}
+.vt-ai{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.vt-als{display:flex;flex-wrap:wrap;gap:6px 14px}.vt-als>span{display:inline-flex;align-items:center;gap:5px;font-weight:600}.vt-als .vt-ai{color:var(--or-ruby)}
 .vt-al button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:96px;padding:8px 6px;border-radius:8px;border:1px solid var(--or-line2);background:#fff;color:var(--or-ink);font-size:15px;font-weight:600;line-height:1.15}
 .vt-al .vt-ai{width:40px;height:40px;stroke-width:1.5;color:var(--or-ruby)}.vt-al [aria-pressed=true] .vt-ai{color:#fff}
 .vt-al [aria-pressed=true],.vt-hours [aria-pressed=true]{background:var(--or-ruby);border-color:var(--or-ruby);color:#fff}
@@ -120,6 +120,8 @@
 /* Les quatre temps d'une vente, puis ce qu'on propose avec. */
 .vt-sell{margin:20px 0}.vt .vt-sell>h2{font-size:24px;margin-bottom:10px}
 .vt-steps,.vt-withs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vt-steps>:last-child:nth-child(odd){grid-column:1/-1}.vt-steps>div{padding:16px}.vt .vt-steps h3{margin:0 0 8px;color:var(--or-ruby);font-size:17px}.vt-steps p{margin:0;font-size:20px;line-height:1.35}.vt-steps p+p{margin-top:10px}
-.vt-withs{grid-template-columns:repeat(4,minmax(0,1fr))}.vt-withs a{text-decoration:none}.vt-withs .vt-pic{aspect-ratio:1;color:var(--or-ruby,#8D1D2C)}.vt-withs .vt-pic svg{display:block;width:50%;height:100%;margin:auto}.vt-withs strong{font-size:17px;line-height:1.25}.vt-withs b{margin-top:auto;padding-top:4px}
+.vt-withs{grid-template-columns:repeat(4,minmax(0,1fr))}.vt-withs a{text-decoration:none}.vt-withs .vt-pic{aspect-ratio:1;color:var(--or-ruby,#8D1D2C)}.vt-withs strong{font-size:17px;line-height:1.25}.vt-withs b{margin-top:auto;padding-top:4px}
 @media(max-width:560px){.vt-steps{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.vt-withs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Le dessin du rayon à la place d'une photo qui manque. */
+.vt :is(.vt-thumb,.vt-pic,.vt-face)[style]:not(:has(img)){position:relative;background:#F1EAE1}.vt :is(.vt-thumb,.vt-pic,.vt-face)[style]:not(:has(img))::before{content:'';position:absolute;inset:11%;background:#4A2C22;-webkit-mask:var(--d) center/contain no-repeat;mask:var(--d) center/contain no-repeat}

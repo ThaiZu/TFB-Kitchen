@@ -56,7 +56,7 @@ class VenteController extends Controller
         // Un produit d'une prochaine période se commande déjà ; un produit que ce magasin ne vend pas, non.
         if ($products !== null) $products = array_values(array_filter($products, static fn($p) => $p['sold'] !== 'no'));
         $today = $this->today();
-        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al', 'image']);
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'al', 'image', 'draw']);
         // null = période pas remplie : on n'en conclut rien.
         $on = static fn($p) => ($rows = VenteOffers::periods($p['periods'] ?? [], $today)) ? in_array(true, array_column($rows, 'on'), true) : null;
         $this->page('order', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep) + ['on' => $on($p)], $products)]);
@@ -77,7 +77,7 @@ class VenteController extends Controller
         $today = $this->today();
         $products = $this->vente->catalog(',availability_periods', true);
         if ($products !== null) $products = array_values(array_filter($products, static fn($p) => VenteService::onSale($p, $today)));
-        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'image', 'menu', 'bundle']);
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'image', 'draw', 'menu', 'bundle']);
         $this->page('products', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep)
             + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)], $products)]);
     }
