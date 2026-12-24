@@ -66,7 +66,7 @@ class VenteController extends Controller
     {
         $this->speak();
         $products = $this->vente->catalog();
-        $keep = array_flip(['id', 'name', 'base', 'cat', 'al', 'ing', 'menu']);
+        $keep = array_flip(['id', 'name', 'base', 'cat', 'al', 'ing', 'menu', 'bundle']);
         $this->page('allergens', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep), $products)]);
     }
 

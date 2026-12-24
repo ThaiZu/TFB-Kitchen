@@ -154,7 +154,8 @@
   "v_w_weight": "Les produits au poids s’encodent en Production.",
   "v_w_partial": "Le stock n’a pas pu être rechargé. Ce qui reste dans ta liste n’est pas encore enregistré.",
   "v_orders_stale": "La liste ne se met plus à jour. Dernière version : {n}.",
-  "v_order_twice": "Une commande identique existe déjà : même client, même heure. Touche encore une fois pour en faire une deuxième.",
+  "v_order_twice": "Une commande identique existe déjà : même client, même heure.",
+  "v_order_second": "En faire une deuxième",
   "v_e_left": "Des articles jetés ne sont pas encore encodés : {n}. Ils restent dans la liste de cette tablette.",
   "v_p_comp": "Composition",
   "v_p_no_comp": "Composition pas remplie. Demande au responsable avant de répondre au client.",
@@ -304,5 +305,6 @@
   "v_w_do_reason": "Motif : {n}",
   "v_w_do_note": "Pourquoi : {n}",
   "v_w_do_photo": "Photo : {n}",
-  "v_c_not_here": "Ce produit ne se vend pas dans ce magasin."
+  "v_c_not_here": "Ce produit ne se vend pas dans ce magasin.",
+  "v_c_not_added": "Le nouveau client n’est pas encore ajouté."
 }

@@ -6,6 +6,9 @@ const ROOT = host.dataset.root, body = document.getElementById('venteBody'), dra
 const S = JSON.parse(document.getElementById('venteSeed').textContent), T = JSON.parse(document.getElementById('venteText').textContent);
 const lang = document.documentElement.lang || 'fr';
 const $ = id => document.getElementById(id);
+// La barre du haut passe parfois sur deux lignes : la recherche se colle dessous, pas derrière.
+const topbar = document.querySelector('.app-topbar');
+if (topbar && window.ResizeObserver) new ResizeObserver(() => body.style.setProperty('--app-topbar-height', topbar.offsetHeight + 'px')).observe(topbar);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const t = (k, n) => (T['v_' + k] ?? '').replace('{n}', n ?? '');
 const flat = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase();
@@ -37,10 +40,12 @@ const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDa
 const shiftNeeded = () => window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));
 document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
 
-async function call(path, data) {
+async function call(path, data, limit) {
+    const stop = limit && new AbortController();
+    if (stop) setTimeout(() => stop.abort(), limit);
     try {
         const r = await fetch(ROOT + path, {method: data === undefined ? 'GET' : 'POST', credentials: 'same-origin',
-            headers: {'X-Requested-With': 'XMLHttpRequest', ...(data === undefined ? {} : {'Content-Type': 'application/json'})}, body: data === undefined ? undefined : JSON.stringify(data)});
+            headers: {'X-Requested-With': 'XMLHttpRequest', ...(data === undefined ? {} : {'Content-Type': 'application/json'})}, body: data === undefined ? undefined : JSON.stringify(data), signal: stop?.signal});
         const json = await r.json();
         return {status: r.status, ok: r.ok && json.success === true, ...json};
     } catch (_) { return {status: 0, ok: false}; }
@@ -185,7 +190,7 @@ function allergens() {
         $('aHelp').textContent = help && t(help); $('aHelp').hidden = !help; $('aHelp').className = on ? 'vt-warn' : 'vt-lead';
         const every = asked || !on, L = every ? rows : rows.filter(p => side(p) === V.side);
         const ask = k => `<em class="vt-low">${esc(t(k))}, ${esc(t('al_ask'))}</em>`, what = p => !p.al ? ask('al_empty') : on ? hits(p).length ? allergenList(hits(p), t('al_contains')) : ask('al_check') : p.al.length ? allergenList(p.al, t('al_contains')) : ask('al_check');
-        const row = p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc([p.cat, p.menu && t('al_menu_short')].filter(Boolean).join(' · '))}</small></span>${every ? `<span>${what(p)}</span>` : on && V.side === 'with' && V.pick.size > 1 ? `<span>${allergenList(hits(p))}</span>` : ''}</button>`;
+        const row = p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc([p.cat, (p.menu || p.bundle) && t('al_menu_short')].filter(Boolean).join(' · '))}</small></span>${every ? `<span>${what(p)}</span>` : on && V.side === 'with' && V.pick.size > 1 ? `<span>${allergenList(hits(p))}</span>` : ''}</button>`;
         $('aList').innerHTML = `<div class="or-card ${every ? 'vt-list' : 'vt-two'}">${L.map(row).join('') || emptyRow(t('none'))}</div>`;
     }
     $('aPick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; V.pick.has(a) ? V.pick.delete(a) : V.pick.add(a); b.setAttribute('aria-pressed', String(V.pick.has(a))); if (V.pick.size === 1) V.side = 'with'; draw(); };
@@ -194,7 +199,7 @@ function allergens() {
     $('aList').onclick = e => {
         const b = e.target.closest('[data-p]'); if (!b) return;
         const p = S.products.find(x => x.id === +b.dataset.p);
-        drawer(p.name, p.cat, `${p.al ? allergenList(p.al, t('al_contains')) : notice(t('al_none'), 'or-notice-err')}${p.menu ? notice(t('al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(!p.al ? 'al_empty_help' : V.pick.size && !hits(p).length ? 'al_check_help' : 'p_al_help'))}`,
+        drawer(p.name, p.cat, `${p.al ? allergenList(p.al, t('al_contains')) : notice(t('al_none'), 'or-notice-err')}${p.menu || p.bundle ? notice(t(p.bundle ? 'al_menu' : 'p_al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(!p.al ? 'al_empty_help' : V.pick.size && !hits(p).length ? 'al_check_help' : 'p_al_help'))}`,
             `<a class="or-btn" href="${ROOT}/vente/products/${p.id}">${esc(t('open_sheet'))}</a>`, b);
     };
     draw();
@@ -257,9 +262,11 @@ function order() {
     { const wanted = new URLSearchParams(location.search).get('product'), from = byId.get(+wanted);
         missed = !!wanted && from?.price == null;
         if (location.search) history.replaceState(history.state, '', location.pathname);
-        if (from?.price != null && !N.sending) { const k = String(from.id); N.q.set(k, Math.min(999, (N.q.get(k) || 0) + 1)); N.cat = from.cat; N.kind = 'whole'; N.step = N.client ? 1 : 0; } }
+        // Une commande attend encore sa réponse : le produit ira dans la suivante.
+        if (from?.price != null && N.sending) N.next = from.id;
+        else if (from?.price != null) { const k = String(from.id); N.q.set(k, Math.min(999, (N.q.get(k) || 0) + 1)); N.cat = from.cat; N.kind = 'whole'; N.step = N.client ? 1 : 0; } }
     // « sent » : la commande est partie sans réponse claire. Après un retour, elle ne repart pas toute seule.
-    const stash = () => keepDraft('order', !N.done && (N.client || N.q.size) ? {step: N.step, client: N.client, q: [...N.q], parts: Object.fromEntries(Object.entries(N.parts).filter(([k]) => N.q.has(k))), date: N.date, time: N.time, note: N.note, cat: N.cat, sent: N.sending} : null);
+    const stash = () => keepDraft('order', !N.done && (N.client || N.q.size || N.fields) ? {step: N.step, client: N.client, who: N.who, fields: N.fields, q: [...N.q], parts: Object.fromEntries(Object.entries(N.parts).filter(([k]) => N.q.has(k))), date: N.date, time: N.time, note: N.note, cat: N.cat, sent: N.sending} : null);
     addEventListener('pagehide', stash);
     document.addEventListener('visibilitychange', stash);
     addEventListener('beforeunload', e => { if (N.sending && !N.unknown && !N.done) e.preventDefault(); });
@@ -390,7 +397,7 @@ function order() {
             calmly(() => { paint(); refresh(); });
         }, again ? 0 : 300);
     }
-    const change = (k, q) => { q > 0 ? N.q.set(k, Math.min(999, q)) : N.q.delete(k); N.again = false; if (!N.q.size) { N.unsure = false; if (N.step === 2) { N.step = 1; return draw(true); } } paint(); refresh(); ask(); };
+    const change = (k, q) => { q > 0 ? N.q.set(k, Math.min(999, q)) : N.q.delete(k); changed(); if (!N.q.size) { N.unsure = false; if (N.step === 2) { N.step = 1; return draw(true); } } paint(); refresh(); ask(); };
     // La commande apparaît avec le premier rayon ouvert : les cases gardent leur place quand on ajoute un article.
     const refresh = () => { const box = $('nTicket'); if (!box) return;
         $('nStep').inert = N.step === 2 && N.sending;
@@ -405,11 +412,14 @@ function order() {
         $('nForm').innerHTML = on ? form() : `<button type="button" class="vt-text vt-wide" id="nAdd">${PLUS}${esc(t('new_client'))}</button>`;
     }
     const warn = () => { tell(t('order_unknown')); $('nMsg').insertAdjacentHTML('beforeend', `<a class="or-btn or-btn-p vt-wide" href="${ROOT}/orders?from=${N.date}&to=${N.date}">${esc(t('order_check'))}</a><button type="button" class="or-btn vt-wide" id="nAgain">${esc(t('order_again'))}</button>`); };
+    // Une commande identique existe : la deuxième a son propre bouton, loin de « Enregistrer ».
+    const twice = () => { tell(t('order_twice')); $('nMsg').insertAdjacentHTML('beforeend', `<button type="button" class="or-btn vt-wide" id="nTwice">${esc(t('order_second'))}</button>`); N.since = Date.now(); };
+    const changed = () => { if ($('nTwice')) { $('nTwice').remove(); $('nMsg').hidden = true; } };
     const tell = text => { const m = $('nMsg'); m.textContent = text; m.hidden = false; m.scrollIntoView({block: 'center'}); };
     // La page reste parfois ouverte toute la nuit : « Demain » doit rester demain.
     const born = new Date().toDateString(), stale = () => { if (N.sending || new Date().toDateString() === born) return false; N.done = true; stash(); location.reload(); return true; };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) stale(); });
-    const choose = c => { N.again = false; N.client = c; N.step = N.q.size && N.time ? 2 : 1; N.who = ''; N.fields = null; };
+    const choose = c => { N.client = c; N.step = N.q.size && N.time ? 2 : 1; N.who = ''; N.fields = null; };
     let timer, turn = 0;
     async function lookup() {
         const q = N.who.trim(), box = $('nFound'), mine = ++turn;
@@ -428,7 +438,7 @@ function order() {
         if (id === 'nWho') { N.who = e.target.value; clearTimeout(timer); timer = setTimeout(lookup, 350); }
         else if (id === 'nFind') { N.find = e.target.value; fill(); }
         else if (e.target.closest('#nNew')) { const d = Object.fromEntries(new FormData($('nNew'))); N.fields = Object.values(d).some(v => v.trim()) ? d : null; }
-        else if (id === 'nNote') { N.note = e.target.value; N.again = false; }
+        else if (id === 'nNote') { N.note = e.target.value; changed(); }
     });
     const LAST = addDays(S.today, 730);
     body.addEventListener('change', e => {
@@ -436,19 +446,20 @@ function order() {
         if (id === 'nDay' && value >= S.today && value <= LAST) setDay(value);
         else if (id === 'nTime' && value) setHour(value);
     });
-    const setDay = d => { N.again = false; N.since = 0; N.date = d; if (N.time && gone(N.time)) N.time = ''; $('nMsg').hidden = true; marks(); refresh(); ask(); };
+    const setDay = d => { changed(); N.since = 0; N.date = d; if (N.time && gone(N.time)) N.time = ''; $('nMsg').hidden = true; marks(); refresh(); ask(); };
     // Une heure déjà passée est refusée tout de suite, pas à l'enregistrement.
-    const setHour = h => { N.again = false; N.since = 0; N.time = gone(h) ? '' : h; marks(); refresh(); if (N.time) $('nMsg').hidden = true; else tell(t('order_when')); };
+    const setHour = h => { changed(); N.since = 0; N.time = gone(h) ? '' : h; marks(); refresh(); if (N.time) $('nMsg').hidden = true; else tell(t('order_when')); };
     body.addEventListener('submit', async e => {
         e.preventDefault();
         if (locked() || N.saving) return;
         const f = e.target, err = $('nErr'), b = f.querySelector('[type=submit]'), d = Object.fromEntries(new FormData(f));
         if (!d.last.trim() || d.phone.replace(/\D/g, '').length < 8) { err.textContent = t('client_bad'); err.hidden = false; return; }
-        // Tant que la réponse n'est pas là, on ne change pas d'étape : la commande resterait sur l'ancien client.
-        b.disabled = N.saving = true;
-        const r = await call('/ajax/vente/clients', d);
-        b.disabled = N.saving = false;
-        if (!r.ok) { err.textContent = t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'); err.hidden = false; return; }
+        // Tant que la réponse n'est pas là, rien d'autre ne se touche : la commande resterait sur l'ancien client.
+        const hold = on => { N.saving = on; [...f.closest('.vt-solo').children].forEach(x => { x.inert = on; }); b.textContent = t(on ? 'w_saving' : 'add_client'); };
+        N.fields = d; err.hidden = true; hold(true);
+        const r = await call('/ajax/vente/clients', d, 25000);
+        hold(false);
+        if (!r.ok) { b.focus({preventScroll: true}); err.textContent = t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'); err.hidden = false; return; }
         choose(r.client);
         if (r.existing) snack(true, t('client_known', r.client.name));
         draw(true);
@@ -456,10 +467,9 @@ function order() {
     body.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b || N.saving) return;
         if (locked() && !b.closest('#nSteps') && b.id !== 'nAgain' && b.id !== 'nNext') return;
-        if (b.dataset.d) N.again = false;
         if (b.dataset.client) { choose(JSON.parse(b.dataset.client)); draw(true); }
         else if (b.id === 'nAdd') { clearTimeout(timer); turn++; open(true); $('nNew').querySelector('input[value=""]')?.focus(); }
-        else if (b.dataset.cat !== undefined || b.id === 'nShelves') { N.cat = b.dataset.cat ?? null; N.kind = null; N.find = $('nFind').value = ''; fill(); scrollTo(0, 0); $('nRows').querySelector('h2').focus({preventScroll: true}); }
+        else if (b.dataset.cat !== undefined || b.id === 'nShelves') { N.cat = b.dataset.cat ?? null; N.kind = null; N.find = $('nFind').value = ''; if (!N.asked) promos(); fill(); scrollTo(0, 0); $('nRows').querySelector('h2').focus({preventScroll: true}); }
         else if (b.closest('#nKind')) { N.kind = b.dataset.k; fill(); body.querySelector(`#nKind [data-k="${N.kind}"]`).focus({preventScroll: true}); }
         else if (b.dataset.day) setDay(b.dataset.day);
         else if (b.dataset.h) setHour(b.dataset.h);
@@ -474,22 +484,26 @@ function order() {
         else if (b.dataset.fill) { change(b.dataset.fill, (N.q.get(b.dataset.fill) || 0) + +b.dataset.n); $('nNext').focus({preventScroll: true}); }
         else if (b.dataset.gift) { const r = N.rules.find(x => x.id === +b.dataset.gift), p = state(r).get.filter(k => gains(r, k)).map(item)[0]; if (!p) return; N.step = 1; N.find = ''; N.cat = p.cat; N.kind = N.parts[p.key]?.type || 'whole'; draw(true); }
         else if (b.id === 'nPrice') { if (!N.rules.length) promos(); ask(true); }
-        else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t('order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(true); }
-        // Un double appui sur « Continuer » n'enregistre pas : le bouton suivant est au même endroit.
-        else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; N.since = Date.now(); draw(true); } else if (!(Date.now() - N.since < 700)) save(); }
-        else if (b.id === 'nAgain') { N.done = true; stash(); location.reload(); }
+        else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t(N.fields ? 'c_not_added' : 'order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(true); }
+        else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; N.since = Date.now(); draw(true); } else if (calm()) save(); }
+        else if (b.id === 'nTwice') { if (calm(1200)) save(true); }
+        else if (b.id === 'nAgain') { N.done = true; stash(); N.next ? location.replace(`${location.pathname}?product=${N.next}`) : location.reload(); }
     });
     // « Autre jour », « Autre heure » : partout où l'on touche la case, le calendrier s'ouvre.
     body.addEventListener('click', e => { if (['nDay', 'nTime'].includes(e.target.id)) try { e.target.showPicker(); } catch (_) { /* la tablette l'ouvre elle-même */ } });
     // Les allergènes de la commande, produit par produit.
     const sheets = opener => drawer(t('p_allergens'), t('c_al_help'), [...new Set([...N.q.keys()].map(k => byId.get(parseInt(k, 10))))].map(p => `<div class="vt-sheetrow"><strong>${esc(p.name)}</strong>${p.al?.length ? allergenList(p.al) : `<small class="vt-low">${esc(t(p.al ? 'al_check' : 'al_empty'))}, ${esc(t('al_ask'))}</small>`}${p.bundle || p.menu ? `<small class="vt-low">${esc(t(p.bundle ? 'al_menu' : 'p_al_menu'))}</small>` : ''}</div>`).join(''), '', opener);
-    async function save() {
+    // Des appuis répétés sur « Continuer » ou « Enregistrer » ne valent pas pour le bouton qui prend leur place.
+    const calm = (pause = 700) => { const quick = Date.now() - N.since < pause; if (quick) N.since = Date.now(); return !quick; };
+    async function save(again = false) {
         const at = new Date(N.date + 'T' + N.time);
         if (N.sending || !known() || stale()) return;
+        // Un nouveau client est tapé mais pas ajouté : la commande ne part pas au nom d'un autre.
+        if (N.fields) { N.step = 0; N.who = ''; draw(true); return tell(t('c_not_added')); }
         if (!N.client) return tell(t('order_client'));
         if (!N.time || N.date < S.today || (N.date === S.today && at < new Date())) return tell(t('order_when'));
         N.sending = true; stash(); refresh();
-        const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again: N.again === true, lines: lines()});
+        const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again, lines: lines()});
         if (r.ok) {
             N.done = true; stash();
             body.innerHTML = `<div class="or-card vt-soon"><strong>${esc(t('order_ok'))}</strong><span>${r.id ? esc(t('number', r.id)) : ''}</span><div class="vt-g2 vt-wide"><button type="button" class="or-btn" id="nAgain">${esc(t('order_again'))}</button><a class="or-btn or-btn-p" href="${ROOT}/vente/pickup">${esc(t('order_see'))}</a></div></div>`;
@@ -499,20 +513,23 @@ function order() {
         if (r.reason === 'shift') { N.sending = false; stash(); refresh(); tell(t('order_shift')); shiftNeeded(); return; }
         // Résultat inconnu : pas de second envoi sans regarder la liste.
         const why = {twice: 'order_twice', when: 'order_when', lines: 'order_lines', client: 'order_client', price: 'order_price', price_changed: 'order_price_changed', catalog: 'catalog_error', clients: 'clients_error', order_refused: 'order_refused'}[r.reason];
-        N.sending = N.unknown = !why; N.again = r.reason === 'twice'; stash(); refresh();
-        why ? tell(t(why)) : warn();
+        N.sending = N.unknown = !why; stash(); refresh();
+        r.reason === 'twice' ? twice() : why ? tell(t(why)) : warn();
     }
     body.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
     if (missed && !N.unknown) tell(t('c_not_here'));
-    const promos = () => call('/ajax/vente/promotions').then(r => {
+    // Pas de réponse : on redemande au prochain rayon ouvert.
+    let looking = false;
+    const promos = () => { if (looking) return; looking = true; call('/ajax/vente/promotions').then(r => {
+        looking = false;
         if (!r.ok) return;
         N.asked = true;
         const has = k => byId.has(parseInt(k, 10));
         N.parts = {...N.parts, ...Object.fromEntries(Object.entries(r.parts).filter(([k]) => has(k)))};
         N.rules = r.rules.map(x => ({...x, buy: x.buy.filter(has), get: x.get.filter(has)})).filter(x => x.buy.length && x.get.length);
         calmly(() => { paint(); refresh(); });
-    });
+    }); };
     promos();
 }
 
@@ -524,7 +541,8 @@ function products() {
     if (S.products === null) { body.innerHTML = failure(t('catalog_error')); return; }
     // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
     const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', promo: U.get('promo') || ''}, seen = `kitchen-vente-offers:${S.shop}:${S.today}:${lang}`, offers = {promos: {}, bundles: {}, state: ''};
-    try { Object.assign(offers, JSON.parse(sessionStorage.getItem(seen))); } catch (_) { /* rien de gardé */ }
+    // Gardées pour retrouver sa place dans la liste. « En promotion » dit qu'elle cherche encore, et une panne les enlève.
+    try { const x = JSON.parse(sessionStorage.getItem(seen)); if (x) { offers.promos = x.promos; offers.bundles = x.bundles; } } catch (_) { /* rien de gardé */ }
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
     if (!cats.includes(V.cat)) V.cat = '';
     const letters = p => p.name.replace(/^[^\p{L}\d]+/u, ''), all = [...S.products].sort((a, b) => letters(a).localeCompare(letters(b), lang, {numeric: true}));
@@ -544,7 +562,7 @@ function products() {
     $('lPromo').onclick = e => { const b = e.target.closest('button'); if (b) { V.promo = b.dataset.k === 'promo' ? '1' : ''; press($('lPromo'), b); draw(); } };
     $('lList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
-    call('/ajax/vente/offers').then(r => { if (r.ok) { offers.promos = r.promos; offers.bundles = r.bundles; } offers.state = r.ok && r.sure ? 'all' : 'part'; try { sessionStorage.setItem(seen, JSON.stringify(offers)); } catch (_) { /* tablette sans mémoire */ } draw(); });
+    call('/ajax/vente/offers').then(r => { offers.promos = r.ok ? r.promos : {}; offers.bundles = r.ok ? r.bundles : {}; offers.state = r.ok && r.sure ? 'all' : 'part'; try { if (r.ok) sessionStorage.setItem(seen, JSON.stringify(offers)); } catch (_) { /* tablette sans mémoire */ } draw(); });
 }
 
 function product() {
