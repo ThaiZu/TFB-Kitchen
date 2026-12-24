@@ -53,9 +53,23 @@ comptoir. `OrderModel::isWebOrder()` lit déjà `channel`, `source`, `origin` ou
 { "channel": "web" }   // ou "shop"
 ```
 
-Aujourd'hui l'écran mélange les deux sans le dire. C'est une demande
-explicite : « tout ce qui est nécessaire à savoir sur les commandes passées
-par le web ».
+C'est une demande explicite : « tout ce qui est nécessaire à savoir sur les
+commandes passées par le web ».
+
+Le front est prêt. `OrderModel::getOrigin()` réunit les deux champs, et
+Commandes à venir écrit le résultat sous le statut de chaque commande, dans la
+liste et dans « Rechercher » :
+
+| Ce que l'API renvoie | Ce que l'équipe lit |
+|---|---|
+| `fulfilment_mode: "delivery"`, quel que soit `channel` | Livraison, avec un camion |
+| `channel: "web"` | Web |
+| `channel: "shop"` | Comptoir |
+| rien, ou une valeur inconnue | rien |
+
+Dès que les deux champs arrivent sur `GET /shops/{shopId}/client-orders`, la
+mention apparaît, sans rien changer dans le front. « Rechercher » ne lit que
+cette liste : le détail seul ne suffit pas.
 
 ### 4. Les données propres à la livraison
 

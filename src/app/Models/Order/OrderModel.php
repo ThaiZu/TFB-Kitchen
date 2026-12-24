@@ -121,7 +121,7 @@ class OrderModel
     {
         foreach (['fulfilment_mode', 'fulfillment_mode', 'delivery_type', 'delivery_mode', 'order_type'] as $key) {
             $raw = $data[$key] ?? null;
-            if ($raw === null || $raw === '') {
+            if (!is_scalar($raw) || $raw === '') {
                 continue;
             }
             $v = strtolower((string)$raw);
@@ -131,6 +131,11 @@ class OrderModel
             if (str_contains($v, 'collect') || str_contains($v, 'pickup') || str_contains($v, 'pick_up') || $v === 'odbior') {
                 return self::MODE_COLLECT;
             }
+        }
+
+        // Un objet « delivery » (adresse, créneau) n'existe que sur une livraison.
+        if (is_array($data['delivery'] ?? null) && $data['delivery'] !== []) {
+            return self::MODE_DELIVERY;
         }
 
         // Certains back-ends expriment la même chose par un booléen.
@@ -149,8 +154,8 @@ class OrderModel
     {
         foreach (['channel', 'source', 'origin', 'order_source'] as $key) {
             $raw = $data[$key] ?? null;
-            if ($raw !== null && $raw !== '') {
-                return strtolower((string)$raw);
+            if (is_scalar($raw) && trim((string)$raw) !== '') {
+                return strtolower(trim((string)$raw));
             }
         }
         return null;
@@ -167,11 +172,43 @@ class OrderModel
 
     public function getChannel(): ?string { return $this->channel; }
 
-    /** Commande passée sur le web (par opposition au comptoir). */
+    /** Commande passée sur le web (par opposition au comptoir), « click & collect » compris. */
     public function isWebOrder(): bool
     {
         return $this->channel !== null
-            && (str_contains($this->channel, 'web') || str_contains($this->channel, 'online'));
+            && (str_contains($this->channel, 'web') || str_contains($this->channel, 'online') || str_contains($this->channel, 'click'));
+    }
+
+    public const ORIGIN_WEB      = 'web';
+    public const ORIGIN_COUNTER  = 'counter';
+    public const ORIGIN_DELIVERY = 'delivery';
+
+    /**
+     * Ce que l'équipe veut savoir d'un coup d'œil : livraison, web ou comptoir.
+     *
+     * Une livraison prime sur son canal : c'est elle qui change la préparation.
+     * null si l'API ne le dit pas, ou avec un mot inconnu : on n'affiche alors
+     * rien plutôt qu'une supposition.
+     */
+    public function getOrigin(): ?string
+    {
+        if ($this->isDelivery() || str_contains((string)$this->channel, 'deliv')) {
+            return self::ORIGIN_DELIVERY;
+        }
+        if ($this->isWebOrder()) {
+            return self::ORIGIN_WEB;
+        }
+        return in_array($this->channel, ['shop', 'store', 'in_store', 'counter', 'pos'], true)
+            ? self::ORIGIN_COUNTER
+            : null;
+    }
+
+    /** Complète l'origine avec ce que disait la liste, si le détail ne la répète pas. */
+    public function withOriginOf(self $listed): self
+    {
+        $this->fulfilmentMode ??= $listed->fulfilmentMode;
+        $this->channel ??= $listed->channel;
+        return $this;
     }
 
     /** @return OrderProductModel[] */

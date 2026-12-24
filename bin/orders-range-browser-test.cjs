@@ -31,6 +31,19 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('.or-ord',{hasText:'Claire <script>alert(1)</script>'}).count(),1,'Client name shown as text');checks++;
    assert.equal(await page.locator('.or-ord',{hasText:'J. Martin'}).locator('.or-more').textContent(),'Articles non lus — ouvrir la commande');checks++;
    assert.match(await page.locator('.or-ord').first().getAttribute('href'),/\/orders\/4812$/);checks++;
+   // D'où vient la commande : un mot discret sous le statut, un camion pour une livraison, rien si l'API ne le dit pas.
+   const from=await page.locator('.or-ord').evaluateAll(els=>Object.fromEntries(els.map(e=>{
+    const f=e.querySelector('.or-from'),id=e.getAttribute('href').split('/').pop();if(!f)return [id,null];
+    const box=(n,text)=>{let r=n.getBoundingClientRect();if(text){const g=document.createRange();g.selectNodeContents(n);r=g.getBoundingClientRect();}return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
+    const cs=getComputedStyle(f),truck=getComputedStyle(f,'::before'),st=box(e.querySelector('.or-st')),who=box(e.querySelector('.or-who strong'),true),b=box(f),h=e.offsetHeight;
+    const out={text:f.textContent,truck:truck.content!=='none'&&truck.backgroundImage.includes('F2C9A0')?truck.width:'',size:parseFloat(cs.fontSize),plain:cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.borderTopWidth==='0px',
+     right:Math.abs(b.r-st.r)<=1,under:b.t>=st.b-1,clear:who.r<=b.l||who.b<=b.t||who.t>=b.b};
+    f.style.display='none';e.classList.remove('or-ord-from');out.grows=h-e.offsetHeight;f.style.display='';e.classList.add('or-ord-from');return [id,out];})));
+   assert.equal(from[4815],null,'No origin given: nothing shown');assert.equal(from[4817],null);checks+=2;
+   assert.deepEqual([4812,4813,4814].map(id=>from[id]&&from[id].text),['Web','Livraison','Comptoir']);checks++;
+   assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','19px',''],'Apricot truck on deliveries only');checks++;
+   for(const id of [4812,4813,4814]){const f=from[id];assert.ok(f.size>=13&&f.plain&&f.right&&f.under&&f.clear,'Origin of '+id+': '+JSON.stringify(f));checks++;}
+   for(const id of mobile?[4812,4814]:[4812,4813,4814]){assert.equal(from[id].grows,0,'The row does not grow: '+id);checks++;}
    // Les vignettes d'une rangée ont la même largeur.
    const widths=await page.locator('#orKpis .or-kpi').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().width)));
    assert.equal(new Set(widths).size,1);checks++;

@@ -39,11 +39,11 @@ $expect(OrderRangeBook::addDays('2026-03-28',2)==='2026-03-30','Day arithmetic i
 $client=fn($name,$b2b=false)=>$b2b?['is_b2b'=>true,'company_name'=>$name,'phone'=>'01 00 00 00 00']:['is_b2b'=>false,'name'=>$name,'surname'=>'','phone'=>'06 00 00 00 00'];
 $line=fn($id,$name,$q,$piece=true)=>['id'=>$id*10,'id_product'=>$id,'name'=>$name,'quantity'=>$q,'is_piece_based'=>$piece?1:0];
 $orders=[
-    ['id'=>4812,'pick_up_datetime'=>'2026-12-18 09:30:00','order_status'=>'picked_up','client'=>$client('Hôtel du Parc',true),
+    ['id'=>4812,'channel'=>'web','pick_up_datetime'=>'2026-12-18 09:30:00','order_status'=>'picked_up','client'=>$client('Hôtel du Parc',true),
         'products'=>[$line(1,'Baguette tradition',20),$line(5,'Croissant',30),$line(1,'Baguette tradition',5)]],
-    ['id'=>4813,'comment'=>'Sac papier <b>test</b>','pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
+    ['id'=>4813,'channel'=>'web','fulfilment_mode'=>'delivery','comment'=>'Sac papier <b>test</b>','pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
         'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1)+['note'=>'Sans <i>sucre</i>'],$line(1,'Baguette tradition',4)]],
-    ['id'=>4814,'pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'In_Production','client'=>$client('Mme Petit'),'products'=>[]],
+    ['id'=>4814,'channel'=>'shop','pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'In_Production','client'=>$client('Mme Petit'),'products'=>[]],
     ['id'=>4815,'pick_up_datetime'=>'2026-12-23 16:00:00','order_status'=>'surprise','client'=>$client('J. Martin'),'products'=>[]],
     ['id'=>4816,'pick_up_datetime'=>'2027-01-04 09:00:00','order_status'=>'new','client'=>$client('Hors période'),'products'=>[$line(5,'Croissant',2)]],
     ['id'=>4817,'pick_up_datetime'=>'2026-12-20 12:00:00','order_status'=>'completed','client'=>$client('S. Bernard'),
@@ -82,6 +82,18 @@ $expect($products['p30']['piece']===false&&$products['p30']['cat']!==OrderRangeB
 $expect(array_column($book['products'],'id')===['p1','p11','p30','p5','p99'],'Products ordered by category, then name');
 $expect(count($book['days'])===8&&$book['days'][0]==='2026-12-18','Days of the period listed');
 
+// ── D'où vient la commande : web, comptoir ou livraison ──
+$origin=fn(array $data)=>(new OrderModel($data))->getOrigin();
+foreach([
+    [['channel'=>'web'],'web'],[['source'=>'Webshop'],'web'],[['channel'=>'online'],'web'],[['channel'=>'click'],'web'],
+    [['channel'=>'web','fulfilment_mode'=>'collect'],'web'],
+    [['channel'=>'shop'],'counter'],[['order_source'=>' Counter '],'counter'],
+    [['fulfilment_mode'=>'delivery'],'delivery'],[['channel'=>'web','fulfilment_mode'=>'delivery'],'delivery'],[['channel'=>'shop','is_delivery'=>1],'delivery'],
+    [['channel'=>'delivery'],'delivery'],[['channel'=>'web','delivery'=>['city'=>'Bruxelles']],'delivery'],
+    [[],null],[['fulfilment_mode'=>'collect'],null],[['channel'=>'kiosk'],null],[['channel'=>['name'=>'web']],null],[['channel'=>'web','delivery'=>null],'web'],
+] as [$data,$want])$expect($origin($data)===$want,'Origin of '.json_encode($data).': '.json_encode($want).', got '.json_encode($origin($data)));
+$expect(array_map(fn($o)=>$o['origin'],$byId)===[4812=>'web',4817=>null,4815=>null,4814=>'counter',4813=>'delivery'],'Each order carries its origin, null when the API says nothing');
+
 // ── L'assemblage des sources ──
 $repository=new class($orders,$details) extends OrderRepository {
     public bool $fail=false;public array $asked=[];
@@ -118,6 +130,10 @@ $expect($repository->asked===[4814,4815],'Only orders without lines are fetched 
 $expect($result['without_lines']===1,'Unreadable detail counted');
 $byId=array_column($result['book']['orders'],null,'id');
 $expect(array_column($byId[4814]['lines'],'p')===['p12','p1'],'Detail lines replace the empty list entry');
+$expect($byId[4814]['origin']==='counter','Origin given by the list kept when the detail does not repeat it');
+$repository->details[4814]['fulfilment_mode']='delivery';
+$expect(array_column($service->getRangeBook('2026-12-18','2026-12-25')['book']['orders'],'origin','id')[4814]==='delivery','Origin given by the detail used too');
+unset($repository->details[4814]['fulfilment_mode']);
 $products->fail=true;
 $noCatalog=$service->getRangeBook('2026-12-18','2026-12-25');
 $expect(!$noCatalog['catalog']&&array_column($noCatalog['book']['categories'],'id')===[OrderRangeBook::NO_CATEGORY],'Without the catalogue, everything is "no category" but still listed');
@@ -135,8 +151,8 @@ $rows=OrderRangeBook::searchRows(array_merge($models,[
     new OrderModel(['id'=>4901,'pick_up_datetime'=>'2026-12-30','order_status'=>'NEW']),
 ]));
 $expect(array_column($rows,'id')===[4901,4817,4816,4815,4814,4813,4812],'Search list: last placed first, whatever the pickup day; an order without pickup date is left out');
-$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new'],'Search row without time or client');
-$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up'],'Search row: company name, and nothing more than the panel shows');
+$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
+$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up','origin'=>'web'],'Search row: company name, and nothing more than the panel shows');
 $found=$service->getSearchList('2026-12-18');
 $expect($repository->listRange===[7,'2026-11-18','2027-03-18'],'Search covers the last 30 days and the next 90');
 $expect(count($found??[])===6&&$found[0]['id']===4817,'Search list served');
@@ -186,6 +202,7 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $keys??=$base;
     $expect($base===$keys,'Same screen texts in every language ('.$lang.')');
     foreach(['status_new','status_in_production','status_completed','status_picked_up','status_unpicked','status_unknown'] as $k)$expect(isset($i18n[$k]),'Status text '.$k.' ('.$lang.')');
+    foreach(['web','counter','delivery'] as $k)$expect(trim($i18n['or_origin_'.$k]??'')!=='','Origin text '.$k.' ('.$lang.')');
     if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_w_orders'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
     $pressed = date('Y-m-d') === '2026-12-18' ? 'true' : 'false';
