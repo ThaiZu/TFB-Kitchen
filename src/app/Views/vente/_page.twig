@@ -1,10 +1,12 @@
 {# Les pages du module Vente : un cadre, une graine de données, assets/js/vente.js fait le reste. #}
 {% extends "layouts/base.twig" %}
+{% import "components/_icons.twig" as icons %}
 {% set page_title = {pickup: translations.vt_pickup, order: translations.vt_order, allergens: translations.vt_allergens, waste: translations.vt_waste, end: translations.vt_end, products: translations.vt_products, product: seed.product.name|default(translations.vt_products)}[vente_page] %}
 {% block title %}{{ page_title }}{% endblock %}
 {% block content %}
 <div class="or vt" id="vente" data-page="{{ vente_page }}" data-root="{{ ROOT }}">
-    {% if vente_page != 'product' %}<h1>{{ page_title }}</h1>
+    {% if vente_page == 'pickup' %}<div class="vt-head"><h1>{{ page_title }}</h1><a class="or-btn or-btn-p" href="{{ ROOT }}/vente/order">{{ icons.svg('plus', 20) }}{{ translations.v_order_new }}</a></div>
+    {% elseif vente_page != 'product' %}<h1{% if vente_page != 'end' %} class="vt-sr"{% endif %}>{{ page_title }}</h1>
     {% endif %}    <div id="venteBody"></div>
 </div>
 <div class="or vt" id="venteDrawer"></div>

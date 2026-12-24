@@ -233,7 +233,8 @@ class VenteService
         foreach ($catalog as $p) {
             if ($p['id'] !== $id) continue;
             return array_intersect_key($p, array_flip(['id', 'name', 'cat', 'shelf', 'price', 'image', 'draw', 'al', 'menu', 'bundle']))
-                + ['family' => VenteSell::family($p), 'with' => VenteSell::companions($here, $p, $today)]
+                // Le bouton « Commande » : seulement pour ce que la page Commande propose aussi.
+                + ['order' => $p['sold'] !== 'no', 'family' => VenteSell::family($p), 'with' => VenteSell::companions($here, $p, $today)]
                 + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)]
                 + ['info' => $lang === 'nl' && $p['info']['nl'] !== '' ? $p['info']['nl'] : $p['info']['fr'], 'comp' => self::composition($p['ing'], [$p['name'], $p['base']])];
         }
@@ -311,20 +312,26 @@ class VenteService
         return $out;
     }
 
-    /** @return array{promos:object,bundles:object}|null pour la liste : numéro du produit => nom de l'offre */
+    /** @return array{promos:object,bundles:object,sure:bool}|null pour la liste : numéro du produit => nom de l'offre */
     public function offerIds(\DateTimeImmutable $now): ?array
     {
         $catalog = $this->catalog();
         if ($catalog === null) return null;
         $shop = $this->shop();
         $out = ['promos' => [], 'bundles' => []];
-        foreach (($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) ?? [] : [] as $s) {
+        $web = ($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) : null;
+        foreach ($web ?? [] as $s) {
             $kind = $s['bundle'] ? 'bundles' : 'promos';
             foreach ($s['products'] as $id) $out[$kind][$id] ??= $s['name'];
         }
         $till = $this->discounts($shop);
-        foreach ($till['items'] ? $catalog : [] as $p) if ($row = VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now)['rows'][0] ?? null) $out['promos'][$p['id']] ??= $row['name'];
-        return array_map(static fn($names) => (object)$names, $out);
+        $sure = $web !== null && $till['sure'];
+        foreach ($till['items'] ? $catalog : [] as $p) {
+            $found = VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now);
+            $sure = $sure && $found['sure'];
+            if ($found['rows']) $out['promos'][$p['id']] ??= $found['rows'][0]['name'];
+        }
+        return array_map(static fn($names) => (object)$names, $out) + ['sure' => $sure];
     }
 
     /**
