@@ -93,18 +93,18 @@
 .vt-prow{grid-template-columns:52px minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.9fr) 90px;text-decoration:none;overflow-wrap:anywhere}a.vt-prow:hover{background:#FBF8F4}.vt-tags{display:flex;flex-wrap:wrap;gap:6px}.vt-tag{padding:6px 10px;border-radius:6px;background:#F1EAE1;font-size:15px;font-weight:600;line-height:1.2}.vt-tag.o_promo{background:var(--or-ruby);color:#fff}.vt-tag.o_bundle{background:#4A2C22;color:#fff}
 @media(max-width:800px){.vt-prow{grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr) 80px}.vt-prow .vt-tags{grid-column:2/4;grid-row:2}.vt-prow .vt-tags:empty{display:none}.vt-prow .r{grid-column:4;grid-row:1}}
 .vt-order{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-.vt-ticket{position:sticky;top:calc(var(--app-topbar-height,64px) + 8px);margin-top:12px;padding:16px}.vt-ticket>#nTicket{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100vh - var(--app-topbar-height,64px) - var(--app-tabbar-h,72px) - 190px)}.vt .vt-ticket h2{margin-bottom:8px}
+.vt-ticket{position:sticky;top:calc(var(--app-topbar-height,64px) + 8px);margin-top:12px;padding:16px}.vt-ticket>#nTicket{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:calc(100vh - var(--app-topbar-height,64px) - var(--app-tabbar-h,72px) - 190px)}.vt .vt-ticket h2{margin-bottom:8px}
 .vt-tbody{overflow:auto;min-height:0;overflow-wrap:anywhere}.vt-twho{margin:0;padding-bottom:10px;font-size:18px}.vt-tal{margin:12px 0 0;font-size:15px}.vt-tal small{margin-top:4px}
 .vt-tline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--or-line);font-size:16px}.vt-tline .vt-step{grid-column:1/-1}
 .vt-tfoot{padding-top:12px;margin-top:8px;border-top:1px solid var(--or-line)}.vt-tfoot .vt-line{margin-bottom:10px}
 .vt-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.vt-shelf,.vt-prod{display:flex;flex-direction:column;padding:8px;color:var(--or-ink);text-align:left;overflow-wrap:anywhere}
 .vt-pic{display:block;aspect-ratio:4/3;margin-bottom:8px;border-radius:6px;background:#F1EAE1;overflow:hidden}.vt-pic img{display:block;width:100%;height:100%;object-fit:cover}
-.vt-shelf strong,.vt-add strong{font-size:16px;line-height:1.25}.vt-add{border-radius:6px!important;display:flex;flex-direction:column;flex:1;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}.vt-add>b{margin-top:auto;padding-top:4px;font-size:16px}.vt-add:disabled{opacity:.6}
+.vt-shelf strong,.vt-add strong{font-size:16px;line-height:1.25}.vt-add{border-radius:6px!important;display:flex;flex-direction:column;flex:1;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}.vt-add:disabled{opacity:.6}
 .vt-prod.on{background:#FBF1F2;border-color:var(--or-ruby)}.vt-prod .vt-step{margin-top:8px;grid-template-columns:48px minmax(0,1fr) 48px}.vt-prod .vt-step button{width:48px}
 .vt-shelfbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-bottom:12px}.vt .vt-shelfbar h2{margin:0;font-size:22px}
 .vt-clients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.vt-clients .or-btn{display:block;min-height:68px;padding:10px 14px;text-align:left;white-space:normal;overflow-wrap:anywhere}#nFound>.vt-lead{margin:12px 0 0}
 .vt-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.vt-days+.vt-lab{margin-top:14px}.vt-days .or-btn{display:block;min-height:64px;padding:8px 4px;text-align:center;white-space:normal}.vt-days [aria-pressed=true]{background:var(--or-ruby);border-color:var(--or-ruby);color:#fff}.vt-days [aria-pressed=true] small{color:#fff}
-@media(max-width:950px){.vt-order{display:block}.vt-ticket{top:auto;bottom:calc(var(--app-tabbar-h,72px) + 4px);z-index:15;padding:12px;box-shadow:0 -6px 20px -8px rgba(60,35,20,.25)}.vt-ticket>#nTicket{max-height:none}.vt-order:not([data-step="2"]) :is(.vt-ticket h2,.vt-tbody){display:none}.vt-order[data-step="2"] .vt-ticket{position:static}.vt-tfoot{margin:0;padding:0;border:0}}
+@media(max-width:950px){.vt-order{display:block}.vt-ticket{top:auto;bottom:calc(var(--app-tabbar-h,72px) + 4px);z-index:15;padding:12px;box-shadow:0 -6px 20px -8px rgba(60,35,20,.25)}.vt-ticket>#nTicket{max-height:none}.vt-order:not([data-step="2"]) :is(.vt-ticket h2,.vt-twho,.vt-tbody){display:none}.vt-order[data-step="2"] .vt-ticket{position:static}.vt-tfoot{margin:0;padding:0;border:0}}
 @media(max-width:560px){.vt-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Pas de photo : un dessin gris, pas un carré vide. */
 .vt-thumb:empty,.vt-pic:empty{background:#F1EAE1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A89B8C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='8.5' cy='10' r='1.5'/%3E%3Cpath d='m4 17 5-4 3 2 4-4 4 4'/%3E%3C/svg%3E") center/26px no-repeat}
@@ -125,3 +125,18 @@
 @media(max-width:800px){.vt-withs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Le dessin du rayon à la place d'une photo qui manque. */
 .vt :is(.vt-thumb,.vt-pic,.vt-face)[style]:not(:has(img)){position:relative;background:#F1EAE1}.vt :is(.vt-thumb,.vt-pic,.vt-face)[style]:not(:has(img))::before{content:'';position:absolute;inset:11%;background:#4A2C22;-webkit-mask:var(--d) center/contain no-repeat;mask:var(--d) center/contain no-repeat}
+/* Barres de défilement : une fine ligne rubis, sans rail ni flèches. */
+:is(html:has(#vente),#vente *,#venteDrawer *)::-webkit-scrollbar{width:3px;height:3px;background:transparent}
+:is(html:has(#vente),#vente *,#venteDrawer *)::-webkit-scrollbar-thumb{background:#8D1D2C;border-radius:3px}
+:is(html:has(#vente),#vente *,#venteDrawer *)::-webkit-scrollbar-button{display:none}
+@supports not selector(::-webkit-scrollbar){:is(html:has(#vente),#vente *,#venteDrawer *){scrollbar-width:thin;scrollbar-color:#8D1D2C transparent}}
+/* Commande : le nom, le prix, la quantité, chacun à sa taille. Une case garde sa hauteur avec ou sans quantité. */
+.vt-order :is(.vt-shelf,.vt-add) strong{font-size:17px;font-weight:600;line-height:1.25}.vt .vt-shelf small{margin-top:2px;font-size:15px}.vt .vt-order .vt-shelfbar h2{font-size:26px;line-height:1.1}
+.vt-buy{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-top:auto}.vt-buy b{font-size:20px;font-weight:700;white-space:nowrap}.vt-buy b.vt-out{font-size:15px;white-space:normal}
+.vt-buy i{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:#F6E6E8;color:var(--or-ruby);font-size:26px;font-style:normal;font-weight:600;line-height:1}
+.vt-add strong{margin-bottom:8px}.vt-prod .vt-step{margin-top:0}
+.vt-qty{display:grid;justify-items:center;align-content:center}.vt .vt-qty b{font-size:24px;font-weight:700;line-height:1}.vt .vt-qty small{margin-top:3px;font-size:14px;line-height:1;white-space:nowrap}
+.vt .vt-ticket h2{font-size:17px;color:var(--or-muted)}.vt-tbody{padding-right:7px;margin-right:-10px}.vt-twho strong{display:block;font-size:22px;font-weight:700;line-height:1.15}.vt .vt-twho small{margin-top:4px;font-size:15px}
+.vt-tline strong{font-size:17px;line-height:1.25}.vt-tline>b{align-self:start;font-size:18px;font-weight:700;white-space:nowrap}.vt-tal>strong{font-size:16px}
+.vt-tfoot #nTot{font-size:17px}.vt-tfoot #nTot b{font-size:32px;font-weight:700;line-height:1}
+.vt-prod .vt-step{grid-template-columns:44px minmax(0,1fr) 44px;gap:2px}.vt-prod .vt-step button{width:44px}.vt .vt-prod .vt-qty small{font-size:13px}
