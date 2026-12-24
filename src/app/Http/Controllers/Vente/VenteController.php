@@ -90,6 +90,15 @@ class VenteController extends Controller
         return $this->json(['success' => $offers !== null] + ($offers ?? []), $offers === null ? 502 : 200);
     }
 
+    /** Les promotions « X achetés, Y offerts » du magasin, pour la jauge de la commande. */
+    public function promotions(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $found = $this->vente->promotions();
+        return $this->json(['success' => $found !== null, 'rules' => $found['rules'] ?? [], 'parts' => (object)($found['parts'] ?? [])], $found === null ? 502 : 200);
+    }
+
     private function now(): \DateTimeImmutable { return new \DateTimeImmutable('now', new \DateTimeZone('Europe/Brussels')); }
 
     /** La fiche produit de la vendeuse : ce qu'on dit au client, rien de la recette. */
@@ -178,6 +187,7 @@ class VenteController extends Controller
 
     public function addClient(): JsonResponse { return $this->write(fn(array $i) => $this->vente->addClient($i)); }
     public function createOrder(): JsonResponse { return $this->write(fn(array $i) => $this->vente->createOrder($i, $this->today())); }
+    public function price(): JsonResponse { return $this->write(fn(array $i) => $this->vente->price($i, $this->today())); }
     public function handover(string $id): JsonResponse { return $this->write(fn(array $i) => $this->vente->handover((int)$id, $this->today())); }
 
     public function saveWaste(): JsonResponse

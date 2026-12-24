@@ -5,6 +5,7 @@ use App\Kitchen\app\Models\Knowledge\Product\ProductModel;
 use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Repositories\Order\OrderRepository;
 use App\Kitchen\app\Services\Order\OrderService;
+use App\Kitchen\core\Cookie\CookieManager;
 use App\Kitchen\core\Http\ApiClient;
 use App\Kitchen\core\Support\GlobalRegistry;
 use App\Kitchen\core\Support\ShiftSession;
@@ -25,7 +26,8 @@ class VenteService
     public function __construct(
         private ApiClient $api,
         private OrderRepository $orders,
-        private OrderService $orderService
+        private OrderService $orderService,
+        private CookieManager $cookies
     ) {}
 
     public function shop(): int
@@ -244,15 +246,35 @@ class VenteService
      */
     private function quote(int $shop, int $product): ?array
     {
-        $line = ['line_key' => 'web-1', 'id_product' => $product, 'quantity' => 1, 'shopping_context' => ['mode' => 'standard']];
-        $ch = curl_init(API_BASE_URL . '/webshop/cart/quote');
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
-            CURLOPT_POSTFIELDS => json_encode(['id_shop' => $shop, 'fulfilment_mode' => 'collect', 'shopping_context' => ['mode' => 'standard'], 'products' => [$line], 'promotion_preview_line_key' => 'web-1'])]);
-        $body = curl_exec($ch);
+        return VenteOffers::suggestions($this->webQuote($shop, [['id' => $product, 'part' => null, 'q' => 1]])['data']);
+    }
+
+    /** @return array{code:int,data:?array} */
+    private function webQuote(int $shop, array $lines): array
+    {
+        $mode = ['shopping_context' => ['mode' => 'standard']];
+        $rows = array_map(static fn($row) => $row + $mode, self::quoteLines($lines));
+        return $this->ask('/webshop/cart/quote', ['id_shop' => $shop, 'fulfilment_mode' => 'collect', 'products' => $rows, 'promotion_preview_line_key' => 'l0'] + $mode, false);
+    }
+
+    private static function quoteLines(array $lines): array
+    {
+        return array_map(static fn($n, $l) => ['line_key' => "l$n", 'id_product' => $l['id'], 'quantity' => (string)$l['q']] + ($l['part'] ? ['id_product_portion' => $l['part']] : []), array_keys($lines), $lines);
+    }
+
+    /** Un calcul qui n'enregistre rien. @return array{code:int,data:?array} */
+    private function ask(string $path, array $body, bool $tablet): array
+    {
+        $headers = ['Content-Type: application/json', 'Accept: application/json'];
+        if ($tablet) $headers[] = 'Authorization: Bearer ' . $this->cookies->getAccessToken();
+        $ch = curl_init(API_BASE_URL . $path);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_POST => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => json_encode($body)]);
+        $answer = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        if ($code !== 200) error_log("Vente: cart quote for product {$product} in shop {$shop} answered {$code}");
-        return $code === 200 ? VenteOffers::suggestions(json_decode((string)$body, true)) : null;
+        $data = $code === 200 ? json_decode((string)$answer, true) : null;
+        if (!is_array($data)) error_log("Vente: $path in shop {$this->shop()} answered {$code}");
+        return ['code' => $code, 'data' => is_array($data) ? $data : null];
     }
 
     /** Un produit vendu sur le webshop : le calcul refuse les autres. */
@@ -424,13 +446,116 @@ class VenteService
 
     /* ---------- commande au comptoir ---------- */
 
+    /** Gardé deux minutes : la vendeuse touche « + » plusieurs fois de suite. Rien d'une réponse ratée n'est gardé. */
+    private function remember(string $name, callable $make): mixed
+    {
+        $file = sys_get_temp_dir() . '/vente-' . $name . '-' . md5(API_BASE_URL . '|' . $this->shop() . '|' . __FILE__) . '.json';
+        if (PHP_SAPI !== 'cli-server' && is_file($file) && time() - (int)filemtime($file) < 120 && is_array($kept = json_decode((string)file_get_contents($file), true))) return $kept;
+        $value = $make();
+        if ($value !== null && PHP_SAPI !== 'cli-server') {
+            $new = $file . '.' . bin2hex(random_bytes(6));
+            if (@file_put_contents($new, json_encode($value)) !== false) @rename($new, $file);
+        }
+        return $value;
+    }
+
+    /** @return array{rules:array[],parts:array,touch:int[],blind:array[],min:bool,prices:array<int,float>,web:int[]}|null */
+    public function promotions(): ?array
+    {
+        return $this->remember('rules', function () {
+            $catalog = $this->catalog();
+            $shop = $this->shop();
+            if ($catalog === null || !($anchor = self::anchor($catalog))) return null;
+            $first = $this->webQuote($shop, [['id' => $anchor, 'part' => null, 'q' => 1]])['data'];
+            if (!is_array($first['promotion_suggestions'] ?? null)) return null;
+            $full = ($probe = VenteCart::probe($first)) ? $this->webQuote($shop, $probe)['data'] : [];
+            // Un seul produit refusé fait tout refuser : les exemples suffisent pour lire les règles.
+            $full ??= $this->webQuote($shop, VenteCart::probe($first, false))['data'];
+            if ($full === null) return null;
+            return VenteCart::rules($first, $full, $catalog) + ['prices' => array_filter(array_column($catalog, 'price', 'id'), static fn($v) => $v !== null), 'web' => array_column(array_filter($catalog, static fn($p) => $p['web']), 'id')];
+        });
+    }
+
+    /** La caisse d'abord : elle connaît tous les produits. Puis le webshop, puis la règle elle-même. @return array{less:array,sure:bool} */
+    private function discount(array $lines, string $date, ?array $promotions): array
+    {
+        $shop = $this->shop();
+        $none = array_fill_keys(array_column($lines, 'key'), 0.0);
+        $touched = $promotions === null ? [] : array_values(array_filter($lines, static fn($l) => in_array($l['id'], $promotions['touch'], true)));
+        if (!($this->remember('till', static fn() => null)['closed'] ?? false)) {
+            foreach (count($touched) && count($touched) < count($lines) && !$promotions['min'] ? [$lines, $touched] : [$lines] as $some) {
+                $answer = $this->ask('/pos/promotions/preview', ['id_shop' => $shop, 'products' => self::quoteLines($some)], true);
+                $less = VenteCart::read($answer['data'], $some, $date, $promotions['rules'] ?? []);
+                if ($less !== null) return ['less' => $less + $none, 'sure' => true];
+                if (in_array($answer['code'], [401, 403, 404, 0], true)) { if ($answer['code']) $this->remember('till', static fn() => ['closed' => true]); break; }
+            }
+        }
+        if ($promotions === null) return ['less' => $none, 'sure' => false];
+        if (!$touched) return ['less' => $none, 'sure' => true];
+        $rules = $promotions['rules'];
+        $asked = $promotions['min'] ? $lines : $touched;
+        $answer = $this->webQuote($shop, $asked);
+        $less = VenteCart::read($answer['data'], $asked, $date, $rules);
+        if ($less !== null) return ['less' => $less + $none, 'sure' => true];
+        // En panne : on ne promet rien.
+        if ($answer['code'] < 400 || $answer['code'] >= 500) return ['less' => $none, 'sure' => false];
+        // Refusé parce qu'un produit n'est pas sur le webshop : la règle de TF Buddy suffit pour les promotions qu'on sait lire.
+        $less = VenteCart::less($rules, $lines, $date);
+        $ids = array_column($lines, 'id');
+        $blind = array_filter($promotions['blind'], static fn($groups) => !array_filter($groups, static fn($g) => !array_intersect($g, $ids)));
+        if (!$blind) return ['less' => $less, 'sure' => true];
+        // Les autres promotions : TF Buddy les chiffre à part, si aucun de leurs produits n'est hors webshop ni déjà compté.
+        $keys = array_merge(...array_map(static fn($r) => [...$r['buy'], ...$r['get']], $rules), ...[[]]);
+        $mine = array_values(array_filter($lines, static fn($l) => array_filter($blind, static fn($groups) => in_array($l['id'], array_merge(...$groups), true))));
+        foreach ($mine as $l) if (!in_array($l['id'], $promotions['web'], true) || in_array($l['key'], $keys, true)) return ['less' => $none, 'sure' => false];
+        $rest = $promotions['min'] ? null : VenteCart::read($this->webQuote($shop, $mine)['data'], $mine, $date);
+        return $rest === null ? ['less' => $none, 'sure' => false] : ['less' => $rest + $less, 'sure' => true];
+    }
+
+    /** Ce que le client paie, promotions comprises. Rien n'est enregistré. */
+    public function price(array $input, string $today): array
+    {
+        $date = (string)($input['date'] ?? '');
+        $promotions = $this->promotions();
+        $prices = $promotions['prices'] ?? null;
+        if ($prices === null) {
+            $catalog = $this->catalog();
+            if ($catalog === null) return ['success' => false, 'code' => 502, 'reason' => 'catalog'];
+            $prices = array_column($catalog, 'price', 'id');
+        }
+        $lines = self::lines($input['lines'] ?? null, $prices, $promotions['parts'] ?? []);
+        if (is_string($lines) || !preg_match('/^\d{4}-\d\d-\d\d$/', $date)) return ['success' => false, 'code' => 422, 'reason' => is_string($lines) ? $lines : 'when'];
+        $found = $this->discount($lines, max($date, $today), $promotions);
+        return ['success' => true, 'code' => 200, 'sure' => $found['sure'], 'less' => (object)array_filter($found['less'])];
+    }
+
+    /** @return array[]|string les lignes avec leur prix, ou ce qui ne va pas */
+    public static function lines(mixed $input, array $prices, array $parts): array|string
+    {
+        if (!is_array($input) || !$input || count($input) > 200) return 'lines';
+        $lines = [];
+        foreach ($input as $line) {
+            $id = is_array($line) ? ($line['id'] ?? null) : null;
+            $q = is_array($line) ? ($line['q'] ?? null) : null;
+            $part = is_array($line) ? ($line['part'] ?? null) : null;
+            if (!is_int($id) || !is_int($q) || $q < 1 || $q > 999 || $part !== null && (!is_int($part) || $part < 1)) return 'lines';
+            $key = VenteCart::key($id, $part);
+            if (isset($lines[$key])) return 'lines';
+            $price = $part ? $parts[$key]['price'] ?? null : $prices[$id] ?? null;
+            if ($price === null || !array_key_exists($id, $prices)) return 'price';
+            $lines[$key] = ['key' => $key, 'id' => $id, 'part' => $part, 'q' => $q, 'price' => $price];
+        }
+        return array_values($lines);
+    }
+
     /**
      * Le navigateur n'envoie que des numéros et des quantités ; les prix
-     * viennent du catalogue, ici.
+     * viennent du catalogue et de TF Buddy, ici.
      *
-     * @return array{data?:array,total?:float,reason?:string}
+     * @param array $less la remise de chaque ligne, par clé
+     * @return array{data?:array,total?:float,lines?:array,reason?:string}
      */
-    public static function orderPayload(array $input, array $catalog, string $today): array
+    public static function orderPayload(array $input, array $catalog, string $today, array $parts = [], array $less = []): array
     {
         $date = (string)($input['date'] ?? '');
         $time = (string)($input['time'] ?? '');
@@ -439,24 +564,24 @@ class VenteService
         $client = $input['client'] ?? null;
         if (!is_int($client) || $client < 1) return ['reason' => 'client'];
         $byId = array_column($catalog, null, 'id');
-        $lines = $input['lines'] ?? null;
-        if (!is_array($lines) || !$lines || count($lines) > 200) return ['reason' => 'lines'];
+        $lines = self::lines($input['lines'] ?? null, array_column($catalog, 'price', 'id'), $parts);
+        if (is_string($lines)) return ['reason' => $lines];
         $products = [];
         $total = 0.0;
         foreach ($lines as $line) {
-            $id = is_array($line) ? ($line['id'] ?? null) : null;
-            $q = is_array($line) ? ($line['q'] ?? null) : null;
-            if (!is_int($id) || !is_int($q) || $q < 1 || $q > 999 || isset($products[$id])) return ['reason' => 'lines'];
-            $p = $byId[$id] ?? null;
-            if ($p === null || $p['price'] === null) return ['reason' => 'price'];
-            $sum = round($p['price'] * $q, 2);
+            $p = $byId[$line['id']];
+            $off = $less[$line['key']] ?? 0;
+            $sum = round($line['price'] * $line['q'] - $off, 2);
             $total += $sum;
-            $products[$id] = ['id_product' => $id, 'name' => $p['name'], 'weight' => $p['weight'], 'item_discount_value' => 0,
-                'quantity' => $q, 'unit_gross_price' => $p['price'], 'total_gross_value_after_discount' => $sum]
+            // Le poids d'un quart est le quart du poids.
+            [$a, $b] = explode('/', self::PORTIONS[$parts[$line['key']]['type'] ?? ''] ?? '1/1');
+            $products[] = ['id_product' => $line['id']] + ($line['part'] ? ['id_product_portion' => $line['part']] : [])
+                + ['name' => $p['name'], 'weight' => $line['part'] ? round($p['weight'] * $a / $b, 2) : $p['weight'], 'item_discount_value' => $off,
+                    'quantity' => $line['q'], 'unit_gross_price' => $line['price'], 'total_gross_value_after_discount' => $sum]
                 + ($p['tax'] !== null ? ['item_tax_perc' => $p['tax']] : []);
         }
         $comment = mb_substr(trim((string)($input['comment'] ?? '')), 0, 500);
-        return ['total' => round($total, 2), 'data' => ['id_client' => $client, 'pick_up_datetime' => "$date $time:00", 'comment' => $comment, 'products' => array_values($products)]];
+        return ['total' => round($total, 2), 'lines' => $lines, 'data' => ['id_client' => $client, 'pick_up_datetime' => "$date $time:00", 'comment' => $comment, 'products' => $products]];
     }
 
     public function createOrder(array $input, string $today): array
@@ -465,8 +590,11 @@ class VenteService
         if (ShiftSession::current($this->shop(), $today) === null) return ['success' => false, 'code' => 403, 'reason' => 'shift'];
         $catalog = $this->catalog();
         if ($catalog === null) return ['success' => false, 'code' => 502, 'reason' => 'catalog'];
-        $order = self::orderPayload($input, $catalog, $today);
+        $promotions = $this->promotions();
+        $parts = $promotions['parts'] ?? [];
+        $order = self::orderPayload($input, $catalog, $today, $parts);
         if (isset($order['reason'])) return ['success' => false, 'code' => 422, 'reason' => $order['reason']];
+        $order = self::orderPayload($input, $catalog, $today, $parts, $this->discount($order['lines'], (string)$input['date'], $promotions)['less']);
         // Le total affiché à la vendeuse doit être celui qui part.
         if (abs((float)($input['total'] ?? -1) - $order['total']) > 0.004) return ['success' => false, 'code' => 409, 'reason' => 'price_changed'];
         $clients = $this->clients();

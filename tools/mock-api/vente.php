@@ -18,7 +18,7 @@ $save = static function () use (&$db, $file) { file_put_contents($file, json_enc
 $out = static function ($data, int $code = 200): never { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; };
 $is = static fn(string $method, string $re) => $verb === $method && preg_match("#^$re$#", $path);
 
-if ($verb !== 'GET' && !str_contains($path, 'verify-pin') && !str_contains($path, 'photos') && !str_contains($path, 'quote')) { $db['posts'][] = [$verb, $path, $in]; $save(); }
+if ($verb !== 'GET' && !str_contains($path, 'verify-pin') && !str_contains($path, 'photos') && !str_contains($path, 'quote') && !str_contains($path, 'preview')) { $db['posts'][] = [$verb, $path, $in]; $save(); }
 if ($is('GET', '/shops/\d+/business-clock')) $out(['shop_id' => $shop, 'today' => $today, 'timezone' => 'Europe/Brussels']);
 if ($is('POST', '/kitchen/employees/verify-pin')) ($in['pin'] ?? '') === '1234' ? $out(['success' => true, 'name' => 'Nora Test']) : $out(['description' => 'invalid_pin'], 422);
 if ($is('GET', '/shops/\d+/production-day/sectors')) $out(['items' => [['id' => 1, 'name' => $nl ? 'Broodatelier' : 'Atelier pain'], ['id' => 2, 'name' => $nl ? 'Gebaksatelier' : 'Atelier pâtisserie']]]);
@@ -59,14 +59,36 @@ if ($is('GET', '/shops/\d+/production-day')) {
                 'is_mandatory_assortment' => false, 'category_id' => 1, 'category_name' => $p[3], 'category_groups' => [], 'webshop_image' => null];
         }, $catalog)]);
 }
+// Les promotions appliquées, comme les deux calculs de TF Buddy : 4+1 sur les pains (2 et 4), et sur les quarts (portion 31 du produit 3).
+$quote = static function (array $lines) use ($catalog, $db): array {
+    $least = $db['fail'] === 'min' ? 15 : null;
+    $items = $applied = [];
+    foreach ($lines as $l) { $part = $l['id_product_portion'] ?? null; $items[] = ['line_key' => $l['line_key'], 'id_product' => $l['id_product'], 'id_product_portion' => $part, 'product_portion_type' => $part ? 'ONE_QUARTER' : null, 'quantity' => $l['quantity'], 'unit_gross_price' => $part ? '1.90' : $catalog[$l['id_product'] - 1][4]]; }
+    foreach ([[24, 'Pains au chocolat 4+1', [2, 4], null], [2, '4 Quarts + 1', [3], 31]] as [$id, $name, $ids, $part]) {
+        $mine = array_values(array_filter($items, static fn($i) => in_array($i['id_product'], $ids, true) && $i['id_product_portion'] === $part));
+        usort($mine, static fn($a, $b) => $a['unit_gross_price'] <=> $b['unit_gross_price']);
+        if ($id === 24 && $least && array_sum(array_map(static fn($i) => $i['quantity'] * $i['unit_gross_price'], $items)) < $least) continue;
+        if (($free = intdiv((int)array_sum(array_column($mine, 'quantity')), 5)) < 1) continue;
+        $rows = [];
+        foreach ($mine as $i) { $n = min($free, (int)$i['quantity']); $free -= $n; if ($n) $rows[] = ['line_key' => $i['line_key'], 'discount_value' => number_format($n * $i['unit_gross_price'], 2, '.', '')]; }
+        $target = ['product_ids' => $ids, 'products' => array_map(static fn($p) => ['id' => $p, 'id_product' => $p, 'id_product_portion' => $part], $ids), 'category_targets' => []];
+        $applied[] = ['id_promotion' => $id, 'items' => $rows, 'promotion_snapshot' => ['id' => $id, 'name' => $name, 'promotion_type' => 'BUY_X_GET_Y', 'schedule' => [], 'activation_mode' => 'AUTOMATIC', 'valid_from' => '2026-01-01 06:00:00', 'valid_to' => null, 'is_repeatable' => true, 'max_applications_per_transaction' => null, 'minimum_receipt_gross' => $id === 24 ? $least : null,
+            'trigger' => ['quantity' => 4, 'quantity_unit' => 'ITEM'] + $target, 'reward' => ['quantity' => 1, 'type' => 'FREE', 'value' => null, 'delivery_mode' => 'IMMEDIATE', 'selection_strategy' => 'CHEAPEST'] + $target]];
+    }
+    return ['items' => $items, 'applied_promotions' => $applied];
+};
+// La caisse refuse, sauf quand le test le demande : on ne sait pas encore si une tablette y a droit.
+if ($is('POST', '/pos/promotions/preview')) $db['fail'] === 'pos' ? $out($quote($in['products'])) : $out(['description' => 'forbidden'], 403);
 // Comme le vrai calcul du webshop : toutes les promotions du magasin, avec un exemple pour le produit demandé.
 if ($is('POST', '/webshop/cart/quote')) {
     $id = $in['products'][0]['id_product'] ?? 0;
     if ($db['fail'] === 'promo') $out(['description' => 'down'], 503);
-    if ($id === 4 || $id === 6) $out(['status' => 'error', 'description' => 'PRODUCT_NOT_AVAILABLE_IN_WEBSHOP'], 422);
+    if (array_intersect(array_column($in['products'] ?? [], 'id_product'), [4, 6])) $out(['status' => 'error', 'description' => 'PRODUCT_NOT_AVAILABLE_IN_WEBSHOP'], 422);
     $item = static fn($n, $q, $free = 0) => ['id_product' => $n, 'product_name' => $catalog[$n - 1][1], 'quantity' => "$q.00000000", 'product_portion_type' => null, 'trigger_quantity' => (string)($q - $free), 'reward_quantity' => (string)$free];
-    $out(['success' => true, 'items' => [], 'bundle_suggestions' => [], 'promotion_suggestions' => [
-        ['id_promotion' => 24, 'name' => 'Pains au chocolat 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => null, 'promotion_total_gross_after_discount' => '9.60', 'discount_total' => '2.40', 'reward' => ['type' => 'FREE', 'quantity' => 1, 'value' => null], 'items' => [$item(2, 5, 1)], 'reward_options' => [$item(2, 1), $item(4, 1)]],
+    $part = ['id_product_portion' => 31, 'product_portion_type' => 'ONE_QUARTER'];
+    $out(['success' => true] + $quote($in['products']) + ['bundle_suggestions' => [], 'promotion_suggestions' => [
+        ...($db['fail'] === 'parts' ? [['id_promotion' => 2, 'name' => '4 Quarts + 1', 'promotion_type' => 'BUY_X_GET_Y', 'items' => [$part + $item(3, 5, 1)], 'reward_options' => [$part + $item(3, 1)]]] : []),
+        ['id_promotion' => 24, 'name' => 'Pains au chocolat 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'bundle_price' => null, 'minimum_receipt_gross' => $db['fail'] === 'min' ? '15.00' : null, 'promotion_total_gross_after_discount' => '9.60', 'discount_total' => '2.40', 'reward' => ['type' => 'FREE', 'quantity' => 1, 'value' => null], 'items' => [$item(2, $db['fail'] === 'min' ? 10 : 5, 1)], 'reward_options' => [$item(2, 1), $item(4, 1)]],
         ['id_promotion' => 3, 'name' => 'Petit-déjeuner', 'promotion_type' => 'BUNDLE', 'bundle_price' => '3.90', 'minimum_receipt_gross' => '10.00', 'promotion_total_gross_after_discount' => '3.90', 'discount_total' => '0.60', 'items' => [$item(1, 1), $item(2, 1)], 'reward_options' => []]]]);
 }
 if ($is('GET', '/shops/\d+/scheduled-product-discounts/active')) $out(['status' => 'success', 'data' => [['id' => 9, 'name' => 'Fin de journée', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => '20.00', 'reward_product_ids' => [1, 3], 'schedule' => array_map(fn($d) => ['day_of_week' => $d, 'time_from' => '17:00:00', 'time_to' => '19:00:00'], range(1, 7))]]]);

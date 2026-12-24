@@ -135,4 +135,35 @@ foreach (['Tartes – Ø 28 cm' => 'tartes.png', 'Tarte Fruits Frais' => 'tartes
 $ok($sell::drawing('Autre') === null, 'rayon sans dessin');
 preg_match_all("/=> '([a-z0-9-]+\\.(?:png|svg))'/", file_get_contents(__DIR__ . '/../src/app/Services/Vente/VenteSell.php'), $files);
 foreach ($files[1] as $file) $ok(is_file(__DIR__ . "/../public/assets/images/vente/$file"), "fichier $file");
+
+// La jauge des promotions : les règles, puis le prix, comme TF Buddy les calcule.
+$cart = 'App\\Kitchen\\app\\Services\\Vente\\VenteCart';
+$here = [['id' => 10, 'id_cat' => 7], ['id' => 11, 'id_cat' => 7], ['id' => 12, 'id_cat' => 8]];
+$snap = static fn(array $t = [], array $r = [], array $x = []) => $x + ['id' => 24, 'name' => 'Cougnou 4+1', 'promotion_type' => 'BUY_X_GET_Y', 'is_repeatable' => true, 'schedule' => [], 'activation_mode' => 'AUTOMATIC', 'valid_from' => '2026-11-01 06:00:00', 'valid_to' => '2027-01-31 18:00:00',
+    'trigger' => $t + ['quantity' => 4, 'quantity_unit' => 'ITEM', 'category_targets' => [['id_category' => 7, 'portion_scope' => 'ANY']]], 'reward' => $r + ['quantity' => 1, 'type' => 'FREE', 'value' => null, 'delivery_mode' => 'IMMEDIATE', 'selection_strategy' => 'CHEAPEST', 'category_targets' => [['id_category' => 7, 'portion_scope' => 'ANY']]]];
+$rule = $cart::rule($snap(), [], $here);
+$ok($rule['buy'] === ['10', '11'] && $rule['same'] && $rule['max'] === null && $rule['x'] === 4, 'tout le rayon, même hors webshop');
+$ok($cart::rule($snap(['excluded_product_ids' => [11]], ['excluded_products' => [['id' => 11]]]), [], $here)['get'] === ['10'], 'produit exclu');
+$quarter = [['id_category' => 7, 'portion_scope' => 'ONE_QUARTER']]; $cuts = ['10:2' => ['id' => 10, 'part' => 2, 'type' => 'ONE_QUARTER', 'price' => 6.9], '11:5' => ['id' => 11, 'part' => 5, 'type' => 'ONE_HALF', 'price' => 9.0]];
+$ok($cart::rule($snap(['category_targets' => $quarter], ['category_targets' => $quarter]), $cuts, $here)['get'] === ['10:2'], 'les quarts seulement : ni entière, ni demi');
+$ok($cart::rule($snap([], [], ['is_repeatable' => false]), [], $here)['max'] === 1, 'une seule fois');
+foreach ([$snap(['quantity_unit' => 'GRAM']), $snap([], ['type' => 'PERCENTAGE_DISCOUNT']), $snap([], ['delivery_mode' => 'VOUCHER']), $snap([], ['selection_strategy' => 'MOST_EXPENSIVE']), $snap([], [], ['schedule' => [['day_of_week' => 1]]]), $snap([], [], ['activation_mode' => 'VOUCHER_ONLY']), $snap([], [], ['promotion_type' => 'BUNDLE']), $snap(['category_targets' => [], 'product_ids' => [10]]), $snap(['quantity' => 0])] as $x) $ok($cart::rule($x, [], $here) === null, 'pas de jauge plutôt qu’une jauge fausse');
+$line = static fn(string $key, int $q, float $price = 2.9) => ['key' => $key, 'q' => $q, 'price' => $price];
+$less = static fn(array $r, array $l, string $d = '2026-12-24') => array_filter($cart::less([$r], $l, $d));
+$ok($less($rule, [$line('10', 4)]) === [] && $less($rule, [$line('10', 5)]) == ['10' => 2.9] && $less($rule, [$line('10', 9)]) == ['10' => 2.9] && $less($rule, [$line('10', 10)]) == ['10' => 5.8], '4, 5, 9, 10 cougnous');
+$ok($less($rule, [$line('10', 4), $line('11', 1, 4.0)]) == ['10' => 2.9] && $less($rule, [$line('10', 4), $line('12', 1)]) === [], 'le moins cher est offert, un autre rayon ne compte pas');
+$ok($less(['x' => 1, 'type' => 'FIXED_PRICE', 'value' => 2.1] + $rule, [$line('10', 3)]) == ['10' => 0.8] && $less(['x' => 10, 'y' => 5, 'max' => 1] + $rule, [$line('10', 30, 0.9)]) == ['10' => 4.5], 'deuxième à 2,10 €, 10+5 une seule fois');
+$ok($less($rule, [$line('10', 5)], '2027-02-01') === [] && $less(['min' => 20.0] + $rule, [$line('10', 5)]) === [], 'retrait après la fin de la promotion, achat minimum');
+$ok($less(['same' => false, 'x' => 2, 'buy' => ['10'], 'get' => ['11']] + $rule, [$line('10', 4), $line('11', 1)]) == ['11' => 2.9], 'offert avec un autre produit');
+$tf = static fn(array $a, string $q = '5') => ['items' => [['line_key' => 'l0', 'quantity' => $q]], 'applied_promotions' => [$a + ['items' => [['line_key' => 'l0', 'discount_value' => '2.90']], 'promotion_snapshot' => $snap()]]];
+$ok($cart::read($tf([]), [$line('10', 5)], '2026-12-24') == ['10' => 2.9] && $cart::read($tf([]), [$line('10', 5)], '2027-02-01') == ['10' => 0.0], 'la remise de TF Buddy, au jour du retrait');
+$ok($cart::read($tf(['promotion_snapshot' => $snap([], [], ['schedule' => [['time_from' => '17:00']]])]), [$line('10', 5)], '2026-12-24') == ['10' => 0.0], 'une remise de fin de journée ne vaut pas pour une commande');
+$ok($cart::read(null, [$line('10', 5)], '2026-12-24') === null && $cart::read($tf([], '4'), [$line('10', 5)], '2026-12-24') === null && $cart::read($tf(['items' => [['line_key' => 'l0', 'discount_value' => '99']]]), [$line('10', 5)], '2026-12-24') === null, 'réponse illisible, autre panier, remise impossible');
+$ok($cart::rule($snap([], [], ['sales_channel_scope' => 'WEB_SHOP']), [], $here) === null && $cart::rule($snap([], [], ['sales_channel_scope' => 'BOTH']), [], $here) !== null, 'une promotion du webshop ne vaut pas au comptoir');
+$evening = ['promotion_snapshot' => $snap([], [], ['schedule' => [['time_from' => '17:00']]]), 'items' => [['line_key' => 'l0', 'discount_value' => '7.00']]];
+$ok($cart::read($tf($evening), [$line('10', 5)], '2026-12-24', [$rule]) == ['10' => 2.9], 'la promotion du soir a pris les articles : le 4+1 reste dû');
+$first = ['promotion_suggestions' => [['id_promotion' => 24, 'promotion_type' => 'BUY_X_GET_Y', 'items' => [['id_product' => 10]]], ['id_promotion' => 17, 'promotion_type' => 'BUY_X_GET_Y', 'items' => [['id_product' => 12]]], ['id_promotion' => 3, 'promotion_type' => 'BUNDLE', 'minimum_receipt_gross' => '10.00', 'items' => [['id_product' => 10], ['id_product' => 12]]]]];
+$all = $cart::rules($first, ['items' => [], 'applied_promotions' => [['id_promotion' => 24, 'promotion_snapshot' => $snap()], ['id_promotion' => 17, 'promotion_snapshot' => $snap(['category_targets' => [['id_category' => 8, 'portion_scope' => 'ANY']]], ['type' => 'FIXED_AMOUNT_DISCOUNT', 'category_targets' => []], ['id' => 17])]]], $here);
+$ok(count($all['rules']) === 1 && $all['blind'] === [[[12]], [[10], [12]]] && $all['min'] === true && !array_diff([10, 11, 12], $all['touch']), 'les promotions sans jauge sont connues, pour ne pas annoncer un prix faux');
+$ok(V::lines([['id' => 10, 'q' => 1], ['id' => 10, 'part' => 2, 'q' => 4]], [10 => 22.5], $cuts)[1]['price'] === 6.9 && V::lines([['id' => 10, 'part' => 3, 'q' => 1]], [10 => 22.5], $cuts) === 'price' && V::lines([['id' => 10, 'q' => 1], ['id' => 10, 'q' => 1]], [10 => 22.5], []) === 'lines', 'un quart et une entière : deux lignes');
 echo "Vente : $n vérifications OK\n";
