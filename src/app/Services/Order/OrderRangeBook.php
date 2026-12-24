@@ -146,6 +146,7 @@ class OrderRangeBook
                 'phone'  => $order->getClientPhone(),
                 'b2b'    => $order->isB2B(),
                 'status' => self::status($order),
+                'origin' => $order->getOrigin(),
                 'known'  => !isset($unknown[(int)$order->getId()]),
                 'lines'  => $lines,
             ];
@@ -182,7 +183,7 @@ class OrderRangeBook
      * porte que ce que le panneau affiche.
      *
      * @param OrderModel[] $orders
-     * @return array<int, array{id:int,date:string,time:?string,client:?string,status:string}>
+     * @return array<int, array{id:int,date:string,time:?string,client:?string,status:string,origin:?string}>
      */
     public static function searchRows(array $orders): array
     {
@@ -198,6 +199,7 @@ class OrderRangeBook
                 'time'   => $time,
                 'client' => $order->getClientName(),
                 'status' => self::status($order),
+                'origin' => $order->getOrigin(),
             ];
         }
         usort($rows, static fn(array $a, array $b): int => $b['id'] <=> $a['id']);

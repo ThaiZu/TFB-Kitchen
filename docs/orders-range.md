@@ -19,6 +19,10 @@ validée : `docs/maquettes/commandes-periode.html`.
   jusqu'au jour et y met le focus. Une commande apparaît si au moins une de ses
   lignes correspond aux filtres ; seules ces lignes sont listées, les autres sont
   résumées (« + 2 autres articles »). Les jours sans commande restent visibles.
+- **Web, Comptoir ou Livraison** : un mot sous le statut de chaque commande, ici
+  et dans « Rechercher » ; un camion abricot pour une livraison. Une commande web
+  à livrer est « Livraison ». Rien ne s'affiche tant que l'API ne donne pas
+  l'origine (`docs/ENDPOINTS_COMMANDES_WEB.md`, section 3).
 - **Par produit** : quantités par produit et par jour, sous-totaux par
   catégorie. Les sous-totaux et le total ne comptent que les pièces : on
   n'additionne pas des kilos et des pièces. Un appui sur une quantité ouvre les

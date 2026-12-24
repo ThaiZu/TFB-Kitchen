@@ -55,7 +55,7 @@ class OrderService
             $details = $this->orderRepository->getManyByIds(array_values($missing));
             foreach ($missing as $i => $id) {
                 if (isset($details[$id])) {
-                    $orders[$i] = $details[$id];
+                    $orders[$i] = $details[$id]->withOriginOf($orders[$i]);
                 } else {
                     $withoutLines[] = $id;
                 }

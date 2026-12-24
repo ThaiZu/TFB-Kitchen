@@ -3,13 +3,13 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),dir=process.env.KITCHEN_ORDERS_FIXTURE_DIR||path.join(require('node:os').tmpdir(),'kitchen-orders');
 const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
-const row=(id,date,time,client,status='new')=>({id,date,time,client,status});
+const row=(id,date,time,client,status='new',origin=null)=>({id,date,time,client,status,origin});
 // Comme le serveur : la dernière commande passée en premier.
 const ORDERS=[
- row(4821,'2026-12-24','16:00','Claire Dubois'),
- row(4820,'2026-12-31','11:00','Marie Lambert'),
- row(4819,'2027-01-09','07:00',"Traiteur D'Hondt"),
- row(4818,'2026-12-26',null,'Hélène Martin'),
+ row(4821,'2026-12-24','16:00','Claire Dubois','new','web'),
+ row(4820,'2026-12-31','11:00','Marie Lambert','new','counter'),
+ row(4819,'2027-01-09','07:00',"Traiteur D'Hondt",'new','delivery'),
+ row(4818,'2026-12-26',null,'Hélène Martin','new','fax'),
  row(4817,'2026-12-24','12:00',null,'completed'),
  row(4816,'2026-12-23','12:00','Marc <img src=x onerror=alert(1)>','picked_up'),
  row(4790,'2026-12-02','09:00','Martin Leroy','unpicked'),
@@ -57,6 +57,11 @@ const ORDERS=[
    eq(await names(),['Claire Dubois','Marie Lambert',"Traiteur D'Hondt",'Hélène Martin','Client non renseigné']);
    eq(await list.locator('.or-fr small').allTextContents(),['auj. · 16:00 · #4821','jeu. 31 déc. · 11:00 · #4820','sam. 9 janv. · 07:00 · #4819','sam. 26 déc. · #4818','auj. · 12:00 · #4817']);
    eq(await list.locator('.or-fr .or-st').last().textContent(),'Terminé');
+   // Web, Comptoir ou Livraison sous le statut ; rien si l'origine manque ou n'est pas connue.
+   const from=await list.locator('.or-fr').evaluateAll(els=>els.map(e=>{const f=e.querySelector('.or-from');if(!f)return null;
+    const a=f.getBoundingClientRect(),s=e.querySelector('.or-st').getBoundingClientRect(),h=e.offsetHeight,truck=getComputedStyle(f,'::before').content!=='none';
+    f.style.display='none';const grows=h-e.offsetHeight;f.style.display='';return [f.textContent,truck,a.top>=s.bottom-1&&Math.abs(a.right-s.right)<=1,grows];}));
+   eq(from,[['Web',false,true,0],['Comptoir',false,true,0],['Livraison',true,true,0],null,null],'Origin under the status, rows unchanged');
    ok(/\/kitchen\/orders\/4821$/.test(await list.locator('.or-fr').first().getAttribute('href')),'A row opens the order');
    ok((await list.locator('.or-fr').evaluateAll(els=>Math.min(...els.map(e=>e.getBoundingClientRect().height))))>=44,'Touch target');
 

@@ -50,7 +50,10 @@
         a.href = panel.dataset.root + '/orders/' + encodeURIComponent(o.id);
         const day = o.date === data.today ? T.or_today_short : dayFmt.format(new Date(o.date + 'T12:00:00Z'));
         who.append(el('strong', '', o.client || T.or_unknown_client), el('small', '', [day, o.time, '#' + o.id].filter(Boolean).join(' · ')));
-        a.append(who, el('span', 'or-st or-st-' + o.status, T['status_' + o.status] ?? o.status));
+        const side = el('span', 'or-side'), origin = T['or_origin_' + o.origin]; // absent si l'API ne dit pas d'où vient la commande
+        side.append(el('span', 'or-st or-st-' + o.status, T['status_' + o.status] ?? o.status));
+        if (origin) side.append(el('span', 'or-from or-from-' + o.origin, origin));
+        a.append(who, side);
         return a;
     }
 
