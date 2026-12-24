@@ -10,6 +10,10 @@ use App\Kitchen\core\Support\ShiftSession;
 
 class OrderService
 {
+    /** Jours de retrait couverts par la recherche, avant et après aujourd'hui. */
+    private const SEARCH_DAYS_BEFORE = 30;
+    private const SEARCH_DAYS_AFTER  = 90;
+
     public function __construct(
         private OrderRepository $orderRepository,
         private ProductService $productService,
@@ -72,6 +76,25 @@ class OrderService
             'without_lines' => count($withoutLines),
             'book'          => $this->rangeBook->build($orders, $catalog, $from, $to, $withoutLines),
         ];
+    }
+
+    /**
+     * Les commandes du magasin pour la recherche par client, la dernière passée
+     * en premier, quelle que soit la période affichée à l'écran.
+     *
+     * @return array[]|null null = liste non servie, à ne pas confondre avec
+     *         l'absence de commande
+     */
+    public function getSearchList(string $today): ?array
+    {
+        $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
+        $orders = $shopId > 0 ? $this->orderRepository->getListByShopRange(
+            $shopId,
+            OrderRangeBook::addDays($today, -self::SEARCH_DAYS_BEFORE),
+            OrderRangeBook::addDays($today, self::SEARCH_DAYS_AFTER)
+        ) : null;
+
+        return $orders === null ? null : OrderRangeBook::searchRows($orders);
     }
 
     /**

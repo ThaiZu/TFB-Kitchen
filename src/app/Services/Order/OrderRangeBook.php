@@ -137,7 +137,6 @@ class OrderRangeBook
                 }
             }
 
-            $status = strtolower(trim((string)($order->getOrderStatus() ?? '')));
             $rows[] = [
                 'id'     => $order->getId(),
                 'date'   => $date,
@@ -146,7 +145,7 @@ class OrderRangeBook
                 'comment' => $order->getComment(),
                 'phone'  => $order->getClientPhone(),
                 'b2b'    => $order->isB2B(),
-                'status' => in_array($status, ['new', 'in_production', 'completed', 'picked_up', 'unpicked'], true) ? $status : 'unknown',
+                'status' => self::status($order),
                 'known'  => !isset($unknown[(int)$order->getId()]),
                 'lines'  => $lines,
             ];
@@ -173,6 +172,43 @@ class OrderRangeBook
             'products'   => array_values($products),
             'orders'     => $rows,
         ];
+    }
+
+    /**
+     * Les commandes pour la recherche par client, la dernière passée en premier.
+     *
+     * L'ordre est celui des numéros : ils se suivent, alors que l'API ne donne
+     * pas la date de prise de commande sur la liste de façon sûre. Une ligne ne
+     * porte que ce que le panneau affiche.
+     *
+     * @param OrderModel[] $orders
+     * @return array<int, array{id:int,date:string,time:?string,client:?string,status:string}>
+     */
+    public static function searchRows(array $orders): array
+    {
+        $rows = [];
+        foreach ($orders as $order) {
+            [$date, $time] = self::splitDatetime($order->getPickUpDatetime());
+            if ($date === null || $order->getId() === null) {
+                continue;
+            }
+            $rows[] = [
+                'id'     => $order->getId(),
+                'date'   => $date,
+                'time'   => $time,
+                'client' => $order->getClientName(),
+                'status' => self::status($order),
+            ];
+        }
+        usort($rows, static fn(array $a, array $b): int => $b['id'] <=> $a['id']);
+
+        return $rows;
+    }
+
+    private static function status(OrderModel $order): string
+    {
+        $status = strtolower(trim((string)($order->getOrderStatus() ?? '')));
+        return in_array($status, ['new', 'in_production', 'completed', 'picked_up', 'unpicked'], true) ? $status : 'unknown';
     }
 
     /**

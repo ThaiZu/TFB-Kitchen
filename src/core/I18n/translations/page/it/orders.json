@@ -129,6 +129,8 @@
   "or_cell_label": "{q} × {product}, {day}: vedi gli ordini",
   "or_order_label": "Ordine {id}, {client}, {time}",
   "or_unavailable": "Non è stato possibile caricare gli ordini. Riprova tra un attimo.",
+  "or_last_orders": "Ultimi 5 ordini effettuati",
+  "or_loading": "Caricamento…",
   "or_catalog_missing": "Il catalogo non ha risposto: i prodotti sono mostrati senza categoria.",
   "or_unknown_client": "Cliente non indicato",
   "or_no_time": "—",

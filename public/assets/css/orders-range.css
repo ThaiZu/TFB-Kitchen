@@ -20,6 +20,31 @@
 .or-btn-s:hover{color:var(--or-ruby);border-color:transparent}
 .or-lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
 
+/* « Rechercher » et « Nouvelle commande », à parts égales ; le panneau s'ouvre
+   dessous (tiroir sur mobile, en haut pour rester au-dessus du clavier) */
+.or-acts{position:relative;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#orFind[aria-expanded="true"]{border-color:var(--or-ruby);box-shadow:0 0 0 3px rgba(141,29,44,.14)}
+.or-find{position:absolute;z-index:1030;top:calc(100% + 6px);right:0;width:max(100%,380px);max-height:min(520px,70vh);display:flex;flex-direction:column;padding:12px;background:#fff;border:1px solid var(--or-line2);border-radius:12px;box-shadow:0 14px 40px -12px rgba(60,35,20,.35)}
+.or-find[hidden]{display:none}
+.or-find .or-search{flex:none;height:48px}
+.or-find .or-search:focus-within{border-color:var(--or-ruby)}
+.or-find .or-search input::-webkit-search-cancel-button{filter:grayscale(1)}
+.or-find .or-search .bi{display:block;line-height:1}
+.or-find .or-search .bi::before{display:block}
+/* la croix fait 22px dans une boîte d'icône de 16px : sans cela elle est décalée */
+#or .or-lb-x .bi{display:block;width:22px;height:22px;line-height:1}
+#or .or-lb-x .bi::before{display:block;width:22px}
+.or-find .or-find-lbl{flex:none;margin:12px 8px 0;font-size:13px}
+.or-find .or-find-lbl[hidden]{display:none}
+.or-find-list{overflow:auto;margin-top:8px;overscroll-behavior:contain}
+.or-find-list p{margin:0;padding:12px 8px;font-size:15px;color:var(--or-muted)}
+.or-fr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:60px;padding:8px;color:var(--or-ink);text-decoration:none;line-height:1.3}
+.or-fr+.or-fr{border-top:1px solid var(--or-line)}
+.or-fr:hover,.or-fr:focus-visible{background:#F7F3EE;color:var(--or-ink)}
+.or-fr:focus-visible{outline:3px solid rgba(141,29,44,.45);outline-offset:-3px;border-radius:8px}
+.or-fr strong{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.or-fr small{display:block;font-size:14px;color:var(--or-muted)}
+
 /* bascules à parts égales */
 .or-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:#E9E2D9;border-radius:10px}
 .or-seg>button{min-height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;border-radius:8px;font-size:15px;font-weight:600;color:var(--or-ink);padding:0 8px;line-height:1.15}
@@ -159,7 +184,10 @@
 @media (max-width:699px){
   .or-head{flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
   .or-head h1{font-size:28px}
-  .or-new{width:100%}
+  .or-acts{width:100%}
+  .or-acts .or-btn{padding:0 8px;font-size:15px}
+  .or-find{position:fixed;z-index:1050;inset:56px 0 0;width:auto;max-height:none;border-width:0;border-radius:16px 16px 0 0}
+  .or-find .or-lb-head{padding:0 0 12px 4px}
   .or-row{grid-template-columns:minmax(0,1fr)}
   .or-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .or-kpi strong{font-size:26px}
@@ -167,8 +195,8 @@
   .or-lb-head{display:flex;align-items:center;gap:12px;padding:12px 12px 0 16px}
   .or-lb-head strong{flex:1;font-size:18px}
   .or-lb-x{width:44px;height:44px;display:grid;place-items:center;font-size:22px;border:1px solid var(--or-line2);border-radius:8px;background:#fff;flex:none;color:var(--or-ink)}
-  body.or-lb-open .or-scrim{display:block}
-  body.or-lb-open{overflow:hidden}
+  body.or-lb-open .or-scrim,body.or-find-open .or-scrim{display:block}
+  body.or-lb-open,body.or-find-open{overflow:hidden}
   .or-ord{grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
   .or-t{display:flex;align-items:baseline;gap:8px}
   .or-t small{display:inline}

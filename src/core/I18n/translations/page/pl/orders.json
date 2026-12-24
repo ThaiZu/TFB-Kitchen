@@ -129,6 +129,8 @@
   "or_cell_label": "{q} × {product}, {day}: zobacz zamówienia",
   "or_order_label": "Zamówienie {id}, {client}, {time}",
   "or_unavailable": "Nie udało się wczytać zamówień. Spróbuj ponownie za chwilę.",
+  "or_last_orders": "5 ostatnio złożonych zamówień",
+  "or_loading": "Wczytywanie…",
   "or_catalog_missing": "Katalog nie odpowiedział: produkty są pokazane bez kategorii.",
   "or_unknown_client": "Brak klienta",
   "or_no_time": "—",

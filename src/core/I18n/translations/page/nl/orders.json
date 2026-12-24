@@ -129,6 +129,8 @@
   "or_cell_label": "{q} × {product}, {day}: bestellingen bekijken",
   "or_order_label": "Bestelling {id}, {client}, {time}",
   "or_unavailable": "De bestellingen konden niet worden geladen. Probeer het zo meteen opnieuw.",
+  "or_last_orders": "Laatste 5 geplaatste bestellingen",
+  "or_loading": "Laden…",
   "or_catalog_missing": "De catalogus antwoordde niet: producten worden zonder categorie getoond.",
   "or_unknown_client": "Klant niet ingevuld",
   "or_no_time": "—",
