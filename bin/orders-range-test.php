@@ -91,6 +91,12 @@ foreach([
     [['fulfilment_mode'=>'delivery'],'delivery'],[['channel'=>'web','fulfilment_mode'=>'delivery'],'delivery'],[['channel'=>'shop','is_delivery'=>1],'delivery'],
     [['channel'=>'delivery'],'delivery'],[['channel'=>'web','delivery'=>['city'=>'Bruxelles']],'delivery'],
     [[],null],[['fulfilment_mode'=>'collect'],null],[['channel'=>'kiosk'],null],[['channel'=>['name'=>'web']],null],[['channel'=>'web','delivery'=>null],'web'],
+    // Un bloc « delivery » vide ou sans adresse, joint à toutes les commandes, n'en fait pas des livraisons.
+    [['channel'=>'web','is_delivery'=>false,'delivery'=>['address'=>null,'city'=>null]],'web'],[['channel'=>'web','is_delivery'=>false,'delivery'=>['city'=>'Bruxelles']],'web'],
+    [['channel'=>'web','delivery'=>['address'=>null,'city'=>'']],'web'],[['channel'=>'web','delivery'=>['method'=>'pickup','fee'=>0]],'web'],[['channel'=>'web','delivery'=>[]],'web'],
+    [['delivery'=>['address'=>['street'=>'Rue Haute 1','city'=>null]]],'delivery'],[['delivery'=>['address'=>['street'=>null]]],null],
+    // Les mêmes mots que l'écran Production (OrderLineModel::readChannel).
+    [['channel'=>'livraison'],'delivery'],[['channel'=>'Collect'],'web'],
 ] as [$data,$want])$expect($origin($data)===$want,'Origin of '.json_encode($data).': '.json_encode($want).', got '.json_encode($origin($data)));
 $expect(array_map(fn($o)=>$o['origin'],$byId)===[4812=>'web',4817=>null,4815=>null,4814=>'counter',4813=>'delivery'],'Each order carries its origin, null when the API says nothing');
 

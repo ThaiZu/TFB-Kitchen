@@ -133,17 +133,22 @@ class OrderModel
             }
         }
 
-        // Un objet « delivery » (adresse, créneau) n'existe que sur une livraison.
-        if (is_array($data['delivery'] ?? null) && $data['delivery'] !== []) {
-            return self::MODE_DELIVERY;
-        }
-
         // Certains back-ends expriment la même chose par un booléen.
         foreach (['is_delivery', 'delivery'] as $key) {
-            if (array_key_exists($key, $data) && $data[$key] !== null && $data[$key] !== '') {
+            if (is_scalar($data[$key] ?? null) && $data[$key] !== '') {
                 return filter_var($data[$key], FILTER_VALIDATE_BOOLEAN)
                     ? self::MODE_DELIVERY
                     : self::MODE_COLLECT;
+            }
+        }
+
+        // Un objet « delivery » ne vaut livraison que s'il porte une adresse : il peut
+        // être joint, vide, à toutes les commandes.
+        if (is_array($data['delivery'] ?? null)) {
+            foreach (['address', 'street', 'city', 'postal_code'] as $key) {
+                if (array_filter((array)($data['delivery'][$key] ?? null))) {
+                    return self::MODE_DELIVERY;
+                }
             }
         }
 
@@ -176,7 +181,7 @@ class OrderModel
     public function isWebOrder(): bool
     {
         return $this->channel !== null
-            && (str_contains($this->channel, 'web') || str_contains($this->channel, 'online') || str_contains($this->channel, 'click'));
+            && preg_match('/web|online|click|collect/', $this->channel) === 1;
     }
 
     public const ORIGIN_WEB      = 'web';
@@ -192,7 +197,7 @@ class OrderModel
      */
     public function getOrigin(): ?string
     {
-        if ($this->isDelivery() || str_contains((string)$this->channel, 'deliv')) {
+        if ($this->isDelivery() || preg_match('/deliv|livr/', (string)$this->channel) === 1) {
             return self::ORIGIN_DELIVERY;
         }
         if ($this->isWebOrder()) {
