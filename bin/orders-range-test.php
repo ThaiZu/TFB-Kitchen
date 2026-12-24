@@ -150,9 +150,15 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="'. $pressed .'"]')->length===1,'7-day preset selected only if it matches today ('.$lang.')');
     $expect($xpath->query('//*[@id="orWithoutLines" and @data-count="1"]')->length===1,'Unread order count passed to the page ('.$lang.')');
     $expect($xpath->query('//h1')->item(0)?->textContent===$i18n['or_title'],'Localized title ('.$lang.')');
-    if($lang==='fr')file_put_contents($dir.'/week.html',$html);
+    $expect($xpath->query('//*[@id="orViews"]/button')->length===3&&$xpath->query('//*[@id="orViews"]/button[@data-view="hours"]')->item(0)?->textContent===($i18n['or_by_hour']??null),'Three views, by hour included ('.$lang.')');
+    $expect(str_contains($i18n['or_hour']??'','{h}')&&isset($i18n['or_no_hour'],$i18n['or_hours_nav']),'Hour texts ('.$lang.')');
+    if(in_array($lang,['fr','pl'],true))file_put_contents($dir.'/week'.($lang==='fr'?'':'-'.$lang).'.html',$html);
 }
 GlobalRegistry::set('lang_code','fr');
+// Un seul jour, avec une commande sans heure de retrait : la vue par heure.
+$repository->orders[]=['id'=>4818,'pick_up_datetime'=>'2026-12-24','order_status'=>'new','client'=>$client('Sans horaire'),'products'=>[$line(5,'Croissant',3)]];
+file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-24','view'=>'hours']));
+array_pop($repository->orders);
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
 $html=$render([]);

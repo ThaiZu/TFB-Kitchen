@@ -77,8 +77,56 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('#orVProducts').isHidden(),true);assert.equal(await page.locator('#or-d-2026-12-24 .or-ord').count(),2);checks+=2;
    assert.match(await page.locator('#orLbProd .or-v').textContent(),/Baguette tradition/);checks++;
 
-   // Barre des jours : un appui fait défiler jusqu'au jour et y met le focus.
+   // Vue par heure, plusieurs jours : heure de retrait → catégorie → produit ; la barre donne les jours.
    await page.locator('#orReset').click();
+   await page.locator('#orViews [data-view="hours"]').click();
+   assert.equal(await page.locator('#orVOrders').isHidden(),true);assert.equal(await page.locator('#orVProducts').isHidden(),true);checks+=2;
+   assert.match(page.url(),/view=hours/);checks++;
+   const seg=await page.locator('#orViews button').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().width)));
+   assert.equal(seg.length,3);assert.ok(Math.max(...seg)-Math.min(...seg)<=1,'Three equal view buttons');checks+=2;
+   assert.equal(await page.locator('#orHourbar .or-dt').count(),8);checks++;
+   const eve=page.locator('#or-hd-2026-12-24');
+   assert.deepEqual(await eve.locator('.or-hour-h').allTextContents(),['08 h','10 h']);checks++;
+   const eight=page.locator('#or-hh-2026-12-24-08');
+   assert.deepEqual(await eight.locator('.or-hcat-h').evaluateAll(els=>els.map(e=>e.firstChild.textContent)),['Boulangerie','Bûches de Noël']);checks++;
+   assert.deepEqual(await eight.locator('.or-hp').evaluateAll(els=>els.map(e=>[...e.children].map(c=>c.textContent).join(' '))),['2 Baguette tradition','6 Bûchette individuelle']);checks++;
+   assert.equal(await page.locator('#or-hh-2026-12-20-12 .or-hp',{hasText:'Pâté en croûte'}).locator('b').textContent(),'1,5 kg');checks++;
+   // Une commande aux articles non lus reste visible à son heure.
+   assert.equal(await page.locator('#or-hh-2026-12-23-16 .or-hmiss').textContent(),'#4815 · Articles non lus — ouvrir la commande');checks++;
+   assert.match(await page.locator('#or-hh-2026-12-23-16 .or-hmiss').getAttribute('href'),/\/orders\/4815$/);checks++;
+   assert.ok((await page.locator('.or-hp').evaluateAll(els=>Math.min(...els.map(e=>e.getBoundingClientRect().height))))>=44,'Touch target');checks++;
+   assert.ok((await page.locator('.or-hp').evaluateAll(els=>Math.min(...els.map(e=>{const r=document.createRange();r.selectNodeContents(e.children[0]);return e.children[1].getBoundingClientRect().left-r.getBoundingClientRect().right;}))))>=8,'Quantity never touches the name');checks++;
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow by hour');checks++;
+   await page.locator('#orHourbar .or-dt[data-d="2026-12-23"]').click();
+   await page.waitForFunction(()=>document.activeElement&&document.activeElement.closest('#or-hd-2026-12-23'));
+   assert.equal(await page.locator('#orHourbar .or-dt.is-on').getAttribute('data-d'),'2026-12-23');checks++;
+   await page.screenshot({path:path.join(dir,`hours-${width}.png`)});
+   // Le lien rouvre la vue ; les filtres s'y appliquent.
+   await page.reload();await page.locator('.or-hour').first().waitFor();
+   await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat [data-all="0"]').click();
+   await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();await page.locator('#orLbCat .or-lb-ok').click();
+   assert.equal(await page.locator('.or-hour').count(),2);assert.equal(await page.locator('.or-hmiss').count(),0);checks+=2;
+   // Un appui sur un produit ouvre ses commandes de ce jour-là.
+   await page.locator('#or-hh-2026-12-24-08 .or-hp').click();
+   await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='or-h-2026-12-24');
+   assert.equal(await page.locator('#orVHours').isHidden(),true);assert.equal(await cards(),1);checks+=2;
+
+   // Un seul jour : la barre donne les heures, « sans heure » en dernier.
+   fixture='day';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-24&to=2026-12-24&view=hours');
+   await page.locator('.or-hour').first().waitFor();
+   assert.deepEqual(await page.locator('#orHourbar .or-dt strong').allTextContents(),['08 h','10 h','Sans heure']);checks++;
+   assert.deepEqual(await page.locator('#orHourbar .or-dt small').allTextContents(),['8 pièces','5 pièces','3 pièces']);checks++;
+   assert.equal(await page.locator('#orKpis .or-kpi strong').nth(1).textContent(),'16','Hours add up to the day');checks++;
+   await page.locator('#orHourbar .or-dt').nth(1).click();
+   await page.waitForFunction(()=>document.activeElement&&document.activeElement.closest('#or-hh-2026-12-24-10'));
+   await page.waitForTimeout(700);
+   const hgeo=await page.evaluate(()=>({h:document.activeElement.getBoundingClientRect().top,bar:document.getElementById('orHourbar').parentElement.getBoundingClientRect().bottom}));
+   assert.ok(hgeo.h>=hgeo.bar-1,`Hour not hidden under the bar (${hgeo.h} < ${hgeo.bar})`);checks++;
+   assert.match(await page.locator('#orHourbar .or-dt.is-on strong').textContent(),/10/);checks++;
+   await page.screenshot({path:path.join(dir,`hours-day-${width}.png`)});
+   fixture='week';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');await page.locator('.or-ord').first().waitFor();
+
+   // Barre des jours : un appui fait défiler jusqu'au jour et y met le focus.
    await page.locator('.or-dt[data-d="2026-12-23"]').click();
    await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='or-h-2026-12-23');
    await page.waitForTimeout(700);
@@ -102,6 +150,6 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('.or-notice-err').isVisible(),true);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;
    await page.close();
   }
-  console.log(`Kitchen orders range browser: ${checks} checks PASS (4 layouts, categories, products, URL, product view, day bar, period change)`);
+  console.log(`Kitchen orders range browser: ${checks} checks PASS (4 layouts, categories, products, URL, product view, hour view, day bar, period change)`);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1)});

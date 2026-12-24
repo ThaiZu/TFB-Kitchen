@@ -3,7 +3,7 @@
 {% block title %}{{ translations.or_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=1">
+<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=2">
 {% endblock %}
 
 {% block content %}
@@ -71,6 +71,7 @@
         <div class="or-seg or-views" role="group" aria-label="{{ translations.or_view }}" id="orViews">
             <button type="button" data-view="orders" aria-pressed="true">{{ translations.or_by_order }}</button>
             <button type="button" data-view="products" aria-pressed="false">{{ translations.or_by_product }}</button>
+            <button type="button" data-view="hours" aria-pressed="false">{{ translations.or_by_hour }}</button>
         </div>
 
         <div id="orVOrders">
@@ -83,6 +84,11 @@
             <p class="or-hint">{{ translations.or_matrix_hint }}</p>
         </div>
 
+        <div id="orVHours" hidden>
+            <nav class="or-daybar" id="orHourNav"><div class="or-daybar-in" id="orHourbar"></div></nav>
+            <div id="orHours"></div>
+        </div>
+
         <noscript><p class="or-notice">{{ translations.or_noscript }}</p></noscript>
         <script type="application/json" id="orData">{{ book_json|raw }}</script>
         <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k starts with 'status_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
@@ -92,5 +98,5 @@
 {% endblock %}
 
 {% block scripts %}
-{% if available %}<script src="{{ ROOT }}/assets/js/orders-range.js?v=1" defer></script>{% endif %}
+{% if available %}<script src="{{ ROOT }}/assets/js/orders-range.js?v=2" defer></script>{% endif %}
 {% endblock %}

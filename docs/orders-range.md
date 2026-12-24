@@ -23,6 +23,13 @@ validée : `docs/maquettes/commandes-periode.html`.
   catégorie. Les sous-totaux et le total ne comptent que les pièces : on
   n'additionne pas des kilos et des pièces. Un appui sur une quantité ouvre les
   commandes de ce produit ce jour-là.
+- **Par heure** : ce qu'il faut avoir prêt, par heure de retrait, puis par
+  catégorie et par produit. Une commande de 8 h 15 ou de 8 h 45 est dans
+  « 08 h » ; sans heure de retrait, elle est dans « Sans heure », en dernier.
+  Sur un seul jour, la barre collante donne les heures ; sur plusieurs, les
+  jours. Une commande aux articles non lus reste listée à son heure, avec un
+  lien vers sa fiche. Un appui sur un produit ouvre ses commandes ce jour-là.
+  Les consignes par article ne s'affichent que dans « Par commande ».
 - Les filtres et la vue restent dans l'URL (`cat`, `prod`, `view`) : un lien
   rouvre le même écran.
 

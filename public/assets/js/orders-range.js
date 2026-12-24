@@ -1,5 +1,5 @@
 /* Commandes à venir (/orders) : filtres par catégorie et produit, vue par
-   commande et vue par produit, sur les commandes de la période déjà chargées
+   commande, par produit et par heure, sur les commandes de la période déjà chargées
    (voir OrderRangeBook.php). La période, elle, passe par le serveur. */
 (function () {
     'use strict';
@@ -44,7 +44,7 @@
     /* ── État : null = tout ; dans l'URL pour qu'un lien rouvre le même écran ── */
     const url = new URL(location.href);
     const fromUrl = k => { const v = url.searchParams.get(k); return v === null ? null : new Set(v.split(',').filter(Boolean)); };
-    const S = { cats: fromUrl('cat'), prods: fromUrl('prod'), view: url.searchParams.get('view') === 'products' ? 'products' : 'orders' };
+    const S = { cats: fromUrl('cat'), prods: fromUrl('prod'), view: ['products', 'hours'].includes(url.searchParams.get('view')) ? url.searchParams.get('view') : 'orders' };
     // Des catégories absentes de cette période (lien ancien, autres dates) ne vident pas l'écran.
     if (S.cats) { S.cats = new Set([...S.cats].filter(id => CAT[id])); if (!S.cats.size || S.cats.size === B.categories.length) S.cats = null; }
 
@@ -82,13 +82,13 @@
         put('from', B.from); put('to', B.to);
         put('cat', S.cats ? [...S.cats].join(',') : null);
         put('prod', S.prods ? [...S.prods].join(',') : null);
-        put('view', S.view === 'products' ? 'products' : null);
+        put('view', S.view === 'orders' ? null : S.view);
         history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString() + u.hash);
         // Changer la période garde les filtres : le formulaire les renvoie.
         const hidden = (id, v) => { const el = $(id); el.value = v ?? ''; el.disabled = v === null; };
         hidden('orCatInput', S.cats ? [...S.cats].join(',') : null);
         hidden('orProdInput', S.prods ? [...S.prods].join(',') : null);
-        hidden('orViewInput', S.view === 'products' ? 'products' : null);
+        hidden('orViewInput', S.view === 'orders' ? null : S.view);
     }
 
     /* ── Liste à cocher : bouton + panneau (tiroir sur mobile) ── */
@@ -219,17 +219,24 @@
         for (const b of $('orViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
         $('orVOrders').hidden = S.view !== 'orders';
         $('orVProducts').hidden = S.view !== 'products';
+        $('orVHours').hidden = S.view !== 'hours';
 
         const byDay = {};
         F.forEach(x => (byDay[x.o.date] ??= []).push(x));
         renderOrders(byDay);
         renderMatrix(F);
+        renderHours(byDay);
         syncUrl();
     }
 
     function blockedNotice() {
         const msg = S.cats && !S.cats.size ? t('or_none_checked') : t('or_none_products_checked');
         return `<div class="or-card or-empty"><p>${esc(msg)}</p><button type="button" class="or-btn or-btn-s" data-or-reset>${esc(t('or_show_all'))}</button></div>`;
+    }
+
+    function dayTitle(d, id) {
+        const rel = d === TODAY ? t('or_today') : d === TOMORROW ? t('or_tomorrow') : '';
+        return `<h2 id="${id}" tabindex="-1">${esc(cap(longDay(d)))}${rel ? ` <span class="or-when">${esc(rel)}</span>` : ''}</h2>`;
     }
 
     function renderOrders(byDay) {
@@ -244,9 +251,8 @@
             const L = byDay[d] || [];
             let pcs = 0, kg = 0;
             L.forEach(x => x.hit.forEach(l => (P[l.p].piece ? (pcs += l.q) : (kg += l.q))));
-            const rel = d === TODAY ? t('or_today') : d === TOMORROW ? t('or_tomorrow') : '';
             return `<section class="or-day" id="or-d-${d}" aria-labelledby="or-h-${d}">
-<h2 id="or-h-${d}" tabindex="-1">${esc(cap(longDay(d)))}${rel ? ` <span class="or-when">${esc(rel)}</span>` : ''}</h2>
+${dayTitle(d, 'or-h-' + d)}
 <p class="or-meta">${L.length ? esc(plural('or_n_orders', L.length)) + (pcs || kg ? ' · ' + esc(amount(pcs, kg)) : '') : '&nbsp;'}</p>
 ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="or-none">${esc(filtering() ? t('or_none_day_filtered') : t('or_none_day'))}</p>`}
 </section>`;
@@ -309,6 +315,60 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         table.innerHTML = h;
     }
 
+    /* ── Par heure : heure de retrait → catégorie → produit ── */
+    const hourName = h => (h === 'none' ? t('or_no_hour') : t('or_hour', { h }));
+    function hoursOf(list) {
+        const H = {};
+        for (const { o, hit } of list) {
+            const h = o.time ? o.time.slice(0, 2) : 'none';
+            const x = (H[h] ??= { h, orders: 0, pcs: 0, kg: 0, q: {}, empty: [] });
+            x.orders++;
+            // Articles non lus : la commande reste visible à son heure.
+            if (!hit.length) x.empty.push(o);
+            for (const l of hit) { x.q[l.p] = (x.q[l.p] || 0) + l.q; P[l.p].piece ? (x.pcs += l.q) : (x.kg += l.q); }
+        }
+        return Object.values(H).sort((a, b) => (a.h < b.h ? -1 : 1));   // « none » vient après les chiffres
+    }
+    function hourCard(d, x, level) {
+        const groups = B.categories.map(c => ({ c, ps: B.products.filter(p => p.cat === c.id && x.q[p.id]) })).filter(g => g.ps.length);
+        const product = p => {
+            const q = num(x.q[p.id]) + (p.piece ? '' : ' kg');
+            return `<li><button type="button" class="or-hp" data-p="${esc(p.id)}" data-d="${d}" aria-label="${esc(t('or_cell_label', { q, product: p.name, day: longDay(d) }))}"><b>${esc(q)}</b><span>${esc(p.name)}</span></button></li>`;
+        };
+        const sum = (ps, piece) => ps.reduce((s, p) => s + (p.piece === piece ? x.q[p.id] : 0), 0);
+        return `<section class="or-card or-hour" id="or-hh-${d}-${x.h}" aria-labelledby="or-ht-${d}-${x.h}">
+<div class="or-hour-t"><h${level} class="or-hour-h" id="or-ht-${d}-${x.h}" tabindex="-1">${esc(hourName(x.h))}</h${level}><small>${esc(plural('or_n_orders', x.orders))}</small></div>
+<div class="or-hour-c">${groups.map(({ c, ps }) => `<div class="or-hcat"><h${level + 1} class="or-hcat-h">${esc(catName(c.id))}<small>${esc(amount(sum(ps, true), sum(ps, false)))}</small></h${level + 1}><ul>${ps.map(product).join('')}</ul></div>`).join('')
+            + x.empty.map(o => `<a class="or-hmiss" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}">#${esc(o.id)} · ${esc(o.known ? '—' : t('or_lines_unknown'))}</a>`).join('')}</div>
+</section>`;
+    }
+    function renderHours(byDay) {
+        const bar = $('orHourbar'), box = $('orHours'), nav = $('orHourNav');
+        bar.innerHTML = box.innerHTML = '';
+        if (S.view !== 'hours') return;
+        nav.hidden = true;
+        if (blocked()) { box.innerHTML = blockedNotice(); return; }
+        // Un seul jour : la barre donne les heures. Plusieurs : les jours, comme « Par commande ».
+        const one = B.days.length === 1;
+        const hours = Object.fromEntries(B.days.map(d => [d, hoursOf(byDay[d] || [])]));
+        const tile = (id, attrs, top, name, H) => {
+            const pcs = H.reduce((s, x) => s + x.pcs, 0), kg = H.reduce((s, x) => s + x.kg, 0);
+            return `<a href="#${id}" class="or-dt${H.length ? '' : ' is-empty'}"${attrs}>${top ? `<small>${esc(top)}</small>` : ''}<strong>${esc(name)}</strong><small>${esc(amount(pcs, pcs ? 0 : kg))}</small></a>`;
+        };
+        nav.setAttribute('aria-label', t(one ? 'or_hours_nav' : 'or_days_nav'));
+        nav.hidden = one && hours[B.from].length < 2;
+        bar.innerHTML = one
+            ? hours[B.from].map(x => tile(`or-hh-${B.from}-${x.h}`, '', '', hourName(x.h), [x])).join('')
+            : B.days.map(d => tile('or-hd-' + d, ` data-d="${d}"`, shortDow(d) + (d === TODAY ? ' · ' + t('or_today_short') : ''), dayNum(d), hours[d])).join('');
+        box.innerHTML = B.days.map(d => {
+            const cards = hours[d].length
+                ? `<div class="or-hours">${hours[d].map(x => hourCard(d, x, one ? 2 : 3)).join('')}</div>`
+                : `<p class="or-none">${esc(filtering() ? t('or_none_day_filtered') : t('or_none_day'))}</p>`;
+            return one ? cards : `<section class="or-day" id="or-hd-${d}" aria-labelledby="or-hdt-${d}">${dayTitle(d, 'or-hdt-' + d)}${cards}</section>`;
+        }).join('');
+        spy();
+    }
+
     /* ── Aller à un jour : défilement sous les barres collantes + focus ; jour courant mis en avant ── */
     function measureTop() {
         const bar = document.querySelector('.app-topbar');
@@ -316,48 +376,58 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         root.style.setProperty('--or-top', top + 'px');
         return top;
     }
-    // Le jour choisi reste mis en avant jusqu'à ce que l'utilisateur fasse
-    // défiler lui-même : en bas de page, le défilement ne peut pas amener ce
-    // jour sous la barre, et le repérage désignerait le jour d'avant.
+    // Le jour (ou l'heure) choisi reste mis en avant jusqu'à ce que l'utilisateur
+    // fasse défiler lui-même : en bas de page, le défilement ne peut pas amener
+    // cette section sous la barre, et le repérage désignerait la précédente.
     let pinned = null;
     ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, () => { pinned = null; }, { passive: true }));
-    function goDay(d) {
-        const s = $('or-d-' + d);
+    // La barre collante de la vue affichée ; chaque case mène à la section de son href.
+    const currentBar = () => (S.view === 'orders' ? $('orDaybar') : S.view === 'hours' ? $('orHourbar') : null);
+    const targetOf = a => a.getAttribute('href').slice(1);
+    function goTo(id) {
+        const s = $(id);
         if (!s) return;
-        pinned = d;
+        pinned = id;
         s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        $('or-h-' + d).focus({ preventScroll: true });
-        mark(d);
+        s.querySelector('[tabindex="-1"]').focus({ preventScroll: true });
+        mark(id);
     }
-    function mark(d) {
-        document.querySelectorAll('.or-dt').forEach(a => {
-            const on = a.dataset.d === d;
+    function mark(id) {
+        const bar = currentBar();
+        if (!bar) return;
+        for (const a of bar.children) {
+            const on = targetOf(a) === id;
             a.classList.toggle('is-on', on);
             on ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
             if (on) {
                 // Défilement horizontal de la barre seulement : scrollIntoView ferait aussi défiler la page.
-                const bar = a.parentElement, l = a.offsetLeft - bar.offsetLeft;
+                const l = a.offsetLeft - bar.offsetLeft;
                 if (l < bar.scrollLeft || l + a.offsetWidth > bar.scrollLeft + bar.clientWidth) {
                     bar.scrollTo({ left: l - (bar.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
                 }
             }
-        });
+        }
     }
     function spy() {
-        if (S.view !== 'orders') return;
-        const days = document.querySelectorAll('.or-day');
-        if (!days.length) return;
-        if (pinned && $('or-d-' + pinned)) { mark(pinned); return; }
-        const nav = document.querySelector('.or-daybar');
-        const y = (nav && !nav.hidden ? nav.getBoundingClientRect().bottom : measureTop()) + 24;
-        let cur = days[0].id.slice(5);
-        days.forEach(s => { if (s.getBoundingClientRect().top <= y) cur = s.id.slice(5); });
+        const bar = currentBar();
+        if (!bar || !bar.children.length) return;
+        if (pinned && $(pinned)) { mark(pinned); return; }
+        const nav = bar.parentElement;
+        const y = (nav.hidden ? measureTop() : nav.getBoundingClientRect().bottom) + 24;
+        const ids = [...bar.children].map(targetOf);
+        let cur = ids[0];
+        ids.forEach(id => { const s = $(id); if (s && s.getBoundingClientRect().top <= y) cur = id; });
         mark(cur);
     }
     let frame = 0;
     addEventListener('scroll', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(spy); }, { passive: true });
     addEventListener('resize', measureTop, { passive: true });
-    $('orDaybar').addEventListener('click', e => { const a = e.target.closest('.or-dt'); if (!a) return; e.preventDefault(); goDay(a.dataset.d); });
+    ['orDaybar', 'orHourbar'].forEach(id => $(id).addEventListener('click', e => {
+        const a = e.target.closest('.or-dt');
+        if (!a) return;
+        e.preventDefault();
+        goTo(targetOf(a));
+    }));
 
     /* ── Événements ── */
     const form = $('orForm');
@@ -376,18 +446,21 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
     const reset = () => { S.cats = null; S.prods = null; render(); };
     $('orReset').addEventListener('click', reset);
     root.addEventListener('click', e => { if (e.target.closest('[data-or-reset]')) reset(); });
-    $('orMatrix').addEventListener('click', e => {
-        const b = e.target.closest('.or-q');
+    // Une quantité (par produit ou par heure) ouvre les commandes de ce produit ce jour-là.
+    const openProduct = e => {
+        const b = e.target.closest('.or-q, .or-hp');
         if (!b) return;
         const p = b.dataset.p;
         S.prods = new Set([p]);
         if (S.cats && !S.cats.has(P[p].cat)) S.cats.add(P[p].cat);
         S.view = 'orders';
         render();
-        requestAnimationFrame(() => goDay(b.dataset.d));
-    });
+        requestAnimationFrame(() => goTo('or-d-' + b.dataset.d));
+    };
+    $('orMatrix').addEventListener('click', openProduct);
+    $('orHours').addEventListener('click', openProduct);
 
     measureTop();
     render();
-    if (location.hash.startsWith('#or-d-')) requestAnimationFrame(() => goDay(location.hash.slice(6)));
+    if (/^#or-(d|hd|hh)-/.test(location.hash)) requestAnimationFrame(() => goTo(location.hash.slice(1)));
 })();
