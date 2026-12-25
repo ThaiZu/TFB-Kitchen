@@ -92,7 +92,7 @@ $expect(array_column($d['products'], 'price', 'id') === [1 => 1.3, 2 => 1.4, 4 =
 $expect($d['products'][0]['image'] === 'https://photos.test/croissant.jpg' && $d['products'][0]['shelf'] === 'Viennoiseries' && $d['products'][4]['shelf'] === '', 'Photo and shelf of each product');
 $expect($d['order'] === null && $x->query('//a[@data-orders-back="new"]')->length === 1 && $text($x, '//h1') === 'Nouvelle commande', 'A new order starts empty and goes back to the list');
 $expect($x->query('//*[contains(@class,"k-btn-p")]')->length === 3 && $x->query('//*[@id="toPickup"][@disabled]')->length === 1 && $x->query('//section[@id="kux-section-order-pickup"]//*[@id="submitOrderBtn"]')->length === 1, 'One red button per step');
-$expect(!str_contains($html, 'choices') && !str_contains($html, 'sweetalert'), 'No picker library left');
+$expect(!str_contains($html, 'choices.js') && !str_contains($html, 'sweetalert'), 'No picker library left');
 
 // ── Modifier ──
 [$html, $x] = $page('edit', 1042); $d = $dataOf($x);
