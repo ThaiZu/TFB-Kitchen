@@ -181,6 +181,10 @@ foreach ($sheets as $file => $css) {
 }
 $is($lost, [], 'aucune variable employée sans être définie ni remplacée');
 
+/* L'apostrophe courbe de Vank est un accent détaché : dans un titre, elle vient d'une autre police */
+preg_match_all("/@font-face \\{ font-family:'Vank';[^}]*url\\('([^']+)'[^}]*unicode-range:([^;]+);/", file_get_contents("$root/public/assets/css/atelier-theme.css"), $m);
+$is([array_map('basename', $m[1]), $m[2]], [['GC_Vank.ttf', 'Gotham_Medium.otf'], ['U+0-2018,U+201A-FFFF', 'U+2019']], "l'apostrophe des titres");
+
 /* La page demande ces fichiers avec leur empreinte : une copie sans numéro dans la coque ne servirait jamais */
 preg_match('/const SHELL = \[(.*?)\];/s', file_get_contents("$root/public/sw.js"), $m);
 preg_match_all("/'([^']+)'/", $m[1], $shell);

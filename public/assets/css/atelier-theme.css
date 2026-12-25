@@ -17,7 +17,9 @@
 @font-face { font-family:'Gotham'; src:url('../fonts/Gotham_Regular.otf') format('opentype'); font-weight:500; font-display:swap; }
 @font-face { font-family:'Gotham'; src:url('../fonts/Gotham_Medium.otf') format('opentype');  font-weight:600; font-display:swap; }
 @font-face { font-family:'Gotham'; src:url('../fonts/Gotham_Medium.otf') format('opentype');  font-weight:700; font-display:swap; }
-@font-face { font-family:'Vank';   src:url('../fonts/GC_Vank.ttf') format('truetype');        font-weight:400; font-display:swap; }
+/* Vank dessine ’ comme un accent détaché (« d´hier ») : ce seul signe vient de Gotham. */
+@font-face { font-family:'Vank';   src:url('../fonts/GC_Vank.ttf') format('truetype');        font-weight:400; font-display:swap; unicode-range:U+0-2018,U+201A-FFFF; }
+@font-face { font-family:'Vank';   src:url('../fonts/Gotham_Medium.otf') format('opentype');  font-weight:400; font-display:swap; unicode-range:U+2019; }
 
 /* ---- Tokens ------------------------------------------------------------- */
 :root {

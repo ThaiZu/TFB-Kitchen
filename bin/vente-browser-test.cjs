@@ -296,6 +296,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await go('/vente/end'); assert(await p.locator('#eLogin').count());
     // la recherche reste atteignable en descendant, avec la barre du haut sur une ou deux lignes
     for (const w of [640, 744, 1180]) { await p.setViewportSize({width: w, height: 460}); await go('/vente/allergens'); await p.evaluate(() => scrollTo(0, 9999)); await p.waitForTimeout(150); assert(await p.evaluate(() => { const b = document.getElementById('aFind').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id === 'aFind'; }), 'recherche cachée à ' + w); }
+    // sans réseau : la page du kit, dans les deux langues, et la page demandée revient toute seule avec le réseau
+    { const c = await browser.newContext({viewport: {width: 390, height: 844}, storageState: await ctx.storageState()}), q = await c.newPage(); q.setDefaultTimeout(8000);
+      await q.goto(B + '/vente/products', {waitUntil: 'load'}); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(async () => { for (const n of await caches.keys()) { const r = await (await caches.open(n)).match(new URL('/kitchen/offline.html', location.origin)); if (r && /Geen netwerk/.test(await r.text())) return true; } });
+      await q.goto(B + '/vente/products', {waitUntil: 'load'}); await c.setOffline(true); await q.goto(B + '/vente/allergens', {waitUntil: 'load'}); assert(/Pas de réseau[^]*Geen netwerk[^]*Réessayer/.test(await q.innerText('main'))); assert(await q.evaluate(() => document.querySelector('img').naturalWidth > 0 && document.querySelector('svg') && document.documentElement.scrollWidth <= innerWidth), 'le logo vient du cache');
+      await c.setOffline(false); await q.waitForSelector('#aPick'); await c.close(); }
     }
     assert.deepEqual(errors, []); await browser.close(); console.log(`Vente : parcours complet, partie ${PART} sur 2 OK`);
 })().then(() => 0, async e => { console.error(e, global.page && await page.evaluate(() => document.querySelector('#vente')?.innerText.slice(0, 600))); return 1; }).then(finish);
