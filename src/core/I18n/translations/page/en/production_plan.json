@@ -1,15 +1,19 @@
 {
   "plan_title": "Plan",
-  "plan_today": "Show today",
-  "plan_tomorrow": "Show tomorrow",
-  "plan_after_tomorrow": "Show day after tomorrow",
+  "plan_today": "Today",
+  "plan_tomorrow": "Tomorrow",
+  "plan_after_tomorrow": "In 2 days",
   "plan_days": "Plan day",
-  "plan_product": "Product",
-  "plan_quantity": "To produce",
   "plan_pieces": "pcs",
-  "plan_empty": "No available products have a positive planned quantity for this day.",
-  "plan_unavailable": "Could not load the production plan. Try again.",
+  "plan_empty": "Nothing to make that day.",
+  "plan_unavailable": "The plan can’t be shown.",
   "plan_retry": "Try again",
   "plan_cycle": "Cycle {number}",
-  "plan_cycles_unavailable": "Cycle breakdown is unavailable. Check cycle and category parameters in the panel."
+  "plan_cycles_unavailable": "Morning, midday and afternoon are not known for that day.",
+  "plan_other": "Other products",
+  "plan_total": "Total",
+  "plan_day_total": "Day total",
+  "plan_hours": "{start}:00–{end}:00",
+  "plan_hours_short": "{start}–{end} h",
+  "plan_unsplit": "Time unknown"
 }

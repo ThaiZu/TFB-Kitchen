@@ -43,7 +43,7 @@ function day(extra = {}) {
         closing_drafts: [], preparation: { lines: [] }, waste_reasons: reasons, absence_reasons: ['missing_ingredients', 'other'],
         products: catalogue.map(([id_product, name, category, life, stock, trays]) => ({
             ...base, id_product, name, in_stock: stock + '.0000', stock_quantity: stock + '.0000', unit: 'piece', is_piece_based: 1, is_divisible: 0,
-            portions: [], stock_portions: [], shelf_life_category: life, sector_id: 1, sector_name: 'Boulangerie', category_id: categories[category],
+            portions: [], stock_portions: [], shelf_life_category: life, sector_id: categories[category], sector_name: category, category_id: categories[category],
             category_name: category, category_groups: [], is_active: 1, sale_enabled: 1, supported: true, is_pdm: 0, is_prepared_before_sales: trays,
             default_opening: true, planned_production_quantity: '0', has_active_availability_period: true,
         })),
@@ -52,7 +52,7 @@ function day(extra = {}) {
     };
 }
 
-async function open(browser, sheet, { width = 1024, height = 900, storage = null } = {}) {
+async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true, lose = null } = {}) {
     const context = await browser.newContext({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
     const page = await context.newPage();
     const errors = [], writes = [];
@@ -68,6 +68,9 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
         if (request.method() === 'POST') {
             const body = request.postDataJSON(), operation = url.pathname.split('/').pop();
             writes.push({ operation, path: url.pathname, body });
+            // The server has done it, but its answer never comes back; asked again, it does nothing more.
+            const again = writes.filter(write => write.body.request_id && write.body.request_id === body.request_id).length > 1;
+            if (again) return route.fulfill({ json: { success: true, data: {} } });
             if (operation === 'photos') return route.fulfill({ json: { success: true, data: { id: body.upload_id } } });
             if (operation === 'prepare') { sheet.preparation = { lines: body.lines.map(line => ({ id_product: line.id_product, quantity: line.quantity })) }; sheet.preparation_revision++; }
             else if (operation === 'close_draft') {
@@ -79,6 +82,7 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
             } else if (operation === 'close') sheet.status = 'CLOSED';
             else return route.fulfill({ status: 500, json: { success: false } });
             sheet.revision++;
+            if (operation === lose && writes.filter(write => write.operation === operation).length === 2) return route.abort('connectionreset');
             return route.fulfill({ json: { success: true, data: {} } });
         }
         if (url.pathname === '/kitchen/production-day/data') return route.fulfill({ json: { success: true, data: sheet } });
@@ -88,7 +92,7 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
         if (url.pathname !== '/kitchen/production-day') return route.fulfill({ status: 404, body: '' });
         return route.fulfill({
             contentType: 'text/html',
-            body: fixture.replace(/<html lang="[^"]*"/, '<html lang="fr"').replace(/data-view="[^"]*"/, 'data-view="stock"')
+            body: fixture.replace(/<html lang="[^"]*"/, '<html lang="fr"').replace(/data-view="[^"]*"/, 'data-view="' + (sheet.status === 'CLOSED' ? 'closing' : 'stock') + '"').replace(/data-shift="[^"]*"/, 'data-shift="' + (shift ? 1 : 0) + '"')
                 .replace(textPattern, (_, a, _t, c) => a + JSON.stringify(french).replace(/</g, '\\u003c') + c)
                 .replace(seedPattern, (_, a, _s, c) => a + JSON.stringify(sheet).replace(/</g, '\\u003c') + c),
         });
@@ -113,16 +117,17 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             await page.locator('[data-evening-count]').first().waitFor();
             assert.equal(await page.locator('.pd-moment-steps > button:not([hidden])').count(), 4, 'Four steps in the evening');
             assert.deepEqual(await page.locator('.pd-moment-steps > button:not([hidden]) .pd-wizard-label').allTextContents(), ['Restes', 'Poubelle', 'Plaques', 'Fermeture']);
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 1 sur 4');
-            assert.equal(await page.locator('.pd-moment-steps').evaluate(node => !!node.closest('.pd-moment-head')), true, 'The step bars stand under the title');
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Restes', 'The step bar says where you are, no « Étape 1 sur 4 »');
+            assert.equal(await page.evaluate(() => document.querySelector('.pd-morning-head h2').getBoundingClientRect().bottom <= document.querySelector('.pd-moment-steps').getBoundingClientRect().top), true, 'The step bars stand under the title');
             assert.equal(await page.locator('.pd-module-nav').isVisible(), false, 'The page tabs are hidden on the moments');
             assert.equal(await page.locator('[data-evening-count]').count(), 6, 'Only what is in stock is counted');
             assert.equal(await page.locator(`[data-evening-count="${CROISSANT}"]`).inputValue(), '8');
-            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Pâtisserie', 'Viennoiserie']);
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Pâtisserie', 'Viennoiserie'], 'One band per workshop');
+            assert.deepEqual(await page.locator('.pd-moment-band span').allTextContents(), ['2 produits', '4 produits']);
             await page.locator(`[data-evening-count="${CROISSANT}"]`).fill('6');
             assert.equal(await page.locator(`[data-evening-product="${CROISSANT}"]`).evaluate(node => node.classList.contains('is-gap')), true);
             assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /^Calculé\s:\s8\. Compté 2 de moins\s:\sl’écart sera enregistré\.$/);
-            assert.equal(await text(page, '.pd-morning-hint'), '6 produits, 1 corrigé');
+            assert.equal(await text(page, '.pd-morning-hint'), '1 corrigé');
             await page.locator(`[data-evening-count="${COUQUE}"]`).fill('5');
             assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /Plus que calculé/);
             assert.equal(await page.locator('#pd-wizard-next').getAttribute('aria-disabled'), 'true', 'A count above the calculated stock waits');
@@ -135,12 +140,12 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             // 2. Poubelle: short shelf life thrown entirely with a photo; any waste (the counted gap too) needs its reason and photo.
             await next(page);
             await page.locator('.pd-evening-row').first().waitFor();
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 2 sur 4');
-            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Courte conservation, tout est jeté', 'Gardé pour demain']);
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Poubelle');
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Courte conservation, à jeter', 'Gardé pour demain']);
             assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-evening-fixed`), '3');
-            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-photo-tile`), 'Prendre la photo');
+            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-photo-tile`), 'Photo');
             assert.equal(await page.locator(`[data-evening-product="${ECLAIR}"] [data-evening-reason]`).count(), 0, 'Short shelf life is thrown as expired');
-            assert.equal(await text(page, `[data-evening-product="${COUQUE}"] .pd-evening-none`), 'Rien à jeter');
+            assert.equal(await page.locator(`[data-evening-product="${COUQUE}"] .pd-morning-fix`).isVisible(), false, 'Nothing thrown: nothing to answer');
             assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /2 manquants au comptage/);
             await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
             await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
@@ -149,14 +154,17 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             assert.equal(await page.locator(`[data-evening-step="${COUQUE}:1"]`).isDisabled(), true, 'Never more than what is left');
             await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
             await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
-            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /^Restent 3\s:\s1 à la poubelle, 2 gardés/);
+            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /^Reste 3$/);
             assert.equal(await page.locator(`[data-evening-product="${COUQUE}"] .pd-morning-reasons > button`).count(), 5);
             await page.locator(`[data-evening-reason="${COUQUE}:quality"]`).click();
             assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.pd-photo-tile')), true, 'The photo follows the reason');
-            assert.match(await text(page, '.pd-morning-hint'), /^Il manque le motif\s:\sCroissant\. Suivant vous y amène\.$/);
+            assert.equal(await text(page, '#pd-wizard-next'), '1 motif à choisir', 'The button says what is missing');
+            await next(page);
+            assert.equal(await page.evaluate(() => document.activeElement?.dataset.eveningReason?.split(':')[0]), String(CROISSANT), 'And goes there');
             for (const id of [ECLAIR, TARTE, COUQUE, CROISSANT]) await photo(page, id);
             await page.locator(`[data-evening-reason="${CROISSANT}:damage"]`).click();
             await page.waitForTimeout(300);
+            assert.equal(await text(page, '#pd-wizard-next .k-long'), 'Suivant : plaques pour demain');
             assert.equal(await text(page, `[data-evening-product="${TARTE}"] .pd-photo-tile`), 'Photo prise');
             assert.match(await text(page, '.pd-morning-hint'), /^8 pièces à la poubelle \(17,00\s€\), 14 pièces gardées pour demain\.$/);
             await page.screenshot({ path: path.join(fixtureDir, 'evening-waste-1024.png') });
@@ -192,9 +200,9 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             checks += 11;
 
             // 4. Fermeture: three tiles and the points to note, then one « close_draft » per product and « close ».
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 4 sur 4');
-            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Gardé pour demain', 'Poubelle', 'Plaques pour demain']);
-            assert.deepEqual(await page.locator('.pd-moment-tile strong').allTextContents(), ['14', '8', '84']);
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Fermeture');
+            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Jeté', 'Gardé', 'Plaques pour demain']);
+            assert.deepEqual(await page.locator('.pd-moment-tile strong').allInnerTexts().then(all => all.map(value => value.replace(/\s/g, ' '))), ['8 pièces', '14 pièces', '84 pièces']);
             assert.equal(await page.locator('.pd-moment-note').count(), 3);
             await page.screenshot({ path: path.join(fixtureDir, 'evening-close-1024.png') });
             await page.locator('#pd-wizard-next').click();
@@ -230,9 +238,18 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             assert.equal(await page.locator('[data-wizard-step="5"]').isDisabled(), true);
             await next(page);
             await page.locator('.pd-evening-row').first().waitFor();
-            assert.equal(await text(page, '#pd-wizard-next'), 'Suivant : fermeture');
+            assert.equal(await text(page, '#pd-wizard-next'), '2 photos à prendre');
+            assert.equal(await page.locator('.pd-moment-steps > button:not([hidden])').count(), 3, 'A late day has no trays to prepare');
+            assert.match(await text(page, '.pd-morning-head h2'), /^Clôture du .*2020$/, 'The title names the late day');
+            assert.equal(await text(page, '.pd-morning-head .k-state.is-late'), 'En retard');
+            for (const id of [ECLAIR, TARTE]) await photo(page, id);
+            await page.locator('.pd-photo-tile.is-done').nth(1).waitFor();
+            assert.equal(await text(page, '#pd-wizard-next .k-long'), 'Suivant : fermeture');
+            await next(page);
+            assert.match(await text(page, '#pd-wizard-next'), /^Fermer /, 'The last button names the day it closes');
+            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Jeté', 'Gardé']);
             assert.deepEqual(errors, []);
-            checks += 3;
+            checks += 9;
             await context.close();
         }
 
@@ -251,6 +268,87 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             await page.screenshot({ path: path.join(fixtureDir, `evening-waste-${width}.png`) });
             assert.deepEqual(errors, []);
             checks += 3;
+            await context.close();
+        }
+
+        // 6 bis. The answer to the second saved count is lost: « Réessayer » asks the same thing again, then the closing already asked for goes on.
+        {
+            const sheet = day();
+            sheet.products = sheet.products.filter(p => p.shelf_life_category !== 'SSL');
+            const { page, context, errors, writes } = await open(browser, sheet, { lose: 'close_draft' });
+            await page.locator('[data-wizard-moment="evening"]').click();
+            for (let step = 0; step < 3; step++) await next(page);
+            await page.locator('.pd-moment-tiles').waitFor();
+            await page.locator('#pd-wizard-next').click();
+            await page.locator('#pd-footer [data-retry]').waitFor();
+            assert.equal(sheet.status, 'OPEN');
+            assert.equal(await page.locator('#pd-footer button').count(), 1);
+            await page.locator('#pd-footer [data-retry]').click();
+            await page.waitForFunction(() => document.getElementById('pd-status')?.textContent === 'Journée clôturée');
+            const drafts = writes.filter(write => write.operation === 'close_draft');
+            assert.deepEqual(drafts[2].body, drafts[1].body, 'Exactly the same request, with the same number');
+            assert.equal(new Set(drafts.map(write => write.body.request_id)).size, sheet.products.filter(p => Number(p.stock_quantity) > 0).length, 'Each product is saved once');
+            assert.equal(writes.filter(write => write.operation === 'close').length, 1);
+            assert.deepEqual(errors, []);
+            checks += 6;
+            await context.close();
+        }
+
+        // 7. The closed day: two totals, then one table with a band per workshop; a zero is a quiet dash; tomorrow's trays stay one tap away.
+        for (const width of [1024, 360]) {
+            const line = (id, waste, kept) => ({ id_product: id, name: catalogue.find(row => row[0] === id)[1], waste_quantity: waste, carryover_quantity: kept });
+            const sheet = day({ status: 'CLOSED', read_only: true, default_view: 'closing', closing: { lines: [line(CROISSANT, '4.0000', '0.0000'), line(RAISINS, '0.0000', '4.0000'), line(ECLAIR, '1.0000', '3.1250')] } });
+            const { page, context, errors, writes } = await open(browser, sheet, { width });
+            await page.locator('.pd-closed').waitFor();
+            assert.equal(await text(page, '.pd-morning-head h2'), 'Journée clôturée');
+            assert.deepEqual(await page.locator('.pd-moment-tile').evaluateAll(tiles => tiles.map(tile => [...tile.children].map(node => node.textContent.replace(/\s/g, ' ')))), [['Jeté', '5 pièces'], ['Gardé', '7,125 pièces']]);
+            assert.equal(await page.locator('table').count(), 1);
+            assert.deepEqual(await page.locator('.pd-closed th[scope=rowgroup]').allTextContents(), ['Viennoiserie', 'Pâtisserie']);
+            assert.deepEqual(await page.locator('.pd-closed tr:has(td)').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.textContent))), [['Croissant', '4', '–'], ['Pain aux raisins', '–', '4'], ['Éclair chocolat', '1', '3,125']], 'An eighth kept is never rounded');
+            assert.deepEqual(await page.locator('.pd-closed .is-zero').evaluateAll(cells => cells.map(cell => cell.getAttribute('aria-label'))), ['0', '0'], 'The dash is read as zero');
+            assert.equal(await page.locator('[data-wizard-step]:visible, #pd-footer button:visible').count(), 0, 'Nothing left to do: no step, no button at the bottom');
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+            assert.equal(await page.locator('#pd-closed-trays').isEnabled(), true);
+            assert.equal(writes.length, 0);
+            assert.deepEqual(errors, []);
+            checks += 11;
+            await context.close();
+        }
+
+        // 8. Nobody on duty: the day can be read, its only button starts the shift, and the one at the top gives way to it.
+        for (const width of [1024, 390]) {
+            const { page, context, errors } = await open(browser, day(), { width, shift: false });
+            await page.locator('.pd-day-list').waitFor();
+            assert.deepEqual(await page.locator('#pd-footer button').evaluateAll(buttons => buttons.map(button => button.dataset.shiftAction)), ['login']);
+            assert.equal(await page.locator('#tabletWorkerStatus').isVisible(), false);
+            assert.equal(await page.locator('[data-day-bake]:visible, #pd-optional-stock-count').count(), 0, 'No button that could not be used');
+            assert.deepEqual(errors, []);
+            checks += 4;
+            await context.close();
+        }
+
+        // 9. Photos: one tile each with its cross, « Ajouter une photo » until ten.
+        {
+            const { page, context, errors } = await open(browser, day());
+            await page.locator('#pd-day-remove').click();
+            await page.locator('#pd-dialog [data-day-pick]').first().click();
+            const tiles = page.locator('#pd-dialog .pd-photo:not(.is-add)'), add = page.locator('#pd-dialog .pd-photo.is-add'), input = page.locator('#pd-dialog [data-waste-photo-input]');
+            assert.equal(await add.innerText(), 'Prendre une photo');
+            const files = n => Array.from({ length: n }, (_, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: png }));
+            await input.setInputFiles(files(2));
+            await page.locator('#pd-dialog .pd-photo.is-done').nth(1).waitFor();
+            assert.deepEqual(await tiles.locator('span').allTextContents(), ['Photo 1', 'Photo 2']);
+            assert.equal(await add.innerText(), 'Ajouter une photo');
+            await tiles.first().locator('.pd-photo-remove').click();
+            assert.deepEqual(await tiles.locator('span').allTextContents(), ['Photo 1'], 'The photo left takes the first number');
+            await input.setInputFiles(files(10));
+            assert.equal(await tiles.count(), 1, 'Eleven photos: none of the ten is taken');
+            assert.ok(await page.locator('#pd-dialog').evaluate((node, words) => node.innerText.includes(words), french.day_photo_limit));
+            await input.setInputFiles(files(9));
+            await page.locator('#pd-dialog .pd-photo.is-done').nth(9).waitFor();
+            assert.equal(await add.count(), 0, 'Ten photos: nothing more to add');
+            assert.deepEqual(errors, []);
+            checks += 8;
             await context.close();
         }
         console.log(`Production-day evening: ${checks} checks PASS`);

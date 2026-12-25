@@ -31,7 +31,7 @@ try{for(const width of [1024,768,390]){
  for(const i of [0,1,2,3,5])assert.equal(await page.locator('[data-wizard-step="'+i+'"]').isDisabled(),true);
  assert.equal(await page.locator('[data-preparation-product], [data-opening-product]').count(),0);checks+=10;
  await page.screenshot({path:path.join(fixtureDir,'active-overdue-day-'+width+'.png')});
- await page.locator('#pd-footer').getByRole('button',{name:'Zakończ pusty dzień',exact:true}).click();assert.equal(await page.locator('#pd-dialog-title').innerText(),'Potwierdź pusty magazyn');assert.equal(writes.length,0);
+ await page.locator('#pd-footer').getByRole('button',{name:'Zakończ pusty dzień',exact:true}).click();assert.equal(await page.locator('#pd-dialog-title').innerText(),'Nic nie zostało');assert.equal(writes.length,0);
  await page.locator('#pd-dialog-save').click();await page.waitForFunction(()=>document.getElementById('pd-feedback').textContent.includes('Stan magazynu zmienił'));
  assert.equal(closed,false);assert.equal(await page.locator('#pd-business-date').getAttribute('datetime'),old);assert.equal(await page.locator('#pd-footer button:enabled, #pd-close-start:enabled').count(),0);checks+=5;
  // Confirmed overdue close returns to the canonical page; no date is chosen in the browser.
@@ -42,7 +42,7 @@ try{for(const width of [1024,768,390]){
  closed=false;blocked=false;race=true;await page.reload();await reviewCarry(page);await page.locator('#pd-wizard-next').click();await page.locator('#pd-wizard-next').click();
  await page.waitForFunction(date=>document.getElementById('pd-business-date').dateTime===date,old);
  assert.equal(await page.locator('[data-wizard-step="4"]').getAttribute('aria-current'),'step');assert.equal(await page.locator('[data-wizard-step="5"]').isDisabled(),true);assert.equal(writes.at(-1).op,'open');assert.ok(reads.every(url=>!url.searchParams.has('date')));checks+=4;
- technicalOnly=true;await page.reload();assert.equal(await page.locator('.pd-recovery-notice').isVisible(),true);assert.match(await page.locator('.pd-recovery-notice').innerText(),/administrator/);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=4;await page.close();
+ technicalOnly=true;await page.reload();assert.equal(await page.locator('.pd-recovery-notice').isVisible(),true);assert.match(await page.locator('.pd-recovery-notice').innerText(),/powiadom kierownika/);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks+=4;await page.close();
  }
  console.log('Kitchen active-day recovery: '+checks+' checks PASS (3 layouts, overdue-only closing, static date, safe empty closing, return to today and concurrent blocker).');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

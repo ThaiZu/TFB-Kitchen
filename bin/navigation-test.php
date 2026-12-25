@@ -165,7 +165,9 @@ foreach(['pl','en','fr','it','nl'] as $language){
   $expect($xp->query('//*[@data-plan-offset]')->length===3,'Exactly today, tomorrow and day after tomorrow');
   $expect(!str_contains($html,'Bread <script>'),'Plan product names are escaped');
   $expect($xp->query('//*[@data-plan-product]')->length===($state==='ready'?1:0),'Plan handles ready, empty and unavailable states');
-  if($state!=='error')$expect($xp->query('//*[contains(@class,"pp-cycle-heading")]')->length===3,'Three configured cycle headings render');
+  $expect($xp->query('//*[@data-plan-cycle-head]')->length===($state==='ready'?3:0),'Three configured cycle headings render, only when there is something to make');
+  $expect($xp->query('//*[contains(@class,"k-empty")]')->length===($state==='empty'?1:0)&&$xp->query('//*[@role="alert"]//*[@data-plan-retry]')->length===($state==='error'?1:0),'An empty day says so and an unavailable plan offers a retry');
+  if($state==='ready')$expect(array_map(fn($n)=>trim($n->textContent),iterator_to_array($xp->query('//thead//b')))===['12','7','3','2']&&array_map(fn($n)=>trim($n->textContent),iterator_to_array($xp->query('//tr[contains(@class,"pp-band")]/td')))===['12','7','3','2'],'Day and department totals add up under each column');
   if($state==='ready')$expect($xp->query('//*[@data-plan-cycle]')->length===3,'Per-product quantities render for every cycle');
   if($language==='pl')file_put_contents($fixtureDir.'/kitchen-plan-'.$state.'.html',$html);
   if($state==='ready')foreach(['one-cycle','no-cycles','missing-category'] as $variant){
@@ -176,6 +178,7 @@ foreach(['pl','en','fr','it','nl'] as $language){
    ob_start();$container->get(Controller::class)->view('production_plan/index',['available'=>true,'offset'=>0,'model'=>$alternate]);$alternateHtml=ob_get_clean();
    $alternateDom=new DOMDocument();@$alternateDom->loadHTML($alternateHtml);$alternateXp=new DOMXPath($alternateDom);
    $expect($alternateXp->query('//*[@data-plan-cycle]')->length===($variant==='no-cycles'?0:($variant==='one-cycle'?1:3)),'Cycle fallback and one-cycle day render '.$variant);
+   $expect($alternateXp->query('//*[contains(@class,"pp-unsplit")]')->length===($variant==='missing-category'?1:0)&&$alternateXp->query('//*[@data-plan-cycles-missing]')->length===($variant==='no-cycles'?1:0),'An unknown split is said in words, never shown as zero '.$variant);
    $expect($alternateXp->query('//*[@data-plan-product]')->length===1,'Daily quantity remains visible '.$variant);
    if($language==='pl')file_put_contents($fixtureDir.'/kitchen-plan-'.$variant.'.html',$alternateHtml);
   }

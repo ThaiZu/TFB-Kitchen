@@ -1,24 +1,22 @@
 {% extends 'layouts/base.twig' %}
+{% import 'components/kit.twig' as kit %}
 {% block title %}{{ translations.day_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/product-portions.css') }}"><script src="{{ asset('js/product-portions.js') }}"></script><link rel="stylesheet" href="{{ ROOT }}/assets/vendors/choices.js/choices.min.css"><link rel="stylesheet" href="{{ asset('css/production-day.css') }}"><link rel="stylesheet" href="{{ asset('css/production-day-forms.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/product-portions.css') }}"><script src="{{ asset('js/product-portions.js') }}"></script><link rel="stylesheet" href="{{ asset('css/production-day.css') }}"><link rel="stylesheet" href="{{ asset('css/production-day-forms.css') }}">{% endblock %}
 {% block content %}
 <div id="production-day" data-root="{{ ROOT }}" data-view="{{ view }}" data-shift="{{ has_shift ? '1' : '0' }}">
 <div class="pd-page-heading">
-<header class="pd-header"><div class="pd-title-line"><h1>{{ translations.day_title }}</h1><details id="pd-help" class="pd-help"><summary aria-label="{{ translations.day_help_title }}" aria-controls="pd-help-content">i</summary><div id="pd-help-content" class="pd-help-content" role="note"><p>{{ translations.day_hint }}</p></div></details><time id="pd-business-date" class="pd-business-date" datetime="{{ sheet.date|default('') }}" aria-label="{{ translations.day_date }}">{{ sheet.date|default('—') }}</time></div></header>
+<header class="pd-header"><div class="pd-title-line"><h1>{{ translations.day_title }}</h1>{% if available %}<details id="pd-help" class="pd-help"><summary aria-label="{{ translations.day_help_title }}" aria-controls="pd-help-content">i</summary><div id="pd-help-content" class="pd-help-content" role="note"><p>{{ translations.day_hint }}</p></div></details><time id="pd-business-date" class="pd-business-date" datetime="{{ sheet.date|default('') }}" aria-label="{{ translations.day_date }}">{{ sheet.date }}</time>{% endif %}</div></header>
 <nav class="pd-module-nav" aria-label="{{ translations.day_title }}"><a href="{{ ROOT }}/production-day" aria-current="page">{{ translations.day_title }}</a><a href="{{ ROOT }}/production-plan">{{ translations.nav_production_plan }}</a><a href="{{ ROOT }}/product-labels">{{ translations.lp_title }}</a></nav>
 </div>
 {% if available %}<span id="pd-status" class="pd-sr-only" role="status" aria-live="polite"></span>{% endif %}
-{% if not available %}<div class="pd-warning" role="alert"><p>{{ translations.day_unavailable }} {% if api_error == 'KITCHEN_DAY_MIGRATION_REQUIRED' %}{{ translations.day_migration }}{% endif %}</p><a class="pp-retry" href="{{ ROOT }}/production-day">{{ translations.day_retry }}</a></div>
+{% if not available %}{{ kit.message('error', translations.day_unavailable ~ (api_error|default('') == 'KITCHEN_DAY_MIGRATION_REQUIRED' ? ' ' ~ translations.day_migration), {action: kit.btn(translations.day_retry, {href: ROOT ~ '/production-day', attrs: {'data-day-retry': true}})}) }}
 {% else %}
-
-<p id="pd-worker-hint" class="pd-worker-hint" role="status"{% if has_shift or sheet.status == 'CLOSED' %} hidden{% endif %}>{{ sheet.status == 'NOT_OPEN' and view != 'prepare' ? translations.day_worker_hint : translations.day_shift }}</p>
 <nav class="pd-tabs" aria-label="{{ translations.day_title }}"><button type="button" data-page="opening">{{ translations.day_opening }}</button><button type="button" data-page="stock">{{ translations.day_stock }}</button><button type="button" data-page="closing">{{ translations.day_closing }}</button></nav>
 <div id="pd-feedback" role="alert" hidden></div>
 <section id="pd-body"></section>
 <div id="pd-footer" class="pd-footer" hidden></div>
-<dialog id="pd-dialog" aria-labelledby="pd-dialog-title"><form id="pd-modal-form"><header><div><p id="pd-dialog-kicker" hidden></p><h2 id="pd-dialog-title"></h2><p id="pd-dialog-description" hidden></p></div><button type="button" id="pd-dialog-cancel" aria-label="{{ translations.day_cancel }}">×</button></header><div id="pd-dialog-body"></div><p id="pd-dialog-error" role="alert"></p><footer><p id="pd-dialog-progress" role="status" aria-live="polite" hidden></p><button type="button" id="pd-dialog-back" hidden>{{ translations.day_back }}</button><button type="submit" id="pd-dialog-save">{{ translations.day_confirm }}</button></footer></form></dialog>
+<dialog id="pd-dialog" aria-labelledby="pd-dialog-title"><form id="pd-modal-form"><header><div><p id="pd-dialog-kicker" hidden></p><h2 id="pd-dialog-title"></h2><p id="pd-dialog-description" hidden></p></div><button type="button" id="pd-dialog-cancel" class="k-ib" aria-label="{{ translations.day_close_dialog }}">{{ kit.icon('x') }}</button></header><div id="pd-dialog-body"></div><div id="pd-dialog-error"></div><footer><p id="pd-dialog-progress" role="status" aria-live="polite" hidden></p><button type="button" id="pd-dialog-back" hidden>{{ translations.day_back }}</button><button type="submit" id="pd-dialog-save">{{ translations.day_confirm }}</button></footer></form></dialog>
 <script id="pd-seed" type="application/json">{{ sheet|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 <script id="pd-translations" type="application/json">{{ translations|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
-<script src="{{ ROOT }}/assets/vendors/choices.js/choices.min.js" defer></script>
 {% endif %}<script src="{{ asset('js/production-day.js') }}" defer></script></div>
 {% endblock %}
