@@ -54,8 +54,7 @@
 /* Search + « Filtres » */
 .ms-filter-bar { display: grid; gap: 10px; margin-bottom: 12px; }
 .ms-filter-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
-.ms-filter-open { color: var(--c-primary); }
-.ms-filter-open[data-active="true"] { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.ms-filter-open[data-active="true"] { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }
 .ms-filter-result { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
 .ms-filter-result p { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .ms-filter-result strong { font-weight: 600; }
