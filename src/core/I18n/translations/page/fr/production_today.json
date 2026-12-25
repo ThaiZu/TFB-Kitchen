@@ -1,7 +1,7 @@
 {
   "title": "Production du jour",
   "subtitle": "Produits restant à préparer selon le plan enregistré.",
-  "report_waste": "Déclarer un déchet",
+  "report_waste": "Poubelle",
   "stock_adjustment": "Ajouter du stock manuellement",
   "reload": "Actualiser",
   "unavailable": "Le plan de production du jour est indisponible. Réessayez dans un instant.",
