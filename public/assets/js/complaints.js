@@ -2,6 +2,8 @@
 (() => {
   const { fileUrl, fileFailed } = document.currentScript.dataset;
   const drawer = document.getElementById('clDrawer');
+  // « Envoyée, mais pas les photos » se dit une fois : recharger la page ne le répète pas.
+  if (new URLSearchParams(location.search).has('photos')) history.replaceState(history.state, '', location.pathname);
   if (!drawer) return; // la liste n'a pas pu être lue
   const tabs = [...document.querySelectorAll('.cl-bar [role=tab]')], supplier = document.getElementById('clSupplier');
   const paneOf = tab => document.getElementById(tab.getAttribute('aria-controls'));

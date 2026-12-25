@@ -19,7 +19,8 @@
     {% set groups = groups|merge({(key): groups[key]|merge([complaint])}) %}
     {% if complaint.getSupplierName() and complaint.getSupplierName() not in suppliers %}{% set suppliers = suppliers|merge([complaint.getSupplierName()]) %}{% endif %}
 {% endfor %}
-{% if errors|default([]) is not empty %}
+{% if photos_lost|default(false) %}{{ kit.message('warn', translations.photos_failed) }}{% endif %}
+{% if list_failed|default(false) %}
 {{ kit.message('error', translations.list_failed) }}
 {% else %}
 <div class="cl-bar{{ suppliers|length > 1 ? ' has-suppliers' }}">
@@ -45,7 +46,7 @@
             <span class="kux-claim-head"><strong>{{ complaint.getMaterialName() }}</strong>{{ kit.state(complaint.getStatus()|claim_state) }}</span>
             <span>{{ complaint.getReasonName() }}{% if quantity|trim %}{{ complaint.getReasonName() ? ', ' }}{{ quantity }}{% endif %}</span>
             <small>{{ complaint.getSupplierName() }}</small>
-            {% if complaint.getProductionResponse() %}<span>{{ translations.complaint_answer }} « {{ complaint.getProductionResponse() }} »</span>{% endif %}
+            {% if complaint.getProductionResponse() %}<span class="cl-says">{{ translations.complaint_answer }} « {{ complaint.getProductionResponse() }} »</span>{% endif %}
             <small>{{ [complaint.getComplaintKey(), complaint.getCreatedAt()|date_short]|filter(v => v)|join(', ') }}</small>
         </button>
         {# Ce que montre le tiroir : la réponse d'abord, les numéros et les dates en bas. #}

@@ -4,6 +4,8 @@
 .cl-bar select { height: 52px; }
 @media (min-width: 601px) { .cl-bar.has-suppliers { grid-template-columns: minmax(0,1fr) 260px; } }
 .kux-claim-head .k-state { flex: none; }
+/* Une longue réponse se lit en entier dans le tiroir. */
+.cl-says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 
 #clDrawer .k-drawer-b { display: grid; gap: 18px; align-content: start; padding: 2px 20px 24px; line-height: 1.45; }
 #clDrawer .k-drawer-h { padding-left: 20px; }

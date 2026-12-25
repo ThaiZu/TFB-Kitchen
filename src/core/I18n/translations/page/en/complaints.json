@@ -68,6 +68,7 @@
   "document_n": "Document {n}",
   "file_failed": "The file does not open. Try again.",
   "choose_reason": "Choose a reason",
+  "orders_failed": "The deliveries cannot be shown. Reload the page.",
   "reasons_failed": "The reasons cannot be shown. Reload the page.",
   "send_failed": "The complaint was not sent. Try again.",
   "photos_failed": "The complaint was sent, but not the photos.",

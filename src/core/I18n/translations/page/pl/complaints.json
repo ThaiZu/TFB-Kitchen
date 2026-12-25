@@ -68,6 +68,7 @@
   "document_n": "Dokument {n}",
   "file_failed": "Nie można otworzyć pliku. Spróbuj ponownie.",
   "choose_reason": "Wybierz powód",
+  "orders_failed": "Nie można pokazać dostaw. Odśwież stronę.",
   "reasons_failed": "Nie można pokazać powodów. Odśwież stronę.",
   "send_failed": "Reklamacja nie została wysłana. Spróbuj ponownie.",
   "photos_failed": "Reklamacja została wysłana, ale bez zdjęć.",

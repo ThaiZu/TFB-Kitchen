@@ -68,6 +68,7 @@
   "document_n": "Document {n}",
   "file_failed": "Le fichier ne s’ouvre pas. Réessayez.",
   "choose_reason": "Choisir un motif",
+  "orders_failed": "Les livraisons ne s’affichent pas. Rechargez la page.",
   "reasons_failed": "Les motifs ne s’affichent pas. Rechargez la page.",
   "send_failed": "La réclamation n’est pas envoyée. Réessayez.",
   "photos_failed": "La réclamation est envoyée, mais pas les photos.",

@@ -210,6 +210,8 @@
         background: #fff; color: var(--c-muted, #7a7168);
         font-size: .95rem; font-weight: 600; text-decoration: none;
     }
+    /* À 360 px, « Leveringen » touchait « Product ». */
+    @media (max-width: 380px) { #complaintForm .kux-section-nav a { font-size: 14px; } }
     /* Rien n'est choisi d'avance : tant que le motif manque, la liste reste grise. */
     #complaint_reason_code:has(option[value=""]:checked) { color: var(--c-muted); }
     #complaint_reason_code[aria-invalid="true"] { border-color: var(--c-primary); }
@@ -231,14 +233,14 @@ const deliveredOrders = {{ delivered_orders|json_encode(constant('JSON_HEX_TAG')
 </script>
 <div class="row justify-content-center">
     <div class="col-12 col-lg-10">
-        {% if sent is defined and sent is same as(false) %}{{ kit.message('error', translations.send_failed) }}
-        {% elseif sent|default(null) == 'photos' %}{{ kit.message('warn', translations.photos_failed) }}{% endif %}
+        {% if refused|default(false) %}{{ kit.message('error', translations.send_failed) }}{% endif %}
         {% if delivered_orders is not empty and complaint_reasons is empty %}{{ kit.message('error', translations.reasons_failed) }}{% endif %}
         {% if delivered_orders is empty %}
             <div class="card">
                 <div class="card-body text-center py-5">
-                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
-                    <p class="text-muted mb-3">{{ translations.no_delivered_orders }}</p>
+                    {% if orders_failed|default(false) %}{{ kit.message('error', translations.orders_failed) }}{% else %}
+                    <i class="bi bi-inbox fs-1 text-muted d-block mx-auto mb-3"></i>
+                    <p class="text-muted mb-3">{{ translations.no_delivered_orders }}</p>{% endif %}
                     <a href="{{ ROOT }}/complaints" class="btn btn-secondary">
                         <i class="bi bi-arrow-left me-1"></i>{{ translations.back_to_complaints }}
                     </a>
@@ -549,6 +551,7 @@ document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEve
 
 (function () {
     const orderSelect   = document.getElementById('order_select');
+    if (!orderSelect) return; // aucune livraison : pas de formulaire
     const materialSelect = document.getElementById('material_select');
     const idOrderInput  = document.getElementById('id_order');
     const idMaterialInput = document.getElementById('id_material');

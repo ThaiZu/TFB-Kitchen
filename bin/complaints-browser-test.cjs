@@ -35,6 +35,9 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  ok((await visible()).length===0&&await page.locator('#clPane-waiting [data-cl-empty]').isVisible()&&(await page.locator('[data-cl-count]').allTextContents()).join()==='0,1',`${at} the numbers follow the supplier, an empty page says so`);
  await page.selectOption('#clSupplier','');ok((await visible()).length===3&&await page.locator('#clPane-waiting [data-cl-empty]').isHidden(),`${at} all suppliers again`);
 
+ // « Envoyée, mais pas les photos » : l'adresse redevient celle de la liste, recharger ne le répète pas.
+ await page.goto('http://localhost/kitchen/complaints?photos=lost');ok(page.url()==='http://localhost/kitchen/complaints',`${at} the address is cleaned`);
+
  // ── Tiroir ──
  await page.locator('.kux-claim',{hasText:'Fraises'}).click();const drawer=page.locator('#clDrawer[open]');
  ok(await drawer.count()===1&&await page.locator('#clDrawerTitle').textContent()==='Fraises <img src=x onerror=alert(1)>',`${at} the drawer opens, its title is the product, as plain text`);

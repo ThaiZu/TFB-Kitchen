@@ -34,7 +34,7 @@ $claims = [
     $claim(5, 'ESCALATED', ['qty' => null, 'reason_name' => null]),
 ];
 $api = new class($claims) extends ApiClient {
-    public bool $down = false; public bool $noReasons = false; public array $posts = []; public array $answer = ['success' => false, 'description' => 'SQLSTATE <b>boom</b>'];
+    public bool $down = false; public bool $noOrders = false; public bool $noReasons = false; public array $posts = []; public array $answer = ['success' => false, 'description' => 'SQLSTATE <b>boom</b>'];
     public array $files = ['success' => false, 'description' => 'S3'];
     public function __construct(public array $claims) {}
     public function get($endpoint, $decodeJson = true): array {
@@ -43,6 +43,7 @@ $api = new class($claims) extends ApiClient {
         return ['success' => true, 'data' => $this->noReasons ? [] : [['code' => 'DAMAGED', 'name' => 'Produit abîmé'], ['code' => 'MISSING', 'name' => 'Produit manquant']]];
     }
     public function where($endpoint, $params, $decode_json = true): array {
+        if ($this->noOrders) return ['success' => false, 'code' => 503];
         return ['success' => true, 'data' => [['id' => 7, 'order_key' => 'CMD-7', 'delivered_on' => '2025-12-21 07:35:00', 'products' => [
             ['id_material' => 401, 'material_name' => 'Fraises </script>', 'supplier_sku' => 'PS-0412', 'id_unit' => 5, 'unit_name' => 'pcs', 'pack_quantity' => 1000, 'pack_size_in_base_unit' => 2]]]]];
     }
@@ -112,7 +113,7 @@ $all = $api->claims;
 $api->claims = []; $html = $render('overview', 'fr');
 $check(substr_count($words($html), 'Aucune réclamation.') === 2 && !str_contains($html, 'id="clSupplier"'), 'Empty pages say so, no supplier list without a choice');
 $api->claims = $all; $api->down = true; $html = @$render('overview', 'fr');
-$check(str_contains($words($html), 'Les réclamations ne s’affichent pas.') && !str_contains($words($html), 'Aucune réclamation.') && !str_contains($html, 'complaints_unavailable'), 'A failed read is never shown as an empty list');
+$check(str_contains($words($html), 'Les réclamations ne s’affichent pas.') && !str_contains($words($html), 'Aucune réclamation.') && !str_contains($html, 'complaints_unavailable') && !str_contains($html, 'class="alert alert-danger text-center"'), 'A failed read is never shown as an empty list');
 $api->down = false;
 
 // ── Envoi refusé, ou envoyé sans ses photos : une phrase simple, jamais le texte technique ──
@@ -121,11 +122,23 @@ $_SERVER['REQUEST_METHOD'] = 'POST'; $_POST = ['id_order' => 7, 'complaint_reaso
 $html = $render('create', 'fr');
 $check(count($api->posts) === 1 && str_contains($words($html), 'La réclamation n’est pas envoyée.') && !str_contains($html, 'SQLSTATE'), 'A refused claim is said in plain words');
 file_put_contents("$dir/refused.html", $html);
-$api->answer = ['success' => true, 'inserted_id' => 9];
-$_FILES = ['attachments' => ['name' => ['a.jpg'], 'type' => ['image/jpeg'], 'tmp_name' => ['/x'], 'error' => [UPLOAD_ERR_OK], 'size' => [1]]];
-$html = $render('create', 'fr');
-$check(str_contains($words($html), 'La réclamation est envoyée, mais pas les photos.') && !str_contains($words($html), 'n’est pas envoyée'), 'A claim sent without its photos is not said to be lost');
 $_SERVER['REQUEST_METHOD'] = 'GET';
+// Envoyée, avec ou sans ses photos : on quitte le formulaire, pour qu'un rechargement ne la renvoie pas.
+eval('namespace App\Kitchen\app\Http\Controllers\Complaint; function header(string $line): void { throw new \RuntimeException($line); }');
+$send = static function (string $photos) use ($api, $render): string {
+    $_SERVER['REQUEST_METHOD'] = 'POST'; $api->answer = ['success' => true, 'inserted_id' => 9]; $api->files = ['success' => $photos === 'photos'];
+    $_FILES = ['attachments' => ['name' => ['a.jpg'], 'type' => ['image/jpeg'], 'tmp_name' => ['/x'], 'error' => [UPLOAD_ERR_OK], 'size' => [1]]];
+    $level = ob_get_level();
+    try { return $render('create', 'fr'); } catch (RuntimeException $e) { while (ob_get_level() > $level) ob_end_clean(); return $e->getMessage(); } finally { $_SERVER['REQUEST_METHOD'] = 'GET'; $_FILES = []; }
+};
+$check(preg_match('#^Location: \S*/complaints$#', $send('photos')) === 1, 'A sent claim goes back to the list');
+$check(preg_match('#^Location: \S*/complaints\?photos=lost$#', $send('lost')) === 1, 'So does a claim whose photos were lost');
+$_GET['photos'] = 'lost'; $html = $render('overview', 'fr'); unset($_GET['photos']);
+$check(str_contains($words($html), 'La réclamation est envoyée, mais pas les photos.') && str_contains($html, 'id="clDrawer"'), 'The list then says that the photos are missing');
+$check(!str_contains($words($render('overview', 'fr')), 'pas les photos'), 'And only then');
+// Des livraisons illisibles ne sont pas « aucune commande livrée ».
+$api->noOrders = true; $html = @$render('create', 'fr'); $api->noOrders = false;
+$check(str_contains($words($html), 'Les livraisons ne s’affichent pas.') && !str_contains($words($html), 'Aucune commande livrée') && !str_contains($html, 'delivered_orders_unavailable'), 'Unreadable deliveries are not « no delivery »');
 
 $shared = file_get_contents(__DIR__ . '/../public/assets/css/kitchen-ux.css');
 $check(!str_contains($shared, 'complaintDetailsModal') && !str_contains($shared, 'kux-claim-filters'), 'No leftover rule of the old window in kitchen-ux.css');

@@ -68,6 +68,7 @@
   "document_n": "Document {n}",
   "file_failed": "Het bestand opent niet. Probeer opnieuw.",
   "choose_reason": "Kies een reden",
+  "orders_failed": "De leveringen worden niet getoond. Laad de pagina opnieuw.",
   "reasons_failed": "De redenen kunnen niet worden getoond. Laad de pagina opnieuw.",
   "send_failed": "De klacht is niet verzonden. Probeer opnieuw.",
   "photos_failed": "De klacht is verzonden, maar de foto’s niet.",
