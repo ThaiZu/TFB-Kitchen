@@ -13,7 +13,7 @@
 .vt :is(button,a,input,select):focus-visible,.vt label:has([type=file]:focus-visible),.vt label:focus-within:has([type=date],[type=time]),.vt-lang button:focus-visible,.vt-pick :is(button,a):focus-visible{outline:2px solid #8D1D2C;outline-offset:2px}
 .vt-sr{position:absolute!important;width:1px;height:1px;margin:-1px!important;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .vt-lead{margin:0 0 12px;color:var(--or-muted);font-size:16px}.vt-foot-note{margin:12px 2px;color:var(--or-muted);font-size:15px}
-.vt :is(.vt-low,small.vt-low){color:var(--or-ambre)}.vt :is(.vt-ok,.vt-win){color:var(--or-vert)}.vt :is(.vt-out,small.vt-out),.vt-err{color:var(--or-ruby)}
+.vt :is(.vt-low,small.vt-low){color:var(--or-ambre)}.vt .vt-win{color:var(--or-vert)}.vt :is(.vt-out,small.vt-out),.vt-err{color:var(--or-ruby)}
 .vt-warn{margin:0 2px 12px;color:var(--or-ambre);font-size:15px;line-height:1.35}
 .vt-err{margin:10px 0 0;font-size:16px}.vt-err>.or-btn{margin-top:12px}
 .vt-wide{width:100%}.vt-box{padding:16px;margin-top:12px}.vt .k-msg{margin:12px 0}.vt .or-card{border-color:var(--vt-line);box-shadow:none}
