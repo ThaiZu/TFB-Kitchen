@@ -219,7 +219,7 @@ body.pd-modal-open{overflow:hidden}
 
 .pd-business-date{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #cdbbad;border-radius:8px;background:#fffcf6;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:600px){.pd-business-date{margin-left:0;font-size:.9rem;padding:8px}}
 
-.pd-module-nav{display:flex;gap:8px;margin:0 0 14px}.pd-module-nav a,.pp-days a,.pp-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:1px solid #b9a99b;border-radius:10px;background:#fff;color:#8d1d2c;text-decoration:none}.pd-module-nav a[aria-current=page],.pp-days a[aria-current=date]{background:var(--c-primary-soft);border-color:#8d1d2c}.pp-days{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}:is(.pp-days a,.pp-retry)[aria-disabled=true]{pointer-events:none;opacity:.6}:is(.pp-days a,.pp-retry)[aria-busy=true]::after{content:"";width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:10px;animation:pd-spin .8s linear infinite}.pp-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.pp-heading time{margin-left:auto}.pp-plan-quantity{font-weight:700;white-space:nowrap}.pd-module-nav a:focus-visible,.pp-days a:focus-visible{outline:2px solid var(--c-primary);outline-offset:3px}
+.pd-module-nav{display:flex;gap:8px;margin:0 0 14px}.pd-module-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:1px solid #b9a99b;border-radius:10px;background:#fff;color:#8d1d2c;text-decoration:none}.pd-module-nav a[aria-current=page]{background:var(--c-primary-soft);border-color:#8d1d2c}.pd-module-nav a:focus-visible{outline:2px solid var(--c-primary);outline-offset:3px}
 
 @media (max-width: 400px) {
     #production-day .pd-module-nav > a {
@@ -231,10 +231,36 @@ body.pd-modal-open{overflow:hidden}
     }
 }
 
-.pp-plan-table{min-width:0}.pp-plan-table th:first-child{width:65%}.pp-plan-table td:last-child,.pp-plan-table th:last-child{text-align:right}
-@media(max-width:600px){.pp-plan-table th:first-child{width:55%}.pp-plan-table th:last-child{font-size:.85rem;overflow-wrap:normal}}
-
-.pp-plan-table th:first-child{width:auto;min-width:180px}.pp-plan-table th.pp-cycle-heading{min-width:100px;text-align:center}.pp-cycle-heading small{display:block;font-size:.75rem;font-weight:400;margin-top:4px}.pp-plan-table td.pp-cycle-quantity{text-align:center;white-space:nowrap;font-weight:600}.pp-cycle-note{font-size:.9rem;color:var(--c-muted,#666);margin:0 0 14px}.pp-plan-table .pp-plan-quantity{white-space:nowrap}
+/* ---------- Plan de production : trois jours, puis un seul tableau aux colonnes égales ---------- */
+.pp-date{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:4px 14px;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;font:400 16px/1.2 var(--font-ui);white-space:nowrap}
+.pp-days{margin-bottom:14px}
+.pp-days+.k-msg{margin-bottom:14px}
+.pp-days a[aria-disabled=true]{pointer-events:none}
+.pp-days a[aria-busy=true]{background:var(--c-primary-soft);color:var(--c-primary);font-weight:600}
+.pp-days:has([aria-busy=true]) a[aria-current]:not([aria-busy=true]){background:none;color:var(--c-muted);font-weight:400}
+.pp-table{width:100%;border:1px solid var(--c-line);border-spacing:0;border-radius:12px;background:#fff;color:var(--c-ink);font:400 17px/1.25 var(--font-ui);table-layout:fixed;font-variant-numeric:tabular-nums}
+.pp-table :is(th,td){height:58px;padding:8px 0 8px 12px;border-top:1px solid var(--c-line);font-weight:400;text-align:right;vertical-align:middle}
+.pp-table tr>:nth-child(n+2){width:116px;white-space:nowrap}
+.pp-table tr>:nth-child(2){font-weight:600}
+.pp-table tr>:first-child{padding-left:20px;font-weight:600;text-align:left;overflow-wrap:break-word}
+.pp-table tr>:last-child{width:124px;padding-right:20px}
+.pp-table small{display:block;margin-top:2px;color:var(--c-muted);font-size:14px;font-weight:400}
+.pp-table .pp-unsplit{color:var(--c-warn)}
+.pp-table tr>.is-zero,.pp-table b.is-zero{color:var(--c-muted);font-weight:400}
+.pp-table thead th{position:sticky;top:var(--app-topbar-height,68px);z-index:5;padding-block:12px;border-top:0;border-radius:11px 11px 0 0;background:#fff;vertical-align:bottom}
+.pp-table thead th:not(:first-child){border-top-left-radius:0;font-size:16px;font-weight:400}.pp-table thead th:not(:last-child){border-top-right-radius:0}
+.pp-table thead b{display:block;margin-top:6px;font-size:18px;font-weight:600}
+.pp-table thead th:first-child{font-size:18px}
+.pp-table .pp-band>*{height:46px;background:var(--c-tile);font-weight:600}
+.pp-table tbody:last-child tr:last-child>:first-child{border-bottom-left-radius:11px}.pp-table tbody:last-child tr:last-child>:last-child{border-bottom-right-radius:11px}
+@media(max-width:699px){
+ .pp-days a{padding-inline:2px}
+ .pp-table tr>:nth-child(n+2){width:52px;padding-left:4px}.pp-table tr>:first-child{padding-left:14px;padding-right:4px;font-size:16px}.pp-table tr>:last-child{width:66px;padding-right:14px}
+ .pp-table thead th:not(:first-child){font-size:13px;white-space:normal;overflow-wrap:anywhere}.pp-table thead small{font-size:13px;white-space:nowrap}.pp-table thead b{font-size:17px}
+ .pp-category{display:none}
+ /* Plus de trois moments : le tableau défile de côté, les chiffres ne se serrent pas. */
+ .pp-table.is-wide{display:block;overflow-x:auto}.pp-table.is-wide tr>:first-child{min-width:130px}.pp-table.is-wide thead th{position:static}
+}
 
 .pd-portion-hint{margin:0 0 12px;color:var(--c-muted,#766f68);font-size:.9rem;line-height:1.4}
 

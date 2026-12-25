@@ -100,19 +100,6 @@
 
 .kux-subheading { font-family: var(--font-display,inherit); font-size: 1.25rem; margin: 18px 0 8px; }
 .kux-panel { border: 1px solid #ded4ca; border-radius: 10px; padding: 12px; background: #fff; }
-.kux-plan-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 8px; margin-bottom: 12px; }
-.kux-plan-totals strong { font-size: 1.2rem; display: block; }
-.kux-plan-totals span, .kux-plan-row small { display: block; color: #675b51; }
-.kux-plan-products { padding: 0; list-style: none; }
-.kux-plan-row { display: grid; grid-template-columns: minmax(0,1fr) max-content minmax(0,1fr); align-items: center; gap: 8px; background: white; border: 1px solid #ded4ca; border-radius: 8px; padding: 10px; margin-bottom: 6px; }
-.kux-plan-cycles { display: flex; gap: 5px; }
-.kux-plan-cycles > div { flex: 1 1 0; text-align: center; min-width: 0; padding: 4px; background: #f4efe9; border-radius: 6px; }
-.kux-plan-cycles > div > * { display: block; }
-@media (max-width: 650px) {
-  .kux-plan-row { grid-template-columns: minmax(0,1fr) max-content; }
-  .kux-plan-cycles { grid-column: 1 / -1; }
-  .kux-plan-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
 
 #msManual .ms-row[data-counted="true"] { background: #edf6ef; }
 #msManual .ms-row[data-difference="true"] { background: #fff3dc; }
