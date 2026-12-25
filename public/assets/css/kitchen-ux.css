@@ -30,7 +30,7 @@
 .app-tab-more { border: 0; background: transparent; gap: 4px; }
 .app-topbar #tabletWorkerStatus .app-shift-status, #productionSectorButton.app-shift-status { min-height: 44px; }
 /* Compteur de commandes : rectangle arrondi bordeaux, comme les autres repères (pas de pastille ronde). */
-.app-tab-count { border-radius: 5px; min-width: 20px; padding: 0 4px; background: #8d1d2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.app-tab-count { display: grid; place-items: center; border-radius: 5px; min-width: 20px; height: 20px; padding: 0 4px; font-size: 12px; line-height: 1; background: #8d1d2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
 .app-shift-status-swap { font-size: 1rem; line-height: 1; }
 .app-worker-initials { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 6px; border-radius: 5px; background: #8d1d2c; color: #fff; }
 #tabletWorkerModal .modal-dialog, #productionSectorModal .modal-dialog {
@@ -68,16 +68,16 @@
   .app-tabbar-bar .app-tab-more { display: flex; }
 }
 
-.kux-section-nav { position: sticky; top: var(--app-topbar-height, 68px); z-index: 20; display: flex; gap: 5px; background: #f4efe9; padding: 6px; border: 1px solid #e6dbcf; border-radius: 10px; }
-.kux-section-nav a { display: grid; place-items: center; text-align: center; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; border-radius: 7px; color: #68594c; }
-.kux-section-nav a[aria-current="location"] { color: #8d1d2c; background: #f5e6e8; font-weight: 700; }
+.kux-section-nav { position: sticky; top: var(--app-topbar-height, 68px); z-index: 20; display: flex; gap: 3px; background: #fff; padding: 3px; border: 1px solid var(--c-line); border-radius: 10px; }
+.kux-section-nav a { display: grid; place-items: center; text-align: center; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; border-radius: 7px; color: var(--c-muted); }
+.kux-section-nav a[aria-current="location"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [id^="fiche"], [id^="kux-section-"] { scroll-margin-block-start: 142px; }
 
-.kux-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.kux-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .kux-heading .btn { min-height: 44px; }
 .kux-order-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .kux-order-filters button { flex: 1 1 80px; min-height: 46px; border: 1px solid #d5c7ba; border-radius: 8px; background: white; }
-.kux-order-filters button[aria-pressed="true"] { color: white; background: #8d1d2c; border-color: #8d1d2c; }
+.kux-order-filters button[aria-pressed="true"] { color: #8d1d2c; background: var(--c-primary-soft); border-color: #8d1d2c; }
 .kux-order-filters small { font-weight: 700; }
 .kux-order-list { display: grid; list-style: none; padding: 0; gap: 8px; }
 .kux-order { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #ded4ca; border-radius: 10px; background: white; }
@@ -121,7 +121,7 @@
 .kux-dashboard-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-block: 12px; }
 .kux-dashboard-tools .kux-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px; border: 1px solid #e6dbcf; border-radius: 14px; background: #fff; color: #3a302a; text-align: center; font-weight: 600; font-size: .95rem; line-height: 1.25; text-decoration: none; overflow-wrap: break-word; touch-action: manipulation; }
 .kux-dashboard-tools .kux-tool:hover { border-color: #cdbeb1; }
-.kux-dashboard-tools .kux-tool:focus-visible { outline: 3px solid #b47d36; outline-offset: 2px; }
+.kux-dashboard-tools .kux-tool:focus-visible { outline:2px solid var(--c-primary); outline-offset: 2px; }
 .kux-tool-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
 .kux-tool-ic svg { display: block; }
 .kux-tool-label { min-width: 0; max-width: 100%; }
@@ -213,8 +213,8 @@
 
 /* Toggle bars (data-kux-tabs): one page per choice. */
 .kux-section-nav[data-kux-tabs] { margin-bottom: 14px; }
-.kux-section-nav[data-kux-tabs] a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35em; min-height: 48px; font-weight: 600; text-decoration: none; }
-.kux-section-nav[data-kux-tabs] a[aria-selected="true"] { color: #8d1d2c; background: #f5e6e8; font-weight: 700; }
+.kux-section-nav[data-kux-tabs] a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35em; min-height: 44px; text-decoration: none; }
+.kux-section-nav[data-kux-tabs] a[aria-selected="true"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [role="tabpanel"][hidden] { display: none !important; }
 .tablet-worker-initials { border-radius: 8px; }
 
@@ -233,12 +233,11 @@
 .kux-wide.btn-outline-secondary:hover { background: #f4efe9; }
 .kux-wide.kux-danger, .kux-wide.kux-danger:hover { color: #8d1d2c; }
 .kux-back { display: inline-flex; align-items: center; min-height: 44px; color: #8d1d2c; font-weight: 600; text-decoration: none; }
-.kux-status { font-weight: 600; color: #6b645c; }
-.kux-status:is([data-status="NEW"]) { color: #8a4a12; }
-.kux-status:is([data-status="IN_REVIEW"],[data-status="new"]) { color: #1f4f6b; }
-.kux-status[data-status="in_production"] { color: #8a4a12; }
-.kux-status:is([data-status="ACCEPTED"],[data-status="completed"],[data-status="picked_up"]) { color: #256633; }
-.kux-status:is([data-status="REJECTED"],[data-status="unpicked"]) { color: #8d1d2c; }
+/* Mêmes couleurs que .k-state : gris pas commencé ou fini, bleu en cours, vert bon, bordeaux refusé. */
+.kux-status { font-weight: 600; color: var(--c-idle); }
+.kux-status:is([data-status="IN_REVIEW"],[data-status="in_production"]) { color: var(--c-run); }
+.kux-status:is([data-status="ACCEPTED"],[data-status="completed"]) { color: var(--c-ok); }
+.kux-status:is([data-status="REJECTED"],[data-status="unpicked"]) { color: var(--c-late); }
 
 .kux-claim-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 14px 0; }
 .kux-claim-filters label { font-weight: 600; min-width: 0; }

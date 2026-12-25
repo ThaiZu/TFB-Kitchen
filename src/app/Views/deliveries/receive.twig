@@ -1,6 +1,6 @@
 {% extends 'layouts/base.twig' %}
 {% block title %}{{ translations.receive_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/deliveries.css?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/deliveries.css') }}">{% endblock %}
 {% block content %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
 {% if not available or not order %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p><a class="dl-button" href="">{{ translations.check_status }}</a>
@@ -77,4 +77,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if available and order %}<script src="{{ ROOT }}/assets/js/code-scanner.js?v=1"></script><script src="{{ ROOT }}/assets/js/deliveries.js?v=9"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if available and order %}<script src="{{ asset('js/code-scanner.js') }}"></script><script src="{{ asset('js/deliveries.js') }}"></script>{% endif %}{% endblock %}

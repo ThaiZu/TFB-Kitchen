@@ -35,7 +35,6 @@
         background: var(--c-primary, #8D1D2C); color: #fff;
         font-family: inherit; font-size: .95rem; font-weight: 600;
         cursor: pointer;
-        box-shadow: 0 8px 18px -10px rgba(141,29,44,.6);
         transition: background .15s ease, transform .1s ease;
         -webkit-tap-highlight-color: transparent;
     }
@@ -145,10 +144,11 @@
     .cp-search-field input::-webkit-search-cancel-button { display: none; }
     .cp-search-field input:focus { outline: none; border-color: var(--c-primary, #8D1D2C); box-shadow: 0 0 0 3px rgba(141,29,44,.15); }
     .cp-search-clear {
-        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; padding: 0;
         width: 44px; height: 44px; border: 0; border-radius: var(--r-sm, 9px);
         background: transparent; color: var(--c-muted, #7a7168); cursor: pointer;
     }
+    .cp-search-clear[hidden] { display: none; }
     .cp-search-clear:hover { background: var(--c-bg-2, #F4EFE8); }
     .cp-search-results { display: grid; gap: 6px; margin-top: 8px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
     .cp-search-results button {
@@ -211,7 +211,6 @@
         border: 0; border-radius: var(--r-md, 13px);
         background: var(--c-primary, #8D1D2C); color: #fff;
         font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
-        box-shadow: 0 8px 18px -10px rgba(141,29,44,.6);
     }
     .cp-submit:hover { background: var(--c-primary-hover, #731722); color: #fff; }
     .cp-submit:active { transform: scale(.99); }
@@ -319,7 +318,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                                             <input type="search" id="complaintSearch" autocomplete="off" enterkeyhint="search"
                                                    placeholder="{{ translations.search_placeholder }}"
                                                    role="combobox" aria-expanded="false" aria-controls="complaintSearchResults" aria-autocomplete="list">
-                                            <button type="button" class="cp-search-clear" id="complaintSearchClear" aria-label="{{ translations.search_clear }}" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                            <button type="button" class="cp-search-clear" id="complaintSearchClear" aria-label="{{ translations.search_clear }}" hidden>{{ icons.svg('x', 20) }}</button>
                                         </div>
                                         <div class="cp-search-results" id="complaintSearchResults" role="listbox" aria-label="{{ translations.search_label }}" hidden></div>
                                         <p class="cp-search-status" id="complaintSearchStatus" role="status" aria-live="polite"></p>
@@ -567,7 +566,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
                             <div id="submitSection" style="display:none;">
                                 <div class="cp-actions">
                                     <button type="submit" class="cp-submit" id="submit_complaint">
-                                        <i class="bi bi-send"></i>{{ translations.submit_complaint }}
+                                        {{ icons.svg('send', 20) }}{{ translations.submit_complaint }}
                                     </button>
                                     <a href="{{ ROOT }}/complaints" class="cp-cancel">
                                         <i class="bi bi-arrow-left"></i>{{ translations.back_to_complaints }}
@@ -580,7 +579,7 @@ const deliveredOrders = {{ delivered_orders|json_encode|raw }};
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{{ ROOT }}/assets/js/code-scanner.js?v=1"></script>
+<script src="{{ asset('js/code-scanner.js') }}"></script>
 <script>
 document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEventListener('click',()=>{
     const input=document.getElementById('product_quantity');

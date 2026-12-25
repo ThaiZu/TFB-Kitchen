@@ -141,7 +141,7 @@ function summary(){
  barSend.textContent=t.lp_send_short+' · '+sum;barSend.disabled=busy||!lines.length;
  paintProducts();
 }
-const tones={submitted:['ok','bi-check2'],failed:['error','bi-exclamation-triangle'],uncertain:['warn','bi-exclamation-triangle'],blocked:['warn','bi-exclamation-triangle'],pending:['wait','bi-hourglass-split'],leased:['wait','bi-hourglass-split'],submitting:['wait','bi-send'],cancelled:['muted','bi-dash-lg']};
+const tones={submitted:['ok','bi-check2'],failed:['error','bi-exclamation-triangle'],uncertain:['warn','bi-exclamation-triangle'],blocked:['warn','bi-exclamation-triangle'],pending:['wait','bi-hourglass-split'],leased:['wait','bi-hourglass-split'],submitting:['wait','bi-hourglass-split'],cancelled:['muted','bi-dash']};
 // auto: the 15 s refresh of the open history page, which stays quiet on errors.
 async function jobs(auto=false){
  refresh.disabled=true;
@@ -167,7 +167,7 @@ async function jobs(auto=false){
    }
    const row=el('div','lp-job'),main=el('div'),meta=el('div','lp-job-meta');
    main.append(el('strong','lp-job-name',Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', ')||'—'));
-   const [tone,glyph]=tones[job.status]??['muted','bi-dash-lg'],status=el('span','lp-status lp-status--'+tone);
+   const [tone,glyph]=tones[job.status]??['muted','bi-dash'],status=el('span','lp-status lp-status--'+tone);
    status.append(icon(glyph),el('span','',t['lp_status_'+job.status]??job.status));
    meta.append(status,el('span','',source.length>=16?source.slice(11,16):source));
    main.append(meta);row.append(main);

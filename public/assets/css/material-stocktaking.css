@@ -1,14 +1,14 @@
 /* Inventaire des matières premières (/material-stocktaking). Loaded after kitchen-ux.css, so the
    #msManual rules below win over the older ones kept there. */
 .ms-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
-.ms-head h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
 .ms-head p { margin: 4px 0 0; color: var(--c-muted, #766f68); font-size: .9rem; }
 .ms-card { padding: 15px; background: #fff; border: 1px solid rgba(36,26,22,.12); border-radius: 16px; }
 .ms-notice { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #fff1f1; color: #98262a; }
 .ms-notice--success { background: #edf7ee; color: #236c35; }
 .ms-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
 .ms-tab, .ms-button { min-height: 48px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; font: 800 .95rem/1 inherit; color: #403831; cursor: pointer; }
-.ms-tab.is-active, .ms-button--primary { border-color: var(--c-primary, #8d1d2c); background: var(--c-primary, #8d1d2c); color: #fff; }
+.ms-tab.is-active { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }
+.ms-button--primary { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
 .ms-button--primary:disabled, .ms-tab:disabled, .ms-button:disabled { opacity: .55; cursor: not-allowed; }
 .ms-pane[hidden] { display: none; }
 .ms-field { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #cfc5bb; border-radius: 10px; background: #fff; color: #302923; font: inherit; }
@@ -32,7 +32,7 @@
 #msManual :is(.ms-row, .ms-group-title, .ms-filter-bar) { scroll-margin-top: calc(var(--ms-top) + 12px); scroll-margin-bottom: calc(var(--ms-bottom) + 12px); }
 .ms-group-title { margin: 18px 0 4px; }
 .ms-group-title:focus { outline: none; }
-.ms-group-title:focus-visible { outline: 3px solid #a96d33; outline-offset: 3px; border-radius: 6px; }
+.ms-group-title:focus-visible { outline:2px solid var(--c-primary); outline-offset: 3px; border-radius: 6px; }
 .ms-row { display: grid; grid-template-columns: minmax(0,1fr) 176px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(36,26,22,.09); }
 .ms-row:last-child { border-bottom: 0; }
 .ms-name { min-width: 0; overflow-wrap: anywhere; }
@@ -97,11 +97,11 @@
 .ms-filter-tile-label > span { min-width: 0; }
 .ms-filter-tile-label svg { width: 16px; height: 16px; }
 .ms-filter-tile small { font-size: .8rem; font-weight: 400; color: #6f6157; }
-.ms-filter-tile[aria-pressed="true"] { border-color: #94182e; background: #94182e; color: #fff; }
-.ms-filter-tile[aria-pressed="true"] small { color: #f6dfe3; }
+.ms-filter-tile[aria-pressed="true"] { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }
+.ms-filter-tile[aria-pressed="true"] small { color: inherit; }
 .ms-drawer-foot { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e5d7cc; }
 .ms-drawer-foot .ms-button { min-width: 0; min-height: 52px; padding: 6px 10px; line-height: 1.2; white-space: normal; }
-:is(.ms-filter-tile, .ms-filter-open, .ms-filter-clear, .ms-drawer-close, .ms-drawer-foot .ms-button):focus-visible { outline: 3px solid #a96d33; outline-offset: 2px; }
+:is(.ms-filter-tile, .ms-filter-open, .ms-filter-clear, .ms-drawer-close, .ms-drawer-foot .ms-button):focus-visible { outline:2px solid var(--c-primary); outline-offset: 2px; }
 
 @media (max-width: 600px) {
   .ms-filter-open { padding: 0 14px; }
@@ -109,6 +109,5 @@
   .ms-filter-grid--categories > .ms-filter-tile:nth-child(2n+1):last-child { grid-column: span 6; }
 }
 @media (max-width: 460px) {
-  .ms-head h1 { font-size: 1.25rem; }
   .ms-row { grid-template-columns: minmax(0,1fr) 160px; }
 }

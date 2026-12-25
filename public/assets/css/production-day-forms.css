@@ -324,7 +324,6 @@
 /* ---------- Téléphone : moins de hauteur prise par l'en-tête et le bas de l'écran ---------- */
 @media (max-width: 600px) {
   #production-day:not(.pd-inline-count) .pd-title-line { grid-template-columns: minmax(0, 1fr) 44px auto; }
-  #production-day .pd-title-line h1 { font-size: 1.1rem; }
   #production-day:not(.pd-inline-count) .pd-title-line .pd-business-date { min-height: 44px; padding: 6px 8px; font-size: .85rem; white-space: nowrap; }
   #production-day .pd-module-nav { gap: 6px; margin: 0 0 10px; }
   #production-day .pd-module-nav a { min-height: 44px; padding: 5px 6px; font-size: .84rem; }
@@ -355,8 +354,8 @@
 #production-day .pd-window-tile strong { font-size: .95rem; color: #2f2925; }
 #production-day .pd-window-tile span { font-size: .84rem; font-variant-numeric: tabular-nums; }
 #production-day .pd-window-tile small { font-size: .78rem; color: #6b5f56; }
-#production-day .pd-window-tile[aria-pressed=true] { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
-#production-day .pd-window-tile[aria-pressed=true] :is(strong, small) { color: #fff; }
+#production-day .pd-window-tile[aria-pressed=true] { background: var(--c-primary-soft); border-color: #8d1d2c; color: #8d1d2c; }
+#production-day .pd-window-tile[aria-pressed=true] :is(strong, small) { color: inherit; }
 /* Légende : vendu aujourd'hui, la barre des ventes prévues, puis l'échelle des écarts (vert, orange, rouges de plus en plus foncés, noir). */
 #production-day .pd-gauge-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: .8rem; color: #5d524a; }
 #production-day .pd-gauge-legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -556,8 +555,8 @@
 #production-day #pd-dialog.pd-filter-drawer .pd-filter-grid { display: grid; grid-template-columns: repeat(var(--pd-filter-columns, 3), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
 #production-day #pd-dialog.pd-filter-drawer .pd-filter-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 52px; margin: 0; padding: 8px 6px; border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #4d3f36; font-size: .88rem; font-weight: 600; line-height: 1.2; text-align: center; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 #production-day #pd-dialog.pd-filter-drawer .pd-filter-tile small { font-size: .76rem; font-weight: 400; color: #7a6a5e; }
-#production-day #pd-dialog.pd-filter-drawer :is(.pd-filter-tile, .pd-filter-reset)[aria-pressed=true] { border-color: #94182e; background: #94182e; color: #fff; }
-#production-day #pd-dialog.pd-filter-drawer .pd-filter-tile[aria-pressed=true] small { color: #f6dfe3; }
+#production-day #pd-dialog.pd-filter-drawer :is(.pd-filter-tile, .pd-filter-reset)[aria-pressed=true] { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }
+#production-day #pd-dialog.pd-filter-drawer .pd-filter-tile[aria-pressed=true] small { color: inherit; }
 #production-day #pd-dialog.pd-filter-drawer .pd-filter-reset { flex: none; min-height: 36px; margin: 0; padding: 6px 12px; border: 1px solid #cdbeb1; border-radius: 8px; background: #fff; color: #94182e; font-size: .8rem; font-weight: 600; }
 #production-day #pd-dialog.pd-filter-drawer footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #production-day #pd-dialog.pd-filter-drawer footer :is(#pd-dialog-back, #pd-dialog-save) { width: 100%; min-height: 52px; margin: 0; }
@@ -610,7 +609,7 @@
   padding: 6px 10px !important; border: 1px solid #cfc2b5 !important; border-radius: 10px !important; background: #fff !important;
   color: #3a332e !important; font-size: 1rem !important; font-weight: 600; line-height: 1.2; text-align: center; box-shadow: none; hyphens: manual;
 }
-#production-day .pd-moments > button[aria-current] { border-color: #2f2925 !important; background: #2f2925 !important; color: #fff !important; }
+#production-day .pd-moments > button[aria-current] { border-color: #8d1d2c !important; background: var(--c-primary-soft) !important; color: #8d1d2c !important; }
 #production-day .pd-moments > button:disabled { border-color: #e3d9cf !important; background: #efe9e3 !important; color: #a39689 !important; }
 #production-day .pd-moments > button.is-done:not([aria-current]) { background: #f6f1ec !important; color: #6d6158 !important; font-weight: 400; }
 #production-day .pd-moment-steps { display: grid; grid-template-columns: repeat(var(--pd-step-count, 4), minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; }
@@ -687,7 +686,7 @@
 #production-day .pd-photo-tile input {
   position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
 }
-#production-day .pd-photo-tile:focus-within { outline: 3px solid #a96d33; outline-offset: 2px; }
+#production-day .pd-photo-tile:focus-within { outline:2px solid var(--c-primary); outline-offset: 2px; }
 #production-day .pd-photo-tile:has(input:disabled), #production-day .pd-photo-tile input:disabled { cursor: not-allowed; }
 #production-day .pd-photo-tile.is-done { color: #2e7d32; font-weight: 600; }
 #production-day .pd-photo-tile.is-need { border: 2px solid #8d1d2c; color: #8d1d2c; font-weight: 600; }
@@ -835,7 +834,7 @@
 /* ---------- Boutons désactivés : leur aspect normal à 50 % ----------
    Un bouton qu'on ne peut pas encore toucher garde ses couleurs, à moitié transparent : on lit ce qu'il fera, et qu'il attend.
    Les moments, les étapes et le pied des moments ont leur propre aspect (grisé, beige), comme sur les maquettes. */
-#production-day button:disabled { opacity: .5 !important; cursor: not-allowed; box-shadow: none; }
+#production-day button:disabled:not(:where([class^=k-], [class*=" k-"], .k-seg>*, .k-search>*, .k-step>*)) { opacity: .5 !important; cursor: not-allowed; box-shadow: none; }
 #production-day :is(.pd-moments, .pd-moment-steps, .pd-morning-actions) > button:disabled { opacity: 1 !important; }
 
 /* ---------- Journée : le stock en direct (maquette validée) ----------

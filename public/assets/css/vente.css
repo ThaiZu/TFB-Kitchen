@@ -3,7 +3,7 @@
    Jamais 500 : le fichier Gotham_Regular.otf est en fait un Gotham Black. */
 .vt{--vt-line:#E6DED5;--vt-tile:#F6F1EB;--vt-pink:#F6E6E8;--vt-gold:#FFD98A;--vt-on-gold:#5A1019;--vt-field:#D3C7BA}
 .vt [hidden]{display:none!important}
-.vt h1,.vt .vt-title{font:400 28px/1.05 var(--font-display,inherit);letter-spacing:0;margin:0;outline:0;overflow-wrap:anywhere}
+.vt h1,.vt .vt-title{font:var(--title);letter-spacing:0;margin:0;outline:0;overflow-wrap:anywhere}
 .vt h1:not(.vt-head h1,.vt-shelfbar h1){margin-bottom:14px}
 .vt h2{font-family:var(--font-ui,inherit);font-size:17px;font-weight:400;letter-spacing:0;margin:0 0 12px;outline:0}
 .vt h2.vt-day{margin:20px 2px 8px;color:var(--or-muted);font-size:15px}
@@ -119,8 +119,8 @@
 .vt-body{overflow:auto;padding:0 16px 16px;font-size:16px}.vt-draw footer{display:grid;gap:12px;padding:14px 16px;border-top:1px solid var(--or-line)}
 .vt-item{display:grid;grid-template-columns:minmax(44px,auto) minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid var(--vt-line)}.vt-item>b{color:var(--or-ruby);font-size:18px}
 /* bouton FR / NL */
-.vt-lang{display:grid;grid-template-columns:repeat(2,48px);gap:4px;padding:2px;border-radius:10px;background:#E9E2D9}
-.vt-lang button{min-height:40px;padding:0;border:0;border-radius:8px;background:none;color:#241F1C;font-size:15px;font-weight:400}.vt-lang button[aria-pressed=true]{background:#8D1D2C;color:#fff}
+.vt-lang{display:grid;grid-template-columns:repeat(2,48px);gap:3px;padding:1px;border:1px solid var(--c-line);border-radius:10px;background:#fff}
+.vt-lang button{position:relative;min-height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--c-muted);font-size:15px;font-weight:400}.vt-lang button::after{content:"";position:absolute;inset:-3px 0}.vt-lang button[aria-pressed=true]{background:var(--c-primary-soft);color:var(--c-primary);font-weight:600}
 .vt-lang--menu{display:none;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px 12px}
 /* bas du menu : Production, Vente, Mon profil */
 .app-nav-sheet .app-nav-footer{overflow:visible}

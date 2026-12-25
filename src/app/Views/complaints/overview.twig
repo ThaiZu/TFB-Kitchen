@@ -58,7 +58,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="bi bi-clipboard2-x me-2"></i>{{ translations.complaint_details }}
+                    <i class="bi bi-clipboard-x me-2"></i>{{ translations.complaint_details }}
                     <code class="ms-2 text-primary fw-semibold" id="modalComplaintKey" style="font-size:.85rem;"></code>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
@@ -212,7 +212,7 @@ function getStatusText(status) {
 function getMimeIcon(mime) {
     if (!mime) return 'bi-paperclip';
     if (mime.startsWith('image/')) return 'bi-file-image';
-    if (mime === 'application/pdf') return 'bi-file-earmark-pdf text-danger';
+    if (mime === 'application/pdf') return 'bi-file-earmark-text text-danger';
     if (mime.includes('spreadsheet') || mime.includes('excel')) return 'bi-file-earmark-excel text-success';
     if (mime.includes('word') || mime.includes('document')) return 'bi-file-earmark-word text-primary';
     return 'bi-file-earmark';

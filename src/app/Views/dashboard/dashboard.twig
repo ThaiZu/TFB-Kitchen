@@ -32,13 +32,11 @@
         background: var(--c-surface, #fff);
         border: 1px solid var(--c-line, rgba(36,26,22,.09));
         border-radius: var(--r-lg, 18px);
-        box-shadow: var(--sh-2);
         text-decoration: none;
-        transition: transform .16s var(--ease), box-shadow .2s var(--ease);
+        transition: transform .16s var(--ease), border-color .2s var(--ease);
     }
     @media (hover: hover) {
-        a.dash-action:hover { transform: translateY(-3px); box-shadow: var(--sh-3); }
-        a.dash-action:hover .dash-action-ic { transform: scale(1.06) rotate(-3deg); }
+        a.dash-action:hover { border-color: var(--c-line-2); }
     }
     a.dash-action:active { transform: scale(.985); }
     .dash-action.is-disabled { opacity: .6; pointer-events: none; }
@@ -52,7 +50,6 @@
     .dash-action-ic {
         width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
-        transition: transform .3s cubic-bezier(.34,1.56,.64,1);
     }
     .dash-action-ic svg { width: 22px; height: 22px; display: block; }
     .dash-action-title { font-size: .95rem; font-weight: 700; color: var(--c-ink, #241f1c); line-height: 1.25; margin: 0; }

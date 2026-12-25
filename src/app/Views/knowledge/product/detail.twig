@@ -342,7 +342,7 @@
     }
     .bk-gallery-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
     .bk-gallery-photo:focus-visible, .fiche-lightbox-close:focus-visible {
-        outline: 3px solid var(--c-ambre, #b88c48);
+        outline:2px solid var(--c-primary);
         outline-offset: 2px;
     }
     @media(max-width:480px){.bk-card{margin:12px;padding:12px}.bk-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -375,7 +375,6 @@
 
     .fiche-info { display: grid; gap: 14px; min-width: 0; }
     .fiche-category-label { margin: 0; font-size: .95rem; color: #6f655c; }
-    .fiche-info .fiche-product-name { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.15; color: #241f1c; overflow-wrap: anywhere; }
 
     /* Six repères au plus, trois par ligne ; une ligne incomplète s'étale
        sur toute la largeur, en tuiles égales. */
@@ -414,7 +413,7 @@
         font-family: var(--font-ui, inherit); font-size: 1.3rem; font-weight: 700; color: #241f1c; letter-spacing: 0;
     }
     .fiche-section-heading:focus { outline: none; }
-    .fiche-section-heading:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 4px; border-radius: 6px; }
+    .fiche-section-heading:focus-visible { outline:2px solid var(--c-primary); outline-offset: 4px; border-radius: 6px; }
     #ficheGallery .fiche-plano, #ficheSales .fiche-plano { border-top: 0; }
     #ficheSales .fiche-plano { padding-top: 8px; }
     .fiche-sales { padding: 14px 26px 0; }
@@ -437,7 +436,7 @@
     }
     .kux-print-open span { display: flex; align-items: center; gap: 8px; }
     .kux-print-open small { font-weight: 400; font-size: .75rem; color: #6f665f; }
-    .kux-print-open:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 2px; }
+    .kux-print-open:focus-visible { outline:2px solid var(--c-primary); outline-offset: 2px; }
     .kux-work-intro { margin: 0 0 14px; color: #6f665f; font-size: .92rem; }
     .kux-work-card { border: 1px solid #e6ddd4; border-radius: 12px; background: #fff; margin: 0 0 14px; overflow: hidden; color: #2b2623; }
     /* Liste déroulante : tout le bandeau ouvre ou ferme la préparation, la flèche montre son état. */
@@ -450,10 +449,10 @@
     .kux-work-card.is-final .kux-work-chev { border-color: #e6c3c8; }
     .kux-work-card header small.kux-work-sum { margin-top: 4px; font-size: .78rem; }
     /* « Recette » et « Mise en œuvre » : deux onglets égaux, une page par choix. */
-    .kux-work-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 14px 0; padding: 4px; border: 1px solid #e6ddd4; border-radius: 10px; background: #f7f2ed; }
-    .kux-work-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 52px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #4a423c; font: inherit; font-weight: 600; text-align: center; }
+    .kux-work-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 14px 0; padding: 3px; border: 1px solid var(--c-line); border-radius: 10px; background: #fff; }
+    .kux-work-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 52px; padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--c-muted); font: inherit; font-weight: 600; text-align: center; }
     .kux-work-tabs button small { font-weight: 400; font-size: .76rem; color: #6f665f; }
-    .kux-work-tabs button[aria-selected="true"] { background: #fff; border-color: #8d1d2c; color: #8d1d2c; }
+    .kux-work-tabs button[aria-selected="true"] { background: var(--c-primary-soft); color: #8d1d2c; }
     .kux-work-page { padding: 12px 14px 14px; }
     .kux-work-page[hidden] { display: none; }
     .kux-work-card.is-final > header { background: #f6e5e7; }
@@ -493,7 +492,7 @@
     .kux-ticket-modal.is-invalid-draft { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; width: min(440px, 100%); height: auto; }
     .is-invalid-draft :is(.kux-ticket-tray, .kux-ticket-facts, .kux-ticket-side > p:not(.kux-ticket-status)) { display: none; }
     .kux-ticket-tray { background: #ece6df; padding: 20px; overflow: auto; min-height: 0; }
-    .kux-ticket-tray:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: -3px; }
+    .kux-ticket-tray:focus-visible { outline:2px solid var(--c-primary); outline-offset: -3px; }
     .kux-ticket {
         width: 330px; max-width: 100%; margin: 0 auto; padding: 18px 16px 26px; background: #fff; color: #111;
         font: 12.5px/1.45 "DejaVu Sans Mono", "Courier New", monospace; box-shadow: 0 1px 4px rgba(0,0,0,.18);
@@ -524,11 +523,10 @@
     .kux-ticket-actions button { min-height: 56px; border-radius: 10px; border: 1px solid #cfc5bb; background: #fff; color: #2b2623; font: inherit; font-weight: 600; touch-action: manipulation; }
     .kux-ticket-actions .is-primary { background: #8d1d2c; border-color: #8d1d2c; color: #fff; }
     .kux-ticket-actions .is-primary:disabled { opacity: .5; }
-    .kux-ticket-actions button:focus-visible { outline: 3px solid var(--c-ambre, #b88c48); outline-offset: 2px; }
+    .kux-ticket-actions button:focus-visible { outline:2px solid var(--c-primary); outline-offset: 2px; }
 
     @media (max-width: 700px) {
         .fiche-identity { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
-        .fiche-info .fiche-product-name { font-size: 1.7rem; }
         .fiche-facts { gap: 8px; }
         .fiche-facts > div { flex-basis: calc((100% - 8px) / 2); min-height: 66px; padding: 9px 10px; }
         .fiche-section-nav { margin: 10px 12px; }

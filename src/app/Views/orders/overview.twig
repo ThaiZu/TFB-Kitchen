@@ -3,7 +3,7 @@
 {% block title %}{{ translations.or_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/orders-range.css?v=4">
+<link rel="stylesheet" href="{{ asset('css/orders-range.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -20,7 +20,7 @@
         </div>
         <div class="or-acts">
             <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel"><i class="bi bi-search" aria-hidden="true"></i>{{ translations.filter_search }}</button>
-            <a class="or-btn" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            <a class="or-btn or-btn-p" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
             <div class="or-find" id="orFindPanel" role="dialog" aria-modal="false" aria-labelledby="orFind" data-root="{{ ROOT }}" hidden>
                 <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}"><i class="bi bi-x" aria-hidden="true"></i></button></div>
                 <label class="or-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="orFindInput" placeholder="{{ translations.filter_client_name }}" aria-label="{{ translations.filter_client_name }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
@@ -108,6 +108,6 @@
 {% endblock %}
 
 {% block scripts %}
-{% if available %}<script src="{{ ROOT }}/assets/js/orders-range.js?v=3" defer></script>{% endif %}
-<script src="{{ ROOT }}/assets/js/orders-search.js?v=2" defer></script>
+{% if available %}<script src="{{ asset('js/orders-range.js') }}" defer></script>{% endif %}
+<script src="{{ asset('js/orders-search.js') }}" defer></script>
 {% endblock %}

@@ -1,9 +1,10 @@
 {% extends "layouts/base.twig" %}
+{% import "components/_icons.twig" as icons %}
 
 {% block title %}{{ translations.checklists_title }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ ROOT }}/assets/css/checklist-wizard.css?v=7">
+<link rel="stylesheet" href="{{ asset('css/checklist-wizard.css') }}">
 <style>
     /* L'état d'une tâche se lit en texte coloré, précédé d'une icône : ni
        pastille, ni fond. La couleur seule ne porte jamais le sens. */
@@ -167,7 +168,6 @@
         border: 2px solid #2D7A3E; border-radius: var(--r-md, 13px);
         background: #2D7A3E; color: #fff;
         font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
-        box-shadow: 0 8px 18px -10px rgba(45,122,62,.6);
         -webkit-tap-highlight-color: transparent;
     }
     .tk-do:hover { background: #256633; color: #fff; }
@@ -533,7 +533,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ ROOT }}/assets/js/checklist-wizard.js?v=6"></script>
+<script src="{{ asset('js/checklist-wizard.js') }}"></script>
 
 {# ── Modal potwierdzenia wykonania zadania ── #}
 {# ── La prise de poste ──
@@ -738,7 +738,7 @@
                                 <i class="bi bi-camera-fill" aria-hidden="true"></i><span>{{ translations.modal_photo_shoot }}</span>
                             </button>
                             <button type="button" class="cw-photo-btn is-secondary" id="modalCloseCameraBtn">
-                                <i class="bi bi-x-lg" aria-hidden="true"></i><span>{{ translations.modal_photo_close }}</span>
+                                {{ icons.svg('x', 20) }}<span>{{ translations.modal_photo_close }}</span>
                             </button>
                             <button type="button" class="cw-photo-btn is-secondary" id="modalClearPhotoBtn">
                                 <i class="bi bi-trash" aria-hidden="true"></i><span>{{ translations.modal_photo_clear }}</span>
