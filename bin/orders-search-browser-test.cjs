@@ -87,7 +87,7 @@ const ORDERS=[
    }
    // Le numéro de commande depuis son début ; le téléphone de toutes ses écritures, dès quatre chiffres.
    eq(await input.getAttribute('placeholder'),'Nom, numéro ou téléphone');
-   for(const [q,want] of [['4821',[4821,4819]],['n° 482',[4821,4820]],['#4790',[4790]],['821',[]],['0470 00 00 01',[4821]],['+32470000002',[4820]],['0470',[4821,4820]],['047',[]],['02 000 48 21',[4819]],['0000 01',[4821]]]){
+   for(const [q,want] of [['4821',[4821,4819]],['n° 482',[4821,4820]],['#4790',[4790]],['821',[]],['0470 00 00 01',[4821]],['+32470000002',[4820]],['nr 482',[4821,4820]],['0470',[4821,4820]],['047',[]],['02 000 48 21',[4819]],['0000 01',[4821]]]){
     await input.fill(q);eq(await ids(),want,'Search '+q);
    }
    await input.fill('0470 00 00 01');eq(await list.locator('small').allTextContents(),["Aujourd'hui, 16:00 · +32 470 00 00 01"],'The phone is shown when it was typed');

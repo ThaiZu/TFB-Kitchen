@@ -128,6 +128,7 @@
   "order_pickup": "Afhalen",
   "order_total": "Totaal",
   "edit_short": "Bewerken",
+  "order_cancelled": "Geannuleerd",
   "order_saved": "Bestelling opgeslagen",
   "order_no_price": "Zonder prijs",
   "order_taken": "Aangenomen door {name} op {date}",

@@ -119,6 +119,7 @@ foreach ([1041, 1043] as $id) {
     [$html, $x] = $page('show', $id);
     $expect($x->query('//a[contains(@href,"/edit")]')->length === 0 && $x->query('//*[@id="odCancel"]')->length === 0, "Finished order $id: no « Modifier », no « Annuler »");
 }
+$expect($text($x, '//*[@class="k-sub"]') === 'n° 1043Annulée', 'A cancelled order says so');
 [$html, $x] = $page('show', 1044);
 $expect(str_contains($text($x, '//ul[contains(@class,"od-lines")]/li[2]'), 'TVA 21 %') && !str_contains($text($x, '//*[contains(@class,"od-tiles")]'), 'TVA'), 'Two VAT rates: each under its product');
 $expect(str_contains($text($x, '//ul[contains(@class,"od-lines")]/li[3]'), 'Sans prix') && $x->query('//a[@data-orders-back]')->item(0)->getAttribute('href') === ROOT . '/orders' && $x->query('//*[contains(@class,"od-sub")]/p')->length === 1, 'No price, no date, no employee: said or left out, never an empty label');

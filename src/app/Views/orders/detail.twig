@@ -19,6 +19,7 @@
 {% set day = order.getPickUpDatetime() ? order.getPickUpDatetime()|slice(0, 10) %}
 {% set list = ROOT ~ '/orders' ~ (day ? '?from=' ~ day ~ '&to=' ~ day) %}
 {% set lines = order.getProducts() %}
+{% set status = order.getOrderStatus()|default('')|trim|lower %}
 {% set pieces = 0 %}{% set taxes = [] %}
 {% for line in lines %}
     {% if line.isPieceBased() is not same as(false) %}{% set pieces = pieces + line.getQuantity() %}{% endif %}
@@ -30,7 +31,7 @@
         <a class="k-ib k-back" href="{{ list }}" data-orders-back="{{ order.getId() }}" aria-label="{{ translations.back_to_orders }}">{{ kit.icon('arrow-left') }}</a>
         <div class="k-head-t">
             <h1 class="k-title">{{ client }}</h1>
-            <p class="k-sub"><span>{{ number }}</span>{{ kit.state(order.getOrderStatus()|order_state) }}</p>
+            <p class="k-sub"><span>{{ number }}</span>{{ kit.state(status in ['cancelled', 'canceled'] ? {tone: 'idle', label: translations.order_cancelled} : status|order_state) }}</p>
         </div>
         {% if not order.isClosed() %}{{ kit.btn(translations.edit_order, {primary: true, short: translations.edit_short, href: ROOT ~ '/orders/' ~ order.getId() ~ '/edit'}) }}{% endif %}
     </header>
@@ -39,7 +40,7 @@
         {% set by = order.getAcceptingEmployeeDisplayName() %}{% set at = order.getAcceptingTimestamp()|date_short(true) %}
         {% if by or at %}<p>{{ (by and at ? translations.order_taken : by ? translations.order_taken_by : translations.order_taken_at)|replace({'{name}': by, '{date}': at}) }}</p>{% endif %}
         <p class="od-reach">
-            {% if order.getClientPhone() %}<a class="od-tel" href="tel:{{ order.getClientPhone()|replace({' ': ''}) }}">{{ kit.icon('phone', 18) }}{{ order.getClientPhone() }}</a>{% endif %}
+            {% if order.getClientPhone() %}<a class="od-tel" href="tel:{{ order.getClientPhone()|replace({' ': '', '.': '', '/': ''}) }}">{{ kit.icon('phone', 18) }}{{ order.getClientPhone() }}</a>{% endif %}
             {% if order.getClientEmail() %}<a href="mailto:{{ order.getClientEmail() }}">{{ order.getClientEmail() }}</a>{% endif %}
             {% if order.getClientCity() %}<span>{{ order.getClientCity() }}</span>{% endif %}
         </p>

@@ -128,6 +128,7 @@
   "order_pickup": "Retrait",
   "order_total": "Total",
   "edit_short": "Modifier",
+  "order_cancelled": "Annulée",
   "order_saved": "Commande enregistrée",
   "order_no_price": "Sans prix",
   "order_taken": "Prise par {name} le {date}",

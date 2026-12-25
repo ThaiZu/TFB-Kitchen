@@ -36,7 +36,8 @@
 .of{--of-cols:4}
 .of .k-head{margin:0 0 4px}.of .kux-tiles{margin-bottom:8px!important}
 .of .kux-tiles a{min-width:0}#ofClientTab{display:block;max-width:100%;padding-inline:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#orderFormMessage .k-msg{margin:0 0 12px}
+/* Les onglets collés en haut ne cachent jamais le message. */
+#orderFormMessage .k-msg{margin:0 0 12px;scroll-margin-top:calc(var(--app-topbar-height,61px) + 76px)}
 .of section:focus,.of h2:focus{outline:0}
 .of .k-search{background:#fff}.of .k-wide{margin-top:12px}
 #clientList{margin:12px 0 0}#clientList>button{width:100%;min-height:52px;border-inline:0;border-top:0;background:none;color:inherit;font:400 16px/1.3 var(--font-ui);text-align:start;cursor:pointer}

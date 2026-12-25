@@ -17,7 +17,7 @@
     const products = data.products, product = id => products.find(p => String(p.id) === String(id));
     const [day = '', clock = ''] = String(edit?.pickup ?? '').replace('T', ' ').split(' ');
     const S = {
-        client: null, shelf: null, day, hour: clock.slice(0, 5), comment: edit?.comment ?? '', sending: false, done: false,
+        client: null, shelf: null, day, hour: clock.slice(0, 5), comment: edit?.comment ?? '', sending: false, done: false, tried: false,
         // was : ce que la commande contenait, pour rendre le même montant tant que la quantité ne bouge pas.
         lines: (edit?.lines ?? []).map(l => ({ ...l, was: { q: l.q, total: l.total, discount: l.discount } })),
     };
@@ -58,7 +58,7 @@
         })),
     });
     let kept = '';
-    const dirty = () => !!edit && !S.done && JSON.stringify(body()) !== kept;
+    const dirty = () => !S.done && (edit ? JSON.stringify(body()) !== kept : S.lines.length > 0);
 
     /* ---- Le client ---- */
     const company = c => String(c.is_b2b ?? 0) === '1';
@@ -119,14 +119,18 @@
         const line = linesOf(id)[0] ?? edit?.lines.find(l => String(l.id) === String(id)), p = line ?? product(id), box = el('div', 'of-prod');
         const add = button('of-add', picture(product(id)?.image), el('strong', '', p.name ?? ''));
         const draw = () => {
-            const n = count(id), price = priceOf(id), had = box.contains(document.activeElement);
+            const n = count(id), price = priceOf(id), had = box.contains(document.activeElement), now = box.querySelector('.k-step');
             box.dataset.count = n;
+            // Le même compteur reste en place : le clavier garde sa touche, et le nombre qu'on écrit ne bouge pas sous les doigts.
+            if (n && now) { if (!now.querySelector('input').matches(':focus')) Kit.step(now, n); return; }
             add.querySelectorAll('.of-buy,.of-np').forEach(x => x.remove());
-            box.querySelector('.k-step')?.remove();
+            now?.remove();
             add.setAttribute('aria-label', `${p.name ?? ''}, ${price ? money(price) : T.noPrice}`);
             if (!n) { const plus = el('i', '', Kit.icon('plus')); add.append(el('span', 'of-buy', price ? el('b', '', money(price)) : noPrice(), plus)); if (had) add.focus({ preventScroll: true }); return; }
             if (!price) add.append(noPrice());
-            const step = Kit.stepper({ value: n, step: line?.kg ? .1 : 1, name: p.name ?? '', input: true, onChange: v => setCount(id, v) });
+            const step = Kit.stepper({ value: n, step: line?.kg ? .1 : 1, name: p.name ?? '', input: true, onChange: v => { setCount(id, v); if (count(id)) Kit.step(step, count(id)); } });
+            // Le total et « Enregistrer » suivent la frappe : le bouton est déjà allumé quand le doigt y va. Un champ vidé attend la suite.
+            step.addEventListener('input', e => { const v = Number(e.target.value.replace(/\s/g, '').replace(',', '.')); if (v > 0 && linesOf(id).length === 1) setCount(id, v); });
             box.append(step);
         };
         box.dataset.id = id; box.append(add); box.redraw = draw; draw();
@@ -147,8 +151,7 @@
         h?.focus({ preventScroll: true });
     }
     // Ce qui est dans la commande a ses tuiles : en premier quand on modifie, sous les rayons quand on la crée.
-    let chosen = [];
-    const inOrder = () => { chosen = [...new Set([...(edit?.lines ?? []), ...S.lines].map(l => String(l.id)))]; return chosen.length ? [title(T.inOrder), grid(chosen.map(tile))] : []; };
+    const inOrder = () => { const chosen = [...new Set([...(edit?.lines ?? []), ...S.lines].map(l => String(l.id)))]; return chosen.length ? [title(T.inOrder), grid(chosen.map(tile))] : []; };
     function drawProducts() {
         const q = plain($('productSearch').value), box = $('ofShelves');
         if (q) {
@@ -229,8 +232,10 @@
         if (miss) { open(miss[0]); return say('warn', miss[1]); }
         say('error', ''); sending(true);
         let answer = null;
-        try { answer = await api('/ajax/client-orders' + (edit ? '/' + edit.id : ''), { method: edit ? 'PATCH' : 'POST', data: body() }); } catch { /* réseau coupé : même message */ }
+        try { answer = await api('/ajax/client-orders' + (edit ? '/' + edit.id : ''), { method: edit ? 'PATCH' : 'POST', data: S.tried ? { ...body(), retry: true } : body() }); } catch { /* réseau coupé : même message */ }
         if (!answer?.ok || answer.status !== 'success') {
+            // La réponse a pu se perdre après l'enregistrement : au prochain essai, le serveur cherche d'abord la commande.
+            S.tried = !edit;
             sending(false);
             return say('error', answer?.without_shift ? T.shift : answer?.closed ? T.closed : T.failed);
         }
@@ -250,8 +255,8 @@
         Kit.drawer({ title: T.leave, body: T.leaveText, side: 'center', foot: [{ label: T.quit, onClick: () => { S.done = true; location.assign(a.href); } }, { label: T.stay, primary: true, close: true }] });
     }, true);
     addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
-    // Revenue par le bouton Précédent du navigateur, la page garderait un bouton éteint.
-    addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+    // Revenue par le bouton Précédent du navigateur : une commande déjà partie se recharge, une saisie en cours reste.
+    addEventListener('pageshow', e => { if (e.persisted && (S.sending || S.done)) location.reload(); });
 
     drawWhen(); drawProducts();
     // Un client absent de la liste garde son numéro et son nom : le modifier n'est pas obligatoire.

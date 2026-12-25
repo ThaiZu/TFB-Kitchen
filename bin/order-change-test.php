@@ -24,7 +24,10 @@ $repository = new class extends OrderRepository {
     public ?string $status = 'new';
     public array $answer = ['success' => true, 'code' => 200];
     public array $calls = [];
+    public ?array $list = [];
     public function __construct() {}
+    public function getListByShopRange(int $shopId, string $dateFrom, string $dateTo): ?array { $this->calls[] = ['list', $shopId, $dateFrom, $dateTo]; return $this->list; }
+    public function insert(array $data): array { $this->calls[] = ['insert', $data]; return $this->answer; }
     public function getById(int $id): ?OrderModel { return $this->status === null ? null : new OrderModel(['id' => $id, 'order_status' => $this->status]); }
     public function update(int $id, array $data): array { $this->calls[] = ['update', $id, $data]; return $this->answer; }
     public function delete(int $id): array { $this->calls[] = ['delete', $id]; return $this->answer; }
@@ -64,6 +67,22 @@ foreach (['picked_up', 'unpicked', 'cancelled'] as $repository->status) {
 }
 $repository->status = null; $repository->calls = [];
 $expect($service->update(5, [])['code'] === 502 && $service->delete(5)['code'] === 502 && $repository->calls === [], 'An order that cannot be read is neither changed nor cancelled');
+
+// ── Un nouvel essai ne crée pas une deuxième commande ──
+$new = ['id_client' => 302, 'pick_up_datetime' => '2026-12-26 10:00:00', 'products' => [['total_gross_value_after_discount' => 6.5], ['total_gross_value_after_discount' => 1.4]]];
+$placed = fn(array $more = []): OrderModel => new OrderModel($more + ['id' => 1051, 'id_client' => 302, 'pick_up_datetime' => '2026-12-26T10:00:00', 'total_value' => '7.90', 'order_status' => 'new']);
+$try = function (?array $list, array $data) use ($repository, $service): array { $repository->calls = []; $repository->list = $list; return [$service->insert($data), array_column($repository->calls, 0)]; };
+$repository->answer = ['success' => true, 'code' => 201, 'inserted_id' => 1060];
+[$answer, $calls] = $try([$placed()], $new);
+$expect($answer['inserted_id'] === 1060 && $calls === ['insert'], 'First try: sent without looking anything up');
+[$answer, $calls] = $try([$placed(['id' => 1050]), $placed()], $new + ['retry' => true]);
+$expect($answer['success'] && $answer['inserted_id'] === 1051 && $calls === ['list'] && $repository->calls[0] === ['list', 7, '2026-12-26', '2026-12-26'], 'Tried again after a lost answer: the order is found, not sent twice');
+foreach (['client' => ['id_client' => 303], 'time' => ['pick_up_datetime' => '2026-12-26 11:00:00'], 'amount' => ['total_value' => 8], 'no amount' => ['total_value' => null], 'cancelled' => ['order_status' => 'cancelled']] as $what => $more) {
+    [$answer, $calls] = $try([$placed($more)], $new + ['retry' => true]);
+    $expect($answer['inserted_id'] === 1060 && $calls === ['list', 'insert'] && !isset($repository->calls[1][1]['retry']), "Another order ($what): this one is sent, without the mark");
+}
+[$answer, $calls] = $try(null, $new + ['retry' => true]);
+$expect($answer === ['success' => false, 'code' => 502] && $calls === ['list'], 'The list does not answer: nothing is sent blindly');
 
 // ── Ce que reçoit la page ──
 $play = fn(string $method, string $status, array $answer): array => json_decode((string)shell_exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, __FILE__, '--play', $method, $status, json_encode($answer)])) . ' 2>/dev/null'), true) ?? [];

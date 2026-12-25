@@ -129,3 +129,12 @@ vente.
 2. Retirer `hasFulfilmentData()`.
 3. Garder `readFulfilmentMode()` : la normalisation reste utile quel que soit
    le nom retenu côté back-end.
+
+## Un nouvel essai après un échec
+
+Si l'enregistrement d'une nouvelle commande échoue, Kitchen ne sait pas si l'API
+l'a créée. Au nouvel essai, il relit d'abord les commandes du jour de retrait :
+même `id_client`, même minute de `pick_up_datetime`, même `total_value`, pas
+annulée ni retirée → c'est elle, rien n'est renvoyé. Si la liste ne répond pas,
+rien n'est envoyé non plus. Une liste sans ces champs ne trouve rien et la
+commande part. Une vraie garantie demande un identifiant de demande côté API.

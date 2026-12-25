@@ -23,7 +23,7 @@
     /* Un téléphone s'écrit de plusieurs façons : « 0470… », « +32 470… » et « 0032 470… » sont le même numéro. */
     const digits = s => String(s ?? '').replace(/\D/g, '');
     const national = s => digits(s).replace(/^00/, '').replace(/^(32|0)/, '');
-    const isNumber = s => /^[\s\d+./()#°n-]*$/i.test(s) && /\d/.test(s);
+    const isNumber = s => /^[\s\d+./()#°nr-]*$/i.test(s) && /\d/.test(s);
     /* Le numéro d'une commande se lit depuis son début ; un téléphone, dès quatre chiffres. */
     const phoneHit = (o, typed) => {
         const q = digits(typed);

@@ -47,7 +47,8 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
    await $('#productSearch').fill('tarte');ok(await $('#ofShelves .of-prod').count(),1);await $('#productSearch').fill('zzz');ok(await $('#ofShelves .k-empty').count(),1);await $('#productSearch').fill('');
    ok(await $('#ofShelves .of-prod[data-id]').count(),3,'What is in the order stays at hand under the shelves');
    await $('#toPickup').click();ok(await step(),'pickup');await fits('retrait');
-   await $('#submitOrderBtn').click();ok(await $('#orderFormMessage .k-msg.is-warn').count(),1,'Day and time asked for');ok(sent.length,0);
+   // Le message ne se cache jamais sous les onglets collés, même la page tout en bas.
+   await page.setViewportSize({width,height:560});await page.evaluate(()=>{scrollTo({top:9999,behavior:'instant'});document.getElementById('submitOrderBtn').click();});ok(await $('#orderFormMessage .k-msg.is-warn').count(),1,'Day and time asked for');await page.waitForFunction(()=>{const r=document.querySelector('#orderFormMessage .k-msg').getBoundingClientRect(),n=document.querySelector('.kux-section-nav').getBoundingClientRect();return r.top>=n.bottom&&r.bottom<innerHeight;},null,{timeout:3000});checks++;await page.setViewportSize({width,height});ok(sent.length,0);
    ok(await $('#ofDays>*').count(),8);await $('#ofDays button').nth(2).click();ok(await $('#ofHours>*').count(),9);ok(await $('#orderFormMessage').isHidden(),true,'The message leaves with the first change');
    await $('#ofHours button').nth(2).click();ok(await $('#ofCases [aria-pressed=true]').count(),0);ok(await $('.of-cases [aria-pressed=true]').count(),2);
    await $('#ofHours input').evaluate(e=>{e.value='13:15';e.dispatchEvent(new Event('change',{bubbles:true}));});ok(await text('#ofHours label.on'),'13:15');ok(await $('#ofHours [aria-pressed=true]').count(),0);
@@ -59,10 +60,11 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
     answer=a;await $('#submitOrderBtn').click();await $('#orderFormMessage .is-error').waitFor();
     ok((await text('#orderFormMessage')),await page.evaluate(k=>JSON.parse(document.getElementById('ofData').textContent).text[k],want));yes(await $('#submitOrderBtn').isEnabled());
    }
+   ok(sent.map(x=>x[2].retry),[undefined,true,true],'After a failure the server is asked to look for the order first');
    yes(!(await text('body')).includes('FAILED_'),'No code on screen');ok(await $('#orderComment').inputValue(),'Bougies <b>','Nothing typed is lost');
    // Deux appuis d'affilée : une seule commande.
    sent.length=0;answer={status:201,json:{status:'success',inserted_id:1042}};wait=500;
-   await $('#submitOrderBtn').evaluate(b=>{b.click();b.click();});yes(await $('#submitOrderBtn').isDisabled(),'Off from the first tap');
+   await $('#submitOrderBtn').evaluate(b=>{b.click();b.click();});yes(await $('#submitOrderBtn').isDisabled(),'Off from the first tap');ok(sent[0][2].retry,true);delete sent[0][2].retry;
    ok(await text('#submitOrderBtn'),fr?'Enregistrement…':'Zapisywanie…');ok(await $('.of-steps').evaluate(e=>e.inert),true);
    await page.waitForURL('**/orders/1042');wait=0;ok(sent.length,1,'One order for two taps');
    const day=await page.evaluate(()=>{const d=new Date(JSON.parse(document.getElementById('kitData').textContent).today+'T12:00');d.setDate(d.getDate()+2);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;});
@@ -107,6 +109,17 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
     {id_product:7,name:'Tarte aux fraises, 6 parts',weight:0,item_tax_perc:6,item_discount_value:0,quantity:1,unit_gross_price:18.9,total_gross_value_after_discount:18.9,note:'Joyeux <b>anniversaire</b>',id_product_portion:12}]}],'What is not touched goes back as it was');
    await page.goto(B+'/orders/1042/edit');await tile(1).first().locator('[data-k-more]').click();await $('.k-back').click();await $('dialog.k-drawer .k-btn').first().click();await page.waitForURL('**/orders/1042');ok(dialogs.length,0,'« Quitter » asks only once');
    guest=true;await page.goto(B+'/orders/1042/edit');await tile(1).first().locator('[data-k-more]').click();sent.length=0;await $('#submitOrderBtn').click();await page.waitForURL('**/orders/1042');ok('id_client' in sent[0][2],false,'A web order without a client card stays without one');guest=false;
+
+   // Le clavier garde sa touche ; ce qu'on écrit compte tout de suite, « Enregistrer » marche du premier appui.
+   await page.goto(B+'/orders/1042/edit');const one=tile(1).first(),plus=one.locator('[data-k-more]');await plus.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+   ok(await one.locator('input').inputValue(),'8');ok(await plus.evaluate(e=>e===document.activeElement),true,'Focus stays on « + »');
+   await one.locator('input').click();await page.keyboard.press('Control+A');await page.keyboard.press('Delete');ok(await one.locator('input').count(),1,'An emptied field waits');await page.keyboard.type('2,5');ok(await one.locator('input').inputValue(),'2,5');yes(await $('#submitOrderBtn').isEnabled(),'On while typing');
+   sent.length=0;const at=await $('#submitOrderBtn').boundingBox();await page.mouse.click(at.x+at.width/2,at.y+at.height/2);await page.waitForURL('**/orders/1042');ok(sent[0][2].products[0].quantity,3,'Whole pieces only');
+   // Une commande commencée ne se perd pas sans question ; rien de choisi, rien à demander.
+   await page.goto(B+'/orders/new');await $('#clientList button').first().click();await $('.k-back').click();await page.waitForURL(u=>u.pathname==='/kitchen/orders');ok(await $('dialog.k-drawer[open]').count(),0);
+   await page.goto(B+'/orders/new');await $('#clientList button').first().click();await $('.of-shelf').first().click();await tile(1).locator('.of-add').click();await $('.k-back').click();await ask.waitFor();await ask.locator('.k-btn-p').click();yes(page.url().includes('/orders/new'));
+   accept=false;dialogs.length=0;await page.goBack({timeout:1500}).catch(()=>{});yes(page.url().includes('/orders/new'));ok(dialogs,['beforeunload'],'The browser back button asks too');accept=true;
+   await $('.k-back').click();await ask.locator('.k-btn').first().click();await page.waitForURL(u=>u.pathname==='/kitchen/orders');
 
    /* ---- Nouveau client ---- */
    answer={status:500,json:{status:'error',description:'X_CODE'}};sent.length=0;await page.goto(B+'/orders/new');await $('#showClientForm').click();await $('#addClientBtn').click();ok(await $('#clientFormMessage .is-error').count(),1);ok(sent.length,0,'Phone needed');

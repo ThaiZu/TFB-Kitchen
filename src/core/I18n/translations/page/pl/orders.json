@@ -140,6 +140,7 @@
   "order_pickup": "Odbiór",
   "order_total": "Razem",
   "edit_short": "Edytuj",
+  "order_cancelled": "Anulowane",
   "order_saved": "Zamówienie zapisane",
   "order_no_price": "Bez ceny",
   "order_taken": "Przyjęte przez: {name}, {date}",
