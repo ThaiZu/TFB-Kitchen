@@ -126,9 +126,8 @@ class Controller
             }
         }
 
-        // Le mode de la tablette décide de la navigation, donc de toutes les
-        // pages : il est exposé ici, au seul endroit par où passent toutes les
-        // vues, plutôt que répété dans chaque contrôleur. Voir
+        // Le mode de la tablette décide de la page d'accueil : il est exposé ici, au seul endroit
+        // par où passent toutes les vues, plutôt que répété dans chaque contrôleur. Voir
         // core/Support/DeviceMode et docs/MODE_TABLETTE.md.
         $mode  = DeviceMode::current();
         $rules = DeviceMode::rules();
@@ -150,8 +149,6 @@ class Controller
         // connaît que les cookies, écrasait sa réponse par « non configuré ».
         $defaults = [
             'device_mode' => $mode,
-            'nav_keys'    => $rules->navKeys($mode),
-            'tab_keys'    => $rules->tabKeys($mode),
             'mode_home'   => $data['app_module'] === \App\Kitchen\core\Support\AppModule::VENTE ? \App\Kitchen\core\Support\AppModule::HOMES['vente'] : $rules->home($mode),
             // Tożsamość wykonawcy checklist jest niezależna od konta urządzenia.
             // Każda strona pokazuje ten sam stan, aby nie podpisać zadania pod
@@ -160,13 +157,8 @@ class Controller
                 'id' => (int)$shift['id'],
                 'name' => (string)$shift['name'],
                 'opened_at' => (int)$shift['opened_at'],
-                'max_end_at' => (int)$shift['opened_at'] + \App\Kitchen\app\Services\Checklist\ShiftService::MAX_S,
                 'initials' => ShiftSession::rules()->initials((string)$shift['name']),
             ] : null,
-            // La vue courante d'un module à onglets internes : la barre du bas
-            // en a besoin pour savoir lequel de ses trois onglets est actif,
-            // tous trois pointant sur le même chemin.
-            'current_view' => $_GET['view'] ?? '',
             // Le menu doit savoir si l'entrée WebShop mène quelque part avant
             // de l'afficher : une entrée qui ouvre une page d'erreur est une
             // entrée morte, et le brief n'en veut aucune.
