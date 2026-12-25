@@ -4,7 +4,7 @@
 {% if not product.isBakingAvailable() %}
     <div class="bk-state">{{ kit.message('error', translations.bk_unavailable) }}</div>
 {% else %}
-    {% set plan = product.getBakingPlan(translations) %}
+    {% set plan = product.getBakingPlan(translations, lang_code|default('fr') == 'en' ? '.' : ',') %}
     {% for stage in plan.stages %}
         <div class="bk-stage"{% if stage.id is not null %} data-baking-stage="{{ stage.id }}"{% endif %}>
             {% if plan.titled %}

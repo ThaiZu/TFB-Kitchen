@@ -20,7 +20,7 @@ final class BakingPlan
     /** @var list<array> */
     private array $shopSteps;
 
-    private function __construct(private array $baking, private array $t)
+    private function __construct(private array $baking, private array $t, private string $decimal)
     {
         $local = is_array($baking['local'] ?? null) ? $baking['local'] : [];
         $sources = array_filter([$local['products'] ?? null, $local['categories'] ?? null], 'is_array');
@@ -40,9 +40,9 @@ final class BakingPlan
      * @return array{stages:list<array>,shop:list<array>,rows:list<array>,galleries:array<string,list<array>>,titled:bool}
      *         titled : plusieurs étapes, chacune porte alors son titre ; sinon tout tient dans une seule liste
      */
-    public static function build(array $baking, array $translations): array
+    public static function build(array $baking, array $translations, string $decimal = ','): array
     {
-        return (new self($baking, $translations))->plan();
+        return (new self($baking, $translations, $decimal))->plan();
     }
 
     private function plan(): array
@@ -75,8 +75,8 @@ final class BakingPlan
         return [
             'stages' => $stages, 'titled' => $titled,
             'shop' => array_values(array_filter($own)),
-            // Une seule étape : ses lignes portent déjà les remarques du produit.
-            'rows' => $titled || !$raw ? array_values(array_filter([$this->careRow($this->notes())])) : [],
+            // Une seule étape au four : ses lignes portent déjà les remarques du produit.
+            'rows' => $titled || !array_filter($raw, $inOven) ? array_values(array_filter([$this->careRow($this->notes())])) : [],
             'galleries' => array_filter(['correct' => $photos('correct'), 'incorrect' => $photos('incorrect')]),
         ];
     }
@@ -85,8 +85,8 @@ final class BakingPlan
     private function tiles(array $stage, bool $once): array
     {
         $settings = (array)($stage['baking_settings'] ?? []);
-        $degrees = fn($value) => $value === null || $value === '' ? null : self::number($value) . "\u{00A0}°C";
-        $plain = fn($value) => $value === null || $value === '' ? null : self::number($value);
+        $degrees = fn($value) => $value === null || $value === '' ? null : $this->number($value) . "\u{00A0}°C";
+        $plain = fn($value) => $value === null || $value === '' ? null : $this->number($value);
         $seconds = fn($value) => $value === null || $value === '' ? null : self::duration((int)round((float)$value));
         $shop = $once ? $this->shop : ['temperature' => null, 'minutes' => null, 'per_tray' => null];
         $trays = $once && count($this->ovens) === 1 ? ($this->ovens[0]['capacity_trays'] ?? null) : null;
@@ -100,7 +100,7 @@ final class BakingPlan
             'long' => mb_strlen($tile[2] ?? $tile[3] ?? '') > 7, 'here' => $tile[2] !== null && $tile[3] !== null && $tile[2] !== $tile[3] ? $this->say('bk_here', $tile[3]) : ''], $tiles);
         // La fournée ne se dit que si elle n'est pas « par plaque × plaques ».
         $batch = $stage['batch_capacity'] ?? null;
-        if ($batch && (float)$batch !== (float)($stage['products_per_tray'] ?? 0) * (float)($stage['trays_per_oven'] ?? 0)) $tiles[3]['note'] = $this->say('bk_batch', self::number($batch));
+        if ($batch && (float)$batch !== (float)($stage['products_per_tray'] ?? 0) * (float)($stage['trays_per_oven'] ?? 0)) $tiles[3]['note'] = $this->say('bk_batch', $this->number($batch));
         return $tiles;
     }
 
@@ -122,9 +122,9 @@ final class BakingPlan
         if (trim((string)($program['description'] ?? '')) !== '') $care[] = ['text' => $this->text($program['description']), 'program' => true];
         return array_values(array_filter([
             $this->ovenRow($oven, $program, $once),
-            $this->row('preheat', array_filter([implode(', ', array_filter([$value('preheat_temperature_c') === '' ? '' : self::number($value('preheat_temperature_c')) . "\u{00A0}°C", $heat ? $minutes($heat) : '']))])),
+            $this->row('preheat', array_filter([implode(', ', array_filter([$value('preheat_temperature_c') === '' ? '' : $this->number($value('preheat_temperature_c')) . "\u{00A0}°C", $heat ? $minutes($heat) : '']))])),
             $this->row('steam', (float)$value('steam_seconds') > 0 ? [self::duration((int)$value('steam_seconds'))] : []),
-            $this->row('humidity', (float)$value('humidity_pct') > 0 ? [self::number($value('humidity_pct')) . "\u{00A0}%"] : []),
+            $this->row('humidity', (float)$value('humidity_pct') > 0 ? [$this->number($value('humidity_pct')) . "\u{00A0}%"] : []),
             $this->row('before', [$value('before_baking'), ...($once ? $this->shopLines('before') : [])]),
             $this->row('load', [$value('loading_instructions'), $this->text($stage['description'] ?? '')], true),
             $this->row('check', [$value('readiness_instructions')]),
@@ -146,10 +146,10 @@ final class BakingPlan
             $free = !empty($own['available_from']) && !empty($own['available_until'])
                 ? strtr($this->t['bk_free'] ?? '', ['%1' => $own['available_from'], '%2' => $own['available_until']]) : '';
             $facts = implode(', ', array_filter([
-                $many && !empty($own['capacity_trays']) ? $this->say('bk_trays', self::number($own['capacity_trays'])) : '',
-                $many && !empty($own['heat_minutes']) ? $this->say('bk_heat', self::number($own['heat_minutes'])) : '',
+                $many && !empty($own['capacity_trays']) ? $this->say('bk_trays', $this->number($own['capacity_trays'])) : '',
+                $many && !empty($own['heat_minutes']) ? $this->say('bk_heat', $this->number($own['heat_minutes'])) : '',
                 $free,
-                !empty($own['change_minutes']) ? $this->say('bk_between', self::number($own['change_minutes'])) : '',
+                !empty($own['change_minutes']) ? $this->say('bk_between', $this->number($own['change_minutes'])) : '',
             ]));
             if (!$many && $main === '' && $name !== '') $lines[] = ['text' => $name];
             elseif ($name !== '' && ($many || $name !== ($oven[0] ?? ''))) $facts = implode(', ', array_filter([$name, $facts]));
@@ -161,9 +161,9 @@ final class BakingPlan
     private function figuresRow(): ?array
     {
         return $this->row('bake', [implode(', ', array_filter([
-            $this->shop['temperature'] === null ? '' : self::number($this->shop['temperature']) . "\u{00A0}°C",
+            $this->shop['temperature'] === null ? '' : $this->number($this->shop['temperature']) . "\u{00A0}°C",
             $this->shop['minutes'] === null ? '' : self::duration((int)round((float)$this->shop['minutes'] * 60)),
-            $this->shop['per_tray'] === null ? '' : $this->say('bk_per_tray', self::number($this->shop['per_tray'])),
+            $this->shop['per_tray'] === null ? '' : $this->say('bk_per_tray', $this->number($this->shop['per_tray'])),
         ]))]);
     }
 
@@ -222,9 +222,9 @@ final class BakingPlan
         return preg_match('/^\p{Lu}\p{Ll}/u', $text) ? mb_strtolower(mb_substr($text, 0, 1)) . mb_substr($text, 1) : $text;
     }
 
-    private static function number(mixed $value): string
+    private function number(mixed $value): string
     {
-        return is_numeric($value) ? str_replace('.', ',', (string)round((float)$value, 1)) : (string)$value;
+        return is_numeric($value) ? str_replace('.', $this->decimal, (string)round((float)$value, 1)) : (string)$value;
     }
 
     /** Une durée au four se lit à la seconde près : « 22 min », « 1 min 30 », « 45 s », « 3 h 30 ». */

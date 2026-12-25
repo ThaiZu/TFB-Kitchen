@@ -3,8 +3,8 @@ const byId=id=>document.getElementById(id),text=JSON.parse(root.dataset.text),dr
 const DRAWER=['sector','group','category'],state={life:'',sector:root.dataset.selectedSector||'',group:'',category:''},search=byId('productSearch');
 const rows=[...root.querySelectorAll('.product-item')].map(node=>({node,name:node.dataset.productName,life:node.dataset.life,sector:node.dataset.sectorId,sectorName:node.dataset.sectorName||text.unassigned,category:node.dataset.categoryId,categoryName:node.dataset.categoryName||text.no_category,groups:JSON.parse(node.dataset.groups||'[]')}));
 const term=()=>search.value.trim().toLocaleLowerCase(),inGroup=row=>!state.group||row.groups.some(g=>String(g.id)===state.group);
-// « 1 produit », « 12 produits » : few sert au polonais, de 2 à 4.
-const counted=n=>text[n===1?'one':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'few':'many'].replace('%d',Kit.number(n));
+// « 0 produit », « 1 produit », « 12 produits » : la règle de chaque langue (few sert au polonais, de 2 à 4).
+const plural=new Intl.PluralRules(document.documentElement.lang||'fr'),counted=n=>text[{one:'one',few:'few'}[plural.select(n)]||'many'].replace('%d',Kit.number(n));
 /* Les choix d'une rangée suivent ceux des rangées du dessus : une catégorie sans produit dans l'atelier choisi ne s'affiche pas. */
 function choices(key,includeSearch=true){
  const map=new Map(),wanted=includeSearch?term():'';

@@ -36,6 +36,9 @@ try{
   await page.locator('.lp-product').nth(1).click();same(await page.locator('[data-lines] select').count(),1,at('portion'));
   same(await page.locator('[data-lines] li').evaluateAll(n=>n.map(e=>getComputedStyle(e).backgroundColor)),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
   same(await page.locator('.lp-line .k-step>*').evaluateAll(n=>n.map(e=>e.getBoundingClientRect()).filter(r=>r.width<44||r.height<44).length),0,at('44 px'));
+  // Un nom de produit ou de portion très long passe à la ligne : il ne pousse ni le compteur ni la page
+  ok(await page.evaluate(()=>{const line=document.querySelector('.lp-line'),name=line.querySelector('strong'),option=line.querySelector('select').options[0],was=[name.textContent,option.text];name.textContent='Couronne feuilletée Zwartewoudtaartgebakspecialiteit pour quatre personnes';option.text='Demi-couronne pour quatre personnes en boîte cadeau';
+   const right=e=>e.getBoundingClientRect().right,left=line.querySelector('.k-step').getBoundingClientRect().left,fits=right(name)<=left&&right(line.querySelector('select'))<=left&&document.documentElement.scrollWidth<=innerWidth;[name.textContent,option.text]=was;return fits;}),at('noms très longs'));
   // À 1, la poubelle retire la ligne et le doigt va à la ligne restante
   await page.click('[data-focus="less-1"]');same(await page.locator('[data-lines] li').count(),1);same(await focus(),'less-0');
   await count.fill('1');await count.press('Tab');await page.click('[data-focus="less-0"]');same(await page.locator('[data-lines] li').count(),0);

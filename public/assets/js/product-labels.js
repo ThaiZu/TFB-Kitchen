@@ -249,8 +249,11 @@ setInterval(()=>{if(watching())jobs(true);},15000);
 document.addEventListener('visibilitychange',()=>{if(watching())jobs(true);});
 // Changer de page efface le message et montre l'état du moment (la bascule elle-même est dans kitchen-ux.js).
 new MutationObserver(()=>{say();if(historyOpen())jobs();else measure();}).observe(historyPanel,{attributes:true,attributeFilter:['hidden']});
-// Tablette : les deux cartes vont du haut de la page aux onglets.
-function measure(){const print=document.getElementById('kux-section-labels');if(!print.hidden)root.style.setProperty('--lp-top',Math.round(print.getBoundingClientRect().top+scrollY)+'px');}
+// Tablette : les deux cartes vont du haut de la page aux onglets. Téléphone : la barre d'envoi a la largeur des cartes.
+function measure(){
+ const print=document.getElementById('kux-section-labels');if(print.hidden)return;
+ const box=print.getBoundingClientRect();root.style.setProperty('--lp-top',Math.round(box.top+scrollY)+'px');root.style.setProperty('--lp-side',Math.round(box.left)+'px');
+}
 if('ResizeObserver' in window)new ResizeObserver(measure).observe(root);
 addEventListener('resize',measure);
 async function load(){

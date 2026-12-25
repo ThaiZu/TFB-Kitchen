@@ -79,7 +79,7 @@ class ProductDetailModel implements JsonSerializable
     // Getters
     public function getBaking(): array { return $this->baking; }
     /** Quatre chiffres et une ligne par consigne (voir BakingPlan). */
-    public function getBakingPlan(array $translations): array { return BakingPlan::build($this->baking, $translations); }
+    public function getBakingPlan(array $translations, string $decimal = ','): array { return BakingPlan::build($this->baking, $translations, $decimal); }
     public function isBakingAvailable(): bool { return $this->bakingAvailable; }
     public function getObject() { return $this->object; }
     public function getMainProductPhotoUrl(): ?string {return $this->object?->getMainPhotoUrl();}

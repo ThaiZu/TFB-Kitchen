@@ -30,7 +30,7 @@
 .kp-choice { margin: 20px 0 8px; font: 600 16px/1.25 var(--font-ui); letter-spacing: 0; }
 .kp-choice:first-child { margin-top: 0; }
 #kpFilters .k-tiles { --k-cols: 2; gap: 8px; }
-#kpFilters .k-tile { min-height: 52px; font-size: 16px; }
+#kpFilters .k-tile { min-height: 52px; font-size: 16px; overflow-wrap: anywhere; }
 #kpFilters .k-drawer-f { grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 
 @media (max-width: 1000px) { .kp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
