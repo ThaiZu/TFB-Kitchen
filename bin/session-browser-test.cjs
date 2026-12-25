@@ -1,7 +1,9 @@
 // Device auth recovery is separate from employee PIN and never repeats writes.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});let checks=0;
+ // Le navigateur suit une redirection sans repasser par page.route : la page de connexion doit exister pour de vrai.
+ const login=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end('<h1>Login</h1>');}).listen(0,'127.0.0.1');await new Promise(ok=>login.once('listening',ok));
+ const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox',`--host-resolver-rules=MAP kitchen.test 127.0.0.1:${login.address().port}`,'--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests']});let checks=0;
  try{
   for(const scenario of ['healthy','unavailable','expired','shift','legacy']){
    const page=await browser.newPage();let pings=0,writes=0;const errors=[];
@@ -36,5 +38,5 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await page.close();
   }
   console.log(`Kitchen session browser: ${checks} checks PASS`);
- }finally{await browser.close();}
+ }finally{await browser.close();login.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
