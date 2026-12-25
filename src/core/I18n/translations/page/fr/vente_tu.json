@@ -5,6 +5,8 @@
   "worker_err_down": "Impossible de vérifier pour le moment. Réessaie dans un instant.",
   "worker_err_network": "Pas de réseau. Réessaie.",
   "kux_link_expired": "Vérifie l’adresse ou reviens à l’accueil.",
+  "vt_lang_busy": "Termine ou quitte cette saisie avant de changer la langue.",
+  "vt_lang_lose": "Changer la langue efface ce que tu as rempli sur cette page. Continuer ?",
   "cancel_order_confirm": "Veux-tu vraiment annuler cette commande ?",
   "cancel_order_failed": "La commande n’est pas annulée. Réessaie.",
   "or_matrix_hint": "Touche une quantité pour voir les commandes de ce produit ce jour-là.",

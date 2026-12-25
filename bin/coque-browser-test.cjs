@@ -65,6 +65,10 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  await page.evaluate(()=>{window.kept=1;addEventListener('kitchen:worker-session-restored',()=>window.kept=2);dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));});
  await page.locator('[data-tablet-worker-id="9"]').click();start=()=>({json:{success:true}});for(const k of '1234')await page.locator(`[data-pin-key="${k}"]`).click();
  await page.waitForFunction(()=>window.kept===2);await page.locator('#tabletWorkerModal').waitFor({state:'hidden'});checks++;
+ // Le haut de l'écran prend le nom de la personne sans recharger, et le bouton ouvre sa ligne « En service ».
+ const top=page.locator('#tabletWorkerStatus .app-shift-status');same(await top.evaluate(b=>[b.textContent,b.dataset.shiftAction,'shiftStart' in b.dataset,b.className.includes('--active'),b.getAttribute('aria-label').startsWith('Test Employee')]),['TETest Employee','change',false,true,true]);
+ if(!phone)ok(await top.locator('.app-worker-full-name').isVisible());ok(await top.evaluate(b=>b.offsetHeight>=44&&b.offsetHeight<=48),width+': le bouton change de hauteur');
+ roster.json.on_duty=9;await top.click();await page.locator('.app-choice.is-on').waitFor();ok((await page.locator('.app-choice.is-on').innerText()).includes('Test Employee'));await page.waitForTimeout(350);await shut();roster.json.on_duty=null;
  // Fermer le tiroir pendant que le code part : la saisie reste, la page ne se recharge pas.
  let go;const wait=new Promise(r=>go=r);await page.route('**/tablet-worker/start',async r=>{await wait;await r.fulfill({json:{success:true}});});
  await page.evaluate(()=>{window.kept=3;dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));});await page.locator('[data-tablet-worker-id="9"]').click();await page.waitForTimeout(350);for(const k of '1234')await page.locator(`[data-pin-key="${k}"]`).click();

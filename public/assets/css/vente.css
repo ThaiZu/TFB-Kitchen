@@ -141,9 +141,9 @@
 .vt-items{display:grid;grid-template-columns:minmax(34px,max-content) minmax(0,1fr);gap:0 10px}.vt-items>.k-msg{grid-column:1/-1}.vt-item{grid-column:1/-1;display:grid;grid-template-columns:minmax(34px,auto) minmax(0,1fr);grid-template-columns:subgrid;gap:0 10px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid var(--vt-line)}.vt-item>b{color:var(--or-ruby);font-size:18px;white-space:nowrap}
 .vt-say{display:flex;gap:12px;margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--vt-tile);line-height:1.35;overflow-wrap:anywhere}.vt-say svg{flex:none;color:var(--or-muted)}
 .vt-snack{position:fixed;left:50%;bottom:calc(var(--app-tabbar-h,72px) + 90px);z-index:1060;width:max-content;max-width:min(560px,calc(100% - 24px));transform:translateX(-50%);box-shadow:var(--sh-3)}.vt .vt-snack{margin:0}
-/* bouton FR / NL */
-.vt-lang{display:grid;grid-template-columns:repeat(2,48px);gap:3px;padding:1px;border:1px solid var(--c-line);border-radius:10px;background:#fff}
-.vt-lang button{position:relative;min-height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--c-muted);font-size:15px;font-weight:400}.vt-lang button::after{content:"";position:absolute;inset:-3px 0}.vt-lang button[aria-pressed=true]{background:var(--c-primary-soft);color:var(--c-primary);font-weight:600}
+/* bouton FR / NL : chaque moitié fait 44 px de haut, bord compris ; le fond rose s'arrête 2 px avant */
+.vt-lang{display:grid;grid-template-columns:repeat(2,50px);padding:0;border:1px solid var(--c-line);border-radius:10px;background:#fff}
+.vt-lang button{min-height:44px;margin:-1px 0;padding:0;border:2px solid transparent;border-radius:10px;background:none padding-box;color:var(--c-muted);font-size:15px;font-weight:400}.vt-lang button[aria-pressed=true]{background-color:var(--c-primary-soft);color:var(--c-primary);font-weight:600}
 .vt-lang--menu{display:none;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px 12px}
 /* bas du menu : Production, Vente */
 .vt-pick{position:relative;display:grid;min-width:0}
@@ -152,8 +152,6 @@
 .vt-pop>*:hover{background:#FBF8F4;color:#241F1C}.vt-pop svg{flex:none;color:#8D1D2C}.vt-pop [aria-checked=true]{background:#F6E6E8;color:#8D1D2C}
 /* Commandes, vue de la Vente : le bouton « + Commande » comme sur À retirer. */
 body:has(.vt-tabs) .or-head{align-items:flex-start}body:has(.vt-tabs) .or-acts .or-btn{border-radius:10px;font-weight:400}
-/* le message de confirmation passe au-dessus de la barre du bas */
-.vt-tabs~#snackbar,body:has(.vt-tabs) #snackbar{bottom:calc(var(--app-tabbar-h,72px) + 90px);z-index:1060;animation:none;border-radius:10px;color:#fff}
 /* En Production, l’atelier prend déjà la place : sous 900 px, FR / NL va dans le menu. */
 @media(max-width:900px){body:not(:has(.vt-tabs)) .vt-lang--top{display:none}body:not(:has(.vt-tabs)) .vt-lang--menu{display:grid}}
 @media(max-width:699px){.app-topbar .vt-lang--top{display:none}.app-nav-sheet .vt-lang--menu{display:grid}}

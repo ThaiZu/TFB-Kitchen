@@ -24,10 +24,11 @@ async function ask(path,body){
 
 /* ---- La liste, puis la personne seule ---- */
 const nameOf=p=>p.name||`${T.someone} #${p.id}`;
+const initialsOf=p=>p.initials||nameOf(p).split(/\s+/).map(w=>w[0]).join('').slice(0,2);
 const onDuty=p=>!resume&&duty&&(duty.id==null?p.name===duty.name:String(p.id)===String(duty.id));
 function row(p){
  const here=onDuty(p),n=el(here?'div':'button','app-choice'+(here?' is-on':'')),name=nameOf(p),text=el('span','app-choice-name',name);
- n.append(el('span','app-initials',p.initials||name.split(/\s+/).map(w=>w[0]).join('').slice(0,2)),text);
+ n.append(el('span','app-initials',initialsOf(p)),text);
  n.firstChild.setAttribute('aria-hidden','true');
  if(here){
   text.append(el('small','',T.duty));
@@ -55,11 +56,11 @@ function typed(){
  if(pin.length===4)start(pin);
 }
 async function start(pin){
- if(busy||!chosen)return;busy=true;const again=resume;// fermer le tiroir pendant l'envoi ne doit pas recharger une page à moitié remplie
+ if(busy||!chosen)return;busy=true;const again=resume,who=chosen;// fermer le tiroir pendant l'envoi ne doit pas recharger une page à moitié remplie
  pad.setAttribute('aria-busy','true');
  try{
-  await ask('start',{employee_id:chosen.id,pin});
-  if(again){resume=false;busy=false;drawer.hide();dispatchEvent(new CustomEvent('kitchen:worker-session-restored'));}
+  await ask('start',{employee_id:who.id,pin});
+  if(again){duty=who;shownAs(who);resume=false;busy=false;drawer.hide();dispatchEvent(new CustomEvent('kitchen:worker-session-restored'));}
   else if(then)location.assign(then);
   else location.reload();
  }catch(e){busy=false;empty();say(phrase(e,T.start));boxes[0].focus();}
@@ -77,6 +78,16 @@ boxes.forEach((box,i)=>{
  box.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!box.value&&i&&!busy){e.preventDefault();boxes[i-1].value='';typed();}});
  box.addEventListener('paste',e=>{e.preventDefault();const digits=e.clipboardData.getData('text').replace(/\D/g,'').slice(0,4);if(!digits||busy)return;boxes.forEach((b,n)=>b.value=digits[n]||'');typed();});
 });
+
+/* La page n'est pas rechargée : le bouton du haut prend le nom de la personne qui vient de taper son code. */
+function shownAs(p){
+ const b=document.querySelector('#tabletWorkerStatus .app-shift-status'),name=nameOf(p);if(!b)return;
+ const swap=el('i','bi bi-arrow-left-right app-shift-status-swap');swap.setAttribute('aria-hidden','true');
+ b.replaceChildren(el('span','app-worker-initials',initialsOf(p)),el('span','app-worker-full-name',name),swap);
+ b.classList.replace('app-shift-status--anonymous','app-shift-status--active');
+ b.dataset.shiftAction='change';delete b.dataset.shiftStart;b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','tabletWorkerModal');
+ b.title=`${name} · ${T.change}`;b.setAttribute('aria-label',b.title);
+}
 
 /* ---- Ouvrir, fermer ---- */
 async function open({message='',again=false,href='',preselect=''}={}){
