@@ -24,7 +24,7 @@ if (($argv[1] ?? '') === '--cases') {
     echo json_encode([
         'dates' => array_map(fn($v) => [$v, $kit->dateShort($v), $kit->dateShort($v, true), $kit->dateTitle($v), $kit->dateTitle($v, true)], $dates),
         'numbers' => array_map(fn($v) => [$v, $kit->number($v), $kit->number($v, 1), $kit->number($v, 2, true)], $numbers),
-        'orders' => array_map(fn($v) => [$v, json_decode($state('order_state', $v), true)], ['new', 'IN_PRODUCTION', 'completed', 'picked_up', 'unpicked', 'martien', null]),
+        'orders' => array_map(fn($v) => [$v, json_decode($state('order_state', $v), true)], ['new', 'IN_PRODUCTION', 'completed', 'picked_up', 'unpicked', 'cancelled', 'martien', null]),
         'claims' => array_map(fn($v) => [$v, json_decode($state('claim_state', $v), true)], ['NEW', 'in_review', 'ACCEPTED', 'rejected', '', null]),
     ], JSON_UNESCAPED_UNICODE);
     exit;
@@ -99,6 +99,7 @@ $render = static fn(string $src, array $data = [], string $lang = 'fr') => trim(
 $is((new KitExtension('../../etc', '2026-12-25'))->dateShort('2026-12-21'), 'lun. 21 déc.', 'langue inconnue : français');
 $is($render('{{ kit.state("in_production"|order_state) }}'), '<span class="k-state is-run">En préparation</span>', 'état en cours');
 $is($render('{{ kit.state("rejected"|claim_state) }}'), '<span class="k-state is-late">Refusée</span>', 'réclamation refusée');
+$is($render('{{ kit.state("cancelled"|order_state) }}'), '<span class="k-state is-idle">Annulée</span>', 'le même mot que la fiche, dans toutes les listes');
 $is($render('{{ kit.state("martien"|order_state) }}{{ kit.state(null|claim_state) }}'), str_repeat('<span class="k-state is-idle">Inconnu</span>', 2), 'état inconnu : lisible et gris');
 $shape = null;
 foreach (LANGS as $lang) {

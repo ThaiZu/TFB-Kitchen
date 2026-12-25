@@ -145,7 +145,7 @@ class OrderRangeBook
                 'comment' => $order->getComment(),
                 'phone'  => $order->getClientPhone(),
                 'b2b'    => $order->isB2B(),
-                'status' => self::status($order),
+                'status' => $order->getState(),
                 'origin' => $order->getOrigin(),
                 'known'  => !isset($unknown[(int)$order->getId()]),
                 'lines'  => $lines,
@@ -199,19 +199,13 @@ class OrderRangeBook
                 'time'   => $time,
                 'client' => $order->getClientName(),
                 'phone'  => $order->getClientPhone(),
-                'status' => self::status($order),
+                'status' => $order->getState(),
                 'origin' => $order->getOrigin(),
             ];
         }
         usort($rows, static fn(array $a, array $b): int => $b['id'] <=> $a['id']);
 
         return $rows;
-    }
-
-    private static function status(OrderModel $order): string
-    {
-        $status = strtolower(trim((string)($order->getOrderStatus() ?? '')));
-        return in_array($status, ['new', 'in_production', 'completed', 'picked_up', 'unpicked'], true) ? $status : 'unknown';
     }
 
     /**

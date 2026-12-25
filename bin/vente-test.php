@@ -39,7 +39,9 @@ foreach (['nl', 'en', 'pl', 'it'] as $l) foreach ($shell as $k => $_) $ok(($page
 preg_match_all("/\\bt\\('([a-z_]+)'/", file_get_contents(__DIR__ . '/../public/assets/js/vente.js'), $m);
 foreach (array_unique($m[1]) as $k) if (!str_ends_with($k, '_')) $ok(isset($fr['v_' . $k]), "texte manquant : v_$k");
 // Les états viennent du kit : les mêmes mots dans les deux modules.
-foreach (['fr', 'nl', 'en', 'pl', 'it'] as $l) foreach (V::STATUSES as $s) $ok(($page($l, 'kit')['order_states'][$s] ?? '') !== '', "$l $s");
+$words = static fn(string $l): array => ((new App\Kitchen\core\Twig\KitExtension($l))->getFunctions()[2]->getCallable())()['text']['order_states'];
+foreach (['fr', 'nl', 'en', 'pl', 'it'] as $l) foreach (OrderModel::STATES as $s) $ok(($words($l)[$s] ?? '') !== '', "$l $s");
+$ok($words('fr')['cancelled'] === 'Annulée' && V::orderRow(new OrderModel(['id' => 1, 'pick_up_datetime' => '2026-05-02 10:00:00', 'order_status' => 'cancelled']))['status'] === 'cancelled', 'une commande annulée se dit « Annulée » dans « À retirer » aussi');
 foreach (V::REASONS as $r) $ok(isset($fr['v_r_' . $r]), $r);
 
 // Produits : pas de coût, pas de prix à zéro, « pas rempli » ne devient jamais « aucun allergène ».

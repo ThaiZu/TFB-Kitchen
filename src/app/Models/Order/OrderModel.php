@@ -4,6 +4,9 @@ namespace App\Kitchen\app\Models\Order;
 
 class OrderModel
 {
+    /** Les états que l'écran sait dire ; leurs mots viennent du kit (core/Twig/KitExtension). */
+    public const STATES = ['new', 'in_production', 'completed', 'picked_up', 'unpicked', 'cancelled'];
+
     private ?int $id;
     private ?int $idShop;
     private ?int $idClient;
@@ -107,10 +110,18 @@ class OrderModel
     public function getIdPaymentType(): ?int { return $this->idPaymentType; }
     public function getPoHash(): ?string { return $this->poHash; }
 
+    /** L'état de la commande, écrit pareil partout ; « unknown » si l'API en envoie un que l'écran ne connaît pas. */
+    public function getState(): string
+    {
+        $state = strtolower(trim((string)$this->orderStatus));
+        if ($state === 'canceled') $state = 'cancelled';
+        return in_array($state, self::STATES, true) ? $state : 'unknown';
+    }
+
     /** Retirée, non retirée ou annulée : on ne la modifie plus et on ne l'annule plus. */
     public function isClosed(): bool
     {
-        return in_array(strtolower(trim((string)$this->orderStatus)), ['picked_up', 'unpicked', 'cancelled', 'canceled'], true);
+        return in_array($this->getState(), ['picked_up', 'unpicked', 'cancelled'], true);
     }
 
     // ── Mode de remise et canal ───────────────────────────────────────────────

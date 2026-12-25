@@ -74,6 +74,14 @@ $byId=array_column($book['orders'],null,'id');
 $expect($byId[4812]['lines']===[['p'=>'p1','q'=>25.0],['p'=>'p5','q'=>30.0]],'Two lines of the same product merged');
 $expect($byId[4812]['b2b']===true&&$byId[4812]['client']==='Hôtel du Parc'&&$byId[4812]['time']==='09:30','Client, type and time kept');
 $expect($byId[4814]['status']==='in_production'&&$byId[4815]['status']==='unknown','Status normalised; unknown status kept as unknown');
+foreach(['cancelled','Canceled',' CANCELLED '] as $raw)$expect((new OrderModel(['order_status'=>$raw]))->getState()==='cancelled'&&(new OrderModel(['order_status'=>$raw]))->isClosed(),'Cancelled, however the API spells it: '.$raw);
+// Une commande annulée garde sa place, ses pièces et son jour : seul son mot change.
+$cancel=fn(array $rows)=>array_map(fn($o)=>new OrderModel($o['id']===4813?['order_status'=>'cancelled']+$o:$o),$rows);
+$cancelled=(new OrderRangeBook())->build($cancel($orders),OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
+$expect(array_column($cancelled['orders'],'status','id')[4813]==='cancelled','A cancelled order says so in the list');
+foreach($cancelled['orders'] as &$one)if($one['id']===4813)$one['status']='new';unset($one);
+$expect($cancelled===$book,'Cancelling changes the word only: same orders, days, products and quantities');
+$expect(array_column(OrderRangeBook::searchRows($cancel($orders)),'status','id')[4813]==='cancelled','And in the search');
 $expect($byId[4815]['known']===false&&$byId[4814]['known']===true,'Order whose lines could not be read is flagged');
 $expect(array_column($book['categories'],'name')===['Boulangerie','Bûches de Noël','Traiteur','Viennoiserie',null],'Categories by name, products without category last');
 $products=array_column($book['products'],null,'id');
@@ -210,7 +218,7 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $expect(str_contains($i18n['order_number']??'','{id}')&&!str_contains($i18n['order_number'],'#'),'Order number written in words ('.$lang.')');
     // Les mots d'état viennent du kit, les mêmes sur tous les écrans.
     $kit=json_decode($xpath->query('//script[@id="kitData"]')->item(0)->textContent,true);
-    foreach(['new','in_production','completed','picked_up','unpicked'] as $k)$expect(trim($kit['text']['order_states'][$k]??'')!=='','Status text '.$k.' ('.$lang.')');
+    foreach(OrderModel::STATES as $k)$expect(trim($kit['text']['order_states'][$k]??'')!=='','Status text '.$k.' ('.$lang.')');
     foreach(['web','counter','delivery'] as $k)$expect(trim($i18n['or_origin_'.$k]??'')!=='','Origin text '.$k.' ('.$lang.')');
     if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');

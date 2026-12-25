@@ -12,7 +12,7 @@ const ORDERS=[
  row(4818,'2026-12-26',null,'Hélène Martin','new','fax'),
  row(4817,'2026-12-24','12:00',null,'completed'),
  row(4816,'2026-12-23','12:00','Marc <img src=x onerror=alert(1)>','picked_up'),
- row(4790,'2026-12-02','09:00','Martin Leroy','unpicked'),
+ row(4790,'2026-12-02','09:00','Martin Leroy','cancelled'),
  row(4789,'2026-12-10','09:00','Cœur de Blé','picked_up'),
 ];
 (async()=>{
@@ -77,6 +77,7 @@ const ORDERS=[
    // La recherche : une partie du nom, sans accent, dans n'importe quel ordre.
    await input.fill('mar');
    eq(await ids(),[4818,4820,4816,4790],'Upcoming pickups first, then the past ones, latest first');
+   eq(await list.locator('.or-fr .k-state').allTextContents(),['Nouvelle','Nouvelle','Retirée','Annulée'],'A cancelled order says « Annulée », as on its own page');
    eq(await page.locator('#orFindLabel').isHidden(),true);
    eq((await names())[2],'Marc <img src=x onerror=alert(1)>','Client name shown as text');
    eq(await list.locator('img').count(),0);

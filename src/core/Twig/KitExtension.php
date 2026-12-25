@@ -13,7 +13,7 @@ use Twig\TwigFunction;
 final class KitExtension extends AbstractExtension
 {
     /** Gris pas commencé ou fini, bleu en cours, vert bon, bordeaux retard ou refus. */
-    private const ORDER = ['new' => 'idle', 'in_production' => 'run', 'completed' => 'ok', 'picked_up' => 'idle', 'unpicked' => 'late'];
+    private const ORDER = ['new' => 'idle', 'in_production' => 'run', 'completed' => 'ok', 'picked_up' => 'idle', 'unpicked' => 'late', 'cancelled' => 'idle'];
     private const CLAIM = ['new' => 'idle', 'in_review' => 'run', 'accepted' => 'ok', 'rejected' => 'late'];
     private const ASSETS = __DIR__ . '/../../../public/assets/';
 
@@ -24,8 +24,12 @@ final class KitExtension extends AbstractExtension
     public function __construct(string $lang, ?string $today = null)
     {
         // Lu ici, sans loadTranslations : un test qui monte son propre Twig n'a besoin de rien d'autre.
-        $file = fn(string $code): string => __DIR__ . '/../I18n/translations/page/' . $code . '/kit.json';
-        $this->text = json_decode((string)file_get_contents($file(preg_match('/^[a-z]{2}$/D', $lang) && is_file($file($lang)) ? $lang : 'fr')), true);
+        $file = fn(string $code, string $page): string => __DIR__ . '/../I18n/translations/page/' . $code . '/' . $page . '.json';
+        $code = preg_match('/^[a-z]{2}$/D', $lang) && is_file($file($lang, 'kit')) ? $lang : 'fr';
+        $read = fn(string $page): array => json_decode((string)file_get_contents($file($code, $page)), true);
+        $this->text = $read('kit');
+        // « Annulée » est écrit avec les textes de la commande ; ici, il sert à la fiche, à la liste, à la recherche et à la Vente.
+        $this->text['order_states']['cancelled'] = $read('orders')['order_cancelled'];
         $this->today = $today ?? (new \DateTimeImmutable('now', self::zone()))->format('Y-m-d');
     }
 

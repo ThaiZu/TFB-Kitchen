@@ -12,7 +12,6 @@ use App\Kitchen\core\Support\ShiftSession;
 
 class VenteService
 {
-    public const STATUSES = ['new', 'in_production', 'completed', 'picked_up', 'unpicked'];
     public const PICKED_UP = 3;
     public const PORTIONS = ['ONE_EIGHTH' => '1/8', 'ONE_SIXTH' => '1/6', 'ONE_QUARTER' => '1/4', 'ONE_THIRD' => '1/3', 'ONE_HALF' => '1/2', 'TWO_THIRDS' => '2/3', 'THREE_QUARTERS' => '3/4'];
     /**
@@ -75,11 +74,10 @@ class VenteService
             $lines[] = ['name' => (string)$line->getName(), 'q' => (float)$line->getQuantity(), 'note' => (string)$line->getNote(),
                 'part' => $line->getPortionType() === null ? '' : (self::PORTIONS[$line->getPortionType()] ?? $line->getPortionType())];
         }
-        $status = (string)$order->getOrderStatus();
         return [
             'id' => (int)$order->getId(), 'date' => $m[1], 'time' => $m[2] ?? '',
             'client' => (string)$order->getClientName(), 'phone' => (string)$order->getClientPhone(),
-            'comment' => (string)$order->getComment(), 'status' => in_array($status, self::STATUSES, true) ? $status : 'unknown',
+            'comment' => (string)$order->getComment(), 'status' => $order->getState(),
             'total' => $order->getTotalValue(),
             // Une vente liée se voit ; son absence ne prouve pas que rien n'est payé.
             'sale' => $order->getIdTransaction() !== null,
