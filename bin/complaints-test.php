@@ -119,6 +119,9 @@ $check(count(array_unique(array_map('json_encode', $keys))) === 1, 'The five lan
 
 // ── Rien à montrer, et liste illisible : deux phrases différentes ──
 $all = $api->claims;
+// Le navigateur resserre les espaces du texte d'une <option> : seule sa valeur égale data-supplier.
+$api->claims = [['supplier_name' => 'Moulins  du Nord '] + $all[0], $all[3]]; $html = $render('overview', 'fr'); $api->claims = $all;
+$check(str_contains($html, '<option value="Moulins  du Nord ">') && str_contains($html, 'data-supplier="Moulins  du Nord "'), 'The supplier list compares the exact name');
 $api->claims = []; $html = $render('overview', 'fr');
 $check(substr_count($words($html), 'Aucune réclamation.') === 2 && !str_contains($html, 'id="clSupplier"'), 'Empty pages say so, no supplier list without a choice');
 $api->claims = $all; $api->down = true; $html = @$render('overview', 'fr');
