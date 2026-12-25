@@ -98,6 +98,15 @@ class VenteController extends Controller
             + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)], $products)]);
     }
 
+    /** Le dessin du rayon de chaque produit, pour la Poubelle : la journée de production ne le connaît pas. */
+    public function drawings(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $products = $this->vente->catalog();
+        return $this->json(['success' => $products !== null, 'drawings' => (object)array_filter(array_column($products ?? [], 'draw', 'id'))], $products === null ? 502 : 200);
+    }
+
     public function offerIds(): JsonResponse
     {
         if (!$this->local()) return $this->json(['success' => false], 403);

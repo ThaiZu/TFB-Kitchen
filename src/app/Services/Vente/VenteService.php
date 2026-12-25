@@ -209,7 +209,8 @@ class VenteService
         $shelf = (string)($row['category']['base_name'] ?? $row['base_category_name'] ?? $row['category_name'] ?? '');
         return [
             'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
-            'cat' => (string)($row['category_name'] ?? ''), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
+            // En Vente, un « bundle » se dit assortiment, aussi quand c'est le nom du rayon.
+            'cat' => (string)preg_replace('/\bbundles?\b/iu', 'Assortiment', (string)($row['category_name'] ?? '')), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
             'image' => is_string($image) && $image !== '' ? $image : null, 'draw' => VenteSell::drawing($shelf),
             // null = pas rempli. Ne jamais le changer en liste vide.
             'al' => $codes ?: null,

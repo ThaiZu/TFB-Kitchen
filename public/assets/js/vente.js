@@ -35,6 +35,8 @@ const colon = lang === 'fr' ? '\u00a0: ' : ': ';
 // Un seul dessin par message : rose et triangle pour une erreur, vert et coche pour une réussite.
 const notice = (text, kind = 'info') => Kit.message(kind, text).outerHTML;
 const failure = text => `${notice(text, 'error')}<button type="button" class="or-btn" data-reload>${esc(t('retry'))}</button>`;
+// Ce que quelqu'un a écrit : une remarque du client, un « Pourquoi ? ».
+const said = text => `<p class="vt-say">${BUBBLE}<span>${esc(text)}</span></p>`;
 const emptyRow = text => `<p class="vt-empty">${esc(text)}</p>`;
 const snack = (ok, text) => { document.querySelector('.vt-snack')?.remove(); const n = Kit.message(ok ? 'ok' : 'error', text); n.classList.add('vt-snack'); host.append(n); setTimeout(() => n.remove(), 4000); };
 const day = iso => new Date(iso + 'T12:00:00');
@@ -115,7 +117,7 @@ function pickup() {
     function detail(o, opener) {
         const lines = o.lines.map(l => `<div class="vt-item"><b>${esc(qty(l))}</b><span><strong>${esc(l.name)}</strong>${l.note ? `<small>${esc(l.note)}</small>` : ''}</span></div>`).join('') || notice(t('no_lines'), 'error');
         drawer(o.client || t('no_client'), `<div class="vt-facts"><span>${esc(dayName(o.date, o.time))}</span>${state(o)}${o.phone ? `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${kit('phone', 18)}${esc(o.phone)}</a>` : `<span class="vt-mute">${esc(t('no_phone'))}</span>`}<span class="vt-mute">${esc(t('number', o.id))}</span></div>`,
-            `<div class="vt-items">${lines}</div>${o.comment ? `<p class="vt-say">${BUBBLE}<span>${esc(o.comment)}</span></p>` : ''}`,
+            `<div class="vt-items">${lines}</div>${o.comment ? said(o.comment) : ''}`,
             `<div class="vt-line"><span class="${o.sale ? '' : 'vt-low'}">${esc(t(o.sale ? 'sale_yes' : 'sale_no'))}</span><strong>${esc(money(o.total))}</strong></div>${!isDone(o) && o.give ? `<div id="pMsg" hidden></div><button type="button" class="or-btn or-btn-p" id="pGive" ${o.lines.length ? '' : 'disabled'}>${esc(t('give'))}</button>` : ''}`, opener);
         const b = $('pGive');
         if (!b) return;
@@ -531,7 +533,7 @@ function order() {
             // Tout reste à l'écran, pour relire la commande au client.
             const less = off();
             body.innerHTML = `<section class="or-card vt-done"><header><p class="vt-win">${TICK}${esc(t('order_ok'))}</p><span>${r.id ? esc(t('number', r.id)) : ''}</span><h2 class="vt-title" tabindex="-1">${esc(N.client.name || t('no_client'))}</h2><p>${esc(dayName(N.date, N.time))}</p></header>
-                <ul>${[...N.q].map(([k, q]) => { const p = item(k), c = less[p.key] || 0; return `<li><b>${q}</b><span>${esc(p.name)}${gain(p, c)}</span><em>${esc(money(cents(p.price * q - c)))}</em></li>`; }).join('')}</ul>${N.note.trim() ? `<p class="vt-say">${BUBBLE}<span>${esc(N.note)}</span></p>` : ''}
+                <ul>${[...N.q].map(([k, q]) => { const p = item(k), c = less[p.key] || 0; return `<li><b>${q}</b><span>${esc(p.name)}${gain(p, c)}</span><em>${esc(money(cents(p.price * q - c)))}</em></li>`; }).join('')}</ul>${N.note.trim() ? said(N.note) : ''}
                 <div class="vt-line">${total()}</div><div class="vt-g2"><button type="button" class="or-btn" id="nAgain">${esc(t('order_again'))}</button><a class="or-btn or-btn-p" href="${ROOT}/vente/pickup?date=${N.date}&order=${r.id || ''}">${esc(t('order_see'))}</a></div></section>`;
             scrollTo(0, 0); body.querySelector('h2').focus({preventScroll: true});
             return;
@@ -670,7 +672,7 @@ async function jpeg(file) {
 function waste() {
     const pendingKey = `kitchen-vente-pending:${S.shop}`;
     const W = {tab: 'add', sheet: null, items: new Map(), find: '', busy: false, shift: S.shift, gone: []};
-    let pending = null;
+    let pending = null, art = {};
     try { pending = JSON.parse(sessionStorage.getItem(pendingKey)); } catch (_) { /* rien en attente */ }
     const keep = () => { try { pending ? sessionStorage.setItem(pendingKey, JSON.stringify(pending)) : sessionStorage.removeItem(pendingKey); } catch (_) { /* reste en mémoire */ } };
     addEventListener('beforeunload', e => { if (W.busy) e.preventDefault(); });
@@ -702,11 +704,15 @@ function waste() {
     const stuck = text => { body.innerHTML = `${notice(text, 'error')}<button type="button" class="or-btn" id="wAgain">${esc(t('retry'))}</button>`; };
     // La prochaine chose à faire, article par article.
     const todo = () => { for (const [id, x] of W.items) { const kind = !x.reason ? 'reason' : x.reason === 'other_waste' && !x.note.trim() ? 'note' : !x.photo ? 'photo' : ''; if (kind) return [id, kind]; } return null; };
-    const row = p => { const x = W.items.get(p.id_product), q = x?.q || 0, n = stock(p), id = p.id_product, img = p.webshop_image?.url;
-        return `<div class="vt-wrow ${x ? 'on' : ''}" data-w="${id}"><div class="vt-wtop"><span class="vt-thumb">${typeof img === 'string' && /^https?:/.test(img) ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(t('left', num(n)))}</small></span><button type="button" class="vt-text" data-d="all" ${q < n ? '' : 'disabled'}>${esc(t('w_all'))}</button><div class="vt-step"><button type="button" data-d="-1" aria-label="${esc(t('remove', p.name))}" ${q ? '' : 'disabled'}>−</button><b>${q}</b><button type="button" data-d="1" aria-label="${esc(t('add', p.name))}" ${q < n ? '' : 'disabled'}>+</button></div></div>${x ? `<div class="vt-wmore"><div class="or-seg vt-reasons">${REASONS.map(k => `<button type="button" data-r="${k}" aria-pressed="${x.reason === k}">${esc(t('r_' + k))}</button>`).join('')}</div>${x.photo ? `<label class="vt-cam vt-shot" aria-label="${esc(t('w_photo_ok'))}, ${esc(t('w_photo_again').toLowerCase())}"><img src="${x.photo.src}" alt="">${TICK}<input type="file" accept="image/*" capture="environment" data-shot></label>` : `<label class="vt-cam" aria-label="${esc(t('w_photo'))}">${CAMERA}<input type="file" accept="image/*" capture="environment" data-shot></label>`}${x.reason === 'other_waste' ? `<input class="vt-in" data-note maxlength="500" placeholder="${esc(t('w_note'))}" aria-label="${esc(t('w_note'))}" value="${esc(x.note)}">` : ''}</div>${x.error ? `<p class="vt-err" role="alert">${esc(x.error)}</p>` : ''}` : ''}</div>`; };
+    const row = p => { const x = W.items.get(p.id_product), q = x?.q || 0, n = stock(p), id = p.id_product, img = p.webshop_image?.url, plus = `<button type="button" data-d="1" aria-label="${esc(t('add', p.name))}" ${q < n ? '' : 'disabled'}>+</button>`;
+        // La photo est la dernière case des motifs. À zéro, « Tout » et « + » suffisent.
+        const cam = x && `<label class="vt-cam ${x.photo ? 'vt-shot' : ''}" aria-label="${esc(x.photo ? `${t('w_photo_ok')}, ${t('w_photo_again').toLowerCase()}` : t('w_do_photo'))}">${x.photo ? `<img src="${x.photo.src}" alt="">${TICK}` : CAMERA + esc(t('w_photo'))}<input type="file" accept="image/*" capture="environment" data-shot></label>`;
+        return `<div class="vt-wrow ${x ? 'on' : ''}" data-w="${id}"><div class="vt-wtop"><span class="vt-thumb"${drawn(art[id])}>${typeof img === 'string' && /^https?:/.test(img) ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(t('left', num(n)))}</small></span><button type="button" class="vt-text" data-d="all" ${q < n ? '' : 'disabled'}>${esc(t('w_all'))}</button><div class="vt-step">${q ? `<button type="button" data-d="-1" aria-label="${esc(t('remove', p.name))}">−</button><b>${q}</b>` : ''}${plus}</div></div>${x ? `<div class="vt-wmore"><div class="or-seg vt-reasons">${REASONS.map(k => `<button type="button" data-r="${k}" aria-pressed="${x.reason === k}">${esc(t('r_' + k))}</button>`).join('')}${cam}</div>${x.reason === 'other_waste' ? `<input class="vt-in" data-note maxlength="500" placeholder="${esc(t('w_note'))}" aria-label="${esc(t('w_note'))}" value="${esc(x.note)}">` : ''}</div>${x.error ? `<p class="vt-err" role="alert">${esc(x.error)}</p>` : ''}` : ''}</div>`; };
     const list = () => { const q = flat(W.find.trim()); return W.sheet.products.filter(p => usable(p) && (!q || flat(p.name).includes(q))).sort((a, b) => W.items.has(b.id_product) - W.items.has(a.id_product) || a.name.localeCompare(b.name, lang)).map(row).join('') || emptyRow(t(q ? 'none' : 'w_empty')); };
-    // Un seul bouton : la prochaine chose à faire, puis « Encoder ».
-    const foot = () => { const n = [...W.items.values()].reduce((a, x) => a + x.q, 0), next = todo(); if (!n) return ''; return `<span>${esc(pieces(n))}</span>${W.busy || !next ? `<button type="button" class="or-btn or-btn-p" id="wSave" ${W.busy || pending ? 'disabled' : ''}>${esc(t(W.busy ? 'w_saving' : 'w_save'))}</button>` : `<button type="button" class="or-btn or-btn-p" id="wNext">${next[1] === 'photo' ? CAMERA : ''}<span>${esc(t('w_do_' + next[1], nameOf(next[0], W.items.get(next[0]).name)))}</span></button>`}`; };
+    // Un seul bouton : le geste suivant, puis « Jeter 2 pièces ». Ce qu'on a goûté n'est pas jeté : « Enregistrer ».
+    const foot = () => { const L = [...W.items.values()], n = L.reduce((a, x) => a + x.q, 0), next = todo(), eaten = L.every(x => x.reason === 'tasting'); if (!n) return '';
+        if (next && !W.busy) return `<span>${esc(pieces(n))}</span><button type="button" class="or-btn or-btn-p" id="wNext">${esc(t('w_do_' + next[1]))}</button>`;
+        return `${eaten ? `<span>${esc(pieces(n))}</span>` : ''}<button type="button" class="or-btn or-btn-p" id="wSave" ${W.busy || pending ? 'disabled' : ''}>${esc(W.busy ? t('w_saving') : eaten ? t('save_order') : t('w_throw', pieces(n)))}</button>`; };
     const pendingBox = () => pending ? `<div class="or-card vt-box">${notice(`${nameOf(pending.entry.id, pending.entry.name)}${colon}${t('w_unknown')}`, 'error')}<button type="button" class="or-btn or-btn-p" id="wRetry" ${W.busy ? 'disabled' : ''}>${esc(t('retry'))}</button></div>` : '';
     function draw() {
         const L = readLog(), n = L.reduce((a, x) => a + Number(x.quantity), 0), tabs = seg('wTab', {add: t('w_add'), done: `${t('w_done')} ${num(n)}`}, W.tab);
@@ -722,7 +728,9 @@ function waste() {
             : `<div class="or-card vt-list" id="wRows">${list()}</div>${W.sheet.products.some(p => weighted(p) && Number(p.stock_quantity) > 0) ? `<p class="vt-foot-note">${esc(t('w_weight'))}</p>` : ''}<div class="or-card vt-foot" id="wFoot">${foot()}</div>`);
     }
     const when = x => t('w_by', x.by || '–').replace('{h}', new Date(x.at).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'}));
-    const update = id => { stash(); const el = body.querySelector(`[data-w="${id}"]`); if (el) el.outerHTML = row(product(id)); $('wFoot').innerHTML = foot(); };
+    const update = id => { stash(); const el = body.querySelector(`[data-w="${id}"]`); if (el) el.outerHTML = row(product(id)); $('wFoot').innerHTML = foot(); reveal(id); };
+    // La ligne remonte si la barre du bas la cache.
+    const reveal = id => { const el = body.querySelector(`[data-w="${id}"].on`), over = el && el.getBoundingClientRect().bottom + 8 - $('wFoot').getBoundingClientRect().top; if (over > 0) scrollBy({top: over, behavior: 'instant'}); };
     body.addEventListener('input', e => {
         if (e.target.id === 'wFind') { W.find = e.target.value; $('wRows').innerHTML = list(); }
         else if (e.target.dataset.note !== undefined) { W.items.get(+e.target.closest('[data-w]').dataset.w).note = e.target.value; stash(); $('wFoot').innerHTML = foot(); }
@@ -745,7 +753,7 @@ function waste() {
         else if (b.id === 'wAgain') load();
         else if (b.id === 'wRetry') retry();
         else if (b.id === 'wSave') save();
-        else if (b.id === 'wNext') { const next = todo(); if (!next) return; if (W.find) { W.find = ''; draw(); } const el = body.querySelector(`[data-w="${next[0]}"]`); el.scrollIntoView({block: 'center'}); if (next[1] === 'photo') el.querySelector('[data-shot]').click(); else el.querySelector(next[1] === 'note' ? '[data-note]' : '[data-r]').focus({preventScroll: true}); }
+        else if (b.id === 'wNext') { const next = todo(); if (!next) return; if (W.find) { W.find = ''; draw(); } const el = body.querySelector(`[data-w="${next[0]}"]`); el.scrollIntoView({block: 'center'}); reveal(next[0]); if (next[1] === 'photo') el.querySelector('[data-shot]').click(); else el.querySelector(next[1] === 'note' ? '[data-note]' : '[data-r]').focus({preventScroll: true}); }
         else if (b.dataset.d) {
             const n = stock(product(id)), old = W.items.get(id), q = b.dataset.d === 'all' ? n : Math.max(0, Math.min(n, (old?.q || 0) + +b.dataset.d));
             q ? W.items.set(id, {uid: hex(), reason: null, note: '', photo: null, ...old, error: '', q, name: product(id).name}) : W.items.delete(id);
@@ -755,7 +763,7 @@ function waste() {
         else if (b.dataset.r) { W.items.get(id).reason = b.dataset.r; update(id); (body.querySelector(`[data-w="${id}"] [data-note]`) || body.querySelector(`[data-w="${id}"] [data-r="${b.dataset.r}"]`)).focus({preventScroll: true}); }
     });
     function see(x, opener) {
-        drawer(nameOf(x.id, x.name), `<p>${esc(`${pieces(Number(x.quantity))}, ${t('r_' + x.reason).toLowerCase()} · ${when(x)}`)}</p>`, `<img class="vt-big" src="${ROOT}/vente/photo/${esc(x.photo)}" alt="${esc(x.name)}">${x.note ? notice(x.note) : ''}`, '', opener);
+        drawer(nameOf(x.id, x.name), `<p>${esc(`${pieces(Number(x.quantity))}, ${t('r_' + x.reason).toLowerCase()} · ${when(x)}`)}</p>`, `<img class="vt-big" src="${ROOT}/vente/photo/${esc(x.photo)}" alt="${esc(x.name)}">${x.note ? said(x.note) : ''}`, '', opener);
         const i = drawerBox.querySelector('.vt-big'); i.onerror = () => { i.outerHTML = notice(t('w_photo_gone')); };
     }
     /* L'article en route quitte la liste ; il n'y revient que si le serveur l'a clairement refusé. */
@@ -773,7 +781,7 @@ function waste() {
         W.busy = true; draw();
         const old = pending.entry, n = Number(old.quantity), end = await sendPending(true);
         W.busy = false;
-        if (end === 'ok') snack(true, t(n > 1 ? 'w_ok' : 'w_ok_one', pieces(n)));
+        if (end === 'ok') snack(true, t('w_ok', pieces(n)));
         else if (!pending) giveBack(old.id, {uid: hex(), q: n, reason: old.reason, note: old.note, photo: null, error: '', name: old.name});
         if (end !== 'ok' && end !== 'unknown') snack(false, t(end === 'shift' ? 'need_shift' : end === 'changed' ? 'w_changed' : 'w_refused'));
         if (end === 'shift') { W.shift = false; shiftNeeded(); }
@@ -805,13 +813,15 @@ function waste() {
             if (!await load(true)) { lost = true; break; }
         }
         W.busy = false;
-        if (done) snack(true, t(done > 1 ? 'w_ok' : 'w_ok_one', pieces(done)));
+        if (done) snack(true, t('w_ok', pieces(done)));
         if (stop === 'shift') { W.shift = false; shiftNeeded(); }
         if (lost) { scrollTo(0, 0); return stuck(t('w_partial')); }
         if (all && !W.items.size && !W.gone.length && !pending) W.tab = 'done';
         draw(); scrollTo(0, 0);
     }
     load();
+    // Sans photo, le dessin du rayon. Il arrive après : la liste ne l'attend pas.
+    call('/ajax/vente/drawings').then(r => { if (!r.ok) return; art = r.drawings; body.querySelectorAll('[data-w] .vt-thumb').forEach(x => { const file = art[x.closest('[data-w]').dataset.w]; if (file) x.style.setProperty('--d', `url('${ROOT}/assets/images/vente/${file}')`); }); });
 }
 
 /* ---------- fin de service ---------- */
