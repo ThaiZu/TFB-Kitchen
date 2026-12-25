@@ -169,6 +169,18 @@ foreach ($styles + ['atelier-theme.css' => file_get_contents("$root/public/asset
 }
 $is($glued, [], 'aucun titre en Vank aux lettres soudées');
 
+/* Une couleur retirée d'une feuille ne laisse pas une autre feuille sans couleur : le texte retomberait en noir, sans rien dire */
+$sheets = [];
+foreach (array_merge(glob("$root/public/assets/css/*.css"), glob("$root/public/assets/{js,js/modules}/*.js", GLOB_BRACE), array_filter($files, fn($f) => str_ends_with($f, '.twig'))) as $file) $sheets[basename($file)] = ($sheets[basename($file)] ?? '') . preg_replace('~/\*.*?\*/~s', '', file_get_contents($file));
+preg_match_all('/(--[a-z][\w-]*)["\']?\s*[:,]/i', implode("\n", $sheets), $m);
+$known = array_flip($m[1]); $lost = [];
+$is(count($known) > 40, true, 'variables lues');
+foreach ($sheets as $file => $css) {
+    preg_match_all('/var\(\s*(--[\w-]+)\s*\)/', $css, $m);
+    foreach (array_unique($m[1]) as $name) if (!isset($known[$name])) $lost[] = "$file $name";
+}
+$is($lost, [], 'aucune variable employée sans être définie ni remplacée');
+
 /* La page demande ces fichiers avec leur empreinte : une copie sans numéro dans la coque ne servirait jamais */
 preg_match('/const SHELL = \[(.*?)\];/s', file_get_contents("$root/public/sw.js"), $m);
 preg_match_all("/'([^']+)'/", $m[1], $shell);
