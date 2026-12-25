@@ -122,17 +122,13 @@
 .vt-lang{display:grid;grid-template-columns:repeat(2,48px);gap:3px;padding:1px;border:1px solid var(--c-line);border-radius:10px;background:#fff}
 .vt-lang button{position:relative;min-height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--c-muted);font-size:15px;font-weight:400}.vt-lang button::after{content:"";position:absolute;inset:-3px 0}.vt-lang button[aria-pressed=true]{background:var(--c-primary-soft);color:var(--c-primary);font-weight:600}
 .vt-lang--menu{display:none;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px 12px}
-/* bas du menu : Production, Vente, Mon profil */
-.app-nav-sheet .app-nav-footer{overflow:visible}
+/* bas du menu : Production, Vente */
 .vt-pick{position:relative;display:grid;min-width:0}
-.vt-pick .app-nav-profile{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}.vt-pick .app-nav-profile-avatar{border-radius:8px}
-.app-nav-footer .vt-pick .app-nav-profile-chev{display:inline-flex;margin-left:auto}
 .vt-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;width:300px;max-width:calc(88vw - 32px);display:grid;gap:4px;padding:8px;border:1px solid #CFC3B7;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(36,31,28,.22)}.vt-pop[hidden]{display:none}
 .vt-pop>*{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 12px;border:0;border-radius:8px;background:#fff;color:#241F1C;font-size:17px;font-weight:400;text-align:left;text-decoration:none}
 .vt-pop>*:hover{background:#FBF8F4;color:#241F1C}.vt-pop svg{flex:none;color:#8D1D2C}.vt-pop [aria-checked=true]{background:#F6E6E8;color:#8D1D2C}
 /* le message de confirmation passe au-dessus de la barre du bas */
 .vt-tabs~#snackbar,body:has(.vt-tabs) #snackbar{bottom:calc(var(--app-tabbar-h,72px) + 90px);z-index:1060;animation:none;border-radius:10px;color:#fff}
-.vt-narrow{display:none}@media(max-width:600px){.vt-narrow{display:block}}
 /* En Production, l’atelier prend déjà la place : sous 900 px, FR / NL va dans le menu. */
 @media(max-width:900px){body:not(:has(.vt-tabs)) .vt-lang--top{display:none}body:not(:has(.vt-tabs)) .vt-lang--menu{display:grid}}
 @media(max-width:699px){.app-topbar .vt-lang--top{display:none}.app-nav-sheet .vt-lang--menu{display:grid}}
@@ -158,7 +154,6 @@
 .vt-tiles,.solo .vt-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-hours{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-days:not(.vt-hours){grid-template-columns:repeat(4,minmax(0,1fr))}#nGauge h3{min-height:47px}.vt-arow{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media(max-width:600px){
 .vt-lang--top{display:none}.vt-lang--menu{display:grid}
-.app-tabbar-bar.vt-tabs .app-tab:is(.vt-tab--orders,.vt-tab--pickup,.vt-tab--allergens,.vt-tab--waste){display:flex}
 .vt-top{position:static}.vt-two,.vt-steps>div,.vt-withs{grid-template-columns:minmax(0,1fr)}.vt-two>.vt-row:nth-child(2){border-top-color:var(--vt-line)}.vt-steps>div{gap:2px}
 .vt-tiles,.solo .vt-tiles,.vt-shots{grid-template-columns:repeat(2,minmax(0,1fr))}
 .vt-gauge{grid-template-columns:minmax(0,1fr)}.vt-order[data-step="1"] .vt-tfoot{grid-template-columns:auto minmax(0,1fr)}.vt-tfoot #nTot{gap:10px}.vt-tfoot #nTot b{font-size:22px}.vt-shelfbar{flex-wrap:wrap}.vt-shelfbar>.vt-title{flex:1 1 60%}.vt-shelfbar>.or-seg{flex:1 1 100%}

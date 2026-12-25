@@ -14,9 +14,7 @@
   "production_list": "Lista produkcyjna",
   "production_list_subtitle": "Przygotuj i wydrukuj plan produkcji na wybrany dzień.",
   "production_cards": "Karty produkcyjne",
-  "production_cards_subtitle": "Przeglądaj receptury, składniki i instrukcje krok po kroku.",
   "checklists": "Checklisty",
-  "checklists_subtitle": "Odhaczaj zadania dzienne: otwarcie, porządek, zamknięcie.",
   "my_orders": "Moje zamówienia",
   "my_orders_subtitle": "Składaj zamówienia składników do dostawców.",
   "tasks_todo": "Zadania do zrobienia",
@@ -29,11 +27,11 @@
   "knowledge": "Baza wiedzy",
   "cards": "Karty",
   "orders": "Zamówienia",
-  "dashboard_shift_guest_mode": "Przejdź anonimowo",
-  "dashboard_shift_hint": "Wybierz siebie z grafiku i podaj PIN.",
-  "dashboard_shift_continue": "Kontynuuj",
-  "dashboard_shift_selection_error": "Wybierz pracownika i podaj PIN.",
-  "dashboard_shift_start_error": "Nie udało się zalogować pracownika.",
   "nav_inventory": "Stan produktów",
-  "inventory_subtitle": "Policz produkty i potwierdź rzeczywisty stan magazynu."
+  "inventory_subtitle": "Policz produkty i potwierdź rzeczywisty stan magazynu.",
+  "home_late": "{n} po terminie",
+  "home_up_to_date": "Na bieżąco",
+  "home_order": "1, o {time}",
+  "home_orders": "{n}, pierwsze o {time}",
+  "home_orders_short": "{n}, od {time}"
 }

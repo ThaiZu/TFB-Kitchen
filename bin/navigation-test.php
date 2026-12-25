@@ -34,7 +34,7 @@ foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
             $_GET['url'] = $path;
             ob_start();
             // A page's generic `items` must never replace the navigation list.
-            $container->get(Controller::class)->view($view, ['items' => [], 'saved_plan' => ['exists' => false], 'entry_employees'=>[['id'=>9,'name'=>'Test Employee','initials'=>'TE']]]);
+            $container->get(Controller::class)->view($view, ['items' => [], 'saved_plan' => ['exists' => false]]);
             $html = ob_get_clean();
             $dom = new DOMDocument();
             @$dom->loadHTML($html);
@@ -46,6 +46,9 @@ foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
                 $destinations = ['dashboard', 'production-day', 'knowledge/products', 'checklists', 'orders'];
                 $expect($xpath->query($scope.'//a[@href="'.ROOT.'/knowledge"]')->length===0,'Knowledge link removed from footer');
                 if (str_contains($scope, 'appNavSheet')) $destinations[] = 'material-stocktaking';
+                // Le menu : douze cases ; la barre : six onglets et « Plus ».
+                $expect($xpath->query($scope . '//a[contains(@class,"k-tile") or contains(@class,"app-tab")]')->length === (str_contains($scope, 'appNavSheet') ? 12 : 6), "$language / $path number of pages in $scope");
+                $expect($xpath->query($scope . '//a[@aria-current="page"]')->length === ($path === 'dashboard' ? 1 : 0), "$language / $path current page marked in $scope");
                 foreach ($destinations as $destination) {
                     $links = $xpath->query($scope . '//a[@href="' . ROOT . '/' . $destination . '"]');
                     $expect($links->length === 1, "$language / $mode / $path missing or duplicate $destination in $scope");
@@ -108,9 +111,10 @@ foreach ([
 // Render the selected department through the real controller and cookie context.
 GlobalRegistry::set('user',['shop_id'=>2,'device_id'=>7]);
 \App\Kitchen\core\Support\ProductionSector::save(2,1,'Bakery');
-ob_start();$container->get(Controller::class)->view('dashboard/dashboard',['entry_employees'=>[]]);$selectedHtml=ob_get_clean();
+ob_start();$container->get(Controller::class)->view('dashboard/dashboard',[]);$selectedHtml=ob_get_clean();
 $dom=new DOMDocument();@$dom->loadHTML($selectedHtml);$xpath=new DOMXPath($dom);
 $expect(trim($xpath->query('//*[@id="productionSectorButton"]')->item(0)->textContent)==='Bakery','Selected department badge contains only the department name');
+$expect(trim($xpath->query('//button[@class="app-brand-sector"]')->item(0)?->textContent??'')==='Bakery','Phones show the chosen department beside the logo');
 $expect($xpath->query('//*[@id="productionSectorList"]')->length===1 && $xpath->query('//*[@id="productionSectorModal"]//select')->length===0,'Department modal uses touch choices instead of a dropdown');
 \App\Kitchen\core\Support\ProductionSector::save(2,null);
 $fixtureDir=getenv('KITCHEN_DAY_FIXTURE_DIR')?:sys_get_temp_dir();
@@ -127,12 +131,15 @@ if(is_file($dayFixture)){
 GlobalRegistry::set('lang_code','pl');
 $called=false;DeviceMode::refreshConfig(function()use(&$called){$called=true;return [];});
 $expect(!$called,'Retired config endpoint is never requested');
-foreach(['dashboard/dashboard'=>['items'=>[],'entry_employees'=>[]], 'me/about'=>['supplier'=>null], 'checklist/index'=>['progress'=>['checklist'=>['name'=>'Summary sentinel'],'tasks'=>[]]]] as $view=>$data){
+foreach(['dashboard/dashboard'=>['items'=>[]], 'me/about'=>['supplier'=>null], 'checklist/index'=>['progress'=>['checklist'=>['name'=>'Summary sentinel'],'tasks'=>[]]]] as $view=>$data){
  $_GET['url']=explode('/',$view)[0];ob_start();$container->get(Controller::class)->view($view,$data+['missing_api'=>['GET /devices/me/config']]);$html=ob_get_clean();
  $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
  $expect($xp->query('//*[contains(concat(" ",normalize-space(@class)," ")," api-todo ")]')->length===0,'No global missing API banner');
  if($view==='dashboard/dashboard'){
-  $expect($xp->query('//div[@class="dash-grid"]/a')->length===4,'Exactly four dashboard launchers');
+  $tiles=$xp->query('//nav[@class="home"]/a');$expect($tiles->length===9,'Nine equal tiles');
+  $expect($xp->query('//nav[@class="home"]/a[contains(@class,"is-main")]')->length===1&&$xp->query('//nav[@class="home"]/a[@data-shift-first and contains(@class,"is-main")]')->length===1,'One main tile, « Cuisson », which asks for the code first');
+  $expect($xp->query('//nav[@class="home"]//*[contains(@class,"k-state")]')->length===0,'Nothing is claimed when no data came back');
+  $expect($xp->query('//h1')->length===1&&trim($xp->query('//h1')->item(0)->textContent)!=='','One title');
   $expect($xp->query('//div[contains(@class,"page-heading")] | //div[contains(@class,"dash-stats")] | //div[contains(@class,"dash-kb")]')->length===0,'Dashboard has no heading, stats or knowledge panel');
  }elseif($view==='me/about'){
   $expect($xp->query('//input[@name="mode" or @name="webshop_url" or @name="webshop_token"]')->length===0,'Retired device inputs removed');

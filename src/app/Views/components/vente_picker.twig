@@ -7,9 +7,5 @@
             <button type="button" role="menuitemradio" aria-checked="{{ key == app_module ? 'true' : 'false' }}" data-vente-module="{{ key }}">{{ icons.svg(m.icon, 26) }}<span>{{ m.label }}</span></button>
         {% endfor %}
     </div>
-    <button type="button" class="app-nav-profile" id="ventePickButton" aria-haspopup="menu" aria-expanded="false" aria-controls="ventePop">
-        <span class="app-nav-profile-avatar" aria-hidden="true">{{ icons.svg(modules[app_module].icon, 20) }}</span>
-        <span class="app-nav-profile-txt"><span class="app-nav-profile-name">{{ modules[app_module].label }}</span></span>
-        <span class="app-nav-profile-chev" aria-hidden="true">{{ icons.svg('chevron-up', 20) }}</span>
-    </button>
+    <button type="button" class="k-btn" id="ventePickButton" aria-haspopup="menu" aria-expanded="false" aria-controls="ventePop">{{ icons.svg(modules[app_module].icon, 20) }}<span>{{ modules[app_module].label }}</span>{{ icons.svg('chevron-up', 16) }}</button>
 </div>

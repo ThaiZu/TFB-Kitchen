@@ -19,10 +19,10 @@ try{for(const width of [390,768,1024]){
  assert.equal(await page.locator('#pd-body input:not([disabled]), #pd-body textarea:not([disabled]), [data-morning-check]').count(),0,'Nothing can be entered without a worker');assert.equal(await page.locator('#pd-wizard-next').count(),0,'The day cannot be opened without a worker');checks+=2;
  await page.screenshot({path:path.join(dir,'production-worker-hint-'+width+'.png')});
  await login.click();await page.locator('#tabletWorkerModal.show').waitFor();await page.locator('[data-tablet-worker-id="24"]').click();
- const boxes=page.locator('#tabletWorkerPinBoxes input');for(let i=0;i<4;i++)await boxes.nth(i).fill(String(i+1));
- await page.locator('#tabletWorkerStart').click();await page.waitForFunction(()=>!document.getElementById('tabletWorkerStart').disabled);
+ const boxes=page.locator('#tabletWorkerPinBoxes input'),type=async()=>{for(let i=0;i<4;i++)await boxes.nth(i).fill(String(i+1));};
+ await type();await page.locator('#tabletWorkerError .k-msg').waitFor();
  const message=await page.locator('#tabletWorkerError').innerText();assert.ok(message.length>0&&!message.includes('shop_clock_unavailable'),'Clock outage shows localized UI text');assert.equal(starts,1);assert.equal(documents,1,'A failed start does not reload the page');assert.equal(await page.locator('#production-day').getAttribute('data-shift'),'0');assert.equal(await page.locator('#pd-wizard-next').count(),0);checks+=5;
- await page.locator('#tabletWorkerStart').click();await page.waitForFunction(()=>document.getElementById('production-day').dataset.shift==='1'&&!document.getElementById('tabletWorkerModal').classList.contains('show'));
+ await type();await page.waitForFunction(()=>document.getElementById('production-day').dataset.shift==='1'&&!document.getElementById('tabletWorkerModal').classList.contains('show'));
  assert.equal(starts,2);assert.ok(documents>=2,'Successful retry reloads the server-rendered worker/production context');assert.deepEqual(errors,[]);assert.equal(await hint.isVisible(),false);assert.equal(inventoryWrites,0,'Selecting a worker never opens the production day automatically');checks+=5;
  // With the worker the morning list can be filled in; « Suivant » confirms the whole screen, with no tick per line, and writes nothing.
  const inputs=page.locator('[data-morning-product] input:not([disabled])'),next=page.locator('#pd-wizard-next'),count=await inputs.count();assert.ok(count>0,'The morning list is editable once the shift has started');assert.equal(await next.isEnabled(),true,'« Suivant » is there to confirm the screen');assert.equal(await page.locator('[data-morning-check]').count(),0,'No tick to press line by line');checks+=3;

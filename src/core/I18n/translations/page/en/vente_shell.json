@@ -37,5 +37,6 @@
   "vt_a_fish": "Fish",
   "vt_a_mustard": "Mustard",
   "vt_lang_busy": "Something is being saved. Change the language right after.",
-  "vt_lang_lose": "Changing the language clears what you filled in on this page. Continue?"
+  "vt_lang_lose": "Changing the language clears what you filled in on this page. Continue?",
+  "vt_new_order": "Order"
 }

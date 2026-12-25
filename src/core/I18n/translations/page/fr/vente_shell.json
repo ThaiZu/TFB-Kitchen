@@ -37,5 +37,6 @@
   "vt_a_fish": "Poisson",
   "vt_a_mustard": "Moutarde",
   "vt_lang_busy": "Un enregistrement est en cours. Change la langue juste après.",
-  "vt_lang_lose": "Changer la langue efface ce que tu as rempli sur cette page. Continuer ?"
+  "vt_lang_lose": "Changer la langue efface ce que tu as rempli sur cette page. Continuer ?",
+  "vt_new_order": "Commande"
 }

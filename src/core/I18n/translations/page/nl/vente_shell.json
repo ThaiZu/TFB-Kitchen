@@ -48,5 +48,6 @@
   "fulfilment_not_served": "De API geeft de leveringswijze nog niet terug: het filter heeft geen effect en alle bestellingen worden getoond.",
   "kux_signed_in_since": "Aan het werk sinds",
   "vt_lang_busy": "Er wordt iets opgeslagen. Wijzig de taal zo meteen.",
-  "vt_lang_lose": "Als je de taal wijzigt, verdwijnt wat je op deze pagina hebt ingevuld. Doorgaan?"
+  "vt_lang_lose": "Als je de taal wijzigt, verdwijnt wat je op deze pagina hebt ingevuld. Doorgaan?",
+  "vt_new_order": "Bestelling"
 }

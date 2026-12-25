@@ -68,9 +68,4 @@
     offline();
     navigator.serviceWorker?.ready.then(offline);
     navigator.serviceWorker?.addEventListener('controllerchange', offline);
-
-    // Le serveur répond avec un code (« invalid_pin ») : on affiche une phrase.
-    for (const box of document.querySelectorAll('#tabletWorkerError,#dashboardShiftEntryModal [role="alert"],#dashboardShiftEntryModal .alert')) {
-        new MutationObserver(() => { const said = box.textContent.trim(), t = codes[said] || (/^(Failed to fetch|Load failed|NetworkError|Unexpected token|Unexpected end|JSON\.parse|The string did not match)/.test(said) && codes.network); if (t) box.textContent = t; }).observe(box, {childList: true, characterData: true, subtree: true});
-    }
 })();

@@ -1,0 +1,82 @@
+/* La coque, après le kit : accueil, menu ☰, barre du bas, tiroirs « Qui utilise la tablette ? » et « Atelier de production ». */
+
+/* ---- Barre du haut : au téléphone, l'atelier choisi s'écrit à côté du logo et s'ouvre d'un appui ---- */
+.app-brand-sector{display:none}
+@media(max-width:600px){
+.app-topbar .app-brand:has(+.app-brand-sector){flex:none}.app-brand:has(+.app-brand-sector) .app-brand-module{display:none}
+.app-brand-sector{display:block;flex:1 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--c-primary);font:400 .95rem/1.4 var(--font-display);font-variant-ligatures:none;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-brand-sector::before{content:"";display:inline-block;height:1em;margin-inline-end:9px;border-inline-start:1px solid var(--c-line-2);vertical-align:-.12em}}
+
+/* ---- Le menu ☰ : douze cases égales, tout se voit d'un coup ---- */
+.app-nav-sheet{position:fixed;inset:0 0 0 auto;z-index:1050;display:flex;flex-direction:column;width:min(460px,88vw);max-width:100%;max-height:100dvh;padding-top:env(safe-area-inset-top,0px);border-radius:12px 0 0 12px;background:#fff;overflow:hidden;box-shadow:var(--sh-3);visibility:hidden;transform:translateX(105%);transition:transform .18s ease,visibility .18s}
+.app-nav-sheet.is-open{visibility:visible;transform:none}
+@media(prefers-reduced-motion:reduce){.app-nav-sheet{transition:none}}
+.app-nav-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}.app-nav-head .k-h2{padding-top:.14em}
+.app-nav-body{display:flex;flex:1;flex-direction:column;gap:12px;min-height:0;padding:2px 16px 16px;overflow-y:auto;overscroll-behavior:contain}
+.app-nav-sector{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:6px 14px;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:var(--c-ink);font:400 16px/1.2 var(--font-ui);text-align:start}
+.app-nav-sector span{min-width:0;overflow-wrap:anywhere}.app-nav-sector svg{color:var(--c-muted)}
+.app-menu{display:grid;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px}
+.app-menu.is-short{flex:none;grid-auto-rows:92px}
+.app-menu .k-tile{gap:6px;min-height:0;padding:4px 8px;font-size:16px}.app-menu .k-tile[aria-current]{font-weight:600}
+.app-menu svg,.app-nav-foot svg:first-child{display:block;flex:none;color:var(--c-primary)}
+.app-nav-sheet .vt-lang--menu{flex:none;margin:0 16px 14px}
+.app-nav-foot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:14px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
+.app-nav-foot .k-btn{width:100%;height:100%;padding:4px 8px;font-size:15px}.vt-pick .k-btn svg:last-child{color:var(--c-muted)}
+@media(max-width:600px){.app-menu .k-tile{font-size:15px}.app-nav-foot .k-btn{gap:5px;padding:4px 2px;font-size:13.5px}.app-nav-foot svg:first-child{width:18px;height:18px}}
+
+/* ---- La barre du bas : des cases égales, un nom court sur une ligne ---- */
+.app-tabbar-bar{overflow:visible}
+/* « :is(#production-day…) » : cette page règle tous ses boutons, « Plus » doit rester un onglet. */
+:is(#production-day,body) .app-tab{position:relative;flex:1 1 0;gap:4px;min-width:0;min-height:52px;margin:0;padding:1px 6px;border:0;border-radius:8px;background:none;color:var(--c-muted);font:600 .79rem/1.15 var(--font-ui)}
+:is(#production-day,body) .app-tab.is-active{background:var(--c-primary-soft);color:var(--c-primary)}
+.app-tab>span{max-width:none;padding:0;white-space:nowrap}
+/* Le nombre de commandes : du texte. À côté du mot sur tablette, à droite de l'icône au téléphone. */
+.app-tab .app-tab-count{position:static;display:inline;min-width:0;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--c-primary);font-size:inherit;font-weight:700;line-height:inherit;transform:none}.app-tab .app-tab-count[hidden],.app-tab-more{display:none}
+@media(max-width:600px){
+.app-tabbar-bar{padding-inline:2px}
+:is(#production-day,body) .app-tab{padding-inline:0;font-size:.69rem}
+:is(#production-day,body) .app-tab.is-wide{display:none}.app-tab-more{display:flex}
+.app-tab .app-tab-count{position:absolute;top:8px;left:calc(50% + 15px);font-size:13px;line-height:16px}}
+
+/* ---- Les deux tiroirs : une personne ou un atelier par ligne, le choisi en rose ---- */
+/* Au téléphone, un bord de la page reste visible : le toucher ferme. */
+@media(max-width:559px){.modal.k-drawer .modal-dialog{width:94vw}}
+.app-choices{display:grid;gap:8px}
+.app-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:1px solid var(--c-line);border-radius:10px;background:#fff;color:var(--c-ink);font:400 16px/1.25 var(--font-ui);text-align:start;overflow-wrap:anywhere}
+button.app-choice{cursor:pointer;touch-action:manipulation}button.app-choice:hover{border-color:var(--c-line-2)}
+.app-choice:is(.is-on,[aria-pressed=true]){border-color:var(--c-primary);background:var(--c-primary-soft);color:var(--c-primary)}
+#productionSectorList .app-choice[aria-pressed=true]{font-weight:600}
+.app-worker .app-choice{min-height:64px;padding-inline:12px;color:var(--c-ink)}
+.app-initials{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:var(--c-primary);color:#fff;font-size:14px;font-weight:600}
+.app-choice-name{flex:1;min-width:0;font-weight:600}.app-choice-name small{display:block;margin-top:2px;color:var(--c-muted);font-size:14px;font-weight:400;line-height:1.2}
+.app-choice.is-on small,.app-choice>svg{color:var(--c-primary)}.app-choice>.k-btn{flex:none;min-height:44px;border-color:var(--c-line-2);color:var(--c-primary);font-size:15px}
+
+/* ---- Le code : une personne, quatre cases, douze touches, sans faire défiler ---- */
+.app-worker{display:flex;flex-direction:column}#tabletWorkerError .k-msg{margin:0 0 12px}
+#tabletWorkerModal.is-pin #tabletWorkerPinGroup{display:contents}
+#tabletWorkerModal.is-pin #tabletWorkerError{order:2}.app-keys{order:3}
+.app-pin{order:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:clamp(12px,2.4vh,22px) 0}
+.app-pin input{width:100%;height:clamp(52px,9vh,74px);padding:0;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:transparent;caret-color:transparent;text-align:center}
+.app-pin input.is-filled{border-color:var(--c-primary);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' rx='2.5' fill='%23241F1C'/%3E%3C/svg%3E") center/14px no-repeat}
+.app-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.app-keys button{display:grid;place-items:center;min-width:0;min-height:clamp(48px,10.7vh,90px);padding:0 4px;border:1px solid var(--c-line);border-radius:10px;background:#fff;color:var(--c-ink);font:400 25px/1.1 var(--font-ui);touch-action:manipulation}
+.app-keys button:active{background:var(--c-tile)}.app-keys [data-pin-key=clear]{font-size:16px}.app-keys .bi{font-size:22px}
+.app-keys[aria-busy=true] button{color:var(--c-muted)}
+
+/* ---- Accueil : neuf cases, l'écran rempli, un nom et un état ---- */
+.home-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.home-head time{color:var(--c-ink);font-size:16px}
+.home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px;height:calc(100dvh - 220px);min-height:420px;max-height:760px;margin:14px 0 -16px}
+.home a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:4px 12px;border:1px solid var(--c-line);border-radius:12px;background:#fff;color:var(--c-ink);font:600 18px/1.2 var(--font-ui);text-align:center;text-decoration:none;touch-action:manipulation}
+.home a:hover{border-color:var(--c-line-2)}.home a:active{background:#FBF8F4}
+.home-ic{display:grid;place-items:center;flex:none;width:52px;height:52px;margin-bottom:12px;border-radius:12px;background:var(--c-tile);color:var(--c-primary)}.home-ic svg{display:block;width:26px;height:26px}
+.home a>span:last-child{min-width:0;max-width:100%;overflow-wrap:break-word}
+.home .k-state{display:block;margin-top:5px;font-size:16px;font-weight:400;white-space:normal}
+.home a.is-main{border-color:var(--c-primary);background:var(--c-primary);color:#fff}.is-main .home-ic{background:rgba(255,255,255,.14);color:#fff}
+.home a.is-main:hover{background:var(--c-primary-hover)}
+@media(max-width:600px){
+.home{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:76px;gap:10px;height:calc(100dvh - 203px);min-height:440px;max-height:none}
+.home a{flex-direction:row;justify-content:flex-start;gap:10px;font-size:15px;text-align:start}
+.home-ic{width:40px;height:40px;margin:0;border-radius:10px}.home-ic svg{width:22px;height:22px}
+.home .k-state{margin-top:4px;font-size:14px}
+.home a.is-main{order:-1;grid-column:1/-1;justify-content:center;font-size:17px}}
+@media(max-width:374px){.home a{gap:8px;padding-inline:8px}.home-ic{width:36px;height:36px}}

@@ -245,17 +245,6 @@
 #production-day .pd-action-drawer footer .pd-adjust-state span { font-size: .8rem; }
 #production-day .pd-action-drawer footer .pd-adjust-state strong { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; }
 
-/* ---------- Barre d'onglets déplacée dans le dock : l'onglet « Plus » garde le style des autres onglets ---------- */
-#production-day .app-tabbar-bar .app-tab-more:not(.is-active) {
-  min-height: 52px;
-  padding: 1px 6px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: .79rem;
-  color: #675b51;
-}
-
 /* Produit SSL à la clôture : le champ verrouillé dit déjà « À jeter », la ligne répétée en dessous disparaît. */
 #production-day .pd-count-card[data-closing-card]:has(> input[readonly]) > [data-add-total="waste"] { display: none; }
 

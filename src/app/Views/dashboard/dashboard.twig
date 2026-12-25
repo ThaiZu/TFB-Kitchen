@@ -1,316 +1,34 @@
 {% extends "layouts/base.twig" %}
 {% import "components/_icons.twig" as icons %}
-{% block title %}{{ translations.kitchen_dashboard }}{% endblock %}
-
-{% block head %}
-<style>
-    /* ── Tableau de bord ──────────────────────────────────────────────
-       Trois défauts corrigés ici.
-
-       Le badge « en construction » était en position-absolute au coin de
-       la carte : il retombait sur le titre. Il vit maintenant dans le flux,
-       sur sa propre ligne, et ne peut plus rien recouvrir.
-
-       Les pastilles d'icônes utilisaient les pastels Mazer (menthe, jaune,
-       bleu) — étrangers à la charte, et le glyphe s'y voyait à peine. Elles
-       reprennent les accents terreux du design system, avec un dégradé léger
-       comme sur le tableau de bord du consultant.
-
-       Les paddings étaient hérités au hasard des utilitaires Bootstrap.
-       Ils sont ici explicites et réguliers.
-       ────────────────────────────────────────────────────────────────── */
-
-    /* Une tuile par ligne. Empilées, elles se lisent dans l'ordre où le travail
-       se fait et gardent la même largeur de frappe sur tous les écrans ; en
-       quatre colonnes, les descriptions se cassaient en trois lignes étroites. */
-    .dash-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-    @media(max-width:600px){.dash-grid{grid-template-columns:1fr}}
-
-    .dash-action {
-        display: flex; align-items: flex-start; gap: 14px;
-        padding: 16px; height: 100%;
-        background: var(--c-surface, #fff);
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: var(--r-lg, 18px);
-        text-decoration: none;
-        transition: transform .16s var(--ease), border-color .2s var(--ease);
-    }
-    @media (hover: hover) {
-        a.dash-action:hover { border-color: var(--c-line-2); }
-    }
-    a.dash-action:active { transform: scale(.985); }
-    .dash-action.is-disabled { opacity: .6; pointer-events: none; }
-
-    .dash-action-top { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .dash-action-body { flex: 1; min-width: 0; }
-    /* Le badge « en construction » rejoint le titre : en pleine largeur, la
-       place est là, et il reste hors du flux du texte. */
-    .dash-action-titleline { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-
-    .dash-action-ic {
-        width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
-        display: flex; align-items: center; justify-content: center;
-    }
-    .dash-action-ic svg { width: 22px; height: 22px; display: block; }
-    .dash-action-title { font-size: .95rem; font-weight: 700; color: var(--c-ink, #241f1c); line-height: 1.25; margin: 0; }
-    .dash-action-sub { font-size: .78rem; color: var(--c-muted, #7a7168); line-height: 1.45; margin: 3px 0 0; }
-
-    /* Accents terreux, un par action */
-    .ic-ruby  { background: linear-gradient(145deg, rgba(141,29,44,.17), rgba(141,29,44,.05)); color: #8D1D2C; }
-    .ic-encre { background: linear-gradient(145deg, rgba(31,79,107,.17), rgba(31,79,107,.05)); color: #1F4F6B; }
-    .ic-ambre { background: linear-gradient(145deg, rgba(193,122,42,.20), rgba(193,122,42,.06)); color: #C17A2A; }
-    .ic-brun  { background: linear-gradient(145deg, rgba(138,74,36,.18), rgba(138,74,36,.05)); color: #8a4a24; }
-    .ic-vert  { background: linear-gradient(145deg, rgba(45,122,62,.18), rgba(45,122,62,.05)); color: #2D7A3E; }
-    .ic-gris  { background: rgba(36,26,22,.06); color: #7a7168; }
-
-    /* Badge « en construction » — dans le flux, jamais par-dessus le texte */
-    .dash-wip {
-        display: inline-flex; align-items: center; gap: 5px; align-self: flex-start;
-        font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-        color: #8a5a12; background: rgba(193,122,42,.16);
-        border-radius: 999px; padding: 3px 9px;
-    }
-    .dash-wip svg { width: 12px; height: 12px; }
-
-</style>
-{% endblock %}
-
-{% block page_heading %}{% endblock %}
-
+{% block title %}{{ translations.nav_dashboard }}{% endblock %}
 {% block content %}
-    {# alerts.twig est déjà inclus par le layout : le doublon d'ici affichait
-       chaque message deux fois. #}
-
-    {# ── Actions rapides ── #}
-    <header class="kux-heading">
-        <h1>{{ checklist_identity.name|default(translations.nav_dashboard) }}</h1>
-        {% if dashboard_date|default('') %}<time datetime="{{ dashboard_date }}" data-kux-date>{{ dashboard_date }}</time>{% endif %}
-    </header>
-    {# Le choix de la personne se fait par « Commencer le service » dans l'en-tête :
-       la carte « Qui utilise la tablette ? » qui le répétait ici a été retirée. #}
-    <div class="dash-grid">
-        <a href="{{ ROOT }}/production-day" class="dash-action">
-            <div class="dash-action-top"><span class="dash-action-ic ic-ruby">{{ icons.svg('list-checks', 22) }}</span></div>
-            <div class="dash-action-body"><p class="dash-action-title">{{ translations.nav_production_day }}</p><p class="dash-action-sub">{{ translations.production_day_subtitle }}</p>
-            {% if day_summary.status|default('') %}<strong class="dash-activity">{{ translations['kux_day_' ~ day_summary.status]|default('') }}</strong>
-            {% if day_summary.stock_check.required|default(false) %}<small>{{ day_summary.stock_check.products|length }} · {{ translations.kux_to_count }}</small>{% endif %}{% endif %}</div>
-        </a>
-
-        {# Production en cours : l'écran existe déjà et reste le point d'entrée
-           pour le travail de l'atelier. #}
-
-        {# Le nouvel atelier de planification est distinct de la production en
-           cours : il prépare une date choisie et explique encore les données
-           nécessaires à son calcul complet. #}
-
-        {# Fiches de production #}
-        <a href="{{ ROOT }}/knowledge/products" class="dash-action">
-            <div class="dash-action-top">
-                <span class="dash-action-ic ic-encre">{{ icons.svg('notebook', 22) }}</span>
-            </div>
-            <div class="dash-action-body">
-                <p class="dash-action-title">{{ translations.production_cards }}</p>
-                <p class="dash-action-sub">{{ translations.production_cards_subtitle }}</p>
-            </div>
-        </a>
-
-        {# Checklists #}
-        <a href="{{ ROOT }}/checklists" class="dash-action" data-shift-required-link>
-            <div class="dash-action-top">
-                <span class="dash-action-ic ic-ambre">{{ icons.svg('clipboard-check', 22) }}</span>
-            </div>
-            <div class="dash-action-body">
-                <p class="dash-action-title">{{ translations.checklists }}</p>
-                <p class="dash-action-sub">{{ translations.checklists_subtitle }}</p>
-                {% if dashboard_checklists|default(null) is not null %}
-                    {% set active = dashboard_checklists|filter(item => item.tasks_total > item.tasks_done) %}
-                    {% set overdue = active|filter(item => item.execution_time and item.execution_time|slice(0,5) < 'now'|date('H:i')) %}
-                    <strong class="dash-activity">{{ overdue|length }} · {{ translations.kux_checklist_overdue }}</strong>
-                {% endif %}
-            </div>
-        </a>
-
-        {# Commandes #}
-        <a href="{{ ROOT }}/orders" class="dash-action" data-shift-required-link>
-            <div class="dash-action-top">
-                <span class="dash-action-ic ic-brun">{{ icons.svg('receipt', 22) }}</span>
-            </div>
-            <div class="dash-action-body">
-                <p class="dash-action-title">{{ translations.nav_orders }}</p>
-                <p class="dash-action-sub">{{ translations.kux_customer_orders }}</p>
-                {% if dashboard_orders|default(null) is not null %}<strong class="dash-activity">{{ dashboard_orders|length }}</strong>{% endif %}
-                {% if dashboard_next_order|default(null) %}<small>{{ dashboard_next_order.getPickUpDatetime()|date('H:i') }} · {{ dashboard_next_order.getClientName() }}</small>{% endif %}
-            </div>
-        </a>
-    </div>
-
-    {# Boutons rapides : 6 tuiles égales à icône (3 × 2). « Ajouter en production » ouvre
-       directement le tiroir « Ajouter un produit » du stock actuel (?add=1). #}
-    <nav class="kux-dashboard-tools" aria-label="{{ translations.kux_sections }}">
-        {% for tool in [
-            {path:'production-day?view=stock&add=1', label:translations.kux_quick_add_production, icon:'plus', tone:'primary', shift:true},
-            {path:'production-day?view=stock', label:translations.kux_quick_production_today, icon:'flame', tone:'ruby'},
-            {path:'product-labels', label:translations.lp_title, icon:'tag', tone:'ambre'},
-            {path:'deliveries', label:translations.nav_deliveries, icon:'truck', tone:'brun'},
-            {path:'production-plan', label:translations.nav_production_plan, icon:'calendar-days', tone:'encre'},
-            {path:'material-stocktaking', label:translations.nav_material_stocktaking, icon:'layers', tone:'encre'}
-        ] %}
-            <a class="kux-tool kux-tool-{{ tool.tone }}" href="{{ ROOT }}/{{ tool.path }}"{% if tool.shift|default(false) %} data-shift-required-link{% endif %}>
-                <span class="kux-tool-ic">{{ icons.svg(tool.icon, 24) }}</span>
-                <span class="kux-tool-label">{{ tool.label }}</span>
-            </a>
-        {% endfor %}
-    </nav>
-
-    <div class="modal fade" id="dashboardShiftEntryModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">{{ translations.tablet_worker_title }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
-            </div>
-            <div class="modal-body">
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" type="checkbox" role="switch" id="dashboardGuestSwitch" checked>
-                    <label class="form-check-label" for="dashboardGuestSwitch">{{ translations.dashboard_shift_guest_mode }}</label>
-                </div>
-                <div id="dashboardEmployeeLogin" class="d-none">
-                    <p class="text-muted small">{{ translations.dashboard_shift_hint }}</p>
-                    <div class="tablet-worker-grid mb-3" id="dashboardEntryEmployees">
-                        {% for employee in entry_employees %}
-                            <button type="button" class="tablet-worker-badge" data-employee-id="{{ employee.id }}">
-                                <span class="tablet-worker-initials">{{ employee.initials ?: '—' }}</span>
-                                <span class="tablet-worker-name">{{ employee.name }}{% if employee.responsibility %}<small class="tablet-worker-responsibility">{{ employee.responsibility }}</small>{% endif %}</span>
-                            </button>
-                        {% endfor %}
-                    </div>
-                    <input type="hidden" id="dashboardEmployeeId">
-                    <input type="hidden" id="dashboardEmployeePin">
-                    <div id="dashboardPinGroup" class="d-none">
-                        <label class="form-label">{{ translations.tablet_worker_pin_label }}</label>
-                        <div class="tablet-pin-boxes" id="dashboardPinBoxes">
-                            {% for i in 1..4 %}
-                                <input type="password" class="tablet-pin-box dashboard-pin-box" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="{{ translations.tablet_worker_pin_digit }} {{ i }}">
-                            {% endfor %}
-                        </div>
-<button type="button" id="dashboardPinClear" class="btn btn-outline-secondary mt-2 pin-clear">{{ translations.tablet_worker_clear_pin }}</button>
-                    </div>
-                    <div id="dashboardEntryAlert" class="alert mt-3 d-none"></div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ translations.tablet_worker_cancel }}</button>
-                <button type="button" class="btn btn-success" id="dashboardEntryContinue">{{ translations.dashboard_shift_continue }}</button>
-            </div>
-        </div></div>
-    </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-(() => {
-    const modalElement = document.getElementById('dashboardShiftEntryModal');
-    const modal = modalElement ? new bootstrap.Modal(modalElement) : null;
-    const guestSwitch = document.getElementById('dashboardGuestSwitch');
-    const employeeLogin = document.getElementById('dashboardEmployeeLogin');
-    const employees = document.getElementById('dashboardEntryEmployees');
-    const employeeId = document.getElementById('dashboardEmployeeId');
-    const pin = document.getElementById('dashboardEmployeePin');
-    const pinGroup = document.getElementById('dashboardPinGroup');
-    const pinBoxes = Array.from(document.querySelectorAll('.dashboard-pin-box'));
-    const alert = document.getElementById('dashboardEntryAlert');
-    const continueButton = document.getElementById('dashboardEntryContinue');
-    const hasActiveShift = {{ has_active_shift ? 'true' : 'false' }};
-    const dashboardTranslations = {
-        selectionError: {{ translations.dashboard_shift_selection_error|json_encode|raw }},
-        startError: {{ translations.dashboard_shift_start_error|json_encode|raw }}
-    };
-    let destination = null;
-
-    document.querySelectorAll('[data-shift-required-link]').forEach((link) => {
-        link.addEventListener('click', (event) => {
-            if (hasActiveShift) return;
-            event.preventDefault();
-            destination = link.href;
-            modal.show();
-        });
-    });
-    function syncPin() {
-        pin.value = pinBoxes.map((box) => box.value).join('');
-        pinBoxes.forEach((box) => box.classList.toggle('is-filled', box.value !== ''));
-    }
-    guestSwitch?.addEventListener('change', () => {
-        employeeLogin.classList.toggle('d-none', guestSwitch.checked);
-        alert.classList.add('d-none');
-    });
-    employees?.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-employee-id]');
-        if (!button) return;
-        employees.querySelectorAll('[data-employee-id]').forEach((item) => item.classList.remove('is-active'));
-        button.classList.add('is-active');
-        employeeId.value = button.dataset.employeeId;
-        pinBoxes.forEach((box) => box.value = '');
-        pinGroup.classList.remove('d-none');
-        syncPin();
-        pinBoxes[0]?.focus();
-    });
-    document.getElementById('dashboardPinClear')?.addEventListener('click',()=>{pinBoxes.forEach(b=>b.value='');syncPin();alert.classList.add('d-none');pinBoxes[0]?.focus();});
-    pinBoxes.forEach((box, index) => {
-        box.addEventListener('input', () => {
-            box.value = box.value.replace(/\D/g, '').slice(0, 1);
-            syncPin();
-            if (box.value && pinBoxes[index + 1]) pinBoxes[index + 1].focus();
-        });
-        box.addEventListener('keydown', (event) => {
-            if (event.key === 'Backspace' && !box.value && pinBoxes[index - 1]) {
-                pinBoxes[index - 1].focus();
-                event.preventDefault();
-            }
-        });
-        box.addEventListener('paste', (event) => {
-            const digits = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 4);
-            if (!digits) return;
-            event.preventDefault();
-            pinBoxes.forEach((item, itemIndex) => item.value = digits[itemIndex] || '');
-            syncPin();
-            pinBoxes[Math.min(digits.length, 3)]?.focus();
-        });
-    });
-    modalElement?.addEventListener('show.bs.modal', () => {
-        employeeId.value = '';
-        guestSwitch.checked = true;
-        employeeLogin.classList.add('d-none');
-        pinBoxes.forEach((box) => box.value = '');
-        employees?.querySelectorAll('[data-employee-id]').forEach((item) => item.classList.remove('is-active'));
-        pinGroup.classList.add('d-none');
-        alert.classList.add('d-none');
-        syncPin();
-    });
-    continueButton?.addEventListener('click', async () => {
-        if (guestSwitch.checked) {
-            window.location.assign(destination || '{{ ROOT }}/dashboard');
-            return;
-        }
-        if (!employeeId.value || pin.value.length !== 4) {
-            alert.textContent = dashboardTranslations.selectionError;
-            alert.classList.remove('d-none');
-            return;
-        }
-        continueButton.disabled = true;
-        try {
-            const response = await fetch('{{ ROOT }}/ajax/checklists/shift', {
-                method: 'POST', credentials: 'same-origin',
-                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                body: new URLSearchParams({employee_id: employeeId.value, pin: pin.value.trim()}),
-            });
-            const data = await response.json();
-            if (!response.ok || !data.success) throw new Error(data.message === 'shop_clock_unavailable' ? dashboardTranslations.startError : (data.message || dashboardTranslations.startError));
-            window.location.assign(destination || '{{ ROOT }}/dashboard');
-        } catch (error) {
-            alert.textContent = error.message;
-            alert.classList.remove('d-none');
-            continueButton.disabled = false;
-        }
-    });
-})();
-</script>
+{# Neuf cases, un appui par page : un nom, et l'état quand il dit quelque chose. Rien n'est écrit quand on ne sait pas. #}
+{% set states = {} %}
+{% if day_summary.status|default('') %}
+    {% set states = states|merge({production_day: {tone: day_summary.status == 'OPEN' ? 'run' : 'idle', text: translations['kux_day_' ~ day_summary.status]|default('')}}) %}
+{% endif %}
+{% if late_checklists is not null %}
+    {% set states = states|merge({checklists: late_checklists ? {tone: 'late', text: translations.home_late|replace({'{n}': late_checklists})} : {tone: 'ok', text: translations.home_up_to_date}}) %}
+{% endif %}
+{% if orders_count %}
+    {% set words = {'{n}': orders_count, '{time}': first_order|default('')} %}
+    {% set states = states|merge({orders: {tone: 'idle'}|merge(
+        not first_order|default('') ? {text: orders_count}
+        : orders_count == 1 ? {text: translations.home_order|replace(words)}
+        : {text: translations.home_orders|replace(words), short: translations.home_orders_short|replace(words)})}) %}
+{% endif %}
+<header class="home-head">
+    <h1 class="k-title">{{ translations.nav_dashboard }}</h1>
+    {% if dashboard_date|default('') %}<time datetime="{{ dashboard_date }}">{{ dashboard_date|date_title }}</time>{% endif %}
+</header>
+<nav class="home" aria-label="{{ translations.nav_dashboard }}">
+    {% for key in ['production_day', 'checklists', 'orders', 'baking', 'product_labels', 'deliveries', 'production_plan', 'material_stocktaking', 'production_cards'] %}
+    {% set s = sections.all[key] %}{% set state = states[key]|default(null) %}
+    {# La journée ouverte mène droit au stock en direct. #}
+    <a href="{{ s.href }}{{ key == 'production_day' and day_summary.status|default('') == 'OPEN' ? '?view=stock' }}"{% if key == 'baking' %} class="is-main"{% endif %}{% if s.first %} data-shift-first{% endif %}>
+        <span class="home-ic">{{ icons.svg(s.icon, 26) }}</span>
+        <span>{{ s.label }}{% if state %}<span class="k-state is-{{ state.tone }}">{% if state.short is defined %}<span class="k-long">{{ state.text }}</span><span class="k-short">{{ state.short }}</span>{% else %}{{ state.text }}{% endif %}</span>{% endif %}</span>
+    </a>
+    {% endfor %}
+</nav>
 {% endblock %}

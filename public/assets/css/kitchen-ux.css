@@ -1,54 +1,7 @@
 /* Shared responsive components from the Kitchen UX audit. */
-.app-nav-sheet {
-  inset: 0 0 0 auto;
-  width: min(460px, 88vw);
-  max-width: 100%;
-  max-height: 100dvh;
-  border-radius: 12px 0 0 12px;
-  transform: translateX(105%);
-  transition: transform .18s ease, visibility .18s;
-  visibility: hidden;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.app-nav-sheet.is-open { transform: translateX(0); visibility: visible; }
-.app-nav-sheet-close { min-width: 44px; min-height: 44px; }
-.app-nav-groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
-.app-nav-group h2 { font-family: var(--font-body, inherit); font-size: .95rem; margin: 12px 0 6px; }
-.app-nav-group .app-nav-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 0; }
-.app-nav-card, .app-nav-sector { min-height: 52px; border-radius: 8px; }
-.app-nav-sector { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink); text-align: left; }
-.app-nav-footer { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; padding: 12px 16px max(12px,env(safe-area-inset-bottom)); border-top: 1px solid var(--c-line); }
-.app-nav-footer .app-nav-profile, .app-nav-footer .app-nav-logout { margin: 0; padding: 8px; min-height: 48px; }
-.app-nav-footer .app-nav-profile-sub, .app-nav-footer .app-nav-profile-chev { display: none; }
-.app-nav-footer .app-nav-profile-name { white-space: normal; font-size: .88rem; }
-.app-tabbar-bar { overflow: visible; }
-.app-tabbar-bar > .app-tab { flex: 1 1 0; min-width: 0; color: #675b51; min-height: 52px; font-size: .79rem; }
-.app-tabbar-bar > .app-tab.is-active { color: #8d1d2c; border-radius: 8px; background: #f5e6e8; }
-.app-tabbar-bar .app-tab-profile, .app-tabbar-bar .app-tab-more { display: none; }
-.app-tab-more { border: 0; background: transparent; gap: 4px; }
 .app-topbar #tabletWorkerStatus .app-shift-status, #productionSectorButton.app-shift-status { min-height: 44px; }
-/* Compteur de commandes : rectangle arrondi bordeaux, comme les autres repères (pas de pastille ronde). */
-.app-tab-count { display: grid; place-items: center; border-radius: 5px; min-width: 20px; height: 20px; padding: 0 4px; font-size: 12px; line-height: 1; background: #8d1d2c; color: #fff; box-shadow: 0 0 0 2px #fff; }
 .app-shift-status-swap { font-size: 1rem; line-height: 1; }
 .app-worker-initials { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 6px; border-radius: 5px; background: #8d1d2c; color: #fff; }
-#tabletWorkerModal .modal-dialog, #productionSectorModal .modal-dialog {
-  min-height: 100dvh; height: 100%; width: min(440px, 94vw); max-width: 100%; margin: 0 0 0 auto; align-items: stretch;
-}
-#tabletWorkerModal.fade .modal-dialog, #productionSectorModal.fade .modal-dialog { transform: translateX(100%); }
-#tabletWorkerModal.show .modal-dialog, #productionSectorModal.show .modal-dialog { transform: translateX(0); }
-#tabletWorkerModal .modal-content, #productionSectorModal .modal-content { border-radius: 12px 0 0 12px; max-height: 100dvh; }
-#tabletWorkerModal .modal-body, #productionSectorModal .modal-body { overflow-y: auto; min-height: 0; }
-#tabletWorkerModal .modal-header .btn-close, #productionSectorModal .modal-header .btn-close { box-sizing: border-box; min-height: 44px; min-width: 44px; }
-#tabletWorkerList, #productionSectorList { grid-template-columns: minmax(0,1fr); }
-#tabletWorkerList .tablet-worker-badge, #productionSectorList .tablet-worker-badge { min-height: 64px; }
-#tabletWorkerModal .modal-footer { display: grid; grid-template-columns: minmax(0,1fr); }
-#tabletWorkerModal .modal-footer button { min-height: 46px; }
-.kux-pin-pad { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 14px; }
-.kux-pin-pad button { min-height: 52px; padding: 4px; }
-/* « Effacer » est une touche comme les autres : même largeur que les chiffres. */
-.kux-pin-pad .btn.pin-clear { width: auto; max-width: none; margin: 0 !important; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   /* Une seule ligne : logo à gauche, opérateur et menu à droite. */
   .app-topbar .app-topbar-inner { display: flex; flex-wrap: nowrap; gap: 8px; min-height: 56px; padding-block: 4px; }
@@ -59,13 +12,6 @@
   .app-topbar #tabletWorkerStatus .app-shift-status { width: auto; padding: 8px 10px; }
   .app-topbar #productionSectorButton, .app-topbar .app-worker-full-name { display: none; }
   .app-topbar .app-shift-status { max-width: 128px; }
-  /* Libellés sur deux lignes au plus, sans couper un mot au milieu. */
-  .app-tabbar-bar { padding-inline: 6px; }
-  .app-tabbar-bar > .app-tab { font-size: .69rem; white-space: normal; overflow-wrap: break-word; hyphens: manual; }
-  .app-tabbar-bar > .app-tab > span { padding-inline: 0; max-width: none; }
-  .app-tabbar-bar .app-tab--production_cards, .app-tabbar-bar .app-tab--deliveries,
-  .app-tabbar-bar .app-tab:not(.app-tab--dashboard,.app-tab--production_day,.app-tab--checklists,.app-tab--orders,.app-tab-more) { display: none; }
-  .app-tabbar-bar .app-tab-more { display: flex; }
 }
 
 .kux-section-nav { position: sticky; top: var(--app-topbar-height, 68px); z-index: 20; display: flex; gap: 3px; background: #fff; padding: 3px; border: 1px solid var(--c-line); border-radius: 10px; }
@@ -119,34 +65,12 @@
 #msManual .ms-quantity button { min-width: 44px; }
 #msManual .ms-expected { grid-column: 1 / -1; height: auto; min-height: 44px; font-size: .9rem; }
 #msManual .ms-actions { position: sticky; bottom: var(--app-tabbar-height, 68px); background: white; padding: 8px; border-top: 1px solid #ded4ca; }
-/* Accueil : boutons rapides en tuiles égales à icône, 3 par rangée. */
-.kux-dashboard-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-block: 12px; }
-.kux-dashboard-tools .kux-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px; border: 1px solid #e6dbcf; border-radius: 14px; background: #fff; color: #3a302a; text-align: center; font-weight: 600; font-size: .95rem; line-height: 1.25; text-decoration: none; overflow-wrap: break-word; touch-action: manipulation; }
-.kux-dashboard-tools .kux-tool:hover { border-color: #cdbeb1; }
-.kux-dashboard-tools .kux-tool:focus-visible { outline:2px solid var(--c-primary); outline-offset: 2px; }
-.kux-tool-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
-.kux-tool-ic svg { display: block; }
-.kux-tool-label { min-width: 0; max-width: 100%; }
-.kux-tool-ruby .kux-tool-ic { background: rgba(141,29,44,.12); color: #8D1D2C; }
-.kux-tool-ambre .kux-tool-ic { background: rgba(193,122,42,.16); color: #A8651E; }
-.kux-tool-brun .kux-tool-ic { background: rgba(138,74,36,.13); color: #8a4a24; }
-.kux-tool-encre .kux-tool-ic { background: rgba(31,79,107,.12); color: #1F4F6B; }
-.kux-dashboard-tools .kux-tool-primary { border-color: #8D1D2C; background: #8D1D2C; color: #fff; }
-.kux-dashboard-tools .kux-tool-primary:hover { border-color: #6f1622; background: #7a1926; }
-.kux-tool-primary .kux-tool-ic { background: rgba(255,255,255,.16); color: #fff; }
-.dash-activity { display: block; margin-top: 6px; }
 .kux-checklist-card .card-body { display: flex; flex-direction: column; gap: 5px; }
 .kux-checklist-card progress { width: 100%; accent-color: #8d1d2c; margin: auto 0 6px; }
 .kux-checklist-card .btn { min-height: 44px; }
 .kux-overdue, .kux-check-state { display: inline-flex; align-self: flex-start; border-radius: 6px; padding: 4px 8px; font-weight: 700; }
 .kux-overdue { background: #f5e6e8; color: #8d1d2c; }
 .kux-check-state { background: #f4efe9; color: #5e5147; }
-@media (max-width: 600px) {
-  .kux-dashboard-tools .kux-tool { min-height: 96px; font-size: .9rem; }
-}
-@media (max-width: 420px) {
-  .kux-dashboard-tools { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
 
 .filter-badge { border: 0; border-radius: 6px; min-height: 44px; padding: 5px 10px; }
 #complaintDetailsModal .modal-dialog { margin: 0 0 0 auto; width: min(520px,96vw); max-width: 100%; min-height: 100dvh; }
@@ -194,24 +118,6 @@
 .kux-complaint-qty { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 5px; }
 .kux-complaint-qty :is(button,input) { min-height: 44px; min-width: 0; }
 .kux-label-history-day { background: #f4efe9; color: #675b51; }
-
-/* Employee drawer: the active employee and their sign-out sit at the top. */
-.kux-worker-current { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid #e6dbcf; border-radius: 10px; background: #faf6f1; }
-.kux-worker-current .app-worker-initials { min-height: 36px; min-width: 36px; justify-content: center; font-weight: 700; }
-.kux-worker-current-text { display: grid; min-width: 0; }
-.kux-worker-current-text small { color: #675b51; }
-.kux-worker-current-text strong { overflow-wrap: anywhere; }
-.kux-worker-current .btn { min-height: 44px; border-radius: 8px; }
-@media (max-width: 380px) {
-  .kux-worker-current { grid-template-columns: auto minmax(0,1fr); }
-  .kux-worker-current .btn { grid-column: 1 / -1; }
-}
-
-/* Menu drawer: breathing room under the header, square-cornered controls. */
-.app-nav-groups { padding-top: 14px; }
-.app-nav-group h2 { margin-top: 16px; }
-.app-nav-sheet-close { border-radius: 10px; }
-.app-nav-profile-avatar { border-radius: 8px; }
 
 /* Toggle bars (data-kux-tabs): one page per choice. */
 .kux-section-nav[data-kux-tabs] { margin-bottom: 14px; }

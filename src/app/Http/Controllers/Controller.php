@@ -115,6 +115,7 @@ class Controller
             $data['translations'] = array_merge($data['translations'], loadTranslations('page', $langCode, 'vente_shell'));
         }
         $data['app_module'] = \App\Kitchen\core\Support\AppModule::forPath($data['current_path']);
+        $data['sections'] = \App\Kitchen\core\Support\Sections::for($data['app_module'], $data['current_path'], $data['translations']);
         if ($data['vente_available']) {
             foreach (['css' => 'css/vente.css', 'orders' => 'css/orders-range.css', 'js' => 'js/vente.js', 'shell' => 'js/vente-shell.js'] as $key => $file) {
                 $data['vente_assets'][$key] = substr(hash_file('sha256', __DIR__ . '/../../../../public/assets/' . $file), 0, 16);
@@ -152,6 +153,7 @@ class Controller
             // Każda strona pokazuje ten sam stan, aby nie podpisać zadania pod
             // cudzym nazwiskiem po przejściu między modułami.
             'checklist_identity' => $shift ? [
+                'id' => (int)$shift['id'],
                 'name' => (string)$shift['name'],
                 'opened_at' => (int)$shift['opened_at'],
                 'max_end_at' => (int)$shift['opened_at'] + \App\Kitchen\app\Services\Checklist\ShiftService::MAX_S,
