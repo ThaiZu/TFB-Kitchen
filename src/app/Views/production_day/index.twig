@@ -1,7 +1,7 @@
 {% extends 'layouts/base.twig' %}
 {% import 'components/kit.twig' as kit %}
 {% block title %}{{ translations.day_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/product-portions.css') }}"><script src="{{ asset('js/product-portions.js') }}"></script><link rel="stylesheet" href="{{ ROOT }}/assets/vendors/choices.js/choices.min.css"><link rel="stylesheet" href="{{ asset('css/production-day.css') }}"><link rel="stylesheet" href="{{ asset('css/production-day-forms.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/product-portions.css') }}"><script src="{{ asset('js/product-portions.js') }}"></script><link rel="stylesheet" href="{{ asset('css/production-day.css') }}"><link rel="stylesheet" href="{{ asset('css/production-day-forms.css') }}">{% endblock %}
 {% block content %}
 <div id="production-day" data-root="{{ ROOT }}" data-view="{{ view }}" data-shift="{{ has_shift ? '1' : '0' }}">
 <div class="pd-page-heading">
@@ -18,6 +18,5 @@
 <dialog id="pd-dialog" aria-labelledby="pd-dialog-title"><form id="pd-modal-form"><header><div><p id="pd-dialog-kicker" hidden></p><h2 id="pd-dialog-title"></h2><p id="pd-dialog-description" hidden></p></div><button type="button" id="pd-dialog-cancel" class="k-ib" aria-label="{{ translations.day_close_dialog }}">{{ kit.icon('x') }}</button></header><div id="pd-dialog-body"></div><div id="pd-dialog-error"></div><footer><p id="pd-dialog-progress" role="status" aria-live="polite" hidden></p><button type="button" id="pd-dialog-back" hidden>{{ translations.day_back }}</button><button type="submit" id="pd-dialog-save">{{ translations.day_confirm }}</button></footer></form></dialog>
 <script id="pd-seed" type="application/json">{{ sheet|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 <script id="pd-translations" type="application/json">{{ translations|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
-<script src="{{ ROOT }}/assets/vendors/choices.js/choices.min.js" defer></script>
 {% endif %}<script src="{{ asset('js/production-day.js') }}" defer></script></div>
 {% endblock %}

@@ -20,7 +20,7 @@
   "invalid": "Choisissez un produit et un motif, puis saisissez une quantité valide qui ne dépasse pas le stock.",
   "conflict": "Le stock du produit a changé entre-temps. La liste a été actualisée.",
   "failed": "Pas encore enregistré. Réessayez.",
-  "network": "L’enregistrement n’a pas été confirmé. Réessayez sans modifier les données.",
+  "network": "Pas encore enregistré. Réessayez.",
   "whole_product": "Produit entier",
   "portion": "Portion",
   "pieces": "pièces"

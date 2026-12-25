@@ -20,7 +20,7 @@
   "invalid": "Kies een product en reden en voer een geldige hoeveelheid in die niet groter is dan de voorraad.",
   "conflict": "De productvoorraad is ondertussen gewijzigd. De lijst is vernieuwd.",
   "failed": "Nog niet bewaard. Probeer opnieuw.",
-  "network": "Opslaan is niet bevestigd. Probeer opnieuw zonder de gegevens te wijzigen.",
+  "network": "Nog niet opgeslagen. Probeer opnieuw.",
   "whole_product": "Heel product",
   "portion": "Portie",
   "pieces": "stuks"

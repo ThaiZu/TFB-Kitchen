@@ -108,7 +108,7 @@ function photoTile(p,draft,onChange){
  return tile;
 }
 function photosReady(draft){const entries=photoEntries.get(draft)||[];return entries.length>0&&entries.every(e=>e.status==='done')&&(draft.photo_ids||[]).length===entries.length;}
-function photoBusy(delta){photoTasks+=delta;dialog.querySelectorAll('#pd-dialog-cancel,#pd-dialog-back,.pd-adjust-footer button,.pd-restore').forEach(n=>n.disabled=photoTasks>0||sending||loading||navigating);}
+function photoBusy(delta){photoTasks+=delta;dialog.querySelectorAll('#pd-dialog-cancel,#pd-dialog-back,.pd-restore').forEach(n=>n.disabled=photoTasks>0||sending||loading||navigating);}
 // Photos of a loss, up to ten: equal tiles, each with its miniature and its cross, then one tile to take or choose another.
 function wastePhotos(container,p,draft,onChange=()=>{}){
  const grid=el('div',undefined,'pd-photos'),status=el('p',undefined,'pd-photo-status'),entries=photoEntries.get(draft)||(draft.photo_ids||[]).map(id=>({id,status:'done',base64:null}));
@@ -209,7 +209,7 @@ for (const saved of sheet.closing_drafts ?? []) {
 }
 }
 let closingRender=null, stockCountDraft=null;
-function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');delete $('pd-dialog-save').dataset.retry;dialogRetry=null;dialog.querySelector('footer').hidden=false;dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('.pd-day-hint')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').replaceChildren();modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
+function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-closing-dialog','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');delete $('pd-dialog-save').dataset.retry;dialogRetry=null;dialog.querySelector('footer').hidden=false;dialog.querySelector('.pd-day-hint')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').replaceChildren();modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks)return;if(dialogRetry){dialogRetry();return;}if(pending)return;try{await modalSave();}catch(error){showDialogWriteError(error.message);}});
 async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();reconcileEvening();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
@@ -301,13 +301,18 @@ async function sendPending(){
   else if(command.operation==='count')(footer.querySelector('[data-retry]')||notice.querySelector('button'))?.focus();
  }
 }
+// « Réessayer »: the same request again. When it stopped the evening closing on its way, the closing goes on: it was already asked for.
+async function retryPending(){
+ const command=pending;await sendPending();
+ if(writeAcknowledged&&!pending&&page==='evening'&&eveningStep===3&&command?.returnPage==='evening'&&['prepare','close_draft'].includes(command.operation))await eveningClose();
+}
 function busyStatus(text){let status=$('pd-busy-status');if(!status){status=el('div',undefined,'pd-busy-status');status.id='pd-busy-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);}status.textContent=text;status.hidden=!text;root.setAttribute('aria-busy',String(!!text));}
 function lock(){const busy=sending||loading||navigating;root.querySelectorAll('button,input,select,textarea').forEach(n=>{if(!n.dataset.baseDisabled)n.dataset.baseDisabled=n.disabled?'1':'0';n.disabled=busy||(needsRefresh&&n.dataset.refreshRetry!=='1')||(!n.dataset.retry&&!!pending&&!(dialog.open&&n.id==='pd-dialog-cancel'&&pendingDialogRecovery.has(pending)))||n.dataset.baseDisabled==='1';if(n.tagName==='BUTTON'){const spin=busy&&(n===busyButton||(dialog.open&&n.id==='pd-dialog-save'));n.classList.toggle('pd-button-loading',spin);if(spin)n.setAttribute('aria-busy','true');else n.removeAttribute('aria-busy');}});}
 
 function readRetry(){const retry=btn(tr('retry'),async()=>{try{await refresh();message('');}catch(e){message(e.message,true);readRetry();lock();}});retry.id='pd-reload';retry.dataset.refreshRetry='1';retry.className='k-btn';notice.append(retry);}
 // The same thing out of the drawers: one line over the big button, at the bottom of the page.
 function retryNotice(){
- const retry=btn('',sendPending),actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
+ const retry=btn('',retryPending),actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
  retry.className='pd-primary';retry.dataset.retry='1';retryLabel(retry);actions.append(retry);message('');
  const line=page==='stock'&&pending.operation==='adjust'?pending.payload.lines[0]:null,p=line&&product(line.id_product),row=p&&body.querySelector('[data-stock-product="'+line.id_product+'"]');
  if(row){
@@ -1649,7 +1654,7 @@ function wholePieces(p){
 const gaugeAmount=(value,p)=>gaugeFormatter.format(value)+(weighted(p)?' kg':'');
 // What is really there, counted or left after the tap: never rounded (0,125 kg, three eighths of a tart).
 const exactAmount=(value,p)=>remainingFormatter.format(value)+(weighted(p)?' kg':'');
-const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
+const amountText=(value,p)=>remainingFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
 // End of a window, read from its label (« 10:00–14:00 », « ≤ 10:00 »).
 // « 14:00 + » runs until closing (its end is 24:00): no time, the texts say « closing ».
 const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);if(/\+\s*$/.test(label)||/^2[4-9]:/.test(String(w?.end||'')))return '';return times?times[times.length-1]:label;};
@@ -2597,7 +2602,7 @@ function closedTable(snapshot){
   group.append(band);
   for(const p of lines){
    const row=el('tr'),head=el('th',p.name);head.scope='row';row.append(head);
-   for(const [,of] of columns){const n=Number(of(p))||0,cell=el('td',n?gaugeAmount(n,reference(p)):'–',n?'':'is-zero');if(!n)cell.setAttribute('aria-label','0');row.append(cell);}
+   for(const [,of] of columns){const n=Number(of(p))||0,cell=el('td',n?exactAmount(n,reference(p)):'–',n?'':'is-zero');if(!n)cell.setAttribute('aria-label','0');row.append(cell);}
    group.append(row);
   }
   table.append(group);

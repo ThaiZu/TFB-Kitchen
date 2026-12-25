@@ -1,5 +1,5 @@
 /* Sous-formulaires de la journée de production.
-   Un seul modèle de quantité partout (ajout, clôture, modification du stock) :
+   Un seul modèle de quantité partout (ajout, clôture) :
    le grand champ d'abord, puis six boutons égaux, comme sur les fiches d'ouverture.
    Les portions passent en une ligne de tuiles égales au-dessus du champ.
    Formes : rectangles arrondis, jamais de pastilles. */
@@ -24,16 +24,6 @@
 }
 @media (max-width: 600px) {
   #production-day .pd-product-walk .pd-walk-head .pd-product-photo { width: 80px; height: 80px; }
-}
-
-/* Modification du stock : même en-tête dans le tiroir. */
-#production-day #pd-dialog .pd-adjust-head { align-items: center; }
-#production-day #pd-dialog .pd-adjust-head .pd-product-photo {
-  width: 96px;
-  height: 96px;
-  margin: 0;
-  object-fit: cover;
-  border-radius: 10px;
 }
 
 /* Ajout d'un produit, étape 3 : même en-tête (nom à gauche, photo à droite). */
@@ -160,8 +150,8 @@
 }
 #production-day :is(#pd-dialog.pd-add-wizard, #pd-dialog.pd-action-drawer, .pd-count-card) .kp-portion-options button[aria-pressed="true"] {
   border-color: var(--c-primary) !important;
-  background: var(--c-primary);
-  color: #fff;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
 }
 @media (max-width: 600px) {
   /* Sur téléphone, « Produit entier » prend sa ligne, les fractions se partagent la suivante. */
@@ -208,8 +198,7 @@
 }
 
 /* ---------- Filtres : rectangles arrondis, plus de pastilles ---------- */
-#production-day .pd-filter-badges button,
-.pd-filter-disclosure summary {
+#production-day .pd-filter-badges button {
   border-radius: 10px;
 }
 /* Ajout d'un produit, étape 1 : SSL / MSL / LSL en trois tuiles égales sur toute la largeur. */
@@ -231,13 +220,6 @@
   font-family: var(--font-ui);
   font-weight: 700;
   letter-spacing: 0;
-}
-
-/* ---------- Modification du stock : résumé compact en bas du tiroir ---------- */
-#production-day .pd-action-drawer footer .pd-adjust-summary {
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
 }
 
 /* ---------- Barre d'onglets déplacée dans le dock : l'onglet « Plus » garde le style des autres onglets ---------- */
@@ -270,8 +252,8 @@
 }
 #production-day .pd-wizard-nav > button[aria-current="step"] {
   border-color: var(--c-primary) !important;
-  background: var(--c-primary) !important;
-  color: #fff !important;
+  background: var(--c-primary-soft) !important;
+  color: var(--c-primary) !important;
 }
 #production-day .pd-wizard-nav .pd-wizard-number {
   display: inline;
@@ -308,7 +290,7 @@
 
 /* ---------- Plus de ronds : bouton d'aide, coches, pastilles d'erreur ---------- */
 #production-day .pd-help > summary { border-radius: 10px; }
-#production-day #pd-dialog.pd-adjust-dialog button[aria-pressed="true"]::after { border-radius: 8px; }
+
 #production-day .pd-closing-dialog .pc-confirmed .pc-status-icon { border-radius: 6px; }
 
 /* ---------- Onglets du module : trois tuiles égales sur toute la largeur ---------- */
@@ -335,18 +317,6 @@
   scroll-margin-bottom: calc(var(--pd-dock-height, 180px) + 16px);
 }
 
-/* ---------- Stock actuel : prix, valeurs et jauge jusqu'à la fin du créneau choisi ----------
-   Couleurs vérifiées deux à deux pour les segments qui se touchent (vision normale et daltonisme) ;
-   ventes prévues et manque sont aussi hachurés, et chaque segment est nommé sous la jauge. */
-/* Légende : vendu aujourd'hui, la barre des ventes prévues, puis l'échelle des écarts (vert, orange, rouges de plus en plus foncés, noir). */
-/* Jauge : barre pleine et fine, sans hachures. La couleur du stock dit l'écart avec les ventes prévues. */
-
-/* Filtres rapides (stock actuel et production du matin) : tuiles égales, le nombre au-dessus du nom, au centre. Le nombre prend la couleur
-   de son état ; la tuile choisie se teinte de cette couleur avec une bordure plus forte. */
-/* Recuisson proposée : la quantité en gras, la fournée (ou « à l'unité ») dessous. */
-/* Ventes prévues : une barre verticale qui dépasse la jauge, cerclée de blanc pour rester lisible sur le noir. */
-/* Tablette en portrait : la ligne fait 480 à 670 px, deux colonnes (nom | chiffres, puis jauge | boutons). */
-
 /* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */
 #production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges > button { font-size: .9rem !important; line-height: 1.2; }
 #production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges:has(> button:nth-child(4):last-child) > button { flex-basis: calc(25% - 8px); }
@@ -370,25 +340,9 @@
   #production-day #pd-footer .pd-wizard-actions button { font-size: .8rem; line-height: 1.15; }
 }
 
-/* ---------- Tiroir « Modifier le stock » : rien ne se chevauche ---------- */
-/* Le × est posé en haut à droite : le titre s'arrête avant lui, même long (« Zmień stan magazynowy »). */
-#production-day #pd-dialog.pd-adjust-dialog header { padding-right: 76px; }
-#production-day #pd-dialog.pd-adjust-dialog #pd-dialog-title { overflow-wrap: anywhere; }
-/* Opérations l'une sous l'autre : la description tient sur une ligne et la coche ne touche plus le titre. */
-/* Motifs : toutes les tuiles ont la même hauteur. */
-#production-day #pd-dialog.pd-adjust-dialog .pd-stock-reason-badges { grid-auto-rows: 1fr; }
-/* Barre du bas : résumé, message sur une ligne, puis « Annuler » et le bouton d'enregistrement côte à côte. */
-#production-day #pd-dialog.pd-adjust-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; }
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-footer { display: contents; }
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-summary { order: -2; flex: 1 1 100%; margin: 0; }
-#production-day #pd-dialog.pd-adjust-dialog footer > button,
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-footer > button { flex: 0 0 auto; width: auto; min-height: 48px; }
-#production-day #pd-dialog.pd-adjust-dialog footer #pd-dialog-save { order: 1; flex: 1 1 0; min-width: 0; width: auto; white-space: normal; line-height: 1.2; }
-/* Les étapes atteintes par le focus automatique s'arrêtent sous l'en-tête du tiroir. */
-
 /* ---------- Tiroir « Ajouter un produit » (stock) : recherche et filtres fixes, tuiles égales ---------- */
 /* Sans bouton d'enregistrement, la barre du bas vide disparaît : la liste va jusqu'en bas. */
-#production-day #pd-dialog.pd-add-wizard footer:not(:has(button:not([hidden]), .pd-adjust-summary)) { display: none; }
+#production-day #pd-dialog.pd-add-wizard footer:not(:has(button:not([hidden]))) { display: none; }
 
 /* Filtres : une recherche et un bouton « Filtres » au-dessus de la liste ; les filtres s'ouvrent dans un tiroir. */
 #production-day .pd-opening-filters { gap: 12px; }
@@ -598,7 +552,8 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
 #production-day .pd-closed { width: 100%; margin: 0; border: 1px solid var(--c-line); border-radius: 12px; border-collapse: separate; border-spacing: 0; background: #fff; color: var(--c-ink); overflow: hidden; }
 #production-day .pd-closed :is(th, td) { height: 52px; padding: 6px 20px; border: 0; border-top: 1px solid var(--c-line); background: none; font-size: 17px; font-weight: 600; line-height: 1.25; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
 #production-day .pd-closed :is(td, th[scope=col]) { width: 130px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#production-day .pd-closed tr:first-child > th { height: 46px; border-top: 0; background: var(--c-tile); font-size: 16px; }
+/* L'ombre d'un pixel couvre la couture entre deux titres de colonne. */
+#production-day .pd-closed tr:first-child > th { height: 46px; border-top: 0; background: var(--c-tile); box-shadow: 1px 0 var(--c-tile); font-size: 16px; }
 #production-day .pd-closed tr:first-child > th[scope=col] { color: var(--c-muted); font-size: 15px; font-weight: 400; }
 #production-day .pd-closed .is-zero { color: var(--c-muted); font-weight: 400; }
 
@@ -644,8 +599,6 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
   #production-day.pd-moments-mode .pd-bottom-dock > .pd-footer { padding: 10px 14px; }
   #production-day .pd-footer .pd-morning-hint { margin-bottom: 8px; }
   #production-day .pd-morning-actions { gap: 8px; }
-  #production-day .pd-morning-actions > :only-child .k-long { display: inline; }
-  #production-day .pd-morning-actions > :only-child .k-short { display: none; }
   #production-day .pd-footer .pd-morning-actions > button { min-height: 52px; padding: 8px 6px !important; font-size: 16px !important; }
   #production-day .pd-closed :is(th, td) { padding: 6px 14px; font-size: 16px; }
   #production-day .pd-closed :is(td, th[scope=col]) { width: 62px; padding-left: 10px; padding-right: 0; }

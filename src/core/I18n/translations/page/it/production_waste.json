@@ -20,7 +20,7 @@
   "invalid": "Scegli un prodotto e un motivo, quindi inserisci una quantità valida non superiore allo stock disponibile.",
   "conflict": "Lo stock del prodotto è cambiato nel frattempo. L'elenco è stato aggiornato.",
   "failed": "Non ancora salvato. Riprovate.",
-  "network": "Il salvataggio non è stato confermato. Riprova senza modificare i dati.",
+  "network": "Non ancora salvato. Riprova.",
   "whole_product": "Prodotto intero",
   "portion": "Porzione",
   "pieces": "pezzi"

@@ -27,7 +27,7 @@ try{for(const width of [1024,768,390]){
  await editor.locator('input').fill('2');assert.match(await result.innerText(),/3[.,]125/,'An eighth is never rounded');checks++;
  await save.click();await closed();
  assert.equal(writes[0].lines[0].quantity,'2');assert.equal(writes[0].lines[0].portion,undefined);assert.equal(sheet.products[0].in_stock,'3.125');checks+=3;
- await remove(90);assert.equal(await editor.locator('input').inputValue(),'1');await editor.locator('[data-day-step="-1"]').click();assert.match(await editor.locator('input').inputValue(),/^0[.,]875$/,'Waste goes by the smallest portion');checks++;
+ await remove(90);assert.equal(await editor.locator('input').inputValue(),'1');await editor.locator('[data-day-step="-1"]').click();assert.match(await editor.locator('input').inputValue(),/^0[.,]875$/,'Waste goes by the smallest portion');assert.match(await save.innerText(),/0[.,]875/,'The button says exactly what is thrown');checks+=2;
  await editor.locator('input').fill('0.75');
  assert.match(await result.locator('strong').innerText(),/2[.,]375/);assert.equal(await save.isDisabled(),true);checks+=2;
  await panel.locator('[data-day-reason="tasting"]').click();assert.equal(await save.isDisabled(),true,'Still the photo');

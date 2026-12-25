@@ -52,7 +52,7 @@ function day(extra = {}) {
     };
 }
 
-async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true } = {}) {
+async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true, lose = null } = {}) {
     const context = await browser.newContext({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
     const page = await context.newPage();
     const errors = [], writes = [];
@@ -68,6 +68,9 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
         if (request.method() === 'POST') {
             const body = request.postDataJSON(), operation = url.pathname.split('/').pop();
             writes.push({ operation, path: url.pathname, body });
+            // The server has done it, but its answer never comes back; asked again, it does nothing more.
+            const again = writes.filter(write => write.body.request_id && write.body.request_id === body.request_id).length > 1;
+            if (again) return route.fulfill({ json: { success: true, data: {} } });
             if (operation === 'photos') return route.fulfill({ json: { success: true, data: { id: body.upload_id } } });
             if (operation === 'prepare') { sheet.preparation = { lines: body.lines.map(line => ({ id_product: line.id_product, quantity: line.quantity })) }; sheet.preparation_revision++; }
             else if (operation === 'close_draft') {
@@ -79,6 +82,7 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
             } else if (operation === 'close') sheet.status = 'CLOSED';
             else return route.fulfill({ status: 500, json: { success: false } });
             sheet.revision++;
+            if (operation === lose && writes.filter(write => write.operation === operation).length === 2) return route.abort('connectionreset');
             return route.fulfill({ json: { success: true, data: {} } });
         }
         if (url.pathname === '/kitchen/production-day/data') return route.fulfill({ json: { success: true, data: sheet } });
@@ -267,17 +271,40 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             await context.close();
         }
 
+        // 6 bis. The answer to the second saved count is lost: « Réessayer » asks the same thing again, then the closing already asked for goes on.
+        {
+            const sheet = day();
+            sheet.products = sheet.products.filter(p => p.shelf_life_category !== 'SSL');
+            const { page, context, errors, writes } = await open(browser, sheet, { lose: 'close_draft' });
+            await page.locator('[data-wizard-moment="evening"]').click();
+            for (let step = 0; step < 3; step++) await next(page);
+            await page.locator('.pd-moment-tiles').waitFor();
+            await page.locator('#pd-wizard-next').click();
+            await page.locator('#pd-footer [data-retry]').waitFor();
+            assert.equal(sheet.status, 'OPEN');
+            assert.equal(await page.locator('#pd-footer button').count(), 1);
+            await page.locator('#pd-footer [data-retry]').click();
+            await page.waitForFunction(() => document.getElementById('pd-status')?.textContent === 'Journée clôturée');
+            const drafts = writes.filter(write => write.operation === 'close_draft');
+            assert.deepEqual(drafts[2].body, drafts[1].body, 'Exactly the same request, with the same number');
+            assert.equal(new Set(drafts.map(write => write.body.request_id)).size, sheet.products.filter(p => Number(p.stock_quantity) > 0).length, 'Each product is saved once');
+            assert.equal(writes.filter(write => write.operation === 'close').length, 1);
+            assert.deepEqual(errors, []);
+            checks += 6;
+            await context.close();
+        }
+
         // 7. The closed day: two totals, then one table with a band per workshop; a zero is a quiet dash; tomorrow's trays stay one tap away.
         for (const width of [1024, 360]) {
             const line = (id, waste, kept) => ({ id_product: id, name: catalogue.find(row => row[0] === id)[1], waste_quantity: waste, carryover_quantity: kept });
-            const sheet = day({ status: 'CLOSED', read_only: true, default_view: 'closing', closing: { lines: [line(CROISSANT, '4.0000', '0.0000'), line(RAISINS, '0.0000', '4.0000'), line(ECLAIR, '1.0000', '3.0000')] } });
+            const sheet = day({ status: 'CLOSED', read_only: true, default_view: 'closing', closing: { lines: [line(CROISSANT, '4.0000', '0.0000'), line(RAISINS, '0.0000', '4.0000'), line(ECLAIR, '1.0000', '3.1250')] } });
             const { page, context, errors, writes } = await open(browser, sheet, { width });
             await page.locator('.pd-closed').waitFor();
             assert.equal(await text(page, '.pd-morning-head h2'), 'Journée clôturée');
-            assert.deepEqual(await page.locator('.pd-moment-tile').evaluateAll(tiles => tiles.map(tile => [...tile.children].map(node => node.textContent.replace(/\s/g, ' ')))), [['Jeté', '5 pièces'], ['Gardé', '7 pièces']]);
+            assert.deepEqual(await page.locator('.pd-moment-tile').evaluateAll(tiles => tiles.map(tile => [...tile.children].map(node => node.textContent.replace(/\s/g, ' ')))), [['Jeté', '5 pièces'], ['Gardé', '7,125 pièces']]);
             assert.equal(await page.locator('table').count(), 1);
             assert.deepEqual(await page.locator('.pd-closed th[scope=rowgroup]').allTextContents(), ['Viennoiserie', 'Pâtisserie']);
-            assert.deepEqual(await page.locator('.pd-closed tr:has(td)').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.textContent))), [['Croissant', '4', '–'], ['Pain aux raisins', '–', '4'], ['Éclair chocolat', '1', '3']]);
+            assert.deepEqual(await page.locator('.pd-closed tr:has(td)').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.textContent))), [['Croissant', '4', '–'], ['Pain aux raisins', '–', '4'], ['Éclair chocolat', '1', '3,125']], 'An eighth kept is never rounded');
             assert.deepEqual(await page.locator('.pd-closed .is-zero').evaluateAll(cells => cells.map(cell => cell.getAttribute('aria-label'))), ['0', '0'], 'The dash is read as zero');
             assert.equal(await page.locator('[data-wizard-step]:visible, #pd-footer button:visible').count(), 0, 'Nothing left to do: no step, no button at the bottom');
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

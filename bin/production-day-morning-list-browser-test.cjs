@@ -357,7 +357,7 @@ const day = average => [
             eq(await page.locator('.pd-morning-hint').isVisible(), true, width + ' px: what is left stays written under the buttons');
             const alone = await page.locator('.pd-morning-actions').evaluate(n => [n.children.length, Math.round(n.clientWidth - n.firstElementChild.offsetWidth)]);
             ok(alone[0] === 1 && alone[1] <= 32, width + ' px: the only button of the first step takes the whole line: ' + alone);
-            eq(await next(page).innerText(), 'Suivant : plaques d’hier', width + ' px: with room for its whole name');
+            eq(await next(page).innerText(), width < 700 ? 'Suivant' : 'Suivant : plaques d’hier', width + ' px: the next step is named on the tablet only');
             await input(page, PAIN_CHOCOLAT).fill('6');
             await next(page).click();
             await page.locator('#pd-morning-back').waitFor();

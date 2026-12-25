@@ -20,7 +20,7 @@
   "invalid": "Choose a product and reason, and enter a valid quantity not greater than available stock.",
   "conflict": "The product stock changed in the meantime. The list was refreshed.",
   "failed": "Not saved yet. Try again.",
-  "network": "Saving was not confirmed. Retry without changing the data.",
+  "network": "Not saved yet. Try again.",
   "whole_product": "Whole product",
   "portion": "Portion",
   "pieces": "pcs"
