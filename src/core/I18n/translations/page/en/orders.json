@@ -1,6 +1,7 @@
 {
   "filter_search": "Search",
   "new_order": "New order",
+  "add_order": "Order",
   "edit_order": "Edit order",
   "cancel_order": "Cancel order",
   "cancel_order_confirm": "Are you sure you want to cancel this order?",
@@ -63,6 +64,7 @@
   "or_cell_label": "{q} × {product}, {day}: see the orders",
   "or_order_label": "Order {id}, {client}, {time}",
   "or_unavailable": "The orders cannot be shown.",
+  "order_unavailable": "This order cannot be shown.",
   "or_last_orders": "Last 5 orders placed",
   "or_loading": "Loading…",
   "or_origin_web": "Web",

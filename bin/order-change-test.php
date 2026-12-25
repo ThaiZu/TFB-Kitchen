@@ -28,7 +28,12 @@ $repository = new class extends OrderRepository {
     public function __construct() {}
     public function getListByShopRange(int $shopId, string $dateFrom, string $dateTo): ?array { $this->calls[] = ['list', $shopId, $dateFrom, $dateTo]; return $this->list; }
     public function insert(array $data): array { $this->calls[] = ['insert', $data]; return $this->answer; }
-    public function getById(int $id): ?OrderModel { return $this->status === null ? null : new OrderModel(['id' => $id, 'order_status' => $this->status]); }
+    public bool $down = false;
+    public function read(int $id): array { return ['order' => $this->status === null ? null : new OrderModel(['id' => $id, 'order_status' => $this->status]), 'missing' => $this->status === null && !$this->down]; }
+    public function getByShop(int $shopId, ?string $date = null, ?string $clientName = null, bool $pendingOnly = true): array
+    {
+        return array_map(static fn($status) => new OrderModel(['order_status' => $status]), ['picked_up', 'new', 'cancelled', 'completed', 'unpicked']);
+    }
     public function update(int $id, array $data): array { $this->calls[] = ['update', $id, $data]; return $this->answer; }
     public function delete(int $id): array { $this->calls[] = ['delete', $id]; return $this->answer; }
 };
@@ -39,11 +44,11 @@ GlobalRegistry::set('user', ['shop_id' => 7, 'device_id' => 16]); GlobalRegistry
 // Une action du contrôleur finit par exit : elle se joue dans un processus à part, qui rend son code et son corps.
 if (($argv[1] ?? '') === '--play') {
     [, , $method, $status, $answer] = $argv;
-    $repository->status = $status === '-' ? null : $status; $repository->answer = json_decode($answer, true);
+    $repository->status = in_array($status, ['-', 'down'], true) ? null : $status; $repository->down = $status === 'down'; $repository->answer = json_decode($answer, true);
     $container = require __DIR__ . '/../src/core/Container/Container.php';
     $container->set(OrderService::class, $service);
     ob_start();
-    register_shutdown_function(static function (): void { $body = ob_get_clean(); echo json_encode(['code' => http_response_code(), 'body' => json_decode($body, true), 'length' => strlen($body)]); });
+    register_shutdown_function(static function (): void { $body = ob_get_clean(); echo json_encode(['code' => http_response_code(), 'body' => json_decode($body, true), 'length' => strlen($body)] + (str_contains($body, '<html') ? ['page' => $body] : [])); });
     $container->get(OrderController::class)->$method(1042);
     exit;
 }
@@ -95,6 +100,14 @@ foreach ([500 => 500, 404 => 404, 0 => 502, 200 => 502] as $code => $want) {
 $expect($play('ajaxDelete', 'new', ['success' => false, 'description' => 'x'])['code'] === 502, 'A failure without a code is still a failure');
 $expect($play('ajaxDelete', 'picked_up', ['success' => true, 'code' => 200])['code'] === 409, 'Cancelling a collected order: 409');
 $expect($play('edit', 'picked_up', []) === ['code' => 302, 'body' => null, 'length' => 0], 'The edit address of a collected order goes back to the order');
+// Une panne n'est pas une commande absente : l'une propose « Réessayer », l'autre dit que la page n'existe pas.
+foreach (['show', 'edit'] as $method) {
+    $gone = $play($method, '-', []); $out = $play($method, 'down', []);
+    $expect($gone['code'] === 404 && str_contains($gone['page'], 'Page introuvable') && !str_contains($gone['page'], 'Zamówienie nie'), "$method: an order that does not exist is a 404");
+    $expect($out['code'] === 502 && str_contains($out['page'], 'Impossible d&#039;afficher cette commande.') && preg_match('#<a class="k-btn-p" href="">.*?Réessayer</a>#s', $out['page']) === 1 && !str_contains($out['page'], 'Page introuvable'), "$method: an outage says so, with « Réessayer »");
+}
+// L'accueil et la barre du bas comptent ce qui attend encore, même quand l'API ne trie pas.
+$expect(array_map(static fn(OrderModel $o) => $o->isClosed(), $service->getOrders('2026-12-25')) === [false, false] && count($service->getOrders('2026-12-25', null, false)) === 5, 'A collected or cancelled order no longer waits');
 
 // ── ApiClient::delete lit vraiment la réponse ──
 $port = random_int(20000, 40000);
@@ -105,6 +118,8 @@ try {
     for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100000);
     $at = fn(string $url): ApiClient => new ApiClient($url, new CookieManager(), new UserHeaderProvider());
     $client = $at("http://127.0.0.1:$port");
+    $orders = new OrderRepository($client);
+    $expect($orders->read(404) === ['order' => null, 'missing' => true] && $orders->read(503) === ['order' => null, 'missing' => false] && (new OrderRepository($at('http://127.0.0.1:1')))->read(5) === ['order' => null, 'missing' => false], 'read: only a 404 says that the order does not exist');
     set_error_handler(static function (int $level, string $message): bool { throw new ErrorException($message); });
     $expect($client->delete('/204') === ['success' => true, 'message' => '', 'code' => 204], 'delete: 204');
     $expect($client->delete('/422') === ['success' => false, 'code' => 422, 'description' => 'FAILED_DELETE_ORDER'], 'delete: refusal with its reason');

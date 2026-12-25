@@ -97,7 +97,7 @@
         host.innerHTML = `<span class="or-lbl" id="${id}-l">${esc(cfg.label)}</span>
 <button type="button" class="or-lb-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-p" aria-labelledby="${id}-l ${id}-v"><span class="or-v" id="${id}-v"></span>${icon('chevron-down')}</button>
 <div class="or-lb-pop" id="${id}-p" role="dialog" aria-modal="false" aria-label="${esc(cfg.label)}" hidden>
- <div class="or-lb-head"><strong>${esc(cfg.label)}</strong><button type="button" class="or-lb-x" aria-label="${esc(t('or_close'))}">${icon('x')}</button></div>
+ <div class="or-lb-head k-drawer-h"><strong class="k-h2">${esc(cfg.label)}</strong><button type="button" class="k-ib or-lb-x" aria-label="${esc(t('or_close'))}">${icon('x')}</button></div>
 ${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('search')}<input type="search" placeholder="${esc(cfg.placeholder)}" aria-label="${esc(cfg.placeholder)}" autocomplete="off"></label></div>` : ''}
  <div class="or-lb-list" role="group" aria-label="${esc(cfg.label)}"></div>
  <div class="or-lb-foot"><button type="button" class="or-btn or-btn-p or-lb-ok"></button></div>
@@ -245,7 +245,7 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         const rest = o.lines.length - hit.length;
         const client = o.client || t('or_unknown_client');
         const time = o.time || t('or_no_time');
-        const who = [o.b2b ? t('or_professional') : '', o.phone].filter(Boolean).join(' · ');
+        const who = [o.b2b ? esc(t('or_professional')) : '', o.phone ? `<span class="or-tel">${esc(o.phone)}</span>` : ''].filter(Boolean).join(' · ');
         const state = Kit.orderState(o.status);
         const origin = T['or_origin_' + o.origin]; // absent si l'API ne dit pas d'où vient la commande
         let lines;
@@ -255,7 +255,7 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
             + (rest ? `<li class="or-more">${esc(plural('or_more', rest))}</li>` : '');
         return `<a class="or-card or-ord${origin ? ' or-ord-from' : ''}" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}" aria-label="${esc(t('or_order_label', { id: o.id, client, time }) + (origin ? ', ' + origin : ''))}">
 <div class="or-t"><strong>${esc(time)}</strong><small>${esc(number(o))}</small></div>
-<div class="or-who"><strong>${esc(client)}</strong><small>${esc(who)}</small></div>
+<div class="or-who"><strong>${esc(client)}</strong><small>${who}</small></div>
 <ul>${lines}${o.comment ? `<li class="or-remark">${BUBBLE} <span>${esc(o.comment)}</span></li>` : ''}</ul>
 <div class="or-side"><span class="k-state is-${state.tone}">${esc(state.label)}</span>${origin ? `<span class="or-from or-from-${esc(o.origin)}">${esc(origin)}</span>` : ''}</div>
 </a>`;

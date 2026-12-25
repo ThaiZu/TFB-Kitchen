@@ -27,7 +27,7 @@ $expect = function (bool $ok, string $what) use (&$pass, &$fail) { $ok ? $pass++
 $repository = new class extends OrderRepository {
     public array $orders = [];
     public function __construct() {}
-    public function getById(int $id): ?OrderModel { return isset($this->orders[$id]) ? new OrderModel($this->orders[$id] + ['id' => $id]) : null; }
+    public function read(int $id): array { return ['order' => isset($this->orders[$id]) ? new OrderModel($this->orders[$id] + ['id' => $id]) : null, 'missing' => !isset($this->orders[$id])]; }
 };
 $products = new class extends ProductService {
     public array $list = [];

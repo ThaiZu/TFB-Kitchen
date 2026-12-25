@@ -102,7 +102,7 @@ class OrderService
      *
      * @param string|null $date        Dzień odbioru (Y-m-d). Domyślnie: dziś.
      * @param string|null $clientName  Fragment nazwy klienta do wyszukiwania.
-     * @param bool        $pendingOnly Tylko oczekujące na realizację.
+     * @param bool        $pendingOnly Tylko oczekujące na realizację : une commande retirée, non retirée ou annulée n'attend plus.
      * @return OrderModel[]
      */
     public function getOrders(?string $date = null, ?string $clientName = null, bool $pendingOnly = true): array
@@ -113,7 +113,9 @@ class OrderService
             return [];
         }
 
-        return $this->orderRepository->getByShop($shopId, $date, $clientName, $pendingOnly);
+        $orders = $this->orderRepository->getByShop($shopId, $date, $clientName, $pendingOnly);
+
+        return $pendingOnly ? array_values(array_filter($orders, static fn(OrderModel $o) => !$o->isClosed())) : $orders;
     }
 
     /**
@@ -167,6 +169,12 @@ class OrderService
     public function getById(int $id): ?OrderModel
     {
         return $this->orderRepository->getById($id);
+    }
+
+    /** @return array{order: ?OrderModel, missing: bool} missing = la commande n'existe pas ; sans elle ni commande, c'est une panne. */
+    public function read(int $id): array
+    {
+        return $this->orderRepository->read($id);
     }
 
     public function insert(array $data): array

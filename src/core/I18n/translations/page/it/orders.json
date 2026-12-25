@@ -1,6 +1,7 @@
 {
   "filter_search": "Cerca",
   "new_order": "Nuovo ordine",
+  "add_order": "Ordine",
   "edit_order": "Modifica ordine",
   "cancel_order": "Annulla ordine",
   "cancel_order_confirm": "Vuoi davvero annullare questo ordine?",
@@ -63,6 +64,7 @@
   "or_cell_label": "{q} × {product}, {day}: vedi gli ordini",
   "or_order_label": "Ordine {id}, {client}, {time}",
   "or_unavailable": "Impossibile mostrare gli ordini.",
+  "order_unavailable": "Impossibile mostrare questo ordine.",
   "or_last_orders": "Ultimi 5 ordini effettuati",
   "or_loading": "Caricamento…",
   "or_origin_web": "Web",

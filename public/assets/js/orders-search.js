@@ -62,7 +62,8 @@
         const day = o.date === data.today ? T.or_today + (o.time ? ', ' + o.time : '') : Kit.dateShort(o.date + (o.time ? 'T' + o.time : ''), { time: true });
         // Trouvée par son téléphone, la ligne le montre à la place du numéro de commande.
         const number = T.order_number.replace('{id}', o.id), byPhone = isNumber(typed) && !String(o.id).startsWith(digits(typed)) && phoneHit(o, typed);
-        who.append(el('strong', '', o.client || T.or_unknown_client), el('small', '', day + ' · ' + (byPhone ? o.phone : number)));
+        who.append(el('strong', '', o.client || T.or_unknown_client), el('small', '', day + ' · '));
+        who.lastChild.append(el('span', 'or-tel', byPhone ? o.phone : number));
         const side = el('span', 'or-side'), origin = T['or_origin_' + o.origin]; // absent si l'API ne dit pas d'où vient la commande
         side.append(Kit.state(Kit.orderState(o.status)));
         if (origin) side.append(el('span', 'or-from or-from-' + o.origin, origin));
@@ -76,7 +77,7 @@
         list.scrollTop = 0;
         const say = text => { list.replaceChildren(el('p', '', text)); status.textContent = text; };
         if (!data) return say(T.or_loading);
-        if (data.error) { list.replaceChildren(Kit.message('error', T.or_unavailable, { action: { onClick: () => { load(); draw(); } } })); return; }
+        if (data.error) { list.replaceChildren(Kit.message('error', T.or_unavailable, { action: { onClick: () => { load(); draw(); input.focus({ preventScroll: true }); } } })); return; }
         const found = query.length ? find(query, typed) : data.orders.slice(0, LAST);
         if (!found.length) return say(query.length ? T.or_no_result.replace('{q}', () => typed) : '—');
         list.replaceChildren(...found.slice(0, SHOWN).map(o => row(o, typed)));
@@ -103,7 +104,8 @@
 
     btn.addEventListener('click', () => (panel.hidden ? open() : close(true)));
     panel.querySelector('.or-lb-x').addEventListener('click', () => close(true));
-    document.addEventListener('click', e => { if (!panel.contains(e.target) && !btn.contains(e.target)) close(false); });
+    // Le chemin de l'appui, pas l'élément : « Réessayer » a déjà quitté la page quand l'appui arrive ici.
+    document.addEventListener('click', e => { const path = e.composedPath(); if (!path.includes(panel) && !path.includes(btn)) close(false); });
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
     input.addEventListener('input', draw);
     // Entrée mène au premier résultat ; sur tablette, cela referme aussi le clavier.

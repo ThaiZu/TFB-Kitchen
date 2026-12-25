@@ -45,12 +45,12 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
     const f=e.querySelector('.or-from'),id=e.getAttribute('href').split('/').pop();if(!f)return [id,null];
     const box=(n,text)=>{let r=n.getBoundingClientRect();if(text){const g=document.createRange();g.selectNodeContents(n);r=g.getBoundingClientRect();}return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
     const cs=getComputedStyle(f),truck=getComputedStyle(f,'::before'),st=box(e.querySelector('.k-state')),who=box(e.querySelector('.or-who strong'),true),b=box(f),h=e.offsetHeight;
-    const out={text:f.textContent,truck:truck.content!=='none'&&truck.backgroundImage.includes('F2C9A0')?truck.width:'',size:parseFloat(cs.fontSize),plain:cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.borderTopWidth==='0px',
+    const out={text:f.textContent,truck:truck.content!=='none'&&truck.backgroundImage.includes('%23675B51')?truck.width:'',size:parseFloat(cs.fontSize),plain:cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.borderTopWidth==='0px',
      right:Math.abs(b.r-st.r)<=1,under:b.t>=st.b-1,clear:who.r<=b.l||who.b<=b.t||who.t>=b.b};
     f.style.display='none';e.classList.remove('or-ord-from');out.grows=h-e.offsetHeight;f.style.display='';e.classList.add('or-ord-from');return [id,out];})));
    assert.equal(from[4815],null,'No origin given: nothing shown');assert.equal(from[4817],null);checks+=2;
    assert.deepEqual([4812,4813,4814].map(id=>from[id]&&from[id].text),['Web','Livraison','Comptoir']);checks++;
-   assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','19px',''],'Apricot truck on deliveries only');checks++;
+   assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','18px',''],'The truck of the kit, on deliveries only');checks++;
    for(const id of [4812,4813,4814]){const f=from[id];assert.ok(f.size>=13&&f.plain&&f.right&&f.under&&f.clear,'Origin of '+id+': '+JSON.stringify(f));checks++;}
    for(const id of mobile?[4812,4814]:[4812,4813,4814]){assert.equal(from[id].grows,0,'The row does not grow: '+id);checks++;}
    const label=id=>page.locator(`.or-ord[href$="/orders/${id}"]`).getAttribute('aria-label');

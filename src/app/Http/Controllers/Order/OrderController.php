@@ -125,19 +125,8 @@ class OrderController extends Controller
     #[Route('GET', '/orders/{id:\d+}/edit')]
     public function edit(int $id): void
     {
-        $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
-        $productOptions = ['period' => date('Y-m-d')];
-
-        $order = $this->safeFetch(
-            fn() => $this->orderService->getById($id),
-            $this->errors,
-            null,
-            null
-        );
-
+        $order = $this->orderOrPage($id);
         if ($order === null) {
-            $this->errors[] = 'Zamówienie nie zostało znalezione.';
-            $this->view('errors/404', []);
             return;
         }
 
@@ -147,6 +136,18 @@ class OrderController extends Controller
         }
 
         $this->form($order);
+    }
+
+    /** La commande, ou null après avoir montré pourquoi : elle n'existe pas (404), ou l'API ne répond pas (502, « Réessayer »). */
+    private function orderOrPage(int $id): ?OrderModel
+    {
+        $failures = [];
+        $read = $this->safeFetch(fn() => $this->orderService->read($id), $failures, null, ['order' => null, 'missing' => false]);
+        if ($read['order'] === null) {
+            http_response_code($read['missing'] ? 404 : 502);
+            $this->view($read['missing'] ? 'errors/404' : 'orders/unavailable', []);
+        }
+        return $read['order'];
     }
 
     /** Le même formulaire crée une commande (null) ou en modifie une. */
@@ -193,16 +194,8 @@ class OrderController extends Controller
     #[Route('GET', '/orders/{id:\d+}')]
     public function show(int $id): void
     {
-        $order = $this->safeFetch(
-            fn() => $this->orderService->getById($id),
-            $this->errors,
-            null,
-            null
-        );
-
+        $order = $this->orderOrPage($id);
         if ($order === null) {
-            $this->errors[] = 'Zamówienie nie zostało znalezione.';
-            $this->view('errors/404', []);
             return;
         }
 

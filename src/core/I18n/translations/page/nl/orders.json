@@ -1,6 +1,7 @@
 {
   "filter_search": "Zoeken",
   "new_order": "Nieuwe bestelling",
+  "add_order": "Bestelling",
   "edit_order": "Bestelling bewerken",
   "cancel_order": "Bestelling annuleren",
   "cancel_order_confirm": "Weet u zeker dat u deze bestelling wilt annuleren?",
@@ -63,6 +64,7 @@
   "or_cell_label": "{q} × {product}, {day}: bestellingen bekijken",
   "or_order_label": "Bestelling {id}, {client}, {time}",
   "or_unavailable": "De bestellingen kunnen niet worden getoond.",
+  "order_unavailable": "Deze bestelling kan niet worden getoond.",
   "or_last_orders": "Laatste 5 geplaatste bestellingen",
   "or_loading": "Laden…",
   "or_origin_web": "Web",

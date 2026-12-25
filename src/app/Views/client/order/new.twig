@@ -56,7 +56,7 @@
                     <div class="of-cases" id="ofDays"></div>
                     <h2>{{ translations.order_hour }}</h2>
                     <div class="of-cases of-hours" id="ofHours"></div>
-                    <label class="k-search">{{ kit.icon('pencil', 20) }}<input type="text" id="orderComment" autocomplete="off" aria-label="{{ translations.order_remark }}" placeholder="{{ translations.order_remark }}"></label>
+                    <label class="k-search">{{ kit.icon('message-square', 20) }}<input type="text" id="orderComment" autocomplete="off" aria-label="{{ translations.order_remark }}" placeholder="{{ translations.order_remark }}"></label>
                 </div>
                 {% if not order %}{{ kit.btn(translations.submit_order, {primary: true, wide: true, attrs: {id: 'submitOrderBtn'}}) }}{% endif %}
             </section>

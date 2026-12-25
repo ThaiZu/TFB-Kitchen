@@ -141,7 +141,7 @@ const ORDERS=[
     answer=bad;await btn.click();
     await page.waitForFunction(()=>/Impossible d'afficher/.test(document.getElementById('orFindList').textContent));checks++;
     await input.fill('mar');ok(/Impossible d'afficher/.test(await list.textContent()),'A failure is never shown as « no result »');
-    const before=calls;await list.locator('button').click();await page.waitForFunction(()=>/Impossible/.test(document.getElementById('orFindList').textContent));eq(calls,before+1,'Try again asks again');
+    const before=calls;await list.locator('button').click();await page.waitForFunction(()=>/Impossible/.test(document.getElementById('orFindList').textContent));eq(calls,before+1,'Try again asks again');eq(await panel.isHidden(),false,'and the panel stays open');
     await page.keyboard.press('Escape');
    }
 
