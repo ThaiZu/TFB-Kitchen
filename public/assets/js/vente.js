@@ -89,8 +89,9 @@ const PAGES = {pickup, order, allergens, waste, end, products, product};
 
 /* ---------- à retirer ---------- */
 function pickup() {
-    if (location.search) history.replaceState(history.state, '', location.pathname);
     if (S.orders === null) { body.innerHTML = failure(t('orders_error')); setInterval(async () => { if (!document.hidden && (await call('/ajax/vente/pickup')).ok) location.reload(); }, 30000); return; }
+    // Un rechargement repart d'aujourd'hui ; après une panne, « Réessayer » garde le jour demandé.
+    if (location.search) history.replaceState(history.state, '', location.pathname);
     let tomorrow = addDays(S.today, 1);
     // Une commande qu'on vient de prendre : la liste s'ouvre sur son jour, avec sa ligne en rose.
     const V = {view: !S.show || S.show.date === S.today ? 'today' : S.show.date === tomorrow ? 'tomorrow' : 'week', q: '', show: S.show};
@@ -347,7 +348,7 @@ function order() {
     const ended = () => N.rules.filter(r => r.to && N.date > r.to && r.buy.reduce((a, k) => a + (N.q.get(k) || 0), 0) >= r.x).map(r => `<p class="vt-low">${esc(two('g_ended', label(r), monthDay(r.to.slice(5))))}</p>`).join('');
     const form = () => {
         const who = N.who.trim(), number = /^[\d\s+()./-]+$/.test(who), words = number ? [] : who.split(/\s+/), last = words.pop() || '', f = N.fields || {phone: number ? who : '', first: words.join(' '), last};
-        return `<form class="or-card vt-box" id="nNew" novalidate><h2>${esc(t('new_client'))}</h2><label class="vt-lab">${esc(t('phone'))}<input class="vt-in" name="phone" inputmode="tel" autocomplete="off" maxlength="25" value="${esc(f.phone)}"></label><div class="vt-g2"><label class="vt-lab">${esc(t('first'))}<input class="vt-in" name="first" autocomplete="off" maxlength="70" value="${esc(f.first)}"></label><label class="vt-lab">${esc(t('last'))}<input class="vt-in" name="last" autocomplete="off" maxlength="70" value="${esc(f.last)}"></label></div><p class="vt-err" id="nErr" role="alert" hidden></p><button type="submit" class="or-btn or-btn-p vt-wide">${esc(t('add_client'))}</button></form>`;
+        return `<form class="or-card vt-box" id="nNew" novalidate><h2>${esc(t('new_client'))}</h2><label class="vt-lab">${esc(t('phone'))}<input class="vt-in" name="phone" inputmode="tel" autocomplete="off" maxlength="25" value="${esc(f.phone)}"></label><div class="vt-g2"><label class="vt-lab">${esc(t('first'))}<input class="vt-in" name="first" autocomplete="off" maxlength="70" value="${esc(f.first)}"></label><label class="vt-lab">${esc(t('last'))}<input class="vt-in" name="last" autocomplete="off" maxlength="70" value="${esc(f.last)}"></label></div><div class="vt-err" id="nErr" hidden></div><button type="submit" class="or-btn or-btn-p vt-wide">${esc(t('add_client'))}</button></form>`;
     };
     const short = d => cap(new Intl.DateTimeFormat(lang, {weekday: 'short'}).format(day(d)));
     const dayTile = d => `<button type="button" data-day="${d}" aria-label="${esc(dayName(d))}" aria-pressed="${d === N.date}"><small>${esc(d === NEXT[0] ? t('c_today_short') : short(d))}</small>${day(d).getDate()}</button>`;
@@ -379,7 +380,7 @@ function order() {
     const narrow = matchMedia('(max-width:991px)'), apart = () => N.step === 2 && narrow.matches;
     narrow.addEventListener('change', () => refresh());
     const totLine = () => `<div class="vt-line" id="nTot" ${known() ? '' : 'aria-busy="true"'}>${total()}</div>`;
-    const nextButton = () => `<button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && (N.sending || !known())) ? '' : 'disabled'}>${esc(t(N.step === 2 ? 'save_order' : 'next'))}</button>`;
+    const nextButton = () => `<button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && (N.sending || !known())) ? '' : 'disabled'}>${esc(t(N.step < 2 ? 'next' : N.sending && !N.unknown ? 'w_saving' : 'save_order'))}</button>`;
     // La commande, toujours visible à côté.
     function ticket() {
         const less = off(), L = [...N.q].map(([k, q]) => [item(k), q]), al = [...new Set(L.flatMap(([p]) => p.al || []))], empty = L.filter(([p]) => !p.al).map(([p]) => p.name);
@@ -390,7 +391,7 @@ function order() {
     }
     function draw(focus) {
         evening();
-        const bar = seg('nSteps', {0: N.client ? N.client.name || t('no_client') : t('step_client'), 1: t('step_products'), 2: t('step_when')}, String(N.step)), msg = '<p class="vt-err" id="nMsg" role="alert" hidden></p>';
+        const bar = seg('nSteps', {0: N.client ? N.client.name || t('no_client') : t('step_client'), 1: t('step_products'), 2: t('step_when')}, String(N.step)), msg = '<div class="vt-err" id="nMsg" hidden></div>';
         body.innerHTML = N.step === 0 ? `<div class="vt-solo">${bar}${msg}${steps[0]()}</div>`
             : `<div class="vt-order" data-step="${N.step}"><div class="vt-top">${N.step === 1 ? search('nFind', t('l_search'), N.find) : `<h2 class="vt-title" tabindex="-1">${esc(t('step_when'))}</h2>`}${bar}</div>${msg}<div id="nStep">${steps[N.step]()}</div><aside class="or-card vt-ticket"><div id="nTicket"></div></aside><div class="or-card vt-bar" id="nBar"></div></div>`;
         marks(); refresh();
@@ -450,7 +451,7 @@ function order() {
     // Une commande identique existe : la deuxième a son propre bouton, loin de « Enregistrer ».
     const twice = () => { tell(t('order_twice')); $('nMsg').insertAdjacentHTML('beforeend', `<button type="button" class="or-btn vt-wide" id="nTwice">${esc(t('order_second'))}</button>`); N.since = Date.now(); };
     const changed = () => { if ($('nTwice')) { $('nTwice').remove(); $('nMsg').hidden = true; } };
-    const tell = text => { const m = $('nMsg'); m.textContent = text; m.hidden = false; m.scrollIntoView({block: 'center'}); };
+    const tell = text => { const m = $('nMsg'); Kit.message('error', text, {into: m}); m.scrollIntoView({block: 'center'}); };
     // La page reste parfois ouverte toute la nuit : « Demain » doit rester demain.
     const born = new Date().toDateString(), stale = () => { if (N.sending || new Date().toDateString() === born) return false; N.done = true; stash(); location.reload(); return true; };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) stale(); });
@@ -488,13 +489,13 @@ function order() {
         e.preventDefault();
         if (locked() || N.saving) return;
         const f = e.target, err = $('nErr'), b = f.querySelector('[type=submit]'), d = Object.fromEntries(new FormData(f));
-        if (!d.last.trim() || d.phone.replace(/\D/g, '').length < 8) { err.textContent = t('client_bad'); err.hidden = false; return; }
+        if (!d.last.trim() || d.phone.replace(/\D/g, '').length < 8) { Kit.message('error', t('client_bad'), {into: err}); return; }
         // Tant que la réponse n'est pas là, rien d'autre ne se touche : la commande resterait sur l'ancien client.
         const hold = on => { N.saving = on; [...f.closest('.vt-solo').children].forEach(x => { x.inert = on; }); b.textContent = t(on ? 'w_saving' : 'add_client'); };
         N.fields = d; err.hidden = true; hold(true);
         const r = await call('/ajax/vente/clients', d, 25000);
         hold(false);
-        if (!r.ok) { b.focus({preventScroll: true}); err.textContent = t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'); err.hidden = false; return; }
+        if (!r.ok) { b.focus({preventScroll: true}); Kit.message('error', t({client: 'client_bad', clients: 'clients_error'}[r.reason] || 'client_failed'), {into: err}); return; }
         choose(r.client);
         if (r.existing) snack(true, t('client_known', r.client.name));
         draw(true);
@@ -537,7 +538,7 @@ function order() {
         if (N.fields) { N.step = 0; N.who = ''; draw(true); return tell(t('c_not_added')); }
         if (!N.client) return tell(t('order_client'));
         if (!N.time || N.date < S.today || (N.date === S.today && at < new Date())) return tell(t('order_when'));
-        N.sending = true; stash(); refresh();
+        N.sending = true; $('nMsg').hidden = true; stash(); refresh();
         const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again, lines: lines()});
         if (r.ok) {
             N.done = true; stash();
@@ -716,7 +717,7 @@ function waste() {
     const row = p => { const x = W.items.get(p.id_product), q = x?.q || 0, n = stock(p), id = p.id_product, img = p.webshop_image?.url, plus = `<button type="button" data-d="1" aria-label="${esc(t('add', p.name))}" ${q < n ? '' : 'disabled'}>+</button>`;
         // La photo est la dernière case des motifs. À zéro, « Tout » et « + » suffisent.
         const cam = x && `<label class="vt-cam ${x.photo ? 'vt-shot' : ''}" aria-label="${esc(x.photo ? `${t('w_photo_ok')}, ${t('w_photo_again').toLowerCase()}` : t('w_do_photo'))}">${x.photo ? `<img src="${x.photo.src}" alt="">${TICK}` : CAMERA + esc(t('w_photo'))}<input type="file" accept="image/*" capture="environment" data-shot></label>`;
-        return `<div class="vt-wrow ${x ? 'on' : ''}" data-w="${id}"><div class="vt-wtop"><span class="vt-thumb"${drawn(art[id])}>${typeof img === 'string' && /^https?:/.test(img) ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(t('left', num(n)))}</small></span><button type="button" class="vt-text" data-d="all" ${q < n ? '' : 'disabled'}>${esc(t('w_all'))}</button><div class="vt-step">${q ? `<button type="button" data-d="-1" aria-label="${esc(t('remove', p.name))}">−</button><b>${q}</b>` : ''}${plus}</div></div>${x ? `<div class="vt-wmore"><div class="or-seg vt-reasons">${REASONS.map(k => `<button type="button" data-r="${k}" aria-pressed="${x.reason === k}">${esc(t('r_' + k))}</button>`).join('')}${cam}</div>${x.reason === 'other_waste' ? `<input class="vt-in" data-note maxlength="500" placeholder="${esc(t('w_note'))}" aria-label="${esc(t('w_note'))}" value="${esc(x.note)}">` : ''}</div>${x.error ? `<p class="vt-err" role="alert">${esc(x.error)}</p>` : ''}` : ''}</div>`; };
+        return `<div class="vt-wrow ${x ? 'on' : ''}" data-w="${id}"><div class="vt-wtop"><span class="vt-thumb"${drawn(art[id])}>${typeof img === 'string' && /^https?:/.test(img) ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${esc(t('left', num(n)))}</small></span><button type="button" class="vt-text" data-d="all" ${q < n ? '' : 'disabled'}>${esc(t('w_all'))}</button><div class="vt-step">${q ? `<button type="button" data-d="-1" aria-label="${esc(t('remove', p.name))}">−</button><b>${q}</b>` : ''}${plus}</div></div>${x ? `<div class="vt-wmore"><div class="or-seg vt-reasons">${REASONS.map(k => `<button type="button" data-r="${k}" aria-pressed="${x.reason === k}">${esc(t('r_' + k))}</button>`).join('')}${cam}</div>${x.reason === 'other_waste' ? `<input class="vt-in" data-note maxlength="500" placeholder="${esc(t('w_note'))}" aria-label="${esc(t('w_note'))}" value="${esc(x.note)}">` : ''}</div>${x.error ? notice(x.error, 'error') : ''}` : ''}</div>`; };
     const list = () => { const q = flat(W.find.trim()); return W.sheet.products.filter(p => usable(p) && (!q || flat(p.name).includes(q))).sort((a, b) => W.items.has(b.id_product) - W.items.has(a.id_product) || a.name.localeCompare(b.name, lang)).map(row).join('') || emptyRow(t(q ? 'none' : 'w_empty')); };
     // Un seul bouton : le geste suivant, puis « Jeter 2 pièces ». Ce qu'on a goûté n'est pas jeté : « Enregistrer ».
     const foot = () => { const L = [...W.items.values()], n = L.reduce((a, x) => a + x.q, 0), next = todo(), eaten = L.every(x => x.reason === 'tasting'); if (!n) return '';
@@ -827,6 +828,8 @@ function waste() {
         if (lost) { scrollTo(0, 0); return stuck(t('w_partial')); }
         if (all && !W.items.size && !W.gone.length && !pending) W.tab = 'done';
         draw(); scrollTo(0, 0);
+        // Un article resté dans la liste montre pourquoi, au-dessus de la barre.
+        const bad = [...W.items].find(([, x]) => x.error); if (bad && $('wFoot')) reveal(bad[0]);
     }
     load();
     // Sans photo, le dessin du rayon. Il arrive après : la liste ne l'attend pas.
@@ -839,12 +842,12 @@ function end() {
     let left = (readDraft('waste') || []).map(([, x]) => x.name);
     try { const p = JSON.parse(sessionStorage.getItem(`kitchen-vente-pending:${S.shop}`)); if (p) left.push(p.entry.name); } catch (_) { /* rien */ }
     if (!S.worker) { body.innerHTML = `<div class="or-card vt-soon"><span>${esc(t('e_nobody'))}</span><button type="button" class="or-btn or-btn-p" id="eLogin">${esc(t('w_login'))}</button></div>`; $('eLogin').onclick = () => document.querySelector('#tabletWorkerStatus [data-shift-action]').click(); return; }
-    body.innerHTML = `<p class="vt-lead">${esc(S.worker)}, ${esc(dayName(S.today).toLowerCase())}</p><div class="or-card vt-box"><h2>${esc(t('e_waste'))}</h2><p>${esc(t(n > 1 ? 'e_waste_text' : 'e_waste_one', pieces(n)))}</p>${left.length ? notice(t('e_left', left.join(', ')), 'error') : ''}<a class="or-btn vt-wide" href="${ROOT}/vente/waste">${esc(t('e_throw'))}</a></div><p class="vt-foot-note">${esc(t('e_hours'))}</p><button type="button" class="or-btn or-btn-p vt-wide" id="eEnd">${esc(t('e_finish'))}</button><p class="vt-err" id="eMsg" role="alert" hidden></p>`;
+    body.innerHTML = `<p class="vt-lead">${esc(S.worker)}, ${esc(dayName(S.today).toLowerCase())}</p><div class="or-card vt-box"><h2>${esc(t('e_waste'))}</h2><p>${esc(t(n > 1 ? 'e_waste_text' : 'e_waste_one', pieces(n)))}</p>${left.length ? notice(t('e_left', left.join(', ')), 'error') : ''}<a class="or-btn vt-wide" href="${ROOT}/vente/waste">${esc(t('e_throw'))}</a></div><p class="vt-foot-note">${esc(t('e_hours'))}</p><button type="button" class="or-btn or-btn-p vt-wide" id="eEnd">${esc(t('e_finish'))}</button><div class="vt-err" id="eMsg" hidden></div>`;
     $('eEnd').onclick = async e => {
         e.target.disabled = true;
         const r = await call('/ajax/tablet-worker/stop', {});
         if (r.ok) { keepDraft('order', null); return location.assign(ROOT + '/vente/pickup'); }
-        e.target.disabled = false; $('eMsg').textContent = t('e_failed'); $('eMsg').hidden = false;
+        e.target.disabled = false; Kit.message('error', t('e_failed'), {into: $('eMsg')});
     };
 }
 
