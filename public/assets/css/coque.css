@@ -11,7 +11,7 @@
 
 /* ---- Le menu ☰ : douze cases égales, tout se voit d'un coup ---- */
 .app-nav-sheet{position:fixed;inset:0 0 0 auto;z-index:1050;display:flex;flex-direction:column;width:min(460px,88vw);max-width:100%;max-height:100dvh;padding-top:env(safe-area-inset-top,0px);border-radius:12px 0 0 12px;background:#fff;overflow:hidden;box-shadow:var(--sh-3);visibility:hidden;transform:translateX(105%);transition:transform .18s ease,visibility .18s}
-.app-nav-sheet.is-open{visibility:visible;transform:none}
+.app-nav-sheet.is-open{visibility:visible;transform:none;transition:transform .18s ease}
 @media(prefers-reduced-motion:reduce){.app-nav-sheet{transition:none}}
 .app-nav-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}.app-nav-head .k-h2{padding-top:.14em}
 .app-nav-body{display:flex;flex:1;flex-direction:column;gap:12px;min-height:0;padding:2px 16px 16px;overflow-y:auto;overscroll-behavior:contain}
@@ -38,7 +38,7 @@
 .app-tabbar-bar{padding-inline:2px}
 :is(#production-day,body) .app-tab{padding-inline:0;font-size:.69rem}
 :is(#production-day,body) .app-tab.is-wide{display:none}.app-tab-more{display:flex}
-.app-tab .app-tab-count{position:absolute;top:8px;left:calc(50% + 15px);font-size:13px;line-height:16px}}
+.app-tab .app-tab-count{position:absolute;top:8px;left:calc(50% + 13px);font-size:12px;line-height:16px}}
 
 /* ---- Les deux tiroirs : une personne ou un atelier par ligne, le choisi en rose ---- */
 /* Au téléphone, un bord de la page reste visible : le toucher ferme. */
@@ -81,7 +81,7 @@ button.app-choice{cursor:pointer;touch-action:manipulation}button.app-choice:hov
 .home-ic{width:40px;height:40px;margin:0;border-radius:10px}.home-ic svg{width:22px;height:22px}
 .home .k-state{margin-top:4px;font-size:14px}
 .home a.is-main{order:-1;grid-column:1/-1;justify-content:center;font-size:17px}}
-@media(max-width:374px){.home a{gap:8px;padding-inline:8px}.home-ic{width:36px;height:36px}}
+@media(max-width:374px){.app-tab .app-tab-count{letter-spacing:-.06em}.home a{gap:8px;padding-inline:8px}.home-ic{width:36px;height:36px}}
 
 /* ---- Réglages : la personne, la tablette, le magasin ---- */
 .app-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
