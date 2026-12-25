@@ -35,6 +35,7 @@ final class KitExtension extends AbstractExtension
             new TwigFilter('date_short', [$this, 'dateShort']),
             new TwigFilter('date_title', [$this, 'dateTitle']),
             new TwigFilter('nombre', [$this, 'number']),
+            new TwigFilter('nombre_champ', [$this, 'typed']),
             new TwigFilter('order_state', fn($code) => $this->state(self::ORDER, 'order_states', $code)),
             new TwigFilter('claim_state', fn($code) => $this->state(self::CLAIM, 'claim_states', $code)),
         ];
@@ -55,7 +56,7 @@ final class KitExtension extends AbstractExtension
     {
         if (!$date = self::read($value)) return '';
         return $this->text['days_short'][(int)$date->format('w')] . ' ' . $this->day($date) . ' '
-            . $this->text['months_short'][(int)$date->format('n') - 1] . $this->yearAndTime($date, $time);
+            . $this->text['months_short'][(int)$date->format('n') - 1] . $this->yearAndTime($date, $time && self::hasTime($value));
     }
 
     /** « Samedi 26 décembre », ou « Samedi 26 décembre, 10:00 » avec l'heure. */
@@ -64,7 +65,7 @@ final class KitExtension extends AbstractExtension
         if (!$date = self::read($value)) return '';
         $text = strtr($this->text['date_title'], ['{day}' => $this->text['days'][(int)$date->format('w')],
             '{d}' => $this->day($date), '{month}' => $this->text['months'][(int)$date->format('n') - 1]]);
-        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1) . $this->yearAndTime($date, $time);
+        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1) . $this->yearAndTime($date, $time && self::hasTime($value));
     }
 
     /** « 1 250,5 », « −3 » avec le vrai signe moins ; signed met aussi le « + ». Pas un nombre : ''. */
@@ -78,6 +79,12 @@ final class KitExtension extends AbstractExtension
         $sign = $size == 0 ? '' : ((float)$value < 0 ? "\u{2212}" : ($signed ? '+' : ''));
         return $sign . preg_replace('/\B(?=(\d{3})+$)/', $this->text['group'], $whole)
             . ($rest === '' ? '' : $this->text['decimal'] . $rest);
+    }
+
+    /** Le même nombre dans un champ : sans séparateur de milliers et avec un moins du clavier, pour être relu tel quel. */
+    public function typed(mixed $value): string
+    {
+        return strtr($this->number($value), [$this->text['group'] => '', "\u{2212}" => '-']);
     }
 
     /** L'adresse d'une feuille ou d'un script, avec l'empreinte du contenu : rien à changer à la main. */
@@ -104,11 +111,18 @@ final class KitExtension extends AbstractExtension
         return ($date->format('Y') === substr($this->today, 0, 4) ? '' : ' ' . $date->format('Y')) . ($time ? $date->format(', H:i') : '');
     }
 
-    /** Une date sans fuseau se lit telle quelle ; avec un fuseau, elle passe à l'heure du magasin. */
+    /** « 2026-12-21 » ne dit pas d'heure : on n'écrit pas minuit à sa place. */
+    private static function hasTime(mixed $value): bool { return !is_string($value) || strlen(trim($value)) > 10; }
+
+    /** Une date sans fuseau se lit telle quelle ; avec un fuseau, elle passe à l'heure du magasin.
+        Un objet au fuseau par défaut de PHP n'en a pas choisi : il se lit tel quel lui aussi. */
     private static function read(mixed $value): ?\DateTimeImmutable
     {
-        if ($value instanceof \DateTimeInterface) return \DateTimeImmutable::createFromInterface($value);
-        if (!is_string($value) || !preg_match('/^(\d{4})-(\d\d)-(\d\d)(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/D', trim($value), $m)
+        if ($value instanceof \DateTimeInterface) {
+            $date = \DateTimeImmutable::createFromInterface($value);
+            return $date->getTimezone()->getName() === date_default_timezone_get() ? $date : $date->setTimezone(self::zone());
+        }
+        if (!is_string($value) || !preg_match('/^(\d{4})-(\d\d)-(\d\d)(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-](?:0\d|1[0-4]):?[0-5]\d)?)?$/D', trim($value), $m)
             || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null;
         $date = new \DateTimeImmutable(trim($value), new \DateTimeZone('UTC'));
         return isset($m[6]) ? $date->setTimezone(self::zone()) : $date;

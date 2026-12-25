@@ -29,7 +29,9 @@ const CACHE = 'kitchen-shell-' + VERSION;
 
 /* Le socle : présent sur chaque écran, donc rentable à précharger. Les
    bibliothèques d'un seul écran ne sont pas listées — elles seront mises en
-   cache à la première visite de cet écran, par la règle générale plus bas. */
+   cache à la première visite de cet écran, par la règle générale plus bas.
+   Un fichier demandé avec ?v=<empreinte> (atelier-theme, kitchen-ux, kit) n'a pas
+   sa place ici : la copie sans numéro ne répondrait jamais à la page. */
 const SHELL = [
     'assets/css/bootstrap.css',
     'assets/vendors/bootstrap-icons/bootstrap-icons.css',
@@ -37,10 +39,6 @@ const SHELL = [
     'assets/css/snackbarStyle.css',
     'assets/css/custom.css',
     'assets/css/app-shell.css',
-    'assets/css/atelier-theme.css',
-    'assets/css/kitchen-ux.css',
-    'assets/css/kit.css',
-    'assets/js/kit.js',
     'assets/js/bootstrap.bundle.min.js',
     'assets/brand/logo.png',
     'assets/brand/icon-192.png',

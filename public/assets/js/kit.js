@@ -53,7 +53,7 @@ const ICONS={
 /* ---- Dates, nombres, états ---- */
 function read(value){
  if(value instanceof Date)value=Number.isNaN(value.getTime())?'':value.toISOString();
- const m=/^(\d{4})-(\d\d)-(\d\d)(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/.exec(String(value??'').trim());
+ const m=/^(\d{4})-(\d\d)-(\d\d)(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-](?:0\d|1[0-4]):?[0-5]\d)?)?$/.exec(String(value??'').trim());
  if(!m)return null;
  let [,y,mo,d,h='00',i='00',zone]=m;
  const day=new Date(`${y}-${mo}-${d}T12:00:00Z`);
@@ -63,10 +63,10 @@ function read(value){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(at).map(x=>[x.type,x.value]));
   [y,mo,d,h,i]=[p.year,p.month,p.day,p.hour,p.minute];
  }
- return {y,mo:+mo-1,d:+d,w:new Date(`${y}-${mo}-${d}T12:00:00Z`).getUTCDay(),h:`${h}:${i}`};
+ return {y,mo:+mo-1,d:+d,w:new Date(`${y}-${mo}-${d}T12:00:00Z`).getUTCDay(),h:m[4]?`${h}:${i}`:''};
 }
 const dayOf=t=>t.d===1?T.first:String(t.d);
-const tail=(t,time)=>(t.y===String(data.today||'').slice(0,4)?'':' '+t.y)+(time?', '+t.h:'');
+const tail=(t,time)=>(t.y===String(data.today||'').slice(0,4)?'':' '+t.y)+(time&&t.h?', '+t.h:'');
 function dateShort(value,{time=false}={}){
  const t=read(value);return t?`${T.days_short[t.w]} ${dayOf(t)} ${T.months_short[t.mo]}${tail(t,time)}`:'';
 }
@@ -81,6 +81,8 @@ function number(value,{decimals=3,signed=false}={}){
  const [whole,rest='']=size.toFixed(decimals).split('.'),end=rest.replace(/0+$/,'');
  return (size===0?'':Number(value)<0?'\u2212':signed?'+':'')+whole.replace(/\B(?=(\d{3})+$)/g,T.group)+(end?T.decimal+end:'');
 }
+/* Le même nombre dans un champ : sans séparateur de milliers et avec un moins du clavier, pour être relu tel quel. */
+const typed=value=>number(value).replaceAll(T.group,'').replace('\u2212','-');
 const stateOf=(tones,texts,code)=>{const k=String(code??'').toLowerCase();return {label:texts?.[k]??T.state_unknown,tone:tones?.[k]??'idle'};};
 const orderState=code=>stateOf(data.order,T.order_states,code);
 const claimState=code=>stateOf(data.claim,T.claim_states,code);
@@ -113,7 +115,7 @@ const stepOf=box=>{
 function step(box,value){
  const s=stepOf(box);
  if(value!==undefined){s.value=Math.min(s.max,Math.max(s.min,Number(value)||0));
-  if(s.input)s.field.value=s.field.type==='number'?String(s.value):number(s.value).replaceAll('\u00a0','');
+  if(s.input)s.field.value=s.field.type==='number'?String(s.value):typed(s.value);
   else{s.field.dataset.value=s.value;s.field.textContent=number(s.value);}}
  const less=box.querySelector('[data-k-less]'),more=box.querySelector('[data-k-more]'),off='disabled' in box.dataset,last=s.value<=s.min,trash='remove' in box.dataset&&last;
  if(less){less.disabled=off||(last&&!trash);
@@ -169,12 +171,23 @@ function drawer({title,sub='',body='',foot=[],side='',id='',onClose}={}){
  d.addEventListener('close',()=>{onClose?.();d.remove();});
  document.body.append(d);d.showModal();return d;
 }
+/* Un geste commencé dans le tiroir et relâché à côté (texte sélectionné) ne le ferme pas. */
+const beside=e=>{ // le fond d'un <dialog>, c'est lui-même, hors de son cadre
+ if(!e.target.matches?.('dialog.k-drawer'))return null;
+ const r=e.target.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom?e.target:null;
+};
+let pressed=null;
+document.addEventListener('pointerdown',e=>{pressed=beside(e);},true);
 document.addEventListener('click',e=>{
  const opener=e.target.closest?.('[data-k-open]');if(opener){e.preventDefault();open(opener.dataset.kOpen);return;}
  const closer=e.target.closest?.('[data-k-close]');if(closer){close(closer.closest('dialog.k-drawer'));return;}
- if(!e.target.matches?.('dialog.k-drawer'))return;
- const r=e.target.getBoundingClientRect(); // un appui à côté du tiroir le ferme
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close(e.target);
+ if(pressed&&pressed===beside(e))close(pressed); // un appui à côté du tiroir le ferme
+});
+/* Échap se prend au clavier : après deux « cancel » annulés, Chromium ferme sans demander. « cancel » reste pour le geste retour. */
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;
+ const d=e.target.closest?.('dialog[open]')??[...document.querySelectorAll('dialog.k-drawer[open]')].pop();
+ if(d?.matches('.k-drawer')){e.preventDefault();close(d);}
 });
 document.addEventListener('cancel',e=>{if(e.target.matches?.('dialog.k-drawer')){e.preventDefault();close(e.target);}},true);
 

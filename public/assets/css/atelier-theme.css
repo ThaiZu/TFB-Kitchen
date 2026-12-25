@@ -49,10 +49,11 @@ body {
   background:var(--c-bg) !important;
 }
 h1,h2,h3,h4,h5,.card-title,.page-heading h3 {
-  font-family:var(--font-display); font-weight:400; letter-spacing:.01em; color:var(--c-ink);
+  font-family:var(--font-display); font-weight:400; letter-spacing:.01em; font-variant-ligatures:none; color:var(--c-ink);
 }
+/* Pas de liaisons en Vank : « tt », « fi » et « ct » se soudent en un signe barré. « font: » les remet, il faut le redire après lui. */
 /* Le titre d'une page : une seule taille, partout. Les écrans n'ont plus à la redire. */
-h1,.page-heading h3 { font:var(--title); letter-spacing:0; margin:0; overflow-wrap:anywhere; }
+h1,.page-heading h3 { font:var(--title); letter-spacing:0; font-variant-ligatures:none; margin:0; overflow-wrap:anywhere; }
 .page-heading h3+p { margin-top:4px; }
 h6 { font-family:var(--font-ui); color:var(--c-ink); }
 /* Vank n'a pas les lettres polonaises (ą, ę, ł, ś…) : en polonais, les titres passent en Gotham
@@ -64,8 +65,10 @@ html:lang(pl) :where(h2,h3,h4,h5,.card-title) { font-weight:600; letter-spacing:
 .text-dark { color:var(--c-ink) !important; }
 /* Le contour ne se voit qu'au clavier : après un appui au doigt, il ne reste aucun cadre. */
 :focus:not(:focus-visible) { outline:0; }
-:is(a,button,summary,[role=button],[tabindex]:not([tabindex="-1"]),[type=checkbox],[type=radio],[type=range]):focus-visible { outline:2px solid var(--c-primary); outline-offset:2px; }
-:where(input,select,textarea):focus-visible { outline:2px solid var(--c-primary); outline-offset:0; }
+/* Poids voulu (0,2,0) : assez contre Bootstrap, et une feuille d'écran peut encore décaler le contour (outline-offset). */
+:is(a,button,summary,[role=button],[type=checkbox],[type=radio],[type=range]):focus-visible,
+[tabindex]:not([tabindex="-1"]):where(:focus-visible) { outline:2px solid var(--c-primary); outline-offset:2px; }
+:where([tabindex="-1"],input,select,textarea):focus-visible { outline:2px solid var(--c-primary); outline-offset:0; }
 /* Icônes de la police : au milieu de leur ligne, à la taille de leur texte (app.css les figeait à 1rem, donc décalées). */
 .bi { display:inline-flex; flex:none; width:1em; height:1em; line-height:1; vertical-align:-.125em; }
 .bi::before { display:block; vertical-align:0; }

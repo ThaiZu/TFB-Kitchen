@@ -5,8 +5,8 @@
    Rectangles arrondis seulement ; cases égales dans une rangée ; 44 px au moins sous le doigt. */
 
 /* ---- Titres et haut de page : retour, titre, action, sur une ligne ---- */
-.k-title{font:var(--title);letter-spacing:0;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
-.k-h2{font:400 20px/1.15 var(--font-display);letter-spacing:0;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
+.k-title{font:var(--title);letter-spacing:0;font-variant-ligatures:none;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
+.k-h2{font:400 20px/1.15 var(--font-display);letter-spacing:0;font-variant-ligatures:none;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
 html:lang(pl) .k-h2{font-weight:600}
 .k-head{display:flex;align-items:center;gap:12px;min-height:48px;margin:0 0 14px}
 .k-head-t{flex:1 1 auto;min-width:0;display:grid;gap:3px}
@@ -122,7 +122,7 @@ html:has(dialog.k-drawer[open]){overflow:hidden}
 .modal.k-drawer.fade .modal-dialog{transform:translateX(100%)}.modal.k-drawer.show .modal-dialog{transform:none}
 .modal.k-drawer .modal-content{height:100dvh;max-height:100dvh;border:0;border-radius:12px 0 0 12px;background:#fff}
 .modal.k-drawer .modal-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border:0}
-.modal.k-drawer :is(.modal-title,.modal-header h5){flex:1 1 auto;min-width:0;margin:0;padding-top:.14em;font:400 20px/1.15 var(--font-display);letter-spacing:0;overflow-wrap:anywhere}
+.modal.k-drawer :is(.modal-title,.modal-header h5){flex:1 1 auto;min-width:0;margin:0;padding-top:.14em;font:400 20px/1.15 var(--font-display);letter-spacing:0;font-variant-ligatures:none;overflow-wrap:anywhere}
 .modal.k-drawer .modal-body{flex:1 1 auto;min-height:0;padding:2px 16px 16px;overflow-y:auto}
 .modal.k-drawer .modal-footer{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c-line)}.modal.k-drawer .modal-footer>*{margin:0}
 .modal.k-drawer .btn-close{box-sizing:border-box;flex:none;width:44px;height:44px;margin:0;padding:0;border:1px solid var(--c-line);border-radius:10px;opacity:1;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23241F1C' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E") center/20px no-repeat}

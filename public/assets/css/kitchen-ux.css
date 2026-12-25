@@ -69,6 +69,8 @@
 }
 
 .kux-section-nav { position: sticky; top: var(--app-topbar-height, 68px); z-index: 20; display: flex; gap: 3px; background: #fff; padding: 3px; border: 1px solid var(--c-line); border-radius: 10px; }
+/* Une barre qui mène aux parties de la page est posée sur elles : elle s'en écarte. */
+.kux-section-nav:not([data-kux-tabs],.kux-tiles) { margin-bottom: 12px; }
 .kux-section-nav a { display: grid; place-items: center; text-align: center; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; border-radius: 7px; color: var(--c-muted); }
 .kux-section-nav a[aria-current="location"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [id^="fiche"], [id^="kux-section-"] { scroll-margin-block-start: 142px; }
@@ -222,7 +224,7 @@
    un statut est un mot de couleur, un choix est une tuile, un bouton prend la largeur. */
 .kux-tiles { gap: 8px; padding: 6px 0; background: var(--c-bg,#EAE4DC); border: 0; border-radius: 0; }
 .kux-tiles a, .kux-section-nav.kux-tiles[data-kux-tabs] a { min-height: 48px; background: #fff; border: 1px solid #cfc5ba; border-radius: 8px; color: var(--c-ink,#241f1c); font-weight: 400 !important; line-height: 1.15; text-decoration: none; overflow-wrap: normal; }
-.kux-tiles a[aria-current="location"], .kux-section-nav.kux-tiles[data-kux-tabs] a[aria-selected="true"] { background: #f9eef0; border-color: #8d1d2c; color: #8d1d2c; font-weight: 600 !important; }
+.kux-tiles a[aria-current="location"], .kux-section-nav.kux-tiles[data-kux-tabs] a[aria-selected="true"] { background: var(--c-primary-soft); border-color: #8d1d2c; color: #8d1d2c; font-weight: 600 !important; }
 @media (max-width: 480px) { .kux-section-nav.kux-tiles { gap: 6px; } .kux-section-nav.kux-tiles a { padding-inline: 2px; font-size: .87rem; } }
 /* Quatre mots trop longs pour une ligne : deux par deux, toujours de même taille. */
 @media (max-width: 480px) { .kux-section-nav.kux-tiles:lang(pl):has(a:nth-of-type(4)) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -257,7 +259,7 @@
 .kux-client { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px; border: 0; border-bottom: 1px solid #ded4ca; background: none; color: var(--c-ink,#241f1c); font: inherit; text-align: start; }
 .kux-client strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .kux-client span { flex: none; color: #6b645c; }
-.kux-client[aria-pressed="true"] { background: #f9eef0; border-radius: 8px; border-color: transparent; }
+.kux-client[aria-pressed="true"] { background: var(--c-primary-soft); border-radius: 8px; border-color: transparent; }
 .kux-client[aria-pressed="true"] strong { color: #8d1d2c; }
 .kux-clients p { margin: 10px 8px; color: #6b645c; }
 

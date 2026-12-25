@@ -91,6 +91,8 @@ const ORDERS=[
    // Entrée passe au premier résultat ; Échap ferme et rend le focus au bouton.
    await input.fill('lambert');await input.press('Enter');
    eq(await page.evaluate(()=>document.activeElement.getAttribute('href').split('/').pop()),'4820');
+   eq(await page.evaluate(()=>{const a=document.activeElement,s=getComputedStyle(a),o=parseFloat(s.outlineWidth)+parseFloat(s.outlineOffset),r=a.getBoundingClientRect(),b=a.closest('#orFindList').getBoundingClientRect();
+    return [a.className.split(' ')[0],s.outlineStyle,s.outlineWidth,[r.left-o-b.left,r.top-o-b.top,b.right-r.right-o,b.bottom-r.bottom-o].every(d=>d>=-.5)];}),['or-fr','solid','2px',true],'Whole focus ring on a result');
    await page.keyboard.press('Escape');
    eq(await panel.isHidden(),true);eq(await focused(),'orFind');eq(await btn.getAttribute('aria-expanded'),'false');
    eq(await page.locator('.or-ord').count(),5,'The period list is untouched');

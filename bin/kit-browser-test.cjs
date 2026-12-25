@@ -24,6 +24,11 @@ const TYPES={css:'text/css',js:'application/javascript',ttf:'font/ttf',otf:'font
    numbers:c.numbers.map(([v])=>[v,Kit.number(v),Kit.number(v,{decimals:1}),Kit.number(v,{decimals:2,signed:true})]),
    orders:c.orders.map(([v])=>[v,Kit.orderState(v)]),claims:c.claims.map(([v])=>[v,Kit.claimState(v)])}),cases);
   assert.deepEqual(got,cases,`${lang} : kit.js répond comme KitExtension`);
+  // Un nombre qu'on écrit ne porte pas de séparateur de milliers : « 1.250 » se relirait 1,25
+  await page.evaluate(()=>{window.sums=[];document.addEventListener('k-change',e=>sums.push(e.detail));document.querySelector('.k-list').before(Object.assign(Kit.stepper({value:1250,input:true,step:50}),{id:'js3'}));});
+  for(const id of ['s3','js3']){const n=page.locator(`#${id} input`);assert.equal(await n.inputValue(),'1250',`${lang} ${id}`);await page.locator(`#${id} [data-k-more]`).click();assert.equal(await n.inputValue(),'1300',`${lang} ${id}`);}
+  await page.fill('#grammes',lang==='en'?'2000.5':'2000,5');await page.locator('#q').focus();
+  assert.deepEqual(await page.evaluate(()=>sums),[1300,1300,2000.5],`${lang} : plus de mille dans un champ`);
   for(const width of [360,390,768,1180]){
    await page.setViewportSize({width,height:820});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,`${lang} ${width} : pas de débordement`);
@@ -49,6 +54,9 @@ const TYPES={css:'text/css',js:'application/javascript',ttf:'font/ttf',otf:'font
  await page.evaluate(()=>{const m=document.createElement('main');m.append(...document.body.childNodes);document.body.append(m);});const plain=await looks();assert.ok(plain.length>60);
  await page.evaluate(async()=>{for(const f of ['production-day','production-day-forms']){const l=Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/assets/css/'+f+'.css'});await new Promise(r=>{l.onload=r;document.head.append(l);});}Object.assign(document.querySelector('main').style,{maxWidth:'none',margin:0});document.querySelector('main').id='production-day';});
  assert.deepEqual(await looks(),plain,'le kit dans la Journée');
+ // … et l'action principale éteinte de la Journée est beige, dans la page comme dans ses fenêtres
+ await page.evaluate(()=>document.querySelector('main').insertAdjacentHTML('beforeend','<button class="pd-primary" id="pdOff" disabled>x</button><button class="pd-primary" id="pdAria" aria-disabled="true">x</button><div class="pd-adjust-dialog"><button id="pd-dialog-save" disabled>x</button></div>'));
+ for(const sel of ['#pdOff','#pdAria','#pd-dialog-save'])assert.deepEqual(await css(sel,'backgroundColor','color','opacity'),['rgb(228, 220, 210)','rgb(103, 91, 81)','1'],sel);
  await page.locator('#q').focus();assert.equal((await css('#q','outlineStyle'))[0],'none','la recherche garde un seul cadre');await page.goto('https://kit.test/');
  // Contour : rien après un appui, visible au clavier
  for(const sel of ['#plain','#seg button','.k-tile','.k-bar .k-ib','#row']){
@@ -85,7 +93,10 @@ const TYPES={css:'text/css',js:'application/javascript',ttf:'font/ttf',otf:'font
  await page.mouse.click(20,400);assert.equal(await d.evaluate(n=>n.open),false,'un appui à côté ferme');
  assert.equal(await page.evaluate(()=>document.activeElement.id),'open1','le focus revient');
  await page.evaluate(()=>Kit.open('d1'));await page.evaluate(()=>{window.hold=e=>e.preventDefault();document.getElementById('d1').addEventListener('k-close',hold);});
- await page.keyboard.press('Escape');await d.locator('header [data-k-close]').click();assert.equal(await d.evaluate(n=>n.open),true,'retenu pendant un envoi');
+ // Chromium finit par fermer un <dialog> dont on annule « cancel » : quatre Échap de suite, tous retenus
+ await page.evaluate(()=>{window.asked=0;document.getElementById('d1').addEventListener('k-close',()=>asked++);});
+ for(let i=0;i<4;i++)await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>asked),4,'k-close à chaque Échap');
+ await d.locator('header [data-k-close]').click();assert.equal(await d.evaluate(n=>n.open),true,'retenu pendant un envoi');
  await page.evaluate(()=>document.getElementById('d1').removeEventListener('k-close',hold));await page.keyboard.press('Escape');assert.equal(await d.evaluate(n=>n.open),false,'Échap');
  await page.setViewportSize({width:360,height:740});
  await page.evaluate(()=>Kit.open('d2'));const low=await page.locator('#d2').boundingBox();assert.deepEqual([low.x,low.width,Math.round(low.y+low.height)],[0,360,740],'tiroir du bas');await page.evaluate(()=>Kit.close('d2'));
@@ -94,6 +105,11 @@ const TYPES={css:'text/css',js:'application/javascript',ttf:'font/ttf',otf:'font
   Kit.drawer({id:'js',title:x,sub:x,body:[Kit.message('error',x,{action:{onClick(){window.back++;}}}),Kit.stepper({value:2,name:x,onChange:v=>window.stepped=v})],foot:[{label:'Fermer',close:true},{label:x,primary:true,onClick:()=>window.back++}],onClose:()=>window.gone=true});});
  const js=page.locator('#js');await js.locator('.k-msg .k-btn').click();await js.locator('.k-btn-p').click();await js.locator('[data-k-more]').click();
  assert.deepEqual(await page.evaluate(()=>[back,stepped,document.querySelectorAll('img').length,window.kitEvil??null]),[2,3,0,null]);
+ // Du texte sélectionné dans un champ et relâché à côté du tiroir ne le ferme pas
+ await page.setViewportSize({width:1180,height:820});await page.evaluate(()=>{const i=Object.assign(document.createElement('input'),{className:'k-in',id:'saisie',value:'à garder'});document.querySelector('#js .k-drawer-b').append(i);});
+ const f=await page.locator('#saisie').boundingBox();await page.mouse.move(f.x+60,f.y+20);await page.mouse.down();await page.mouse.move(40,f.y+20,{steps:4});await page.mouse.up();
+ assert.equal(await page.inputValue('#saisie'),'à garder','la saisie reste');
+ await page.mouse.move(40,400);await page.mouse.down();await page.mouse.move(f.x+60,f.y+20,{steps:4});await page.mouse.up();assert.equal(await js.evaluate(n=>n.open),true,"commencé à côté, relâché dedans : il reste ouvert");
  await js.locator('footer .k-btn').click();await js.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>gone),true,'fermé et retiré de la page');
  await page.evaluate(()=>{const n=document.createElement('div');n.id='msg';document.body.append(n);Kit.message('ok','Fait',{into:'#msg'});});assert.equal(await page.locator('#msg').textContent(),'Fait');
  await page.evaluate(()=>Kit.message('ok','',{into:'#msg'}));assert.deepEqual(await page.$eval('#msg',n=>[n.hidden,n.childElementCount]),[true,0],'un texte vide efface');

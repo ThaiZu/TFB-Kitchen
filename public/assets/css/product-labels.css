@@ -61,6 +61,7 @@
 .lp-when-text { margin: 0; color: #5f544a; font-size: .92rem; }
 .lp-when-text strong { color: #245c31; }
 .lp-send button { min-height: 56px; border: 0; border-radius: 10px; background: var(--c-primary, #8d1d2c); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+.labels-page :is(.lp-send, .lp-sendbar) button:disabled { opacity: 1; background: var(--c-off); color: var(--c-muted); }
 
 /* Recent print jobs */
 .lp-history-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 4px; }

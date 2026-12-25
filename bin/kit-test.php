@@ -14,7 +14,7 @@ $twig = static function (string $lang) use ($root): Twig\Environment {
     $t->addExtension(new KitExtension($lang, '2026-12-25'));
     return $t;
 };
-$dates = ['2026-12-21', '2026-12-21 07:35:00', '2026-12-21T07:35', '2025-03-01 23:05:09', '2026-12-31T23:30:00Z', '2026-07-01T10:00:00+0000', '2026-07-01T10:00:00.250+02:00',
+$dates = ['2026-12-21', '2026-12-21 07:35:00', '2026-12-21T07:35', '2025-03-01 23:05:09', '2026-12-31T23:30:00Z', '2026-07-01T10:00:00+0000', '2026-07-01T10:00:00.250+02:00', '2026-12-21T10:00:00+99:99',
     '', null, 'demain', '2026-02-30', '2026-13-01', '2026-12-21 25:00', '0000-00-00', '21/12/2026', 5, true];
 $numbers = [0, -0.0, 3, -3, '3.50', 1.005, 0.0004, 2.4, 1250, '1234567.125', -1250.5, '', null, 'abc', true, '3,5', 999.9996];
 
@@ -42,7 +42,7 @@ if (($argv[1] ?? '') === '--page') {
 <div class="k-tiles" style="--k-cols:3" id="tiles"><button type="button" class="k-tile" aria-pressed="true">{{ icons.svg('tag', 24) }}A</button><button type="button" class="k-tile">B</button><button type="button" class="k-tile">Un libellé plus long que les autres</button></div>
 {{ kit.search('Rechercher', {id: 'q', value: ''}) }}
 {{ kit.field('Nom', 'nom', {value: evil, help: 'Aide', error: 'Manque'}) }}{{ kit.field('Rayon', 'rayon', {options: [{value: 1, label: 'Un'}, {value: 2, label: 'Deux'}], value: '2'}) }}{{ kit.field('Jour', 'jour', {type: 'date', value: '2026-12-21'}) }}{{ kit.field('Heure', 'heure', {type: 'time'}) }}{{ kit.field('Note', 'note', {type: 'textarea'}) }}
-{{ kit.step(1, {name: 'Croissant', min: 1, max: 3, remove: true, attrs: {id: 's1'}}) }}{{ kit.step(2.5, {input: true, step: 0.5, attrs: {id: 's2'}, field: {name: 'poids', id: 'poids'}}) }}
+{{ kit.step(1, {name: 'Croissant', min: 1, max: 3, remove: true, attrs: {id: 's1'}}) }}{{ kit.step(2.5, {input: true, step: 0.5, attrs: {id: 's2'}, field: {name: 'poids', id: 'poids'}}) }}{{ kit.step(1250, {input: true, step: 50, attrs: {id: 's3'}, field: {name: 'grammes', id: 'grammes'}}) }}
 <ul class="k-list"><li><a class="k-row" id="row" href="#x"><span class="k-grow"><b>{{ long }}</b><small>{{ '2026-12-21 07:35'|date_short(true) }}</small></span>{{ kit.state('unpicked'|order_state) }}</a></li>{% for i in 1..14 %}<li class="k-row"><span class="k-grow">Ligne {{ i }}</span><span class="k-num">{{ (-i)|nombre }}</span></li>{% endfor %}</ul>
 <button type="button" class="btn btn-primary" id="plain">Bouton</button><button type="button" class="btn btn-primary" disabled id="off">Éteint</button>
 {% set bar %}{{ kit.ib('trash', 'Vider') }}{{ kit.btn('Enregistrer', {primary: true, disabled: true, attrs: {id: 'save'}}) }}{% endset %}{{ kit.bar('3 produits', {sub: 'prêts', actions: bar}) }}
@@ -71,7 +71,10 @@ $is($fr->dateTitle('2026-12-26 10:00', true), 'Samedi 26 décembre, 10:00', 'dat
 $is($fr->dateTitle('2027-01-02'), 'Samedi 2 janvier 2027', "titre d'une autre année");
 $is($fr->dateShort('2026-12-31T23:30:00Z', true), 'ven. 1er janv. 2027, 00:30', "avec un fuseau, l'heure du magasin");
 $is($fr->dateShort(new DateTimeImmutable('2026-12-21 09:00'), true), 'lun. 21 déc., 09:00', 'un objet date');
-foreach (['', null, 'demain', '2026-02-30', '2026-12-21 25:00', '0000-00-00', '21/12/2026', 5, true, []] as $v) {
+$is($fr->dateShort(new DateTimeImmutable('2026-12-21T10:00:00Z'), true), 'lun. 21 déc., 11:00', "un objet date avec son fuseau passe à l'heure du magasin");
+$is($fr->dateShort(new DateTimeImmutable('@' . gmmktime(23, 30, 0, 12, 31, 2026)), true), 'ven. 1er janv. 2027, 00:30', "un instant en secondes passe à l'heure du magasin");
+$is([$fr->dateShort('2026-12-21', true), $fr->dateTitle('2026-12-21', true)], ['lun. 21 déc.', 'Lundi 21 décembre'], "sans heure dans la donnée, on n'invente pas minuit");
+foreach (['', null, 'demain', '2026-02-30', '2026-12-21 25:00', '2026-12-21T10:00:00+99:99', '0000-00-00', '21/12/2026', 5, true, []] as $v) {
     $is([$fr->dateShort($v), $fr->dateTitle($v, true)], ['', ''], 'date illisible : ' . json_encode($v));
 }
 $is((new KitExtension('pl', '2026-12-25'))->dateTitle('2026-12-26 10:00', true), 'Sobota, 26 grudnia, 10:00', 'polonais');
@@ -87,6 +90,9 @@ $is($fr->number(1250.5), "1\u{A0}250,5", 'milliers');
 $is($fr->number(1.005, 2), '1,01', 'arrondi au plus près');
 $is((new KitExtension('en', '2026-12-25'))->number(1250.5), '1,250.5', 'anglais');
 foreach (['', null, 'abc', true, []] as $v) $is($fr->number($v), '', 'pas un nombre : ' . json_encode($v));
+foreach (['fr' => '1250,5', 'nl' => '1250,5', 'en' => '1250.5', 'it' => '1250,5', 'pl' => '1250,5'] as $lang => $want) {
+    $is([(new KitExtension($lang, '2026-12-25'))->typed(1250.5), (new KitExtension($lang, '2026-12-25'))->typed(-3)], [$want, '-3'], "un nombre à écrire n'a pas de séparateur de milliers : $lang");
+}
 
 /* États, langues, macros */
 $render = static fn(string $src, array $data = [], string $lang = 'fr') => trim($twig($lang)->createTemplate('{% import "components/kit.twig" as kit %}' . $src)->render($data + ['ROOT' => '/kitchen']));
@@ -132,16 +138,39 @@ foreach ($files as $file) {
 }
 $is($themed, [], 'aucune icône absente de la police');
 
-/* Une seule taille de titre, une seule teinte de choix : dans le thème et le kit, nulle part ailleurs */
+/* Une seule taille de titre, dans le thème et le kit : ni dans une feuille d'écran, ni dans le <style> d'un gabarit */
+$styles = [];
+foreach (glob("$root/public/assets/css/*.css") as $css) if (!in_array(basename($css), ['bootstrap.css', 'app.css', 'atelier-theme.css', 'kit.css'], true)) $styles[substr($css, strlen($root) + 1)] = file_get_contents($css);
+foreach ($files as $file) if (str_ends_with($file, '.twig')) {
+    preg_match_all('~<style[^>]*>(.*?)</style>~s', file_get_contents($file), $m);
+    if ($m[1]) $styles[substr($file, strlen($root) + 1)] = implode("\n", $m[1]);
+}
+$is(count(array_filter(array_keys($styles), fn($f) => str_ends_with($f, '.twig'))) > 5, true, 'styles des gabarits lus');
 $sizes = [];
-foreach (glob("$root/public/assets/css/*.css") as $css) {
-    if (in_array(basename($css), ['bootstrap.css', 'app.css', 'atelier-theme.css', 'kit.css'], true)) continue;
-    preg_match_all('/[^{}]*\bh1\b[^{}]*\{[^}]*font(?:-size|-weight)?:[^}]*\}/', file_get_contents($css), $m);
-    foreach ($m[0] as $rule) if (!str_contains($rule, 'font:var(--title)')) $sizes[] = basename($css) . ' ' . trim($rule);
+foreach ($styles as $file => $css) {
+    preg_match_all('/[^{}]*\bh1\b[^{}]*\{[^}]*font(?:-size|-weight)?:[^}]*\}/', $css, $m);
+    foreach ($m[0] as $rule) if (!str_contains($rule, 'font:var(--title)')) $sizes[] = "$file " . trim($rule);
 }
 $is($sizes, [], 'aucune feuille ne redonne une taille au titre');
-$shell = file_get_contents("$root/public/sw.js");
-foreach (['css/atelier-theme.css', 'css/kitchen-ux.css', 'css/kit.css', 'js/kit.js'] as $file) $is(str_contains($shell, "'assets/$file'"), true, "$file dans la coque");
+
+/* Vank soude « tt », « fi » et « ct » dès que l'espacement est nul, et « font: » efface le réglage posé plus haut */
+$glued = [];
+foreach ($styles + ['atelier-theme.css' => file_get_contents("$root/public/assets/css/atelier-theme.css"), 'kit.css' => file_get_contents("$root/public/assets/css/kit.css")] as $file => $css) {
+    preg_match_all('/[^{}]*\{[^}]*font:\s*(?:var\(--title\)|[^;}]*var\(--font-display\))[^}]*\}/', $css, $m);
+    foreach ($m[0] as $rule) if (!preg_match('/font:.*font-variant-ligatures:\s*none/s', $rule)) $glued[] = "$file " . trim($rule);
+}
+$is($glued, [], 'aucun titre en Vank aux lettres soudées');
+
+/* La page demande ces fichiers avec leur empreinte : une copie sans numéro dans la coque ne servirait jamais */
+preg_match('/const SHELL = \[(.*?)\];/s', file_get_contents("$root/public/sw.js"), $m);
+preg_match_all("/'([^']+)'/", $m[1], $shell);
+$base = file_get_contents("$root/src/app/Views/layouts/base.twig");
+preg_match_all("/asset\('([^']+)'\)/", $base, $a);
+preg_match_all('~/assets/([^"?]+)\?v=~', $base, $b);
+$stamped = array_map(fn($f) => "assets/$f", [...$a[1], ...$b[1]]);
+$is(in_array('assets/css/kit.css', $stamped, true) && in_array('assets/css/atelier-theme.css', $stamped, true) && count($shell[1]) > 5, true, 'coque et adresses lues');
+$is(array_values(array_intersect($shell[1], $stamped)), [], 'aucun fichier à empreinte dans la coque');
+foreach ($shell[1] as $file) $is(is_file("$root/public/$file"), true, "$file de la coque existe");
 
 echo $bad ? "kit-test : $bad échec(s) sur $n\n" : "kit-test : $n contrôles\n";
 exit($bad ? 1 : 0);

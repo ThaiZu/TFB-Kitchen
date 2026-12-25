@@ -155,6 +155,11 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('.or-dt.is-on').getAttribute('data-d'),'2026-12-23');checks++;
    await page.screenshot({path:path.join(dir,`orders-${width}.png`)});
 
+   // Au clavier, le contour d'un jour se voit des quatre côtés : la bande défile et couperait ce qui dépasse.
+   await page.locator('#orDaybar .or-dt').nth(1).focus();await page.keyboard.press('Shift+Tab');
+   assert.deepEqual(await page.evaluate(()=>{const a=document.activeElement,s=getComputedStyle(a),o=parseFloat(s.outlineWidth)+parseFloat(s.outlineOffset),r=a.getBoundingClientRect(),b=a.closest('.or-daybar-in').getBoundingClientRect();
+    return [a.className.split(' ')[0],s.outlineStyle,s.outlineWidth,[r.left-o-b.left,r.top-o-b.top,b.right-r.right-o,b.bottom-r.bottom-o].every(d=>d>=-.5)];}),['or-dt','solid','2px',true],'Whole focus ring on a day');checks++;
+
    // Changer une date recharge la période et garde les filtres.
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat [data-all="0"]').click();

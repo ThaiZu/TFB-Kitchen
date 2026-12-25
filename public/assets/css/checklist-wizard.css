@@ -1,4 +1,4 @@
-#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font-size:1.3rem;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#checklist-wizard.cw-active .tk-list{width:100%;max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}.cw-active .tk-head{flex-wrap:wrap}}
+#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font:var(--title);letter-spacing:0;font-variant-ligatures:none;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#checklist-wizard.cw-active .tk-list{width:100%;max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}.cw-active .tk-head{flex-wrap:wrap}}
 
 .cw-active .tk-title{overflow-wrap:anywhere}
 
@@ -20,9 +20,7 @@
 
 /* The current task and the step that waits for an answer show where the focus is. */
 .cw-active .tk-item:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px}
-/* !important: Bootstrap's reboot drops the outline of [tabindex="-1"] after a tap,
-   and the step that waits for an answer must stay visible after a tap too. */
-#checklist-wizard .cw-step:focus-visible{outline:2px solid var(--c-primary)!important;outline-offset:4px;border-radius:10px}
+#checklist-wizard .cw-step:focus-visible{outline:2px solid var(--c-primary);outline-offset:4px;border-radius:10px}
 
 /* Task evidence is available immediately inside the wizard card. */
 .cw-task-form { margin-top:0; }

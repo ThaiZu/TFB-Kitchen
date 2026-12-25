@@ -78,7 +78,7 @@
 {%- set name = o.name|default('') ? ' : ' ~ o.name -%}
 {%- set trash = o.remove|default(false) and value <= o.min|default(0) -%}
 <div class="k-step" data-k-step data-min="{{ o.min|default(0) }}" data-max="{{ o.max|default('') }}" data-step="{{ o.step|default(1) }}" data-name="{{ o.name|default('') }}"{% if o.remove|default(false) %} data-remove{% endif %}{% if o.disabled|default(false) %} data-disabled{% endif %}{{ _self.attrs(o.attrs|default({})) }}><button type="button" data-k-less aria-label="{{ kit_text(trash ? 'remove' : 'less') ~ name }}"{% if o.disabled|default(false) or (value <= o.min|default(0) and not trash) %} disabled{% endif %}>{{ _self.icon(trash ? 'trash' : 'minus', 20) }}</button>
-{%- if o.input|default(false) %}<input type="text" inputmode="decimal" autocomplete="off" value="{{ value|nombre }}"{% if o.name|default('') %} aria-label="{{ o.name }}"{% endif %}{% if o.disabled|default(false) %} disabled{% endif %}{{ _self.attrs(o.field|default({})) }}>
+{%- if o.input|default(false) %}<input type="text" inputmode="decimal" autocomplete="off" value="{{ value|nombre_champ }}"{% if o.name|default('') %} aria-label="{{ o.name }}"{% endif %}{% if o.disabled|default(false) %} disabled{% endif %}{{ _self.attrs(o.field|default({})) }}>
 {%- else %}<output data-value="{{ value }}"{{ _self.attrs(o.field|default({})) }}>{{ value|nombre }}</output>{% endif -%}
 <button type="button" data-k-more aria-label="{{ kit_text('more') ~ name }}"{% if o.disabled|default(false) or (o.max|default('') is not same as('') and value >= o.max) %} disabled{% endif %}>{{ _self.icon('plus', 20) }}</button></div>
 {% endmacro %}
