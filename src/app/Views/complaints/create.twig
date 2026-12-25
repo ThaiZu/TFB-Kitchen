@@ -213,6 +213,7 @@
     /* Rien n'est choisi d'avance : tant que le motif manque, la liste reste grise. */
     #complaint_reason_code:has(option[value=""]:checked) { color: var(--c-muted); }
     #complaint_reason_code[aria-invalid="true"] { border-color: var(--c-primary); }
+    #complaintSearch:placeholder-shown { text-overflow: ellipsis; }
     #complaint_reason_code option { color: var(--c-ink); }
     .cp-cancel:hover { color: var(--c-ink, #241f1c); background: var(--c-bg-2, #F4EFE8); }
 </style>
