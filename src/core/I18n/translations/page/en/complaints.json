@@ -30,7 +30,6 @@
   "invalid_quantity_message": "The entered quantity is out of the allowed range.",
   "camera_access_error": "Camera access is unavailable",
   "scan_code": "Scan the code",
-  "scan_code_hint": "Barcode or QR on the label: the order and product fill in by themselves",
   "scan_again": "Scan another code",
   "scan_frame_hint": "Place the barcode or QR code inside the frame",
   "scan_reading": "Code read: {code}. Looking up the product…",

@@ -1,11 +1,4 @@
 {
-  "nav_inventory": "État des produits",
-  "inventory_subtitle": "Comptez les produits et confirmez le stock physique.",
-  "receive_plan": "Réceptionner la production",
-  "receive_plan_hint": "Les quantités correspondent au solde du plan enregistré : prévu moins déjà réceptionné. Ajustez-les à la production réelle ; zéro ignore la ligne.",
-  "select_receipt": "Réceptionner",
-  "to_receive": "À réceptionner",
-  "receive_selected": "Réceptionner la sélection",
   "reload": "Actualiser les données",
   "result": "Résultat",
   "selected_count": "Produits sélectionnés",

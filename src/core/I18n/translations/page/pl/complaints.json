@@ -30,7 +30,6 @@
   "invalid_quantity_message": "Podana ilość jest poza dozwolonym zakresem.",
   "camera_access_error": "Brak dostępu do kamery",
   "scan_code": "Zeskanuj kod",
-  "scan_code_hint": "Kod kreskowy lub QR z etykiety: zamówienie i produkt uzupełnią się same",
   "scan_again": "Zeskanuj inny kod",
   "scan_frame_hint": "Umieść kod kreskowy lub QR w ramce",
   "scan_reading": "Odczytano kod: {code}. Wyszukiwanie produktu…",

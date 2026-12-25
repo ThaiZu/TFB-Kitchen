@@ -3,7 +3,7 @@
   "subtitle": "Ajoutez temporairement des produits au stock afin de maintenir les ventes sans interruption.",
   "back_to_plan": "Production du jour",
   "unavailable": "Impossible de charger les stocks des produits. Réessayez.",
-  "shift_required": "Démarrez votre poste pour ajouter du stock manuellement.",
+  "shift_required": "Commencez votre service pour ajouter du stock manuellement.",
   "product": "Produit",
   "product_search": "Saisissez au moins 2 lettres du produit",
   "product_search_hint": "Saisissez au moins 2 lettres pour chercher un produit.",

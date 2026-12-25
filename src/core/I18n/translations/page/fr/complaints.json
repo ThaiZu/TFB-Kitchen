@@ -30,7 +30,6 @@
   "invalid_quantity_message": "La quantité saisie est hors de la plage autorisée.",
   "camera_access_error": "Accès à la caméra indisponible",
   "scan_code": "Scanner le code",
-  "scan_code_hint": "Code-barres ou QR de l'étiquette : la commande et le produit se remplissent seuls",
   "scan_again": "Scanner un autre code",
   "scan_frame_hint": "Placez le code-barres ou le QR dans le cadre",
   "scan_reading": "Code lu : {code}. Recherche du produit…",

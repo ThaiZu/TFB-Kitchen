@@ -30,7 +30,6 @@
   "invalid_quantity_message": "La quantità è fuori dall'intervallo consentito.",
   "camera_access_error": "Accesso alla fotocamera non disponibile",
   "scan_code": "Scansiona il codice",
-  "scan_code_hint": "Codice a barre o QR dell'etichetta: ordine e prodotto si compilano da soli",
   "scan_again": "Scansiona un altro codice",
   "scan_frame_hint": "Inquadra il codice a barre o il QR nella cornice",
   "scan_reading": "Codice letto: {code}. Ricerca del prodotto…",

@@ -3,7 +3,7 @@
 "scanner": "Scanner",
 "manual": "Manuel",
 "unavailable": "Impossible de charger la liste des matières premières.",
-"shift_required": "Démarrez votre poste pour effectuer l’inventaire.",
+"shift_required": "Commencez votre service pour effectuer l’inventaire.",
 "barcode": "Code de l’emballage",
 "add_code": "Ajouter le code",
 "scanner_warning": "Remplace le stock par ce scan.",
