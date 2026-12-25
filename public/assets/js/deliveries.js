@@ -6,7 +6,8 @@
     const tabs = document.querySelector('.dl-tabs');
     const overview = document.getElementById('kux-section-pallets');
     const t = picker ? JSON.parse(picker.closest('[data-pallet-text]')?.dataset.palletText || '{}') : {};
-    const number = n => Number(n).toLocaleString(document.documentElement.lang || undefined, {maximumFractionDigits: 0});
+    const entry = Boolean(document.querySelector('.dl-entry'));
+    const number = (n, signed = false) => Kit.number(n, {decimals: 0, signed});
     const scanError = document.getElementById('dlPalletError');
     let selected = 'all';
     let pallets = [];
@@ -14,7 +15,7 @@
     const palletOf = row => row.dataset.pallet || 'unassigned';
     const received = row => {
         const input = row.querySelector('input');
-        return Number(input ? input.value : row.querySelector('.dl-received')?.textContent.replace(/\D/g, '') || 0);
+        return Number(input ? input.value : row.querySelector('.dl-received')?.dataset.value || 0);
     };
     const present = () => rows.filter(row => row.isConnected);
     const categoryOf = row => row.closest('.dl-group')?.querySelector('.dl-group-title')?.textContent.trim() || t.uncategorized;
@@ -28,9 +29,7 @@
         }
         for (const button of picker.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.value === selected));
         const total = present().length;
-        hint.textContent = selected === 'all'
-            ? (t.whole || '')
-            : `${t.shown.replace('{shown}', number(shown.length)).replace('{total}', number(total))}${t.whole ? ' ' + t.whole : ''}`;
+        hint.textContent = selected === 'all' ? '' : t.shown.replace('{shown}', number(shown.length)).replace('{total}', number(total));
     }
 
     function choosePallet(value) {
@@ -61,8 +60,8 @@
             const name = document.createElement('strong');
             name.textContent = id === 'all' ? t.all : labels.get(id);
             button.append(name);
-            // Under each pallet: only the product categories it holds.
-            if (id !== 'all') {
+            // Under each pallet of a received delivery: only the product categories it holds.
+            if (id !== 'all' && !entry) {
                 const categories = [...new Set(present().filter(row => palletOf(row) === id).map(categoryOf))];
                 const list = document.createElement('small');
                 list.textContent = categories.join(', ');
@@ -86,23 +85,32 @@
         if (!overview || !pallets.length) return;
         const all = present();
         const cell = (tag, text, className) => { const node = document.createElement(tag); node.textContent = text; if (className) node.className = className; return node; };
-        const totals = document.createElement('div');
-        totals.className = 'dl-ov-totals';
-        const differing = all.filter(row => received(row) !== Number(row.dataset.ordered)).length;
-        for (const [value, label] of [[pallets.filter(id => id !== 'unassigned').length, t.pallets], [all.length, t.products], [all.reduce((sum, row) => sum + Number(row.dataset.ordered), 0), t.ordered_packs], [differing, t.differing]]) {
-            const tile = document.createElement('div');
-            tile.append(cell('strong', number(value)), cell('span', label));
-            totals.append(tile);
-        }
+        const headings = first => {
+            const row = document.createElement('tr');
+            row.append(cell('th', first), cell('th', t.ordered), cell('th', t.received), cell('th', t.difference));
+            for (const th of row.children) th.scope = 'col';
+            const thead = document.createElement('thead');
+            thead.append(row);
+            return thead;
+        };
+        const line = row => {
+            const tr = document.createElement('tr');
+            const name = document.createElement('th');
+            name.scope = 'row';
+            name.append(cell('strong', row.querySelector('.dl-product strong').textContent), cell('small', row.querySelector('.dl-product small').textContent));
+            const got = received(row), diff = got - Number(row.dataset.ordered);
+            tr.append(name, cell('td', number(row.dataset.ordered)), cell('td', number(got)), cell('td', number(diff, true), diff ? 'is-different' : 'is-equal'));
+            return tr;
+        };
         const cards = pallets.map(id => {
             const lines = all.filter(row => palletOf(row) === id);
             const card = document.createElement('section');
-            card.className = 'dl-ov-pallet';
+            card.className = entry ? 'k-list dl-ov-pallet' : 'dl-ov-pallet';
             card.setAttribute('aria-labelledby', `dlOv-${id}`);
             const head = document.createElement('header');
-            const title = cell('h2', picker.querySelector(`[data-value="${CSS.escape(id)}"] strong`).textContent);
+            const title = cell('h2', picker.querySelector(`[data-value="${CSS.escape(id)}"] strong`).textContent, 'k-h2');
             title.id = `dlOv-${id}`;
-            const open = cell('button', t.open, 'dl-button');
+            const open = cell('button', t.open, 'k-btn');
             open.type = 'button';
             open.addEventListener('click', () => {
                 choosePallet(id);
@@ -126,29 +134,42 @@
                 if (!groups.has(category)) groups.set(category, []);
                 groups.get(category).push(row);
             }
+            if (entry) {
+                // Reception under way: one table, the columns named once on the first category line.
+                const table = document.createElement('table');
+                table.append(cell('caption', title.textContent, 'visually-hidden'));
+                [...groups].forEach(([category, items], index) => {
+                    const body = document.createElement('tbody');
+                    if (index) {
+                        const row = document.createElement('tr'), th = cell('th', category, 'dl-group-title');
+                        th.colSpan = 4;
+                        row.append(th);
+                        body.append(row);
+                    } else table.append(headings(category));
+                    body.append(...items.map(line));
+                    table.append(body);
+                });
+                card.append(table);
+                return card;
+            }
             for (const [category, items] of groups) {
                 card.append(cell('h3', category, 'dl-group-title'));
-                const table = document.createElement('table');
-                const headRow = document.createElement('tr');
-                headRow.append(cell('th', t.product_col), cell('th', t.ordered), cell('th', t.received), cell('th', t.difference));
-                for (const th of headRow.children) th.scope = 'col';
-                table.append(cell('caption', category, 'visually-hidden'));
-                const thead = document.createElement('thead'); thead.append(headRow);
-                const tbody = document.createElement('tbody');
-                for (const row of items) {
-                    const tr = document.createElement('tr');
-                    const name = document.createElement('th');
-                    name.scope = 'row';
-                    name.append(cell('strong', row.querySelector('.dl-product strong').textContent), cell('small', row.querySelector('.dl-product small').textContent));
-                    const got = received(row), diff = got - Number(row.dataset.ordered);
-                    tr.append(name, cell('td', number(row.dataset.ordered)), cell('td', number(got)), cell('td', `${diff > 0 ? '+' : ''}${number(diff)}`, diff ? 'is-different' : 'is-equal'));
-                    tbody.append(tr);
-                }
-                table.append(thead, tbody);
+                const table = document.createElement('table'), body = document.createElement('tbody');
+                table.append(cell('caption', category, 'visually-hidden'), headings(t.product_col), body);
+                body.append(...items.map(line));
                 card.append(table);
             }
             return card;
         });
+        if (entry) { overview.replaceChildren(...cards); return; }
+        const totals = document.createElement('div');
+        totals.className = 'dl-ov-totals';
+        const differing = all.filter(row => received(row) !== Number(row.dataset.ordered)).length;
+        for (const [value, label] of [[pallets.filter(id => id !== 'unassigned').length, t.pallets], [all.length, t.products], [all.reduce((sum, row) => sum + Number(row.dataset.ordered), 0), t.ordered_packs], [differing, t.differing]]) {
+            const tile = document.createElement('div');
+            tile.append(cell('strong', number(value)), cell('span', label));
+            totals.append(tile);
+        }
         overview.replaceChildren(totals, ...cards);
     }
 
@@ -231,62 +252,148 @@
             if (event.target.closest('.dl-line[hidden]')) choosePallet('all');
         }, true);
     }
-    const dataNode=document.getElementById('dlData');
+    const dataNode = document.getElementById('dlData');
     if (!dataNode) return;
-    const {root,order,messages:m}=JSON.parse(dataNode.textContent);
-    const form=document.getElementById('dlForm'), fieldset=form.querySelector('fieldset'), save=document.getElementById('dlSave');
+    const {root, order, messages: m} = JSON.parse(dataNode.textContent);
+    const byId = id => document.getElementById(id);
+    const form = byId('dlForm'), fieldset = form.querySelector('fieldset'), save = byId('dlSave');
     if (!save) return;
-    const notice=document.getElementById('dlNotice'), check=document.getElementById('dlCheck'), dialog=document.getElementById('dlConfirm'), issues=document.getElementById('dlIssues'), confirmText=document.getElementById('dlConfirmText'), confirmSave=document.getElementById('dlConfirmSave');
-    const format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
-    let pending=null, busy=false, confirmedExclusion=false, uncertain=false, dirty=false;
-    const show=(text,success=false)=>{notice.hidden=false;notice.textContent=text;notice.classList.toggle('is-success',success);notice.scrollIntoView({block:'nearest'});};
-    function summary(){let packs=0,different=0;rows.forEach(row=>{const qty=Number(row.querySelector('input').value),diff=qty-Number(row.dataset.ordered);packs+=Number.isFinite(qty)?qty:0;if(diff!==0)different++;const output=row.querySelector('output');output.textContent=`${diff>0?'+':''}${format(diff)}`;output.classList.toggle('is-different',diff!==0);});document.getElementById('dlSummary').textContent=`${format(packs)} ${m.packs} · ${different} ${m.differing_lines}`;return {packs,different};}
-    rows.forEach(row=>{const input=row.querySelector('input');input.addEventListener('input',()=>{dirty=true;summary();});row.querySelectorAll('[data-step]').forEach(button=>button.addEventListener('click',()=>{input.value=String(Math.round(Math.max(0,Math.min(99999999,Number(input.value||0)+Number(button.dataset.step)))));input.dispatchEvent(new Event('input',{bubbles:true}));}));});
+    const check = byId('dlCheck'), dialog = byId('dlConfirm'), title = byId('dlConfirmTitle'), issues = byId('dlIssues'), confirmText = byId('dlConfirmText'), confirmSave = byId('dlConfirmSave');
+    const date = byId('dlDate'), time = byId('dlTime');
+    let pending = null, busy = false, confirmedExclusion = false, uncertain = false, dirty = false;
+
+    const count = (n, name) => m[name + (n === 1 ? '_one' : '_many')].replace('{n}', number(n));
+    const node = (tag, className, text = '') => { const made = document.createElement(tag); if (className) made.className = className; made.textContent = text; return made; };
+    const show = (text, kind = 'error') => { Kit.message(kind, text, {into: '#dlNotice'}); byId('dlNotice').scrollIntoView({block: 'nearest'}); };
+    // The date and time stand in the page head, outside the fieldset.
+    const lock = locked => { fieldset.disabled = locked; date.disabled = locked; time.disabled = locked; };
+
+    function summary() {
+        let packs = 0;
+        const different = [];
+        for (const row of rows) {
+            const quantity = Number(row.querySelector('input').value), diff = quantity - Number(row.dataset.ordered);
+            packs += Number.isFinite(quantity) ? quantity : 0;
+            if (diff) different.push(row);
+            const output = row.querySelector('output');
+            output.textContent = number(diff, true);
+            output.classList.toggle('is-different', diff !== 0);
+        }
+        byId('dlSummary').textContent = count(packs, 'packs') + (different.length ? ', ' + count(different.length, 'diff') : '');
+        return {packs, different};
+    }
+    for (const row of rows) {
+        const input = row.querySelector('input');
+        input.addEventListener('input', () => { dirty = true; summary(); });
+        for (const button of row.querySelectorAll('[data-step]')) button.addEventListener('click', () => {
+            input.value = String(Math.round(Math.max(0, Math.min(99999999, Number(input.value || 0) + Number(button.dataset.step)))));
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+    }
     summary();
-    for(const id of ['dlDate','dlTime']) document.getElementById(id).addEventListener('input',()=>{dirty=true;});
-    form.addEventListener('submit',event=>{event.preventDefault();if(busy||uncertain||!form.reportValidity())return;const quantities=Object.fromEntries(rows.map(row=>[row.dataset.key,row.querySelector('input').value]));pending={shipment_revision:order.shipment_revision,delivered_on:document.getElementById('dlDate').value+'T'+document.getElementById('dlTime').value,quantities};confirmedExclusion=false;issues.replaceChildren();const total=summary();confirmText.textContent=`${m.confirm_hint} ${format(total.packs)} ${m.packs}; ${total.different} ${m.differing_lines}.`;confirmSave.textContent=m.confirm_receipt;dialog.showModal();});
-    document.getElementById('dlCancel').addEventListener('click',()=>dialog.close());
-    function lockForCheck(text){uncertain=true;fieldset.disabled=true;check.hidden=false;show(text);}
-    function showReceipt(excluded){
-        const excludedIndexes=new Set(excluded.map(line=>line.line_index));
-        rows.forEach((row,index)=>{
+    for (const field of [date, time]) field.addEventListener('input', () => { dirty = true; });
+
+    // The window names each product that differs, or says that everything is there.
+    function review({packs, different}) {
+        title.textContent = m.confirm_title.replace('{packs}', count(packs, 'packs'));
+        issues.replaceChildren(...different.map(row => {
+            const quantity = Number(row.querySelector('input').value), ordered = Number(row.dataset.ordered), item = node('li', 'k-row');
+            item.append(node('b', 'k-grow', row.querySelector('.dl-product strong').textContent),
+                node('span', 'k-num k-grey', m.of_ordered.replace('{n}', number(quantity)).replace('{total}', number(ordered))),
+                node('span', 'k-num dl-gap', number(quantity - ordered, true)));
+            return item;
+        }));
+        if (!different.length) {
+            const item = node('li', 'k-row dl-complete');
+            item.append(Kit.icon('check', 20), node('span', '', m.all_complete));
+            issues.append(item);
+        }
+        confirmText.textContent = m.confirm_hint;
+        confirmSave.textContent = m.confirm_receipt;
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (busy || uncertain || !form.reportValidity()) return;
+        const quantities = Object.fromEntries(rows.map(row => [row.dataset.key, row.querySelector('input').value]));
+        pending = {shipment_revision: order.shipment_revision, delivered_on: date.value + 'T' + time.value, quantities};
+        confirmedExclusion = false;
+        review(summary());
+        Kit.open(dialog);
+    });
+    function lockForCheck(text) { uncertain = true; lock(true); check.hidden = false; show(text); }
+    function showReceipt(excluded) {
+        const excludedIndexes = new Set(excluded.map(line => line.line_index));
+        rows.forEach((row, index) => {
             // Lines may be grouped by category: match the API position, not the screen order.
-            if(excludedIndexes.has(row.dataset.index===undefined?index:Number(row.dataset.index))){row.remove();return;}
-            const input=row.querySelector('input'),label=row.querySelector('.dl-count .dl-quantity-label');
-            const value=document.createElement('strong');value.className='dl-received';value.textContent=format(input.value);
-            row.querySelector('.dl-stepper').replaceWith(value);
-            const caption=document.createElement('span');caption.className=label.className;caption.textContent=m.received;label.replaceWith(caption);
+            if (excludedIndexes.has(row.dataset.index === undefined ? index : Number(row.dataset.index))) { row.remove(); return; }
+            const quantity = row.querySelector('input').value, value = node('strong', 'dl-received', number(quantity));
+            value.dataset.value = quantity;
+            row.querySelector('.k-step').replaceWith(value);
         });
         if (excludedIndexes.size && picker) refreshPallets();
-        const date=document.createElement('div');date.className='dl-date';
-        const label=document.createElement('span');label.textContent=m.actual_delivery_date;
-        const value=document.createElement('strong');const [day,time]=pending.delivered_on.split('T');value.textContent=day.split('-').reverse().join('.')+' '+time;
-        date.append(label,value);document.getElementById('dlDateFields').replaceWith(date);
-        const status=document.querySelector('.dl-status');status.className='dl-status dl-status--delivered';status.querySelector('i').className='bi bi-check2';status.querySelector('[data-status-text]').textContent=m.status_DELIVERED;
-        document.querySelector('.dl-actions').remove();dialog.remove();
+        const when = byId('dlDateFields');
+        when.querySelectorAll('input').forEach(input => input.remove());
+        when.classList.add('is-done');
+        when.append(node('strong', '', Kit.dateShort(pending.delivered_on, {time: true})));
+        const state = document.querySelector('.dl-head .k-state');
+        state.className = 'k-state is-ok';
+        state.textContent = m.status_DELIVERED;
+        document.querySelector('.dl-actions').remove();
+        dialog.remove();
     }
-    async function receive(){
-        if(busy||!pending)return;busy=true;confirmSave.disabled=true;dialog.close();fieldset.disabled=true;show(m.saving);
-        const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),45000);
-        try{
-            const response=await fetch(`${root}/ajax/deliveries/${order.id}/receive`,{method:'POST',credentials:'same-origin',signal:abort.signal,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({...pending,confirm_exclude_unmapped_products:confirmedExclusion})});
-            const result=await response.json();
-            if(response.ok&&result.success===true&&result.data?.success_insert_delivery===true){
-                const costOk=result.data.success_recalculate_costs===true, excluded=result.data.excluded_unmapped_products||[];
-                showReceipt(excluded);show((costOk?m.saved:m.saved_cost_warning)+(excluded.length?` ${m.excluded_notice} ${excluded.length}.`:''),costOk);check.textContent=m.back_to_deliveries;check.href=root+'/deliveries';check.hidden=false;pending=null;dirty=false;return;
+    async function receive() {
+        if (busy || !pending) return;
+        busy = true;
+        confirmSave.disabled = true;
+        Kit.close(dialog, true);
+        lock(true);
+        show(m.saving, 'info');
+        const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 45000);
+        try {
+            const response = await fetch(`${root}/ajax/deliveries/${order.id}/receive`, {method: 'POST', credentials: 'same-origin', signal: abort.signal, headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, body: JSON.stringify({...pending, confirm_exclude_unmapped_products: confirmedExclusion})});
+            const result = await response.json();
+            if (response.ok && result.success === true && result.data?.success_insert_delivery === true) {
+                const costOk = result.data.success_recalculate_costs === true, excluded = result.data.excluded_unmapped_products || [];
+                showReceipt(excluded);
+                show((costOk ? m.saved : m.saved_cost_warning) + (excluded.length ? ` ${m.excluded_notice} ${number(excluded.length)}.` : ''), costOk ? 'ok' : 'warn');
+                check.textContent = m.back_to_deliveries;
+                check.href = root + '/deliveries';
+                check.hidden = false;
+                pending = null;
+                dirty = false;
+                return;
             }
-            const reason=result.reason||'', unmapped=result.errors?.unmapped_products;
-            if(response.ok||response.status>=500||!response.status){lockForCheck(m.unknown_result);return;}
-            if(reason==='DELIVERY_CATALOG_MAPPING_MISMATCH'&&Array.isArray(unmapped)&&unmapped.length&&!confirmedExclusion){
-                fieldset.disabled=false;issues.replaceChildren();unmapped.forEach(line=>{const li=document.createElement('li');li.textContent=String(line.material_name||line.name||line.supplier_sku||m.unmapped_line);issues.append(li);});confirmText.textContent=m.exclude_hint;confirmSave.textContent=m.confirm_exclusion;confirmedExclusion=true;dialog.showModal();return;
+            const reason = result.reason || '', unmapped = result.errors?.unmapped_products;
+            if (response.ok || response.status >= 500 || !response.status) { lockForCheck(m.unknown_result); return; }
+            if (reason === 'DELIVERY_CATALOG_MAPPING_MISMATCH' && Array.isArray(unmapped) && unmapped.length && !confirmedExclusion) {
+                lock(false);
+                show('');
+                title.textContent = m.exclude_title;
+                issues.replaceChildren(...unmapped.map(line => {
+                    const item = node('li', 'k-row');
+                    item.append(node('b', 'k-grow', String(line.material_name || line.name || line.supplier_sku || m.product_col)));
+                    return item;
+                }));
+                confirmText.textContent = m.exclude_hint;
+                confirmSave.textContent = m.confirm_exclusion;
+                confirmedExclusion = true;
+                Kit.open(dialog);
+                return;
             }
-            if(['ORDER_ALREADY_DELIVERED','DELIVERY_ORDER_CLOSED'].includes(reason)){uncertain=true;dirty=false;window.location.replace(`${root}/deliveries/${order.id}`);return;}
-            if(reason==='DELIVERY_SHIPMENT_UPDATED'){lockForCheck(m.shipment_updated);return;}
-            if(reason.startsWith('KITCHEN_SHIFT_')){fieldset.disabled=true;show(m.shift_required);check.hidden=false;window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));return;}
-            fieldset.disabled=false;show(reason==='INVALID_DELIVERY_DATE'?m.invalid_date:reason==='DELIVERY_NO_MAPPED_ITEMS'?m.no_mapped_items:m.save_failed);
-        }catch(error){lockForCheck(m.unknown_result);}
-        finally{clearTimeout(timer);busy=false;confirmSave.disabled=false;}
+            if (['ORDER_ALREADY_DELIVERED', 'DELIVERY_ORDER_CLOSED'].includes(reason)) { uncertain = true; dirty = false; window.location.replace(`${root}/deliveries/${order.id}`); return; }
+            if (reason === 'DELIVERY_SHIPMENT_UPDATED') { lockForCheck(m.shipment_updated); return; }
+            if (reason.startsWith('KITCHEN_SHIFT_')) { lock(true); show(m.shift_required, 'warn'); check.hidden = false; window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired')); return; }
+            lock(false);
+            show(reason === 'INVALID_DELIVERY_DATE' ? m.invalid_date : reason === 'DELIVERY_NO_MAPPED_ITEMS' ? m.no_mapped_items : m.save_failed);
+        } catch (error) {
+            lockForCheck(m.unknown_result);
+        } finally {
+            clearTimeout(timer);
+            busy = false;
+            confirmSave.disabled = false;
+        }
     }
-    confirmSave.addEventListener('click',receive);
-    window.addEventListener('beforeunload',event=>{if(busy||(dirty&&!uncertain)){event.preventDefault();event.returnValue='';}});
+    confirmSave.addEventListener('click', receive);
+    window.addEventListener('beforeunload', event => { if (busy || (dirty && !uncertain)) { event.preventDefault(); event.returnValue = ''; } });
 })();
