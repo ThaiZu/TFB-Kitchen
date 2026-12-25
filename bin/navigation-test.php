@@ -199,13 +199,13 @@ foreach(['pl','en','fr','it','nl'] as $language){
  GlobalRegistry::set('lang_code',$language);$_GET['url']='knowledge/products';
  ob_start();$container->get(Controller::class)->view('knowledge/product/overview',['products'=>$cardProducts]);$html=ob_get_clean();
  $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
- $expect($xp->query('//details[@data-card-disclosure and @open]')->length===0,'Compact filters start collapsed');
- $expect($xp->query('//*[@id="kpFilterDialog"]')->length===0,'No extra mobile filter dialog');
+ $expect($xp->query('//dialog[@id="kpFilters" and not(@open)]')->length===1&&$xp->query('//button[@data-k-open="kpFilters"]')->length===1,'Section and category filters wait in one drawer, closed');
  $expect($xp->query('//*[@data-product-id]')->length===6,'Product models and filters render in every language');
  $cardCss=substr(hash_file('sha256',__DIR__.'/../public/assets/css/knowledge-products.css'),0,16);$cardJs=substr(hash_file('sha256',__DIR__.'/../public/assets/js/knowledge-products.js'),0,16);
  $expect(str_contains($html,'knowledge-products.css?v='.$cardCss)&&str_contains($html,'knowledge-products.js?v='.$cardJs),'Catalogue assets use content hashes to invalidate cache');
- $expect($xp->query('//*[@id="knowledgeProducts" and string-length(@data-all)>0]')->length===1&&$xp->query('//*[@data-card-options and string-length(@aria-label)>0]')->length===3,'Filter controls have translated labels');
+ $expect($xp->query('//*[@data-card-options and @aria-labelledby=//h3[string-length(normalize-space())>0]/@id]')->length===3&&!in_array('',array_map('trim',json_decode($xp->evaluate('string(//*[@id="knowledgeProducts"]/@data-text)'),true)??['']),true),'Filter controls have translated labels');
  $expect($xp->query('//a[contains(@class,"kp-card")]//img')->length===2,'Product list uses real image URLs only where present');
+ $expect($xp->query('//h1')->length===1&&$xp->query('//*[@data-card-filter="life"]')->length===4&&!preg_match('/>[^<]*\\b[SML]SL\\b[^<]*</',preg_replace('~<p class="kp-name">.*?</p>~','',$html)),'One title; shelf life reads short, medium or long, never SSL');
  $expect($xp->query('//*[contains(@class,"kp-chip")]')->length===0,'Time and storage badges removed from list');
  $expect($xp->query('//*[@data-product-id and not(@hidden)]')->length===6,'Full product catalogue visible before JavaScript starts');
  if($language==='pl')file_put_contents($fixtureDir.'/kitchen-product-cards.html',$html);

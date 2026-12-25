@@ -1,32 +1,46 @@
 (()=>{'use strict';
 const root=document.getElementById('product-labels');if(!root)return;
 const t=JSON.parse(root.querySelector('[data-messages]').textContent),find=s=>root.querySelector(s);
-const search=find('[data-search]'),list=find('[data-products]'),noMatch=find('[data-no-match]'),lineList=find('[data-lines]'),queueEmpty=find('[data-queue-empty]'),send=find('[data-send]'),notice=find('[data-notice]'),prepared=find('[data-prepared]'),preparedTime=find('[data-prepared-time]'),preparedText=find('[data-prepared-text]'),tabTotal=find('[data-tab-total]'),refresh=find('[data-refresh]');
-const form=find('[data-submit]'),sendbar=find('[data-sendbar]'),barSend=find('[data-sendbar-send]'),autoBox=find('[data-auto]'),autoText=find('[data-auto-text]'),historyPanel=document.getElementById('kux-section-printed');
-const MAX_LINE=300,MAX_TOTAL=1000,MAX_LINES=100;
-let catalog=[],lines=[],pending=null,busy=false,preparedTouched=false,sendInView=false;
+const search=find('[data-search]'),list=find('[data-products]'),noMatch=find('[data-no-match]'),lineList=find('[data-lines]'),queueEmpty=find('[data-queue-empty]'),send=find('[data-send]'),prepared=find('[data-prepared]'),preparedTime=find('[data-prepared-time]'),preparedText=find('[data-prepared-text]'),tabTotal=find('[data-tab-total]'),refresh=find('[data-refresh]');
+const form=find('[data-submit]'),when=find('[data-when]'),whenFields=document.getElementById('lpWhenFields'),sendbar=find('[data-sendbar]'),barRow=find('[data-bar-row]'),barSend=find('[data-sendbar-send]'),updated=find('[data-updated]'),historyPanel=document.getElementById('kux-section-printed');
+const spots={form:find('[data-form-message]'),bar:find('[data-bar-message]'),history:find('[data-history-message]')};
+const MAX_LINE=300,MAX_TOTAL=1000,MAX_LINES=100,SENT_MS=10000;
+let catalog=[],lines=[],pending=null,busy=false,preparedTouched=false,sendInView=false,note=null,noteTimer=0;
+const phone=matchMedia('(max-width: 820px)');
 const uuid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-// Until someone edits it, the preparation time follows the clock.
-const localNow=()=>{const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);};
-const lang=document.documentElement.lang||undefined,clock=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit'});
+const localDay=shift=>{const now=new Date();now.setDate(now.getDate()+shift);return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString();};
+const localNow=()=>localDay(0).slice(0,16);
+const clock=()=>localNow().slice(11,16);
+// « 1 étiquette », « 12 étiquettes » : _one pour 1, _few pour 2 à 4 (polonais), _many sinon.
+const counted=(key,n)=>t[key+(n===1?'_one':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'_few':'_many')].replace('%d',Kit.number(n));
 const preparedValue=()=>prepared.value&&preparedTime.value?prepared.value+'T'+preparedTime.value:'';
+// Tant que personne n'y touche, l'heure de préparation suit l'horloge.
 function setNow(){const now=localNow();prepared.value=now.slice(0,10);preparedTime.value=now.slice(11,16);}
-// Readable preparation time (« Aujourd'hui, 19:33 »), with a hint while it follows the clock.
-function when(){
- const value=preparedValue(),date=new Date(value);if(!value||Number.isNaN(date.getTime()))return '';
- const day=value.slice(0,10)===localNow().slice(0,10)?t.lp_today:date.toLocaleDateString(lang,{weekday:'long',day:'numeric',month:'long'});
- return day+', '+clock.format(date);
+function preparedAt(){
+ const value=preparedValue();if(!value)return '';
+ return value.slice(0,10)===localNow().slice(0,10)?t.lp_today+', '+value.slice(11,16):Kit.dateShort(value,{time:true});
 }
 function describe(){
- preparedText.replaceChildren();const text=when();
- if(text){preparedText.append(el('strong','',text));if(!preparedTouched)preparedText.append(' · '+t.lp_follows_clock);}
+ const text=preparedAt();
+ preparedText.textContent=text?t.lp_prepared_at.replace('%s',text[0].toLocaleLowerCase()+text.slice(1)):t.lp_prepared;
  summary();
 }
-setNow();
+function openWhen(open){whenFields.hidden=!open;when.setAttribute('aria-expanded',String(open));}
 const total=()=>lines.reduce((sum,line)=>sum+line.count,0);
-const say=(text,tone='')=>{notice.textContent=text;notice.dataset.tone=tone;};
+const historyOpen=()=>!historyPanel.hidden;
+/* Le résultat s'affiche là où le doigt vient d'appuyer : à la place du bouton sur tablette, dans la barre du bas au téléphone,
+   au bas de la liste pour une réimpression. Une réussite s'efface seule, ou dès qu'on ajoute un produit. */
+function say(kind='',text='',action=null){
+ clearTimeout(noteTimer);note=text?{kind,text,action}:null;
+ if(kind==='ok')noteTimer=setTimeout(()=>say(),SENT_MS);
+ paintNote();summary();
+}
+function paintNote(){
+ const spot=historyOpen()?spots.history:phone.matches?spots.bar:spots.form;
+ for(const box of Object.values(spots))if(box!==spot||!note)Kit.message('ok','',{into:box});
+ if(note)Kit.message(note.kind,note.text,{into:spot,action:note.action});
+}
 function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
-function icon(name){const node=el('i','bi '+name);node.setAttribute('aria-hidden','true');return node;}
 async function request(action,body){
  const opts={credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest',Accept:'application/json'}};
  if(body){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
@@ -41,7 +55,7 @@ async function request(action,body){
  }
  return result.data;
 }
-// Product list: one tap on the name adds a label of the whole product; +5 and +10 add more at once.
+// Un appui sur le nom ajoute une étiquette du produit entier ; +5 et +10 en ajoutent plusieurs.
 const QUICK=[5,10];
 function products(){
  const term=search.value.trim().toLocaleLowerCase();
@@ -49,7 +63,7 @@ function products(){
  list.replaceChildren();
  for(const item of matches){
   const row=el('div','lp-product-row'),button=el('button','lp-product');button.type='button';button.dataset.productId=String(item.id);
-  button.append(el('span','lp-product-name',item.name));
+  button.append(el('span','lp-product-name',item.name),el('span','lp-product-count'));
   button.onclick=()=>add(item);
   row.append(button);
   for(const amount of QUICK){
@@ -70,8 +84,7 @@ function paintProducts(){
   const button=row.querySelector('.lp-product'),item=byId.get(button.dataset.productId),count=counts.get(item?.id);
   for(const quick of row.querySelectorAll('.lp-product-quick'))quick.disabled=busy||!canAdd(item,Number(quick.dataset.quick));
   button.disabled=busy;row.classList.toggle('is-queued',Boolean(count));button.classList.toggle('is-queued',Boolean(count));
-  button.querySelector('.lp-product-count, i')?.remove();
-  button.append(count?el('span','lp-product-count','× '+count):el('span','lp-product-count lp-product-add','+1'));
+  button.querySelector('.lp-product-count').textContent=count?'× '+count:'+1';
   button.setAttribute('aria-label',t.lp_add+' · '+(item?.name??'')+(count?' · '+count:''));
  }
 }
@@ -82,79 +95,91 @@ function canAdd(item,amount){
 function add(item,amount=1){
  if(busy)return;
  const line=lines.find(entry=>entry.product_id===item.id&&entry.portion_id===null);
- if(!canAdd(item,amount)){say(t.lp_invalid,'error');return;}
+ if(!canAdd(item,amount)){say('error',t.lp_invalid);return;}
  if(line)line.count+=amount;
- else lines.push({product_id:item.id,portion_id:null,count:amount,name:item.name,portionName:t.lp_whole});
- pending=null;say('');render();
+ else lines.push({product_id:item.id,portion_id:null,count:amount,name:item.name});
+ pending=null;say();render();
 }
 function render(){
- const focused=document.activeElement?.dataset?.focus;
+ const focused=document.activeElement?.closest('.lp-line [data-focus]')?.dataset.focus;
  lineList.replaceChildren();
- const sum=total();
  for(const [index,line] of lines.entries()){
   const row=el('li','lp-line'),main=el('div','lp-line-main');
   main.append(el('strong','',line.name));
   const variants=catalog.find(item=>item.id===line.product_id)?.portions??[];
   if(variants.length){
-   const select=el('select');select.disabled=busy;select.dataset.focus='portion-'+index;
+   const select=el('select','k-in');select.disabled=busy;select.dataset.focus='portion-'+index;
    select.setAttribute('aria-label',t.lp_portion+' · '+line.name);
    for(const [id,label] of [['',t.lp_whole],...variants.map(variant=>[String(variant.id),variant.name])]){
     const option=el('option','',label);option.value=id;select.append(option);
    }
    select.value=line.portion_id===null?'':String(line.portion_id);
-   select.onchange=()=>{line.portion_id=select.value===''?null:Number(select.value);line.portionName=select.selectedOptions[0]?.textContent??'';pending=null;};
+   select.onchange=()=>{line.portion_id=select.value===''?null:Number(select.value);pending=null;};
    main.append(select);
-  }else main.append(el('small','',t.lp_whole));
-  const stepper=el('div','lp-stepper'),input=el('input');
-  input.type='number';input.min='1';input.max=String(MAX_LINE);input.step='1';input.inputMode='numeric';
-  input.value=String(line.count);input.disabled=busy;input.dataset.focus='count-'+index;
-  input.setAttribute('aria-label',t.lp_count+' · '+line.name);
-  input.oninput=()=>{const n=Number(input.value);if(Number.isInteger(n)&&n>=1&&n<=MAX_LINE&&total()-line.count+n<=MAX_TOTAL){line.count=n;pending=null;summary();}};
-  input.onchange=()=>{if(Number(input.value)!==line.count)say(t.lp_invalid,'error');render();};
-  function step(label,delta){
-   const button=el('button','',label);button.type='button';button.dataset.focus=(delta<0?'minus':'plus')+Math.abs(delta)+'-'+index;
-   button.setAttribute('aria-label',label+' · '+line.name);
-   button.disabled=busy||line.count+delta<1||line.count+delta>MAX_LINE||sum+delta>MAX_TOTAL;
-   button.onclick=()=>{line.count+=delta;pending=null;render();};return button;
   }
-  // −1 · nombre · +1 +5 +10 : les ajouts courants en un geste.
-  stepper.append(step('−1',-1),input,step('+1',1),step('+5',5),step('+10',10));
-  const remove=el('button','lp-remove');remove.type='button';remove.append(icon('bi-trash'));remove.dataset.focus='remove-'+index;
-  remove.setAttribute('aria-label',t.lp_remove+' · '+line.name);remove.disabled=busy;
-  remove.onclick=()=>{lines.splice(index,1);pending=null;render();if(!lines.length)search.focus();};
-  row.append(main,stepper,remove);lineList.append(row);
+  // − nombre + ; à 1, la poubelle remplace le − et retire la ligne.
+  line.box=Kit.stepper({value:line.count,min:1,name:line.name,remove:true,input:true,
+   onChange:value=>{line.count=Math.min(limit(line),Math.max(1,Math.round(value)));pending=null;update();},
+   onRemove:()=>{lines.splice(index,1);pending=null;render();lineList.querySelector(`[data-focus="less-${Math.min(index,lines.length-1)}"]`)?.focus();}});
+  const [less,input,more]=line.box.children;
+  less.dataset.focus='less-'+index;input.dataset.focus='count-'+index;more.dataset.focus='more-'+index;
+  input.inputMode='numeric';input.setAttribute('aria-label',t.lp_count+' · '+line.name);
+  row.append(main,line.box);lineList.append(row);
  }
- if(focused){const target=lineList.querySelector(`[data-focus="${focused}"]`);if(target&&!target.disabled)target.focus();}
+ update();
+ if(focused){const target=lineList.querySelector(`[data-focus="${focused}"]`);if(target&&!target.disabled)target.focus({preventScroll:true});}
+}
+// La plus grande quantité possible pour une ligne : 300, et 1 000 étiquettes en tout.
+const limit=line=>Math.min(MAX_LINE,MAX_TOTAL-total()+line.count);
+function update(){
+ for(const line of lines){
+  line.box.dataset.max=String(limit(line));
+  if(busy)line.box.dataset.disabled='';else delete line.box.dataset.disabled;
+  line.box.children[1].disabled=busy;
+  Kit.step(line.box,line.count);
+ }
  summary();
 }
 function summary(){
- const sum=total();
- find('[data-total]').value=String(sum);
+ const sum=total(),sent=note?.kind==='ok';
  if(tabTotal)tabTotal.textContent=sum?'· '+sum:'';
- queueEmpty.hidden=lines.length>0;
- send.textContent=sum?t.lp_send+' · '+sum:t.lp_send;
- send.disabled=busy||!lines.length;
- // Phone: the send bar stays above the tabs while the queue's own button is off screen.
- sendbar.hidden=!lines.length||sendInView;
- find('[data-sendbar-total]').textContent=(t.kux_print_queue??t.lp_send)+' · '+sum;
- find('[data-sendbar-when]').textContent=when();
- barSend.textContent=t.lp_send_short+' · '+sum;barSend.disabled=busy||!lines.length;
+ queueEmpty.hidden=lines.length>0;lineList.hidden=!lines.length;
+ send.textContent=busy?t.lp_sending:sum?t.lp_send+' · '+sum:t.lp_send;
+ send.disabled=busy||!lines.length;send.setAttribute('aria-busy',String(busy));
+ send.hidden=sent&&!phone.matches&&!historyOpen();
+ // Téléphone : la barre reste au-dessus des onglets tant que le bouton de la file n'est pas à l'écran.
+ barRow.hidden=!lines.length||sendInView;
+ sendbar.hidden=barRow.hidden&&spots.bar.hidden;
+ find('[data-sendbar-total]').textContent=t.kux_print_queue+' · '+sum;
+ find('[data-sendbar-when]').textContent=preparedAt();
+ barSend.textContent=busy?t.lp_sending:t.lp_send_short+' · '+sum;barSend.disabled=busy||!lines.length;
  paintProducts();
 }
-const tones={submitted:['ok','bi-check2'],failed:['error','bi-exclamation-triangle'],uncertain:['warn','bi-exclamation-triangle'],blocked:['warn','bi-exclamation-triangle'],pending:['wait','bi-hourglass-split'],leased:['wait','bi-hourglass-split'],submitting:['wait','bi-hourglass-split'],cancelled:['muted','bi-dash']};
-// auto: the 15 s refresh of the open history page, which stays quiet on errors.
-async function jobs(auto=false){
+const states={submitted:['ok','check'],failed:['late','alert-triangle'],uncertain:['warn','alert-triangle'],blocked:['warn','alert-triangle'],pending:['idle','clock'],leased:['idle','clock'],submitting:['run','clock'],cancelled:['idle','x']};
+const dayName=day=>day===localDay(0).slice(0,10)?t.lp_today:day===localDay(-1).slice(0,10)?t.lp_yesterday:Kit.dateTitle(day);
+// Une demande de réimpression garde son numéro : la renvoyer après une coupure n'imprime pas deux fois.
+const reprintIds=new Map();
+function reprint(job,button){
+ const id=String(job.id);
+ Kit.drawer({title:t.lp_reprint_title,body:t.lp_confirm_reprint,side:'center',foot:[{label:t.lp_reprint,primary:true,onClick:async dialog=>{
+  Kit.close(dialog,true);button.disabled=true;say();
+  if(!reprintIds.has(id))reprintIds.set(id,uuid());
+  try{await request('reprint',{job_id:id,request_id:reprintIds.get(id)});reprintIds.delete(id);say('ok',t.lp_reprinted);await jobs(true);}
+  catch(e){say('error',e.message==='shift'?t.lp_shift:t.lp_failed);button.disabled=false;}
+ }}]});
+}
+// quiet : la mise à jour toutes les 15 s, qui ne dit rien si elle échoue.
+async function jobs(quiet=false){
  refresh.disabled=true;
  const focusedJob=document.activeElement?.dataset?.jobId;
  try{
-  const data=await request('jobs'),box=find('[data-jobs]'),all=data.jobs??[];
-  box.replaceChildren();find('[data-jobs-empty]').hidden=all.length>0;
+  const data=await request('jobs'),box=find('[data-jobs]'),all=data.jobs??[],first=find('[data-first-day]');
+  box.replaceChildren();first.textContent=all.length?t.lp_recent:t.lp_history_empty;
   let lastDay;
   for(const job of all){
-   const source=String(job.created_at??''),day=source.slice(0,10);
-   if(day!==lastDay&&/^\d{4}-\d{2}-\d{2}$/.test(day)){
-    const date=new Date(day+'T12:00:00Z');
-    box.append(el('h3','kux-label-history-day',Number.isNaN(date.getTime())?day:date.toLocaleDateString(document.documentElement.lang||undefined,{dateStyle:'long',timeZone:'UTC'})));
+   const source=String(job.created_at??''),day=source.slice(0,10),name=dayName(day);
+   if(day!==lastDay&&name){
+    if(lastDay===undefined&&!box.children.length)first.textContent=name;else box.append(el('h2','lp-day',name));
     lastDay=day;
    }
    let payload;
@@ -165,68 +190,82 @@ async function jobs(auto=false){
     const quantity=payload.version===0?Number(payload.requested_count)||1:1;
     quantities.set(product.ProductName,(quantities.get(product.ProductName)??0)+quantity);
    }
-   const row=el('div','lp-job'),main=el('div'),meta=el('div','lp-job-meta');
-   main.append(el('strong','lp-job-name',Array.from(quantities,([name,quantity])=>`${name} · ${quantity}`).join(', ')||'—'));
-   const [tone,glyph]=tones[job.status]??['muted','bi-dash'],status=el('span','lp-status lp-status--'+tone);
-   status.append(icon(glyph),el('span','',t['lp_status_'+job.status]??job.status));
-   meta.append(status,el('span','',source.length>=16?source.slice(11,16):source));
-   main.append(meta);row.append(main);
+   const row=el('div','lp-job'),main=el('div'),title=el('p','lp-job-name'),meta=el('div','lp-job-meta');
+   for(const [index,[product,quantity]] of [...quantities].entries()){
+    const part=el('span');part.append(el('b','',quantity+' ×'),' '+product+(index<quantities.size-1?',':''));title.append(part,' ');
+   }
+   if(!quantities.size)title.textContent='—';
+   const [tone,glyph]=states[job.status]??['idle','circle-alert'],state=el('span','k-state is-'+tone);
+   state.append(Kit.icon(glyph,16),el('span','',t['lp_status_'+job.status]??t.lp_status_uncertain));
+   meta.append(state,el('span','',source.length>=16?source.slice(11,16):source));
+   main.append(title,meta);row.append(main);
    if(['submitted','failed','uncertain'].includes(job.status)){
-    const button=el('button','lp-reprint'+(job.status==='failed'?'':' is-secondary'),t.lp_reprint);button.type='button';button.dataset.jobId=String(job.id);
-    let retryId=null;
-    button.onclick=async()=>{
-     if(!confirm(t.lp_confirm_reprint))return;
-     button.disabled=true;retryId??=uuid();
-     try{await request('reprint',{job_id:String(job.id),request_id:retryId});say(t.lp_queued,'ok');await jobs();}
-     catch(e){say(e.message==='shift'?t.lp_shift:t.lp_failed,'error');button.disabled=false;}
-    };
+    const button=el('button',(job.status==='failed'?'k-btn-p':'k-btn')+' lp-reprint');button.type='button';button.dataset.jobId=String(job.id);
+    button.append(Kit.icon('printer'),el('span','',t.lp_reprint));
+    button.onclick=()=>reprint(job,button);
     row.append(button);
    }
    box.append(row);
   }
-  if(focusedJob)box.querySelector(`[data-job-id="${CSS.escape(focusedJob)}"]`)?.focus();
-  autoBox.hidden=false;autoText.textContent=t.lp_auto_refresh+' · '+clock.format(new Date());
- }catch(_){if(!auto)say(t.lp_failed,'error');}
+  if(focusedJob)box.querySelector(`[data-job-id="${CSS.escape(focusedJob)}"]`)?.focus({preventScroll:true});
+  updated.textContent=t.lp_updated.replace('%s',clock());
+  if(!quiet&&note?.action&&historyOpen())say();
+ }catch(_){if(!quiet&&historyOpen())say('error',t.lp_history_failed,{onClick:()=>jobs()});}
  finally{refresh.disabled=false;}
 }
 search.addEventListener('input',products);
-// Enter adds the product when the search leaves exactly one.
-search.addEventListener('keydown',event=>{if(event.key!=='Enter')return;event.preventDefault();const only=list.children.length===1?catalog.find(item=>String(item.id)===list.children[0].dataset.productId):null;if(only)add(only);});
+// Entrée ajoute le produit quand la recherche n'en laisse qu'un.
+search.addEventListener('keydown',event=>{if(event.key!=='Enter')return;event.preventDefault();const only=list.children.length===1?catalog.find(item=>String(item.id)===list.querySelector('.lp-product').dataset.productId):null;if(only)add(only);});
+when.addEventListener('click',()=>{openWhen(whenFields.hidden);if(!whenFields.hidden){whenFields.scrollIntoView({block:'center'});prepared.focus({preventScroll:true});}});
 for(const input of [prepared,preparedTime])input.addEventListener('input',()=>{preparedTouched=true;pending=null;describe();});
-// Until someone edits it, the preparation time keeps following the clock.
 setInterval(()=>{if(!preparedTouched&&!busy&&!pending){setNow();describe();}},30000);
 barSend.addEventListener('click',()=>{if(send.disabled)return;if(form.requestSubmit)form.requestSubmit(send);else send.click();});
-if('IntersectionObserver' in window)new IntersectionObserver(entries=>{sendInView=entries.some(entry=>entry.isIntersecting);summary();},{rootMargin:'0px 0px -160px 0px'}).observe(send);
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{sendInView=entries.at(-1).intersectionRatio>.95;summary();},{threshold:[0,.95,1],rootMargin:'0px 0px -76px 0px'}).observe(send);
+phone.addEventListener('change',()=>{paintNote();summary();});
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!lines.length)return;
  if(!pending&&!preparedTouched)setNow();
- const value=preparedValue();if(!value)return;
- busy=true;render();prepared.disabled=preparedTime.disabled=true;search.disabled=true;say(t.lp_sending);
+ const value=preparedValue(),count=total();
+ if(!value){openWhen(true);form.reportValidity();return;}
+ busy=true;say();update();prepared.disabled=preparedTime.disabled=when.disabled=search.disabled=true;
+ let result;
  try{
   pending??={request_id:uuid(),prepared_at:new Date(value).toISOString().replace('.000Z','Z'),lines:lines.map(({product_id,portion_id,count})=>({product_id,portion_id,count}))};
   await request('create',pending);
-  lines=[];pending=null;preparedTouched=false;setNow();say(t.lp_queued,'ok');await jobs();
+  lines=[];pending=null;preparedTouched=false;setNow();openWhen(false);
+  result=['ok',counted('lp_sent',count)];
  }catch(e){
-  if(e.message==='invalid'){pending=null;say(e.description,'error');}
-  else say(e.message==='shift'?t.lp_shift:t.lp_failed,'error');
- }finally{busy=false;prepared.disabled=preparedTime.disabled=false;search.disabled=!catalog.length;render();describe();}
+  if(e.message==='invalid'){pending=null;result=['error',e.description];}
+  else result=['error',e.message==='shift'?t.lp_shift:t.lp_failed];
+ }
+ busy=false;prepared.disabled=preparedTime.disabled=when.disabled=false;search.disabled=!catalog.length;
+ render();describe();say(...result);
+ if(result[0]==='ok')jobs(true);
 });
 refresh.addEventListener('click',()=>jobs());
-// The open history page refreshes itself every 15 s (same request as the button).
-const historyOpen=()=>historyPanel&&!historyPanel.hidden&&document.visibilityState==='visible';
-setInterval(()=>{if(historyOpen()&&!refresh.disabled)jobs(true);},15000);
-document.addEventListener('visibilitychange',()=>{if(historyOpen()&&!refresh.disabled)jobs(true);});
-// Opening the history page shows the latest state of the printer.
-root.querySelector('a[href="#kux-section-printed"]')?.addEventListener('click',()=>{if(!refresh.disabled)jobs();});
-(async()=>{
- describe();
+// La page des impressions ouverte se met à jour toute seule.
+const watching=()=>historyOpen()&&document.visibilityState==='visible'&&!refresh.disabled;
+setInterval(()=>{if(watching())jobs(true);},15000);
+document.addEventListener('visibilitychange',()=>{if(watching())jobs(true);});
+// Changer de page efface le message et montre l'état du moment (la bascule elle-même est dans kitchen-ux.js).
+new MutationObserver(()=>{say();if(historyOpen())jobs();else measure();}).observe(historyPanel,{attributes:true,attributeFilter:['hidden']});
+// Tablette : les deux cartes vont du haut de la page aux onglets. Téléphone : la barre d'envoi a la largeur des cartes.
+function measure(){
+ const print=document.getElementById('kux-section-labels');if(print.hidden)return;
+ const box=print.getBoundingClientRect();root.style.setProperty('--lp-top',Math.round(box.top+scrollY)+'px');root.style.setProperty('--lp-side',Math.round(box.left)+'px');
+}
+if('ResizeObserver' in window)new ResizeObserver(measure).observe(root);
+addEventListener('resize',measure);
+async function load(){
+ const failed=find('[data-load-error]');
  try{
   const data=await request('catalog');
+  Kit.message('error','',{into:failed});
   catalog=data.products??[];
   search.disabled=!catalog.length;find('[data-empty-catalog]').hidden=catalog.length>0;
   find('[data-printer-note]').hidden=Boolean(data.printer_configured);
   products();summary();
-  await jobs();
- }catch(_){say(t.lp_failed,'error');}
-})();
+ }catch(_){Kit.message('error',t.lp_load_failed,{into:failed,action:{onClick:load}});}
+}
+setNow();describe();measure();load();jobs(!historyOpen());
 })();
