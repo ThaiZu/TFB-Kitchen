@@ -82,6 +82,10 @@ foreach(['pl','en','fr','it','nl'] as $lang){
   $check(json_decode($xp->evaluate('string(//*[@id="pd-translations"])'),true)['tablet_worker_start']!=='','The start button has its words in '.$lang);
   $check($xp->query('//*[@id="pd-worker-required"] | //*[contains(@class,"tablet-worker-grid")] | //*[@data-shift-action]')->length===0,'No second employee picker on the page ('.$status.($active?', employee':'').') in '.$lang);
  }
+ // The day cannot be read: one sentence, one retry, and neither a help nor a date that would have nothing to say.
+ $dom=new DOMDocument();@$dom->loadHTML($twigs[$lang]->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>false,'has_shift'=>true,'view'=>'opening','sheet'=>null]));$xp=new DOMXPath($dom);
+ $check($xp->query('//*[@role="alert"]//a[@data-day-retry and @href="/kitchen/production-day"]')->length===1&&str_contains($xp->evaluate('string(//*[@role="alert"])'),$t['day_unavailable']),'An unreadable day says so and offers a retry in '.$lang);
+ $check($xp->query('//*[@id="pd-help" or @id="pd-business-date" or @id="pd-seed" or @id="pd-dialog"]')->length===0,'Nothing empty around an unreadable day in '.$lang);
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/production-plan'],['GET','/production-day'],['GET','/production-day/data'],['GET','/production-day/windows'],['POST','/production-day/open'],['POST','/production-day/adjust'],['POST','/production-day/close'],['POST','/production-day/prepare'],['POST','/production-day/prepare_add'],['POST','/production-day/close_draft'],['POST','/production-day/count'],['POST','/production-day/photos']] as [$method,$path])$check($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Route '.$path);
