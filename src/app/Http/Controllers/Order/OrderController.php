@@ -119,37 +119,7 @@ class OrderController extends Controller
     #[Route('GET', '/orders/new')]
     public function newOrder(): void
     {
-        $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
-        $productOptions = ['period' => date('Y-m-d')];
-
-        $b2bClients = $this->safeFetch(
-            fn() => $this->clientService->getB2BClients(),
-            $this->warnings,
-            null,
-            []
-        );
-        $b2cClients = $this->safeFetch(
-            fn() => $this->clientService->getB2CClients(),
-            $this->warnings,
-            null,
-            []
-        );
-        $products = $this->safeFetch(
-            fn() => $this->productService->getAvailableToSale($productOptions),
-            $this->warnings,
-            null,
-            []
-        );
-
-        $this->view('client/order/new', [
-            'form_mode'   => 'create',
-            'b2b_clients' => $b2bClients,
-            'b2c_clients' => $b2cClients,
-            'products'    => $products,
-            'shop_id'     => $shopId,
-            'order'       => null,
-            'order_data'  => null,
-        ]);
+        $this->form(null);
     }
 
     #[Route('GET', '/orders/{id:\d+}/edit')]
@@ -176,34 +146,44 @@ class OrderController extends Controller
             return;
         }
 
-        $b2bClients = $this->safeFetch(
-            fn() => $this->clientService->getB2BClients(),
-            $this->warnings,
-            null,
-            []
-        );
-        $b2cClients = $this->safeFetch(
-            fn() => $this->clientService->getB2CClients(),
-            $this->warnings,
-            null,
-            []
-        );
-        $products = $this->safeFetch(
-            fn() => $this->productService->getAvailableToSale($productOptions),
-            $this->warnings,
-            null,
-            []
-        );
+        $this->form($order);
+    }
 
+    /** Le même formulaire crée une commande (null) ou en modifie une. */
+    private function form(?OrderModel $order): void
+    {
         $this->view('client/order/new', [
-            'form_mode'   => 'edit',
-            'b2b_clients' => $b2bClients,
-            'b2c_clients' => $b2cClients,
-            'products'    => $products,
-            'shop_id'     => $shopId,
-            'order'       => $order,
-            'order_data'  => $this->buildOrderFormData($order),
+            'order' => $order,
+            'form'  => [
+                'shop'     => (int)(GlobalRegistry::get('user')['shop_id'] ?? 0),
+                'order'    => $order === null ? null : $this->buildOrderFormData($order),
+                'clients'  => array_merge(
+                    $this->safeFetch(fn() => $this->clientService->getB2BClients(), $this->warnings, null, []),
+                    $this->safeFetch(fn() => $this->clientService->getB2CClients(), $this->warnings, null, [])
+                ),
+                'products' => $this->catalogue($this->safeFetch(
+                    fn() => $this->productService->getAvailableToSale(['period' => date('Y-m-d')]), $this->warnings, null, []
+                )),
+            ],
         ]);
+    }
+
+    /** Ce que le formulaire montre d'un produit. Un prix absent ou à zéro reste vide : l'écran dit « Sans prix ». */
+    private function catalogue(array $products): array
+    {
+        return array_map(static function ($product) {
+            $p = $product->jsonSerialize();
+            $price = (float)($p['portion_price'] ?? $p['suggested_sale_price'] ?? 0);
+            return [
+                'id'     => $p['id'],
+                'name'   => (string)$p['name'],
+                'shelf'  => trim((string)$p['category_name']),
+                'image'  => $product->getMainPhotoUrl(),
+                'price'  => $price > 0 ? $price : null,
+                'weight' => $p['single_weight'] ?? 0,
+                'tax'    => $p['tax_val_perc'],
+            ];
+        }, array_values($products));
     }
 
     /**
@@ -277,29 +257,27 @@ class OrderController extends Controller
         exit;
     }
 
-    private function buildOrderFormData($order): array
+    /** La note, la portion et la remise d'une ligne ne se modifient pas ici : elles repartent telles quelles. */
+    private function buildOrderFormData(OrderModel $order): array
     {
-        $products = [];
-
-        foreach ($order->getProducts() as $product) {
-            $products[] = [
-                'id_product' => $product->getIdProduct(),
-                'name' => $product->getName(),
-                'weight' => $product->getWeight() ?? 0,
-                'item_discount_value' => $product->getItemDiscountValue() ?? 0,
-                'quantity' => $product->getQuantity() ?? 0,
-                'unit_gross_price' => $product->getUnitGrossPrice() ?? 0,
-                'total_gross_value_after_discount' => $product->getTotalGrossValueAfterDiscount() ?? 0,
-            ];
-        }
-
         return [
-            'id' => $order->getId(),
-            'id_client' => $order->getIdClient(),
-            'pick_up_datetime' => $order->getPickUpDatetime(),
+            'id'      => $order->getId(),
+            'client'  => $order->getIdClient(),
+            'pickup'  => $order->getPickUpDatetime(),
             'comment' => $order->getComment() ?? '',
-            'products' => $products,
+            'lines'   => array_map(static fn($line) => [
+                'id'       => $line->getIdProduct(),
+                'name'     => $line->getName(),
+                'q'        => $line->getQuantity() ?? 0,
+                'price'    => $line->getUnitGrossPrice() ?? 0,
+                'total'    => $line->getTotalGrossValueAfterDiscount() ?? 0,
+                'discount' => $line->getItemDiscountValue() ?? 0,
+                'weight'   => $line->getWeight() ?? 0,
+                'tax'      => $line->getItemTaxPerc(),
+                'note'     => $line->getNote(),
+                'portion'  => $line->getPortionId(),
+                'kg'       => $line->isPieceBased() === false,
+            ], $order->getProducts()),
         ];
     }
 }
-
