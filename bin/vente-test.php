@@ -38,7 +38,8 @@ $ok(!array_filter(array_keys($page('fr', 'page_components')), static fn($k) => s
 foreach (['nl', 'en', 'pl', 'it'] as $l) foreach ($shell as $k => $_) $ok(($page($l, 'vente_shell')[$k] ?? '') !== '', "$l $k");
 preg_match_all("/\\bt\\('([a-z_]+)'/", file_get_contents(__DIR__ . '/../public/assets/js/vente.js'), $m);
 foreach (array_unique($m[1]) as $k) if (!str_ends_with($k, '_')) $ok(isset($fr['v_' . $k]), "texte manquant : v_$k");
-foreach (V::STATUSES as $s) $ok(isset($fr['v_status_' . $s]), $s);
+// Les états viennent du kit : les mêmes mots dans les deux modules.
+foreach (['fr', 'nl', 'en', 'pl', 'it'] as $l) foreach (V::STATUSES as $s) $ok(($page($l, 'kit')['order_states'][$s] ?? '') !== '', "$l $s");
 foreach (V::REASONS as $r) $ok(isset($fr['v_r_' . $r]), $r);
 
 // Produits : pas de coût, pas de prix à zéro, « pas rempli » ne devient jamais « aucun allergène ».

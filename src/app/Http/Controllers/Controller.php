@@ -116,7 +116,7 @@ class Controller
         }
         $data['app_module'] = \App\Kitchen\core\Support\AppModule::forPath($data['current_path']);
         if ($data['vente_available']) {
-            foreach (['css' => 'css/vente.css', 'orders' => 'css/orders-range.css', 'js' => 'js/vente.js', 'shell' => 'js/vente-shell.js'] as $key => $file) {
+            foreach (['css' => 'css/vente.css', 'orders' => 'css/orders-range.css', 'shell' => 'js/vente-shell.js'] as $key => $file) {
                 $data['vente_assets'][$key] = substr(hash_file('sha256', __DIR__ . '/../../../../public/assets/' . $file), 0, 16);
             }
         }

@@ -18,8 +18,10 @@ const money = n => new Intl.NumberFormat(lang === 'nl' ? 'nl-BE' : lang === 'fr'
 const num = n => new Intl.NumberFormat(lang, {maximumFractionDigits: 3}).format(n);
 const pieces = n => t(n > 1 ? 'pieces' : 'piece', num(n));
 const icon = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SEARCH = icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', 20), CROSS = icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
-const BACK = icon('<path d="m15 18-6-6 6-6"/>'), PLUS = icon('<path d="M12 5v14"/><path d="M5 12h14"/>', 20), TICK = icon('<path d="m5 12 5 5 9-10"/>', 18), PEN = icon('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 20);
+// Les dessins du kit, écrits dans la page.
+const kit = (name, size = 20) => Kit.icon(name, size).outerHTML, BUBBLE = icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 20);
+const SEARCH = icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', 20);
+const BACK = icon('<path d="m15 18-6-6 6-6"/>'), PLUS = icon('<path d="M12 5v14"/><path d="M5 12h14"/>', 20), TICK = icon('<path d="m5 12 5 5 9-10"/>', 18);
 const CALENDAR = icon('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/>'), CLOCK = icon('<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v4l3 2"/>');
 const CAMERA = icon('<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>');
 const seg = (id, options, current) => `<div class="or-seg" id="${id}">${Object.entries(options).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === current}">${esc(v)}</button>`).join('')}</div>`;
@@ -30,12 +32,13 @@ const two = (k, a, b) => t(k).replace('{a}', a).replace('{b}', b);
 const quote = s => lang === 'nl' ? `‘${s}’` : `« ${s} »`.replace(/ (?=[?!»:])|(?<=«) /g, '\u00a0');
 // Le deux-points prend une espace en français, pas en néerlandais.
 const colon = lang === 'fr' ? '\u00a0: ' : ': ';
-const notice = (text, kind = '') => `<p class="or-notice ${kind}" role="status">${esc(text)}</p>`;
-const failure = text => `${notice(text, 'or-notice-err')}<button type="button" class="or-btn" data-reload>${esc(t('retry'))}</button>`;
+// Un seul dessin par message : rose et triangle pour une erreur, vert et coche pour une réussite.
+const notice = (text, kind = 'info') => Kit.message(kind, text).outerHTML;
+const failure = text => `${notice(text, 'error')}<button type="button" class="or-btn" data-reload>${esc(t('retry'))}</button>`;
 const emptyRow = text => `<p class="vt-empty">${esc(text)}</p>`;
-const snack = (ok, text) => window.showSnack?.(ok, text);
+const snack = (ok, text) => { document.querySelector('.vt-snack')?.remove(); const n = Kit.message(ok ? 'ok' : 'error', text); n.classList.add('vt-snack'); host.append(n); setTimeout(() => n.remove(), 4000); };
 const day = iso => new Date(iso + 'T12:00:00');
-const dayName = iso => { const s = new Intl.DateTimeFormat(lang, {weekday: 'long', day: 'numeric', month: 'long'}).format(day(iso)); return s[0].toUpperCase() + s.slice(1); };
+const dayName = (iso, time) => Kit.dateTitle(time ? `${iso} ${time}` : iso, {time: true});
 const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const shiftNeeded = () => window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));
 document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
@@ -54,9 +57,10 @@ async function call(path, data, limit) {
 /* ---------- tiroir ---------- */
 let from = null;
 function closeDrawer() { if (!drawerBox.innerHTML) return; drawerBox.innerHTML = ''; document.body.style.overflow = ''; if (from?.isConnected) from.focus({preventScroll: true}); from = null; }
-function drawer(title, sub, html, foot, opener) {
+// « head » : sous le titre, du HTML déjà échappé.
+function drawer(title, head, html, foot, opener) {
     from = opener || null;
-    drawerBox.innerHTML = `<div class="vt-shade"></div><div class="vt-draw" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><div><h2 tabindex="-1">${esc(title)}</h2><p>${esc(sub)}</p></div><button type="button" class="vt-x" aria-label="${esc(t('close'))}">${CROSS}</button></header><div class="vt-body">${html}</div>${foot ? `<footer>${foot}</footer>` : ''}</div>`;
+    drawerBox.innerHTML = `<div class="vt-shade"></div><div class="vt-draw" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2 class="vt-title" tabindex="-1">${esc(title)}</h2><button type="button" class="vt-x" aria-label="${esc(t('close'))}">${kit('x', 22)}</button>${head}</header><div class="vt-body">${html}</div>${foot ? `<footer>${foot}</footer>` : ''}</div>`;
     document.body.style.overflow = 'hidden';
     drawerBox.querySelector('h2').focus();
     drawerBox.querySelector('.vt-x').onclick = drawerBox.querySelector('.vt-shade').onclick = closeDrawer;
@@ -83,31 +87,36 @@ const PAGES = {pickup, order, allergens, waste, end, products, product};
 
 /* ---------- à retirer ---------- */
 function pickup() {
+    if (location.search) history.replaceState(history.state, '', location.pathname);
     if (S.orders === null) { body.innerHTML = failure(t('orders_error')); setInterval(async () => { if (!document.hidden && (await call('/ajax/vente/pickup')).ok) location.reload(); }, 30000); return; }
-    const V = {view: 'today', q: ''};
     let tomorrow = addDays(S.today, 1);
+    // Une commande qu'on vient de prendre : la liste s'ouvre sur son jour, avec sa ligne en rose.
+    const V = {view: !S.show || S.show.date === S.today ? 'today' : S.show.date === tomorrow ? 'tomorrow' : 'week', q: '', show: S.show};
     let fresh = Date.now(), total = null, asking = false;
     const isDone = o => o.status === 'picked_up' || o.status === 'unpicked';
+    // L'heure est passée et la commande attend toujours.
+    const isLate = o => o.date === S.today && !!o.time && !isDone(o) && new Date(`${o.date}T${o.time}`) < new Date();
+    const state = o => { const {label, tone} = Kit.orderState(o.status); return `<em class="k-state is-${tone}">${esc(label)}</em>`; };
     body.innerHTML = `<div class="vt-top">${search('pFind', t('search_order'))}${seg('pView', {today: t('today'), tomorrow: t('tomorrow'), week: t('week'), done: t('given')}, V.view)}</div><div id="pStale"></div><div id="pList"></div>`;
     const qty = l => num(l.q) + (l.part ? ' × ' + l.part : '');
-    const row = o => `<button type="button" class="vt-row vt-orow" data-order="${o.id}"><b>${esc(o.time || '–')}</b><span><strong>${esc(o.client || t('no_client'))}</strong><small>${esc(o.lines.map(l => `${qty(l)} ${l.name}`).join(', '))}</small></span><span class="vt-state">${o.sale ? '' : `<em class="vt-low">${esc(t('sale_no'))}</em>`}<em class="${o.status === 'completed' ? 'vt-ok' : ''}">${o.status === 'completed' ? TICK : ''}${esc(t('status_' + o.status))}</em></span><b class="r">${esc(money(o.total))}</b></button>`;
+    const row = o => `<button type="button" class="vt-row vt-orow ${V.show?.order === o.id ? 'on' : ''}" data-order="${o.id}"><b class="${isLate(o) ? 'vt-low' : ''}">${esc(o.time || '–')}${isLate(o) ? `<small class="vt-low">${esc(t('past'))}</small>` : ''}</b><span><strong>${esc(o.client || t('no_client'))}</strong><small>${esc(o.lines.map(l => `${qty(l)} ${l.name}`).join(', '))}</small></span><span class="vt-state">${o.sale ? '' : `<em class="vt-low">${esc(t('sale_no'))}</em>`}${state(o)}</span><b class="r">${esc(money(o.total))}</b></button>`;
     function draw() {
         const q = flat(V.q.trim()), digits = V.q.replace(/\D/g, '');
         // Une recherche regarde partout : une commande de demain ou déjà remise se retrouve aussi.
         const rows = S.orders.filter(o => q ? flat(o.client).includes(q) || String(o.id).includes(V.q.trim()) || (digits.length > 3 && o.phone.replace(/\D/g, '').includes(digits))
-            : V.view === 'done' ? isDone(o) : !isDone(o) && (V.view === 'week' || o.date === (V.view === 'today' ? S.today : tomorrow)));
+            : V.view === 'done' ? isDone(o) : !isDone(o) && (V.view === 'week' ? o.date < addDays(S.today, 7) || o.date === V.show?.date : o.date === (V.view === 'today' ? S.today : tomorrow)));
         const by = (a, b) => a.time.localeCompare(b.time) || a.id - b.id, dated = q || V.view === 'week' || V.view === 'done';
         const days = [...new Set(rows.map(o => o.date))].sort(); if (!q && V.view === 'done') days.reverse();
         $('pList').innerHTML = days.map(d => `${dated ? `<h2 class="vt-day">${esc(dayName(d))}</h2>` : ''}<div class="or-card vt-list">${rows.filter(o => o.date === d).sort(by).map(row).join('')}</div>`).join('') || `<div class="or-card">${emptyRow(t(q ? 'none' : 'no_orders'))}</div>`;
     }
-    $('pView').onclick = e => { const b = e.target.closest('button'); if (b) { V.view = b.dataset.k; V.q = $('pFind').value = ''; press($('pView'), b); draw(); } };
+    $('pView').onclick = e => { const b = e.target.closest('button'); if (b) { V.view = b.dataset.k; V.show = null; V.q = $('pFind').value = ''; press($('pView'), b); draw(); } };
     $('pFind').oninput = e => { V.q = e.target.value; draw(); };
     $('pList').onclick = e => { const b = e.target.closest('[data-order]'); if (b) detail(S.orders.find(o => o.id === +b.dataset.order), b); };
     function detail(o, opener) {
-        const lines = o.lines.map(l => `<div class="vt-item"><b>${esc(qty(l))}</b><span><strong>${esc(l.name)}</strong>${l.note ? `<small>${esc(l.note)}</small>` : ''}</span></div>`).join('') || notice(t('no_lines'), 'or-notice-err');
-        drawer(o.client || t('no_client'), [dayName(o.date) + (o.time ? ', ' + o.time : ''), o.phone || t('no_phone'), t('number', o.id), t('status_' + o.status)].join(' · '),
-            lines + (o.comment ? notice(o.comment) : '') + (o.sale ? '' : notice(t('sale_no_help'))),
-            `<div class="vt-line"><span>${esc(t(o.sale ? 'sale_yes' : 'sale_no'))}</span><strong>${esc(money(o.total))}</strong></div><p id="pMsg" role="alert" class="vt-err" hidden></p>${isDone(o) ? `<div class="vt-line"><strong>${esc(t('status_' + o.status))}</strong></div>` : o.give ? `<button type="button" class="or-btn or-btn-p" id="pGive" ${o.lines.length ? '' : 'disabled'}>${esc(t('give'))}</button>` : `<small>${esc(t('give_test'))}</small>`}`, opener);
+        const lines = o.lines.map(l => `<div class="vt-item"><b>${esc(qty(l))}</b><span><strong>${esc(l.name)}</strong>${l.note ? `<small>${esc(l.note)}</small>` : ''}</span></div>`).join('') || notice(t('no_lines'), 'error');
+        drawer(o.client || t('no_client'), `<div class="vt-facts"><span>${esc(dayName(o.date, o.time))}</span>${state(o)}${o.phone ? `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${kit('phone', 18)}${esc(o.phone)}</a>` : `<span class="vt-mute">${esc(t('no_phone'))}</span>`}<span class="vt-mute">${esc(t('number', o.id))}</span></div>`,
+            `<div class="vt-items">${lines}</div>${o.comment ? `<p class="vt-say">${BUBBLE}<span>${esc(o.comment)}</span></p>` : ''}`,
+            `<div class="vt-line"><span class="${o.sale ? '' : 'vt-low'}">${esc(t(o.sale ? 'sale_yes' : 'sale_no'))}</span><strong>${esc(money(o.total))}</strong></div>${!isDone(o) && o.give ? `<div id="pMsg" hidden></div><button type="button" class="or-btn or-btn-p" id="pGive" ${o.lines.length ? '' : 'disabled'}>${esc(t('give'))}</button>` : ''}`, opener);
         const b = $('pGive');
         if (!b) return;
         // Deux touches, pas un double appui : il n'y a pas de retour en arrière.
@@ -119,9 +128,9 @@ function pickup() {
             const r = await call(`/ajax/vente/orders/${o.id}/handover`, {confirm: true});
             if (r.order) Object.assign(o, r.order);
             if (r.ok) { closeDrawer(); draw(); snack(true, t('give_ok')); return; }
-            if (r.reason === 'shift') { b.disabled = false; $('pMsg').textContent = t('need_shift'); $('pMsg').hidden = false; shiftNeeded(); return; }
-            $('pMsg').textContent = t({done: 'give_done', not_ready: 'give_test', changed: 'give_changed', failed: 'give_failed', order: 'give_failed'}[r.reason] || 'give_unknown');
-            $('pMsg').hidden = false;
+            const say = text => Kit.message('error', text, {into: $('pMsg')});
+            if (r.reason === 'shift') { b.disabled = false; say(t('need_shift')); shiftNeeded(); return; }
+            say(t({done: 'give_done', not_ready: 'give_test', changed: 'give_changed', failed: 'give_failed', order: 'give_failed'}[r.reason] || 'give_unknown'));
             b.disabled = r.reason !== 'failed';
             draw();
         };
@@ -130,10 +139,10 @@ function pickup() {
     async function refresh() {
         if (asking || document.hidden || drawerBox.innerHTML) return;
         asking = true;
-        const r = await call('/ajax/vente/pickup');
+        const r = await call('/ajax/vente/pickup' + (V.show ? '?date=' + V.show.date : ''));
         asking = false;
         if (drawerBox.innerHTML) return;
-        if (!r.ok) { $('pStale').innerHTML = notice(t('orders_stale', new Date(fresh).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'})), 'or-notice-err'); return; }
+        if (!r.ok) { $('pStale').innerHTML = notice(t('orders_stale', new Date(fresh).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'})), 'error'); return; }
         const id = document.activeElement?.dataset?.order;
         S.orders = r.orders; S.today = r.today; tomorrow = addDays(S.today, 1); fresh = Date.now(); $('pStale').innerHTML = '';
         draw();
@@ -144,6 +153,7 @@ function pickup() {
     document.addEventListener('orders:count', e => { if (total !== null && e.detail.total !== total) refresh(); total = e.detail.total; });
     addEventListener('kitchen:worker-session-restored', () => { if ($('pMsg')) $('pMsg').hidden = true; });
     draw();
+    body.querySelector('.vt-orow.on')?.scrollIntoView({block: 'center'});
 }
 
 // Pas de photo : le dessin du rayon, comme sur le webshop. Il apparaît aussi quand une photo ne charge pas.
@@ -199,7 +209,7 @@ function allergens() {
     $('aList').onclick = e => {
         const b = e.target.closest('[data-p]'); if (!b) return;
         const p = S.products.find(x => x.id === +b.dataset.p);
-        drawer(p.name, p.cat, `${p.al ? allergenList(p.al, t('al_contains')) : notice(t('al_none'), 'or-notice-err')}${p.menu || p.bundle ? notice(t(p.bundle ? 'al_menu' : 'p_al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(!p.al ? 'al_empty_help' : V.pick.size && !hits(p).length ? 'al_check_help' : 'p_al_help'))}`,
+        drawer(p.name, `<p>${esc(p.cat)}</p>`, `${p.al ? allergenList(p.al, t('al_contains')) : notice(t('al_none'), 'error')}${p.menu || p.bundle ? notice(t(p.bundle ? 'al_menu' : 'p_al_menu')) : ''}<h3>${esc(t('ingredients'))}</h3><p>${esc(p.ing || t('no_ingredients'))}</p>${notice(t(!p.al ? 'al_empty_help' : V.pick.size && !hits(p).length ? 'al_check_help' : 'p_al_help'))}`,
             `<a class="or-btn" href="${ROOT}/vente/products/${p.id}">${esc(t('open_sheet'))}</a>`, b);
     };
     draw();
@@ -330,6 +340,8 @@ function order() {
     const dayTile = d => `<button type="button" data-day="${d}" aria-label="${esc(dayName(d))}" aria-pressed="${d === N.date}"><small>${esc(d === NEXT[0] ? t('c_today_short') : short(d))}</small>${day(d).getDate()}</button>`;
     const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '16:00', '17:00'];
     const gone = h => N.date === S.today && new Date(N.date + 'T' + h) < new Date();
+    // Le soir, il ne reste aucune heure : demain est choisi d'office.
+    const evening = () => { if (!N.time && HOURS.every(gone)) N.date = NEXT[1]; };
     // « Autre jour » et « Autre heure » : le calendrier de la tablette s'ouvre d'un coup, et rien ne change tant qu'on n'a pas choisi.
     const otherDay = () => NEXT.includes(N.date) ? CALENDAR : `<small>${esc(short(N.date))}</small>${esc(new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'numeric'}).format(day(N.date)))}`;
     const otherHour = () => !N.time || HOURS.includes(N.time) ? CLOCK : esc(N.time);
@@ -338,27 +350,36 @@ function order() {
         () => `<div id="nRows">${goods()}</div>`,
         () => `<section class="or-card vt-when"><h3>${esc(t('day_label'))}</h3><div class="vt-days" id="nDays">${NEXT.map(dayTile).join('')}<label aria-label="${esc(t('c_other_day'))}"><span></span><input type="date" id="nDay" aria-label="${esc(t('c_other_day'))}" min="${S.today}" value="${N.date}"></label></div>
             <h3>${esc(t('hour_label'))}</h3><div class="vt-days vt-hours" id="nHours">${HOURS.map(h => `<button type="button" data-h="${h}">${h.replace(/^0/, '')}</button>`).join('')}<label aria-label="${esc(t('c_other_hour'))}"><span></span><input type="time" id="nTime" aria-label="${esc(t('c_other_hour'))}" value="${N.time}"></label></div>
-            <label class="or-search vt-note">${PEN}<input id="nNote" maxlength="500" value="${esc(N.note)}" placeholder="${esc(t('note'))}" aria-label="${esc(t('note'))}" autocomplete="off"></label></section>`];
+            <label class="or-search vt-note">${BUBBLE}<input id="nNote" maxlength="500" value="${esc(N.note)}" placeholder="${esc(t('note'))}" aria-label="${esc(t('note'))}" autocomplete="off"></label></section>`];
     const clientRow = (c, on) => `<button type="button" class="vt-row vt-client" data-client='${esc(JSON.stringify(c))}'><strong>${esc(c.name || t('no_client'))}</strong><em>${esc(c.phone || t('no_phone'))}</em>${on ? TICK : ''}</button>`;
     const chosen = () => N.client ? `<div class="or-card vt-list">${clientRow(N.client, true)}</div>` : '';
     // Jour et heure : seul l'état des cases change.
     const marks = () => { if (!$('nDays')) return;
         $('nDays').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.day === N.date)));
-        $('nHours').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.h === N.time)); b.disabled = gone(b.dataset.h); });
+        $('nHours').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.h === N.time)); b.hidden = gone(b.dataset.h); });
         const D = $('nDay'), H = $('nTime'); D.value = N.date; H.value = N.time; D.previousElementSibling.innerHTML = otherDay(); H.previousElementSibling.innerHTML = otherHour();
         D.parentElement.classList.toggle('on', !NEXT.includes(N.date)); H.parentElement.classList.toggle('on', !!N.time && !HOURS.includes(N.time)); };
+    // Ce que le client gagne sur une ligne : « Dont 1 offert », ou le montant.
+    const gain = (p, c) => { if (!c) return ''; const free = c / p.price, kinds = N.rules.filter(r => r.get.includes(p.key)), whole = kinds.length && kinds.every(r => r.type === 'FREE') && Math.abs(free - Math.round(free)) < .001;
+        return `<small class="vt-win">${esc(whole ? t(free > 1.5 ? 'g_with' : 'g_with_1', num(Math.round(free))) : t('o_win_less', money(c)))}</small>`; };
+    // Au Retrait, sur un écran étroit, le total et « Enregistrer » ont leur propre barre, collée en bas.
+    const narrow = matchMedia('(max-width:991px)'), apart = () => N.step === 2 && narrow.matches;
+    narrow.addEventListener('change', () => refresh());
+    const totLine = () => `<div class="vt-line" id="nTot" ${known() ? '' : 'aria-busy="true"'}>${total()}</div>`;
+    const nextButton = () => `<button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && (N.sending || !known())) ? '' : 'disabled'}>${esc(t(N.step === 2 ? 'save_order' : 'next'))}</button>`;
     // La commande, toujours visible à côté.
     function ticket() {
         const less = off(), L = [...N.q].map(([k, q]) => [item(k), q]), al = [...new Set(L.flatMap(([p]) => p.al || []))], empty = L.filter(([p]) => !p.al).map(([p]) => p.name);
-        const line = ([p, q]) => { const c = less[p.key] || 0, free = c / p.price, kinds = N.rules.filter(r => r.get.includes(p.key)), whole = kinds.length && kinds.every(r => r.type === 'FREE') && Math.abs(free - Math.round(free)) < .001, open = N.line === p.key;
-            return `<div class="vt-tline" data-l="${p.key}"><button type="button" data-open aria-expanded="${open}"><b>${q}</b><span>${esc(p.name)}${c ? `<small class="vt-win">${esc(whole ? t(free > 1.5 ? 'g_with' : 'g_with_1', num(Math.round(free))) : t('o_win_less', money(c)))}</small>` : ''}</span><em>${c ? `<s>${esc(money(p.price * q))}</s>` : ''}${esc(money(cents(p.price * q - c)))}</em></button>${open ? step(p, q) : ''}</div>`; };
+        const line = ([p, q]) => { const c = less[p.key] || 0, open = N.line === p.key;
+            return `<div class="vt-tline" data-l="${p.key}"><button type="button" data-open aria-expanded="${open}"><b>${q}</b><span>${esc(p.name)}${gain(p, c)}</span><em>${c ? `<s>${esc(money(p.price * q))}</s>` : ''}${esc(money(cents(p.price * q - c)))}</em></button>${open ? step(p, q) : ''}</div>`; };
         return `<div class="vt-tbody">${L.length ? L.map(line).join('') : `<p class="vt-lead">${esc(t('c_empty'))}</p>`}</div>
-            <div class="vt-tfoot">${waiting()}${L.length ? `<button type="button" class="vt-tal" id="nAl" aria-label="${esc(t('p_allergens'))}">${al.length ? allergenList(al) : ''}${empty.length ? `<small class="vt-out">${esc(t('c_al_empty', empty.slice(0, 2).join(', ') + (empty.length > 2 ? ` + ${empty.length - 2}` : '')))}</small>` : ''}${L.some(([p]) => p.bundle) ? `<small class="vt-low">${esc(t('al_menu'))}</small>` : ''}<small class="vt-low">${esc(t('c_al_help'))}</small></button>` : ''}<div class="vt-line" id="nTot" ${known() ? '' : 'aria-busy="true"'}>${total()}</div>${win()}<button type="button" class="or-btn or-btn-p vt-wide" id="nNext" ${ready() && !(N.step === 2 && (N.sending || !known())) ? '' : 'disabled'}>${esc(t(N.step === 2 ? 'save_order' : 'next'))}</button></div>`;
+            <div class="vt-tfoot">${waiting()}${L.length ? `<button type="button" class="vt-tal" id="nAl" aria-label="${esc(t('p_allergens'))}">${al.length ? allergenList(al) : ''}${empty.length ? `<small class="vt-out">${esc(t('c_al_empty', empty.slice(0, 2).join(', ') + (empty.length > 2 ? ` + ${empty.length - 2}` : '')))}</small>` : ''}${L.some(([p]) => p.bundle) ? `<small class="vt-low">${esc(t('al_menu'))}</small>` : ''}<small class="vt-low">${esc(t('c_al_help'))}</small></button>` : ''}${apart() ? win() : totLine() + win() + nextButton()}</div>`;
     }
     function draw(focus) {
+        evening();
         const bar = seg('nSteps', {0: N.client ? N.client.name || t('no_client') : t('step_client'), 1: t('step_products'), 2: t('step_when')}, String(N.step)), msg = '<p class="vt-err" id="nMsg" role="alert" hidden></p>';
         body.innerHTML = N.step === 0 ? `<div class="vt-solo">${bar}${msg}${steps[0]()}</div>`
-            : `<div class="vt-order" data-step="${N.step}"><div class="vt-top">${N.step === 1 ? search('nFind', t('l_search'), N.find) : `<h2 class="vt-title" tabindex="-1">${esc(t('step_when'))}</h2>`}${bar}</div>${msg}<div id="nStep">${steps[N.step]()}</div><aside class="or-card vt-ticket"><div id="nTicket"></div></aside></div>`;
+            : `<div class="vt-order" data-step="${N.step}"><div class="vt-top">${N.step === 1 ? search('nFind', t('l_search'), N.find) : `<h2 class="vt-title" tabindex="-1">${esc(t('step_when'))}</h2>`}${bar}</div>${msg}<div id="nStep">${steps[N.step]()}</div><aside class="or-card vt-ticket"><div id="nTicket"></div></aside><div class="or-card vt-bar" id="nBar"></div></div>`;
         marks(); refresh();
         if (N.unknown) warn(); else stash();
         ask();
@@ -403,6 +424,7 @@ function order() {
         $('nStep').inert = N.step === 2 && N.sending;
         const bare = !N.q.size && !(N.step === 1 && onList.length), y = body.querySelector('.vt-tbody')?.scrollTop || 0;
         body.querySelector('.vt-order').classList.toggle('solo', bare); box.parentElement.hidden = bare;
+        $('nBar').innerHTML = apart() ? `<div class="vt-tfoot">${totLine()}${nextButton()}</div>` : '';
         box.innerHTML = ticket(); body.querySelector('.vt-tbody').scrollTop = y; };
     // Nouveau client : le formulaire reprend ce qui a été tapé dans la recherche.
     function open(on) {
@@ -430,7 +452,7 @@ function order() {
         box.innerHTML = `<p class="vt-lead">${esc(t('searching'))}</p>`;
         const r = await call('/ajax/vente/clients?q=' + encodeURIComponent(q));
         if (mine !== turn || !$('nFound')) return;
-        $('nFound').innerHTML = !r.ok ? notice(t('clients_error'), 'or-notice-err') : r.clients.length ? `<div class="or-card vt-list">${r.clients.map(c => clientRow(c)).join('')}</div>` : `<p class="vt-lead">${esc(t('c_nobody', q))}</p>`;
+        $('nFound').innerHTML = !r.ok ? notice(t('clients_error'), 'error') : r.clients.length ? `<div class="or-card vt-list">${r.clients.map(c => clientRow(c)).join('')}</div>` : `<p class="vt-lead">${esc(t('c_nobody', q))}</p>`;
         if (r.ok && !r.clients.length) open(true);
     }
     body.addEventListener('input', e => {
@@ -492,7 +514,7 @@ function order() {
     // « Autre jour », « Autre heure » : partout où l'on touche la case, le calendrier s'ouvre.
     body.addEventListener('click', e => { if (['nDay', 'nTime'].includes(e.target.id)) try { e.target.showPicker(); } catch (_) { /* la tablette l'ouvre elle-même */ } });
     // Les allergènes de la commande, produit par produit.
-    const sheets = opener => drawer(t('p_allergens'), t('c_al_help'), [...new Set([...N.q.keys()].map(k => byId.get(parseInt(k, 10))))].map(p => `<div class="vt-sheetrow"><strong>${esc(p.name)}</strong>${p.al?.length ? allergenList(p.al) : `<small class="vt-low">${esc(t(p.al ? 'al_check' : 'al_empty'))}, ${esc(t('al_ask'))}</small>`}${p.bundle || p.menu ? `<small class="vt-low">${esc(t(p.bundle ? 'al_menu' : 'p_al_menu'))}</small>` : ''}</div>`).join(''), '', opener);
+    const sheets = opener => drawer(t('p_allergens'), `<p>${esc(t('c_al_help'))}</p>`, [...new Set([...N.q.keys()].map(k => byId.get(parseInt(k, 10))))].map(p => `<div class="vt-sheetrow"><strong>${esc(p.name)}</strong>${p.al?.length ? allergenList(p.al) : `<small class="vt-low">${esc(t(p.al ? 'al_check' : 'al_empty'))}, ${esc(t('al_ask'))}</small>`}${p.bundle || p.menu ? `<small class="vt-low">${esc(t(p.bundle ? 'al_menu' : 'p_al_menu'))}</small>` : ''}</div>`).join(''), '', opener);
     // Des appuis répétés sur « Continuer » ou « Enregistrer » ne valent pas pour le bouton qui prend leur place.
     const calm = (pause = 700) => { const quick = Date.now() - N.since < pause; if (quick) N.since = Date.now(); return !quick; };
     async function save(again = false) {
@@ -506,8 +528,12 @@ function order() {
         const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again, lines: lines()});
         if (r.ok) {
             N.done = true; stash();
-            body.innerHTML = `<div class="or-card vt-soon"><strong>${esc(t('order_ok'))}</strong><span>${r.id ? esc(t('number', r.id)) : ''}</span><div class="vt-g2 vt-wide"><button type="button" class="or-btn" id="nAgain">${esc(t('order_again'))}</button><a class="or-btn or-btn-p" href="${ROOT}/vente/pickup">${esc(t('order_see'))}</a></div></div>`;
-            scrollTo(0, 0);
+            // Tout reste à l'écran, pour relire la commande au client.
+            const less = off();
+            body.innerHTML = `<section class="or-card vt-done"><header><p class="vt-win">${TICK}${esc(t('order_ok'))}</p><span>${r.id ? esc(t('number', r.id)) : ''}</span><h2 class="vt-title" tabindex="-1">${esc(N.client.name || t('no_client'))}</h2><p>${esc(dayName(N.date, N.time))}</p></header>
+                <ul>${[...N.q].map(([k, q]) => { const p = item(k), c = less[p.key] || 0; return `<li><b>${q}</b><span>${esc(p.name)}${gain(p, c)}</span><em>${esc(money(cents(p.price * q - c)))}</em></li>`; }).join('')}</ul>${N.note.trim() ? `<p class="vt-say">${BUBBLE}<span>${esc(N.note)}</span></p>` : ''}
+                <div class="vt-line">${total()}</div><div class="vt-g2"><button type="button" class="or-btn" id="nAgain">${esc(t('order_again'))}</button><a class="or-btn or-btn-p" href="${ROOT}/vente/pickup?date=${N.date}&order=${r.id || ''}">${esc(t('order_see'))}</a></div></section>`;
+            scrollTo(0, 0); body.querySelector('h2').focus({preventScroll: true});
             return;
         }
         if (r.reason === 'shift') { N.sending = false; stash(); refresh(); tell(t('order_shift')); shiftNeeded(); return; }
@@ -673,7 +699,7 @@ function waste() {
         return false;
     }
     // Rien n'est perdu : les articles et leurs photos restent, on recharge seulement le stock.
-    const stuck = text => { body.innerHTML = `${notice(text, 'or-notice-err')}<button type="button" class="or-btn" id="wAgain">${esc(t('retry'))}</button>`; };
+    const stuck = text => { body.innerHTML = `${notice(text, 'error')}<button type="button" class="or-btn" id="wAgain">${esc(t('retry'))}</button>`; };
     // La prochaine chose à faire, article par article.
     const todo = () => { for (const [id, x] of W.items) { const kind = !x.reason ? 'reason' : x.reason === 'other_waste' && !x.note.trim() ? 'note' : !x.photo ? 'photo' : ''; if (kind) return [id, kind]; } return null; };
     const row = p => { const x = W.items.get(p.id_product), q = x?.q || 0, n = stock(p), id = p.id_product, img = p.webshop_image?.url;
@@ -681,7 +707,7 @@ function waste() {
     const list = () => { const q = flat(W.find.trim()); return W.sheet.products.filter(p => usable(p) && (!q || flat(p.name).includes(q))).sort((a, b) => W.items.has(b.id_product) - W.items.has(a.id_product) || a.name.localeCompare(b.name, lang)).map(row).join('') || emptyRow(t(q ? 'none' : 'w_empty')); };
     // Un seul bouton : la prochaine chose à faire, puis « Encoder ».
     const foot = () => { const n = [...W.items.values()].reduce((a, x) => a + x.q, 0), next = todo(); if (!n) return ''; return `<span>${esc(pieces(n))}</span>${W.busy || !next ? `<button type="button" class="or-btn or-btn-p" id="wSave" ${W.busy || pending ? 'disabled' : ''}>${esc(t(W.busy ? 'w_saving' : 'w_save'))}</button>` : `<button type="button" class="or-btn or-btn-p" id="wNext">${next[1] === 'photo' ? CAMERA : ''}<span>${esc(t('w_do_' + next[1], nameOf(next[0], W.items.get(next[0]).name)))}</span></button>`}`; };
-    const pendingBox = () => pending ? `<div class="or-card vt-box">${notice(`${nameOf(pending.entry.id, pending.entry.name)}${colon}${t('w_unknown')}`, 'or-notice-err')}<button type="button" class="or-btn or-btn-p" id="wRetry" ${W.busy ? 'disabled' : ''}>${esc(t('retry'))}</button></div>` : '';
+    const pendingBox = () => pending ? `<div class="or-card vt-box">${notice(`${nameOf(pending.entry.id, pending.entry.name)}${colon}${t('w_unknown')}`, 'error')}<button type="button" class="or-btn or-btn-p" id="wRetry" ${W.busy ? 'disabled' : ''}>${esc(t('retry'))}</button></div>` : '';
     function draw() {
         const L = readLog(), n = L.reduce((a, x) => a + Number(x.quantity), 0), tabs = seg('wTab', {add: t('w_add'), done: `${t('w_done')} ${num(n)}`}, W.tab);
         if (W.tab === 'done') {
@@ -690,7 +716,7 @@ function waste() {
             return;
         }
         const why = block();
-        const gone = W.gone.length ? notice(t('w_gone', W.gone.join(', ')), 'or-notice-err') : '';
+        const gone = W.gone.length ? notice(t('w_gone', W.gone.join(', ')), 'error') : '';
         W.gone = [];
         body.innerHTML = `<div class="vt-top">${why ? '' : search('wFind', t('search'), W.find)}${tabs}</div>` + gone + pendingBox() + (why ? `<div class="or-card vt-soon"><span>${esc(t(why))}</span>${why === 'w_shift' ? `<button type="button" class="or-btn or-btn-p" id="wLogin">${esc(t('w_login'))}</button>` : `<button type="button" class="or-btn" id="wAgain">${esc(t('retry'))}</button>`}</div>`
             : `<div class="or-card vt-list" id="wRows">${list()}</div>${W.sheet.products.some(p => weighted(p) && Number(p.stock_quantity) > 0) ? `<p class="vt-foot-note">${esc(t('w_weight'))}</p>` : ''}<div class="or-card vt-foot" id="wFoot">${foot()}</div>`);
@@ -729,7 +755,7 @@ function waste() {
         else if (b.dataset.r) { W.items.get(id).reason = b.dataset.r; update(id); (body.querySelector(`[data-w="${id}"] [data-note]`) || body.querySelector(`[data-w="${id}"] [data-r="${b.dataset.r}"]`)).focus({preventScroll: true}); }
     });
     function see(x, opener) {
-        drawer(nameOf(x.id, x.name), `${pieces(Number(x.quantity))}, ${t('r_' + x.reason).toLowerCase()} · ${when(x)}`, `<img class="vt-big" src="${ROOT}/vente/photo/${esc(x.photo)}" alt="${esc(x.name)}">${x.note ? notice(x.note) : ''}`, '', opener);
+        drawer(nameOf(x.id, x.name), `<p>${esc(`${pieces(Number(x.quantity))}, ${t('r_' + x.reason).toLowerCase()} · ${when(x)}`)}</p>`, `<img class="vt-big" src="${ROOT}/vente/photo/${esc(x.photo)}" alt="${esc(x.name)}">${x.note ? notice(x.note) : ''}`, '', opener);
         const i = drawerBox.querySelector('.vt-big'); i.onerror = () => { i.outerHTML = notice(t('w_photo_gone')); };
     }
     /* L'article en route quitte la liste ; il n'y revient que si le serveur l'a clairement refusé. */
@@ -794,7 +820,7 @@ function end() {
     let left = (readDraft('waste') || []).map(([, x]) => x.name);
     try { const p = JSON.parse(sessionStorage.getItem(`kitchen-vente-pending:${S.shop}`)); if (p) left.push(p.entry.name); } catch (_) { /* rien */ }
     if (!S.worker) { body.innerHTML = `<div class="or-card vt-soon"><span>${esc(t('e_nobody'))}</span><button type="button" class="or-btn or-btn-p" id="eLogin">${esc(t('w_login'))}</button></div>`; $('eLogin').onclick = () => document.querySelector('#tabletWorkerStatus [data-shift-action]').click(); return; }
-    body.innerHTML = `<p class="vt-lead">${esc(S.worker)}, ${esc(dayName(S.today).toLowerCase())}</p><div class="or-card vt-box"><h2>${esc(t('e_waste'))}</h2><p>${esc(t(n > 1 ? 'e_waste_text' : 'e_waste_one', pieces(n)))}</p>${left.length ? notice(t('e_left', left.join(', ')), 'or-notice-err') : ''}<a class="or-btn vt-wide" href="${ROOT}/vente/waste">${esc(t('e_throw'))}</a></div><p class="vt-foot-note">${esc(t('e_hours'))}</p><button type="button" class="or-btn or-btn-p vt-wide" id="eEnd">${esc(t('e_finish'))}</button><p class="vt-err" id="eMsg" role="alert" hidden></p>`;
+    body.innerHTML = `<p class="vt-lead">${esc(S.worker)}, ${esc(dayName(S.today).toLowerCase())}</p><div class="or-card vt-box"><h2>${esc(t('e_waste'))}</h2><p>${esc(t(n > 1 ? 'e_waste_text' : 'e_waste_one', pieces(n)))}</p>${left.length ? notice(t('e_left', left.join(', ')), 'error') : ''}<a class="or-btn vt-wide" href="${ROOT}/vente/waste">${esc(t('e_throw'))}</a></div><p class="vt-foot-note">${esc(t('e_hours'))}</p><button type="button" class="or-btn or-btn-p vt-wide" id="eEnd">${esc(t('e_finish'))}</button><p class="vt-err" id="eMsg" role="alert" hidden></p>`;
     $('eEnd').onclick = async e => {
         e.target.disabled = true;
         const r = await call('/ajax/tablet-worker/stop', {});

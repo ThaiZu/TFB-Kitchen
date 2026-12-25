@@ -20,7 +20,12 @@
         </div>
         <div class="or-acts">
             <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel"><i class="bi bi-search" aria-hidden="true"></i>{{ translations.filter_search }}</button>
+            {% if app_module|default('production') == 'vente' %}{% import "components/_icons.twig" as icons %}
+            {# Dans la Vente, le même bouton que « À retirer » ouvre le même écran. #}
+            <a class="or-btn or-btn-p" href="{{ ROOT }}/vente/order">{{ icons.svg('plus', 20) }}{{ translations.vt_order_new }}</a>
+            {% else %}
             <a class="or-btn or-btn-p" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            {% endif %}
             <div class="or-find" id="orFindPanel" role="dialog" aria-modal="false" aria-labelledby="orFind" data-root="{{ ROOT }}" hidden>
                 <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}"><i class="bi bi-x" aria-hidden="true"></i></button></div>
                 <label class="or-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="orFindInput" placeholder="{{ translations.filter_client_name }}" aria-label="{{ translations.filter_client_name }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
