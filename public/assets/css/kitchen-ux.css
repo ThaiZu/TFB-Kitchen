@@ -124,7 +124,6 @@
 .kux-section-nav[data-kux-tabs] a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35em; min-height: 44px; text-decoration: none; }
 .kux-section-nav[data-kux-tabs] a[aria-selected="true"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [role="tabpanel"][hidden] { display: none !important; }
-.tablet-worker-initials { border-radius: 8px; }
 
 /* Réclamations, nouvelle commande, détail d'une commande, profil (décembre 2026) :
    un statut est un mot de couleur, un choix est une tuile, un bouton prend la largeur. */

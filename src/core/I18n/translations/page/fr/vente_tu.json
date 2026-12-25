@@ -28,5 +28,7 @@
   "recipe_print_session": "Choisis un employé, puis rouvre l’aperçu.",
   "recipe_print_retry": "Envoi non confirmé. Renvoie-le sans risque.",
   "recipe_print_unavailable": "Caisse injoignable. Rouvre l’aperçu.",
-  "recipe_print_pieces_invalid": "Écris un nombre entier de pièces entre 1 et 1 000 000."
+  "recipe_print_pieces_invalid": "Écris un nombre entier de pièces entre 1 et 1 000 000.",
+  "forbidden_subtitle": "Tu n’as pas accès à cette page.",
+  "server_error_subtitle": "Une erreur est survenue. Réessaie."
 }

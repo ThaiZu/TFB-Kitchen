@@ -21,6 +21,8 @@ class DashboardController extends Controller
         if (\App\Kitchen\core\Support\AppModule::current() === \App\Kitchen\core\Support\AppModule::VENTE) {
             return new \Symfony\Component\HttpFoundation\RedirectResponse(ROOT . \App\Kitchen\core\Support\AppModule::HOMES['vente']);
         }
+        // Le retour arrière redemande la page : l'accueil dit qui est en service et ce qui reste à faire maintenant.
+        header('Cache-Control: private, no-store');
         $shopId = $this->checklistService->shopId();
         $result = $shopId > 0 ? $this->safeFetch(
             fn () => $this->production->sheet($shopId, null, ProductionSector::current($shopId)),

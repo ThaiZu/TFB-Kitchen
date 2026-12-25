@@ -53,10 +53,20 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  same(await page.locator('.app-choice').first().getAttribute('class'),'app-choice is-on');same(await page.locator('.app-choice.is-on button').count(),1);await page.waitForTimeout(350);await wide('la personne en service');
  stop={status:500,json:{success:false,message:'boom'}};await page.locator('.app-choice.is-on button').click();await page.locator('#tabletWorkerError .k-msg').waitFor();ok(!(await page.locator('#tabletWorkerError').innerText()).includes('boom'));
  stop={json:{success:true}};await Promise.all([page.waitForEvent('load'),page.locator('.app-choice.is-on button').click()]);same(posts.filter(p=>p==='stop').length,2);
+ // La page est ouverte depuis plus de 30 minutes, le service s'est terminé seul : la même personne se touche de nouveau pour taper son code.
+ roster.json.on_duty=null;await page.evaluate(()=>{const b=document.createElement('button');b.dataset.shiftAction='change';document.body.append(b);b.click();});await page.locator('button[data-tablet-worker-id="9"]').waitFor();
+ same(await page.locator('.app-choice.is-on').count(),0,width+': un service fini n’est plus « En service »');await page.waitForTimeout(350);await shut();
+ // L’inverse : la page croit que personne n’est en service, le serveur sait que si. « Cuisson » s’ouvre sans redemander le code.
+ duty=null;await page.goto('http://localhost/kitchen/dashboard');roster.json.on_duty=9;await page.locator('.home a[data-shift-first]').click();await page.waitForURL('**/production-day?view=stock&add=1');checks++;
+ roster.json.on_duty=null;await page.goto('http://localhost/kitchen/dashboard');
  // Le service a expiré pendant une saisie : même tiroir, la page reste, puis on reprend.
  await page.evaluate(()=>{window.kept=1;addEventListener('kitchen:worker-session-restored',()=>window.kept=2);dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));});
  await page.locator('[data-tablet-worker-id="9"]').click();start=()=>({json:{success:true}});for(const k of '1234')await page.locator(`[data-pin-key="${k}"]`).click();
  await page.waitForFunction(()=>window.kept===2);await page.locator('#tabletWorkerModal').waitFor({state:'hidden'});checks++;
+ // Fermer le tiroir pendant que le code part : la saisie reste, la page ne se recharge pas.
+ let go;const wait=new Promise(r=>go=r);await page.route('**/tablet-worker/start',async r=>{await wait;await r.fulfill({json:{success:true}});});
+ await page.evaluate(()=>{window.kept=3;dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));});await page.locator('[data-tablet-worker-id="9"]').click();await page.waitForTimeout(350);for(const k of '1234')await page.locator(`[data-pin-key="${k}"]`).click();
+ await shut();go();await page.waitForFunction(()=>window.kept===2);checks++;
  same(errors,[]);await page.close();}
 console.log('Coque : '+checks+' vérifications OK (1180, 768, 390, 360 px)');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

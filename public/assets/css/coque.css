@@ -28,12 +28,15 @@
 
 /* ---- La barre du bas : des cases égales, un nom court sur une ligne ---- */
 .app-tabbar-bar{overflow:visible}
+.app-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
+.app-tab:focus-visible{outline-offset:-2px}
 /* « :is(#production-day…) » : cette page règle tous ses boutons, « Plus » doit rester un onglet. */
 :is(#production-day,body) .app-tab{position:relative;flex:1 1 0;gap:4px;min-width:0;min-height:52px;margin:0;padding:1px 6px;border:0;border-radius:8px;background:none;color:var(--c-muted);font:600 .79rem/1.15 var(--font-ui)}
+:is(#production-day,body) .app-tab:active{color:var(--c-primary)}
 :is(#production-day,body) .app-tab.is-active{background:var(--c-primary-soft);color:var(--c-primary)}
-.app-tab>span{max-width:none;padding:0;white-space:nowrap}
+.app-tab svg{display:block}.app-tab>span{white-space:nowrap}
 /* Le nombre de commandes : du texte. À côté du mot sur tablette, à droite de l'icône au téléphone. */
-.app-tab .app-tab-count{position:static;display:inline;min-width:0;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--c-primary);font-size:inherit;font-weight:700;line-height:inherit;transform:none}.app-tab .app-tab-count[hidden],.app-tab-more{display:none}
+.app-tab-count{color:var(--c-primary);font-weight:700}.app-tab-more{display:none}
 @media(max-width:600px){
 .app-tabbar-bar{padding-inline:2px}
 :is(#production-day,body) .app-tab{padding-inline:0;font-size:.69rem}
@@ -41,6 +44,7 @@
 .app-tab .app-tab-count{position:absolute;top:8px;left:calc(50% + 13px);font-size:12px;line-height:16px}}
 
 /* ---- Les deux tiroirs : une personne ou un atelier par ligne, le choisi en rose ---- */
+html:lang(pl) .modal.k-drawer .modal-title{font-weight:600}
 /* Au téléphone, un bord de la page reste visible : le toucher ferme. */
 @media(max-width:559px){.modal.k-drawer .modal-dialog{width:94vw}}
 .app-choices{display:grid;gap:8px}

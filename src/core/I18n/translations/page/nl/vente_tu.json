@@ -2,5 +2,6 @@
   "tablet_worker_session_expired": "Je sessie is beëindigd.",
   "order_shift_hint": "Begin je dienst en sla daarna de bestelling op.",
   "order_leave_text": "Je wijzigingen gaan verloren.",
-  "allergens_check": "Controleer de ingrediënten voordat je serveert aan mensen met allergieën"
+  "allergens_check": "Controleer de ingrediënten voordat je serveert aan mensen met allergieën",
+  "forbidden_subtitle": "Je hebt geen toegang tot deze pagina."
 }

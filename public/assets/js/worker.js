@@ -4,7 +4,8 @@
 (()=>{
 'use strict';
 const modal=document.getElementById('tabletWorkerModal');if(!modal)return;
-const $=id=>document.getElementById(id),T=JSON.parse(modal.dataset.texts),root=modal.dataset.root,duty=JSON.parse(modal.dataset.duty||'null');
+const $=id=>document.getElementById(id),T=JSON.parse(modal.dataset.texts),root=modal.dataset.root;
+let duty=JSON.parse(modal.dataset.duty||'null');
 const list=$('tabletWorkerList'),error=$('tabletWorkerError'),group=$('tabletWorkerPinGroup'),pad=$('tabletWorkerKeypad'),boxes=[...$('tabletWorkerPinBoxes').children];
 const drawer=new bootstrap.Modal(modal);
 let people=[],chosen=null,busy=false,resume=false,then='',opener=null,request=0;
@@ -13,9 +14,9 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if
 const say=text=>Kit.message('error',text,{into:error});
 const quiet=()=>{error.replaceChildren();error.hidden=true;};
 /* Le serveur répond par un code : on affiche une phrase, jamais le code. Une panne de réseau est une TypeError. */
-const phrase=(e,other)=>e instanceof TypeError?T.network:T.codes[e.message]||other;
+const phrase=(e,other)=>e instanceof TypeError||e.name==='TimeoutError'?T.network:T.codes[e.message]||other;
 async function ask(path,body){
- const r=await fetch(root+'/ajax/tablet-worker/'+path,{credentials:'same-origin',headers:{'Accept':'application/json'},...(body?{method:'POST',body:new URLSearchParams(body)}:{})});
+ const r=await fetch(root+'/ajax/tablet-worker/'+path,{credentials:'same-origin',signal:AbortSignal.timeout(20000),headers:{'Accept':'application/json'},...(body?{method:'POST',body:new URLSearchParams(body)}:{})});
  let j=null;try{j=await r.json();}catch(_){/* une page à la place du JSON : la phrase générale suffit */}
  if(!r.ok||!j?.success)throw Error(j?.message||'');
  return j;
@@ -54,10 +55,11 @@ function typed(){
  if(pin.length===4)start(pin);
 }
 async function start(pin){
- if(busy||!chosen)return;busy=true;pad.setAttribute('aria-busy','true');
+ if(busy||!chosen)return;busy=true;const again=resume;// fermer le tiroir pendant l'envoi ne doit pas recharger une page à moitié remplie
+ pad.setAttribute('aria-busy','true');
  try{
   await ask('start',{employee_id:chosen.id,pin});
-  if(resume){resume=false;busy=false;drawer.hide();dispatchEvent(new CustomEvent('kitchen:worker-session-restored'));}
+  if(again){resume=false;busy=false;drawer.hide();dispatchEvent(new CustomEvent('kitchen:worker-session-restored'));}
   else if(then)location.assign(then);
   else location.reload();
  }catch(e){busy=false;empty();say(phrase(e,T.start));boxes[0].focus();}
@@ -85,14 +87,20 @@ async function open({message='',again=false,href='',preselect=''}={}){
  if(!modal.classList.contains('show'))opener=document.activeElement;
  drawer.show();
  try{
-  people=(await ask('roster')).employees||[];if(mine!==request)return;
+  const answer=await ask('roster');if(mine!==request)return;
+  people=answer.employees||[];
+  // La page date peut-être : le service est fini (la personne redevient un nom à toucher) ou commencé depuis (droit à la page demandée).
+  if(answer.on_duty===null)duty=null;
+  else if(then&&answer.on_duty){location.assign(then);return;}
   const at=people.findIndex(onDuty),first=at<0?(resume||!duty?null:duty):people.splice(at,1)[0];
   if(first)people.unshift(first);
   chosen=people.find(p=>preselect&&String(p.id)===String(preselect)&&!onDuty(p))||null;
   draw();if(!chosen)list.querySelector('button')?.focus();
  }catch(e){if(mine===request){list.replaceChildren();Kit.message('error',phrase(e,T.roster),{into:error,action:{onClick:()=>open({again,href,preselect})}});}}
 }
-modal.addEventListener('hidden.bs.modal',()=>{++request;resume=false;then='';opener?.focus?.();});
+// Dès le début de la fermeture : « hidden » arrive après, et effacerait la demande d'un tiroir rouvert aussitôt.
+modal.addEventListener('hide.bs.modal',()=>{++request;resume=false;then='';});
+modal.addEventListener('hidden.bs.modal',()=>{if(!modal.classList.contains('show'))opener?.focus?.();});
 document.addEventListener('click',async e=>{
  const link=e.target.closest('a[data-shift-first]');
  if(link){if(!duty){e.preventDefault();open({href:link.href});}return;}
