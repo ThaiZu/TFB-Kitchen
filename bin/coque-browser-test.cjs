@@ -25,6 +25,8 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  await page.locator('#ordersCount:not([hidden])').waitFor({state:'attached'});
  const tabs=await boxes('.app-tabbar-bar .app-tab');same(tabs.length,phone?5:6);ok(spread(tabs,'w')<1&&spread(tabs,'h')<1&&tabs.every(t=>t.h>=44),width+': onglets inégaux '+JSON.stringify(tabs));
  ok((await page.locator('.app-tab>span').evaluateAll(l=>l.filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().height))).every(h=>h<24),width+': un nom d’onglet passe à la ligne');
+ // Les noms les plus longs des cinq langues gardent un bord de chaque côté, mot entier.
+ for(const name of ['Commandes','Bestellingen','Zamówienia']){const free=await page.locator('.app-tab--orders').evaluate((tab,name)=>{const text=tab.querySelector('span').firstChild,old=text.data,range=document.createRange();text.data=name;range.selectNode(text);const w=range.getBoundingClientRect(),t=tab.getBoundingClientRect(),r=Math.min(w.left-t.left,t.right-w.right);text.data=old;return r;},name);ok(free>=2,`${width}: « ${name} » touche le bord de son onglet (${free})`);}
  const count=await page.locator('#ordersCount').evaluate(n=>({bg:getComputedStyle(n).backgroundColor,text:n.textContent,...n.getBoundingClientRect().toJSON()})),tab=await page.locator('.app-tab--orders').boundingBox();
  same(count.bg,'rgba(0, 0, 0, 0)');ok(count.x>=tab.x&&count.right<=tab.x+tab.width+.5,width+': le compteur sort de sa case');await wide('la barre');
  // Neuf cases : la première ligne d'un téléphone est « Cuisson », les autres sont égales et tout tient au-dessus des onglets.

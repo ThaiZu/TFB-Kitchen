@@ -85,7 +85,8 @@ button.app-choice{cursor:pointer;touch-action:manipulation}button.app-choice:hov
 .home-ic{width:40px;height:40px;margin:0;border-radius:10px}.home-ic svg{width:22px;height:22px}
 .home .k-state{margin-top:4px;font-size:14px}
 .home a.is-main{order:-1;grid-column:1/-1;justify-content:center;font-size:17px}}
-@media(max-width:374px){.app-tab .app-tab-count{letter-spacing:-.06em}.home a{gap:8px;padding-inline:8px}.home-ic{width:36px;height:36px}}
+/* « Commandes », « Bestellingen » : à 360 px le mot entier tient dans sa case, avec un bord de chaque côté. */
+@media(max-width:374px){:is(#production-day,body) .app-tab{font-size:.67rem;letter-spacing:-.02em}.app-tab .app-tab-count{letter-spacing:-.06em}.home a{gap:8px;padding-inline:8px}.home-ic{width:36px;height:36px}}
 
 /* ---- Réglages : la personne, la tablette, le magasin ---- */
 .app-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
