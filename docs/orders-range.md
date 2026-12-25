@@ -8,13 +8,13 @@ validée : `docs/maquettes/commandes-periode.html`.
 - **Période** : aujourd'hui → J+7 par défaut (8 jours). Trois boutons —
   Aujourd'hui, Demain, 7 jours — et deux dates libres, 31 jours au plus.
   Changer une date recharge la page ; les filtres suivent.
-- **Catégories** et **Produits** : deux listes à cocher, avec recherche,
-  « Tout cocher » et « Tout décocher ». La liste des produits ne montre que les
+- **Catégories** et **Produits** : deux listes à cocher. Rien n'est coché au
+  départ, et rien de coché veut dire tout. La liste des produits ne montre que les
   produits des catégories cochées qui ont au moins une commande sur la période ;
   le nombre à droite est la quantité commandée (pièces, ou kg pour un produit au
   poids). Sur mobile, les listes s'ouvrent dans un tiroir.
-- **Chiffres clés** : commandes, pièces (et kg), produits, clients — selon les
-  filtres.
+- **Le compte** : une ligne sous le titre, « 5 commandes · 70 pièces · 1,5 kg »,
+  selon les filtres.
 - **Par commande** : une barre collante des jours ; un appui fait défiler
   jusqu'au jour et y met le focus. Une commande apparaît si au moins une de ses
   lignes correspond aux filtres ; seules ces lignes sont listées, les autres sont
@@ -35,10 +35,11 @@ validée : `docs/maquettes/commandes-periode.html`.
   lien vers sa fiche. Un appui sur un produit ouvre ses commandes ce jour-là.
   Les consignes par article ne s'affichent que dans « Par commande ».
 - **Rechercher** : un bouton à côté de « Nouvelle commande » ouvre un panneau
-  (un tiroir sur mobile), le curseur dans « Nom du client ». Avant de taper, il
+  (un tiroir sur mobile), le curseur dans « Nom, numéro ou téléphone ». Avant de taper, il
   montre les 5 dernières commandes passées dans le magasin, tous clients
   confondus. En tapant, les commandes du client les remplacent : une partie du
-  nom suffit, sans accents et dans n'importe quel ordre ; les retraits à venir
+  nom suffit, sans accents et dans n'importe quel ordre ; le numéro de la
+  commande et le téléphone aussi ; les retraits à venir
   d'abord, puis les passés. Un appui ouvre la commande. La recherche couvre les
   retraits des 30 derniers jours et des 90 suivants, quelle que soit la période
   affichée, et ne touche ni aux filtres ni aux vues.
@@ -79,12 +80,31 @@ est indépendant du reste de l'écran et marche aussi quand la période n'a pas 
 Ce qui manque côté API pour se passer des appels de détail :
 `docs/ENDPOINTS_COMMANDES_WEB.md`, section 6.
 
+## Une commande et son formulaire
+
+- **`/orders/<id>`** (`orders/detail.twig`) : une commande retirée, non retirée
+  ou annulée n'a plus « Modifier » ni « Annuler », et le serveur refuse aussi
+  (`OrderModel::isClosed`, 409). Une annulation refusée reste sur la page et le
+  dit.
+- **`/orders/new`** et **`/orders/<id>/edit`** (`client/order/new.twig`,
+  `order-form.js`) : client, produits, retrait. En modification, le prix, la
+  note, la portion et la remise d'une ligne repartent tels quels, et
+  « Enregistrer » reste gris tant que rien ne change.
+- **Après l'envoi** : la page de la commande, avec « Commande enregistrée » une
+  seule fois. Il faut pour cela que l'API rende `inserted_id` ; sinon on revient
+  à la liste, avec le même message.
+- **Le retour** (`orders-back.js`) rend la liste comme on l'a quittée : dates,
+  filtres, vue et endroit de la page.
+
 ## Tests
 
 ```bash
 php bin/orders-range-test.php
 node bin/orders-range-browser-test.cjs
 node bin/orders-search-browser-test.cjs
+php bin/order-change-test.php
+php bin/order-form-test.php
+node bin/order-form-browser-test.cjs
 ```
 
-Les deux derniers lisent les pages écrites par le premier.
+Chaque test de navigateur lit les pages écrites par le test PHP qui le précède.
