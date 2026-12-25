@@ -1,14 +1,14 @@
-// Commandes (/orders) : bouton « Rechercher », dernières commandes et recherche par client.
+// Commandes (/orders) : bouton « Rechercher », dernières commandes, recherche par nom, numéro ou téléphone.
 // Lit les pages écrites par bin/orders-range-test.php (lancer celui-ci d'abord).
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),dir=process.env.KITCHEN_ORDERS_FIXTURE_DIR||path.join(require('node:os').tmpdir(),'kitchen-orders');
 const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
-const row=(id,date,time,client,status='new',origin=null)=>({id,date,time,client,status,origin});
+const row=(id,date,time,client,status='new',origin=null,phone=null)=>({id,date,time,client,status,origin,phone});
 // Comme le serveur : la dernière commande passée en premier.
 const ORDERS=[
- row(4821,'2026-12-24','16:00','Claire Dubois','new','web'),
- row(4820,'2026-12-31','11:00','Marie Lambert','new','counter'),
- row(4819,'2027-01-09','07:00',"Traiteur D'Hondt",'new','delivery'),
+ row(4821,'2026-12-24','16:00','Claire Dubois','new','web','+32 470 00 00 01'),
+ row(4820,'2026-12-31','11:00','Marie Lambert','new','counter','0470/00.00.02'),
+ row(4819,'2027-01-09','07:00',"Traiteur D'Hondt",'new','delivery','0032 2 000 48 21'),
  row(4818,'2026-12-26',null,'Hélène Martin','new','fax'),
  row(4817,'2026-12-24','12:00',null,'completed'),
  row(4816,'2026-12-23','12:00','Marc <img src=x onerror=alert(1)>','picked_up'),
@@ -52,14 +52,14 @@ const ORDERS=[
    eq(await page.locator('#orFindLabel').textContent(),'5 dernières commandes passées');
    eq(await ids(),[4821,4820,4819,4818,4817],'Last five placed, whatever the pickup day');
    const line=await page.evaluate(()=>{const mid=e=>{const r=e.getBoundingClientRect();return r.y+r.height/2;},text=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().x;},p=document.getElementById('orFindPanel');
-    return {icon:Math.abs(mid(p.querySelector('.or-search .bi'))-mid(p.querySelector('.or-search'))),label:Math.abs(text(document.getElementById('orFindLabel'))-text(p.querySelector('.or-fr strong')))};});
+    return {icon:Math.abs(mid(p.querySelector('.or-search svg'))-mid(p.querySelector('.or-search'))),label:Math.abs(text(document.getElementById('orFindLabel'))-text(p.querySelector('.or-fr strong')))};});
    ok(line.icon<=1&&line.label<=1,'Icon centred in the field, label aligned with the names: '+JSON.stringify(line));
    eq(await names(),['Claire Dubois','Marie Lambert',"Traiteur D'Hondt",'Hélène Martin','Client non renseigné']);
-   eq(await list.locator('.or-fr small').allTextContents(),['auj. · 16:00 · #4821','jeu. 31 déc. · 11:00 · #4820','sam. 9 janv. · 07:00 · #4819','sam. 26 déc. · #4818','auj. · 12:00 · #4817']);
-   eq(await list.locator('.or-fr .or-st').last().textContent(),'Terminé');
+   eq(await list.locator('.or-fr small').allTextContents(),["Aujourd'hui, 16:00 · n° 4821",'jeu. 31 déc., 11:00 · n° 4820','sam. 9 janv. 2027, 07:00 · n° 4819','sam. 26 déc. · n° 4818',"Aujourd'hui, 12:00 · n° 4817"]);
+   eq(await list.locator('.or-fr .k-state').last().textContent(),'Prête');
    // Web, Comptoir ou Livraison sous le statut ; rien si l'origine manque ou n'est pas connue.
    const from=await list.locator('.or-fr').evaluateAll(els=>els.map(e=>{const f=e.querySelector('.or-from');if(!f)return null;
-    const a=f.getBoundingClientRect(),s=e.querySelector('.or-st').getBoundingClientRect(),h=e.offsetHeight,truck=getComputedStyle(f,'::before').content!=='none';
+    const a=f.getBoundingClientRect(),s=e.querySelector('.k-state').getBoundingClientRect(),h=e.offsetHeight,truck=getComputedStyle(f,'::before').content!=='none';
     f.style.display='none';const grows=h-e.offsetHeight;f.style.display='';return [f.textContent,truck,a.top>=s.bottom-1&&Math.abs(a.right-s.right)<=1,grows];}));
    eq(from,[['Web',false,true,0],['Comptoir',false,true,0],['Livraison',true,true,0],null,null],'Origin under the status, rows unchanged');
    ok(/\/kitchen\/orders\/4821$/.test(await list.locator('.or-fr').first().getAttribute('href')),'A row opens the order');
@@ -85,6 +85,13 @@ const ORDERS=[
    for(const [q,want] of [['helene',[4818]],['HÉLÈNE',[4818]],['dubois claire',[4821]],['d’hondt',[4819]],["D'hondt",[4819]],['coeur',[4789]],['  lambert ',[4820]]]){
     await input.fill(q);eq(await ids(),want,'Search '+q);
    }
+   // Le numéro de commande depuis son début ; le téléphone de toutes ses écritures, dès quatre chiffres.
+   eq(await input.getAttribute('placeholder'),'Nom, numéro ou téléphone');
+   for(const [q,want] of [['4821',[4821,4819]],['n° 482',[4821,4820]],['#4790',[4790]],['821',[]],['0470 00 00 01',[4821]],['+32470000002',[4820]],['0470',[4821,4820]],['047',[]],['02 000 48 21',[4819]],['0000 01',[4821]]]){
+    await input.fill(q);eq(await ids(),want,'Search '+q);
+   }
+   await input.fill('0470 00 00 01');eq(await list.locator('small').allTextContents(),["Aujourd'hui, 16:00 · +32 470 00 00 01"],'The phone is shown when it was typed');
+   await input.fill('4821');eq(await list.locator('small').allTextContents(),["Aujourd'hui, 16:00 · n° 4821",'sam. 9 janv. 2027, 07:00 · 0032 2 000 48 21']);
    await input.fill('zzz');eq(await list.textContent(),'Aucun résultat pour « zzz ».');
    await input.fill('   ');eq(await ids(),[4821,4820,4819,4818,4817],'Blank search: last orders again');
 
@@ -131,8 +138,9 @@ const ORDERS=[
    await page.keyboard.press('Escape');
    for(const bad of [{status:502,json:{available:false}},{contentType:'text/html',body:'<html>login</html>'}]){
     answer=bad;await btn.click();
-    await page.waitForFunction(()=>/pas pu être chargées/.test(document.getElementById('orFindList').textContent));checks++;
-    await input.fill('mar');ok(/pas pu être chargées/.test(await list.textContent()),'A failure is never shown as « no result »');
+    await page.waitForFunction(()=>/Impossible d'afficher/.test(document.getElementById('orFindList').textContent));checks++;
+    await input.fill('mar');ok(/Impossible d'afficher/.test(await list.textContent()),'A failure is never shown as « no result »');
+    const before=calls;await list.locator('button').click();await page.waitForFunction(()=>/Impossible/.test(document.getElementById('orFindList').textContent));eq(calls,before+1,'Try again asks again');
     await page.keyboard.press('Escape');
    }
 

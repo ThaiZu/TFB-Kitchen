@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block content %}
+{% import "components/kit.twig" as kit %}
 {#
   Commandes à venir : la période passe par le serveur (formulaire GET) ; les
   catégories, les produits, la vue et le jour affiché s'appliquent dans la page
@@ -16,14 +17,15 @@
     <header class="or-head">
         <div class="or-grow">
             <h1>{{ translations.or_title }}</h1>
-            <p>{{ translations.or_subtitle }}</p>
+            {% if available %}<p id="orSum" role="status"></p>{% endif %}
         </div>
         <div class="or-acts">
-            <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel"><i class="bi bi-search" aria-hidden="true"></i>{{ translations.filter_search }}</button>
-            <a class="or-btn or-btn-p" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel">{{ kit.icon('search') }}{{ translations.filter_search }}</button>
+            {# Un seul bouton bordeaux : en panne, c'est « Réessayer ». #}
+            <a class="or-btn{{ available ? ' or-btn-p' }}" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
             <div class="or-find" id="orFindPanel" role="dialog" aria-modal="false" aria-labelledby="orFind" data-root="{{ ROOT }}" hidden>
-                <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}"><i class="bi bi-x" aria-hidden="true"></i></button></div>
-                <label class="or-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="orFindInput" placeholder="{{ translations.filter_client_name }}" aria-label="{{ translations.filter_client_name }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+                <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}">{{ kit.icon('x') }}</button></div>
+                <label class="or-search">{{ kit.icon('search') }}<input type="search" id="orFindInput" placeholder="{{ translations.or_search_hint }}" aria-label="{{ translations.or_search_hint }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
                 <p class="or-find-lbl" id="orFindLabel">{{ translations.or_last_orders }}</p>
                 <div class="or-find-list" id="orFindList"></div>
                 <p class="visually-hidden" role="status" id="orFindStatus"></p>
@@ -68,15 +70,12 @@
     </form>
 
     {% if not available %}
-        <p class="or-notice or-notice-err" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ translations.or_unavailable }}</p>
+        <div class="k-msg is-error" role="alert">{{ kit.icon('alert-triangle') }}<span>{{ translations.or_unavailable }}</span>
+            {# Une adresse vide recharge la même : dates et filtres restent. #}
+            <a class="k-btn-p" href="">{{ kit.icon('refresh-cw') }}{{ kit_text('retry') }}</a></div>
     {% else %}
-        {% if not catalog %}
-            <p class="or-notice" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ translations.or_catalog_missing }}</p>
-        {% endif %}
-        <p class="or-notice" id="orWithoutLines" role="status" data-count="{{ without_lines }}" hidden></p>
-
-        <p class="or-caption" id="orCaption"></p>
-        <div class="or-kpis" id="orKpis"></div>
+        {% if not catalog %}{{ kit.message('warn', translations.or_catalog_missing) }}{% endif %}
+        <div id="orWithoutLines" data-count="{{ without_lines }}" hidden></div>
 
         <div class="or-seg or-views" role="group" aria-label="{{ translations.or_view }}" id="orViews">
             <button type="button" data-view="orders" aria-pressed="true">{{ translations.or_by_order }}</button>
@@ -102,12 +101,13 @@
         <noscript><p class="or-notice">{{ translations.or_noscript }}</p></noscript>
         <script type="application/json" id="orData">{{ book_json|raw }}</script>
     {% endif %}
-    <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k starts with 'status_')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+    <script type="application/json" id="orI18n">{{ translations|filter((v, k) => k starts with 'or_' or k == 'order_number')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
     <div class="or-scrim" id="orScrim"></div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ asset('js/orders-back.js') }}" defer></script>
 {% if available %}<script src="{{ asset('js/orders-range.js') }}" defer></script>{% endif %}
 <script src="{{ asset('js/orders-search.js') }}" defer></script>
 {% endblock %}
