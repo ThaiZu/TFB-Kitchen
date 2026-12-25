@@ -789,6 +789,8 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
   #production-day.pd-moments-mode .pd-bottom-dock > .pd-footer { padding: 10px 14px; }
   #production-day .pd-footer .pd-morning-hint { margin-bottom: 8px; }
   #production-day .pd-morning-actions { gap: 8px; }
+  #production-day .pd-morning-actions > :only-child .k-long { display: inline; }
+  #production-day .pd-morning-actions > :only-child .k-short { display: none; }
   #production-day .pd-footer .pd-morning-actions > button { min-height: 52px; padding: 8px 6px !important; font-size: 16px !important; }
   #production-day .pd-closed :is(th, td) { padding: 6px 14px; font-size: 16px; }
   #production-day .pd-closed :is(td, th[scope=col]) { width: 62px; padding-left: 0; padding-right: 0; }

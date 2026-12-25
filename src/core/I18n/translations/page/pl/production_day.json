@@ -4,7 +4,7 @@
   "day_date": "Dzień",
   "day_show": "Pokaż",
   "day_unavailable": "Nie udało się pobrać dnia produkcyjnego.",
-  "day_migration": "Wymagana jest migracja modułu dnia produkcyjnego i flagi obowiązkowego asortymentu.",
+  "day_migration": "Powiadom kierownika.",
   "day_shift": "Rozpocznij obsługę u góry ekranu, aby zapisywać zmiany.",
   "day_shift_open": "Rozpocznij pracę",
   "day_refresh": "Odśwież stany",

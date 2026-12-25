@@ -4,7 +4,7 @@
   "day_date": "Day",
   "day_show": "Show",
   "day_unavailable": "Production day could not be loaded.",
-  "day_migration": "The production day and mandatory assortment migrations are required.",
+  "day_migration": "Tell the manager.",
   "day_shift": "Start your shift, at the top of the screen, to save changes.",
   "day_shift_open": "Start shift",
   "day_refresh": "Refresh stock",

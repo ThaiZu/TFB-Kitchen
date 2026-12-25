@@ -43,7 +43,7 @@ function day(extra = {}) {
         closing_drafts: [], preparation: { lines: [] }, waste_reasons: reasons, absence_reasons: ['missing_ingredients', 'other'],
         products: catalogue.map(([id_product, name, category, life, stock, trays]) => ({
             ...base, id_product, name, in_stock: stock + '.0000', stock_quantity: stock + '.0000', unit: 'piece', is_piece_based: 1, is_divisible: 0,
-            portions: [], stock_portions: [], shelf_life_category: life, sector_id: 1, sector_name: 'Boulangerie', category_id: categories[category],
+            portions: [], stock_portions: [], shelf_life_category: life, sector_id: categories[category], sector_name: category, category_id: categories[category],
             category_name: category, category_groups: [], is_active: 1, sale_enabled: 1, supported: true, is_pdm: 0, is_prepared_before_sales: trays,
             default_opening: true, planned_production_quantity: '0', has_active_availability_period: true,
         })),
@@ -113,16 +113,17 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             await page.locator('[data-evening-count]').first().waitFor();
             assert.equal(await page.locator('.pd-moment-steps > button:not([hidden])').count(), 4, 'Four steps in the evening');
             assert.deepEqual(await page.locator('.pd-moment-steps > button:not([hidden]) .pd-wizard-label').allTextContents(), ['Restes', 'Poubelle', 'Plaques', 'Fermeture']);
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 1 sur 4');
-            assert.equal(await page.locator('.pd-moment-steps').evaluate(node => !!node.closest('.pd-moment-head')), true, 'The step bars stand under the title');
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Restes', 'The step bar says where you are, no « Étape 1 sur 4 »');
+            assert.equal(await page.evaluate(() => document.querySelector('.pd-morning-head h2').getBoundingClientRect().bottom <= document.querySelector('.pd-moment-steps').getBoundingClientRect().top), true, 'The step bars stand under the title');
             assert.equal(await page.locator('.pd-module-nav').isVisible(), false, 'The page tabs are hidden on the moments');
             assert.equal(await page.locator('[data-evening-count]').count(), 6, 'Only what is in stock is counted');
             assert.equal(await page.locator(`[data-evening-count="${CROISSANT}"]`).inputValue(), '8');
-            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Pâtisserie', 'Viennoiserie']);
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Pâtisserie', 'Viennoiserie'], 'One band per workshop');
+            assert.deepEqual(await page.locator('.pd-moment-band span').allTextContents(), ['2 produits', '4 produits']);
             await page.locator(`[data-evening-count="${CROISSANT}"]`).fill('6');
             assert.equal(await page.locator(`[data-evening-product="${CROISSANT}"]`).evaluate(node => node.classList.contains('is-gap')), true);
             assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /^Calculé\s:\s8\. Compté 2 de moins\s:\sl’écart sera enregistré\.$/);
-            assert.equal(await text(page, '.pd-morning-hint'), '6 produits, 1 corrigé');
+            assert.equal(await text(page, '.pd-morning-hint'), '1 corrigé');
             await page.locator(`[data-evening-count="${COUQUE}"]`).fill('5');
             assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /Plus que calculé/);
             assert.equal(await page.locator('#pd-wizard-next').getAttribute('aria-disabled'), 'true', 'A count above the calculated stock waits');
@@ -135,12 +136,12 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             // 2. Poubelle: short shelf life thrown entirely with a photo; any waste (the counted gap too) needs its reason and photo.
             await next(page);
             await page.locator('.pd-evening-row').first().waitFor();
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 2 sur 4');
-            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Courte conservation, tout est jeté', 'Gardé pour demain']);
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Poubelle');
+            assert.deepEqual(await page.locator('.pd-moment-band h3').allTextContents(), ['Courte conservation, à jeter', 'Gardé pour demain']);
             assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-evening-fixed`), '3');
-            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-photo-tile`), 'Prendre la photo');
+            assert.equal(await text(page, `[data-evening-product="${ECLAIR}"] .pd-photo-tile`), 'Photo');
             assert.equal(await page.locator(`[data-evening-product="${ECLAIR}"] [data-evening-reason]`).count(), 0, 'Short shelf life is thrown as expired');
-            assert.equal(await text(page, `[data-evening-product="${COUQUE}"] .pd-evening-none`), 'Rien à jeter');
+            assert.equal(await page.locator(`[data-evening-product="${COUQUE}"] .pd-morning-fix`).isVisible(), false, 'Nothing thrown: nothing to answer');
             assert.match(await text(page, `[data-evening-product="${CROISSANT}"] .pd-morning-name small`), /2 manquants au comptage/);
             await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
             await page.locator(`[data-evening-step="${COUQUE}:1"]`).click();
@@ -149,14 +150,17 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             assert.equal(await page.locator(`[data-evening-step="${COUQUE}:1"]`).isDisabled(), true, 'Never more than what is left');
             await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
             await page.locator(`[data-evening-step="${COUQUE}:-1"]`).click();
-            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /^Restent 3\s:\s1 à la poubelle, 2 gardés/);
+            assert.match(await text(page, `[data-evening-product="${COUQUE}"] .pd-morning-name small`), /^Reste 3$/);
             assert.equal(await page.locator(`[data-evening-product="${COUQUE}"] .pd-morning-reasons > button`).count(), 5);
             await page.locator(`[data-evening-reason="${COUQUE}:quality"]`).click();
             assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.pd-photo-tile')), true, 'The photo follows the reason');
-            assert.match(await text(page, '.pd-morning-hint'), /^Il manque le motif\s:\sCroissant\. Suivant vous y amène\.$/);
+            assert.equal(await text(page, '#pd-wizard-next'), '1 motif à choisir', 'The button says what is missing');
+            await next(page);
+            assert.equal(await page.evaluate(() => document.activeElement?.dataset.eveningReason?.split(':')[0]), String(CROISSANT), 'And goes there');
             for (const id of [ECLAIR, TARTE, COUQUE, CROISSANT]) await photo(page, id);
             await page.locator(`[data-evening-reason="${CROISSANT}:damage"]`).click();
             await page.waitForTimeout(300);
+            assert.equal(await text(page, '#pd-wizard-next .k-long'), 'Suivant : plaques pour demain');
             assert.equal(await text(page, `[data-evening-product="${TARTE}"] .pd-photo-tile`), 'Photo prise');
             assert.match(await text(page, '.pd-morning-hint'), /^8 pièces à la poubelle \(17,00\s€\), 14 pièces gardées pour demain\.$/);
             await page.screenshot({ path: path.join(fixtureDir, 'evening-waste-1024.png') });
@@ -192,9 +196,9 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             checks += 11;
 
             // 4. Fermeture: three tiles and the points to note, then one « close_draft » per product and « close ».
-            assert.equal(await text(page, '.pd-step-count'), 'Étape 4 sur 4');
-            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Gardé pour demain', 'Poubelle', 'Plaques pour demain']);
-            assert.deepEqual(await page.locator('.pd-moment-tile strong').allTextContents(), ['14', '8', '84']);
+            assert.equal(await text(page, '.pd-moment-steps > [aria-current="step"]'), 'Fermeture');
+            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Jeté', 'Gardé', 'Plaques pour demain']);
+            assert.deepEqual(await page.locator('.pd-moment-tile strong').allInnerTexts().then(all => all.map(value => value.replace(/\s/g, ' '))), ['8 pièces', '14 pièces', '84 pièces']);
             assert.equal(await page.locator('.pd-moment-note').count(), 3);
             await page.screenshot({ path: path.join(fixtureDir, 'evening-close-1024.png') });
             await page.locator('#pd-wizard-next').click();
@@ -230,9 +234,18 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             assert.equal(await page.locator('[data-wizard-step="5"]').isDisabled(), true);
             await next(page);
             await page.locator('.pd-evening-row').first().waitFor();
-            assert.equal(await text(page, '#pd-wizard-next'), 'Suivant : fermeture');
+            assert.equal(await text(page, '#pd-wizard-next'), '2 photos à prendre');
+            assert.equal(await page.locator('.pd-moment-steps > button:not([hidden])').count(), 3, 'A late day has no trays to prepare');
+            assert.match(await text(page, '.pd-morning-head h2'), /^Clôture du .*2020$/, 'The title names the late day');
+            assert.equal(await text(page, '.pd-morning-head .k-state.is-late'), 'En retard');
+            for (const id of [ECLAIR, TARTE]) await photo(page, id);
+            await page.locator('.pd-photo-tile.is-done').nth(1).waitFor();
+            assert.equal(await text(page, '#pd-wizard-next .k-long'), 'Suivant : fermeture');
+            await next(page);
+            assert.match(await text(page, '#pd-wizard-next'), /^Fermer /, 'The last button names the day it closes');
+            assert.deepEqual(await page.locator('.pd-moment-tile span').allTextContents(), ['Jeté', 'Gardé']);
             assert.deepEqual(errors, []);
-            checks += 3;
+            checks += 9;
             await context.close();
         }
 
