@@ -8,7 +8,10 @@
     const button = (cls, ...inside) => { const b = el('button', cls, ...inside); b.type = 'button'; return b; };
     const plain = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const cents = v => Math.round((v + Number.EPSILON) * 100) / 100;
-    const money = v => cents(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '\u00a0') + '\u00a0' + data.currency;
+    const money = v => {
+        const amount = cents(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '\u00a0');
+        return lang === 'nl' ? data.currency + '\u00a0' + amount : amount + '\u00a0' + data.currency; // en néerlandais, le signe passe devant, comme en Vente
+    };
     const plural = new Intl.PluralRules(lang);
     const pieces = n => (T.pieces[plural.select(n)] || T.pieces.other).replace('{n}', Kit.number(n));
     const open = step => document.querySelector(`.kux-section-nav a[href="#kux-section-order-${step}"]`).click();

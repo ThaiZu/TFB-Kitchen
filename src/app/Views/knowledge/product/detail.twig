@@ -539,8 +539,8 @@ function ficheImgErrorSmall(img) {
             {% set m = obj.getShelfLifeMinutes() % 60 %}
             {% set shelfLife = (h > 0 ? h ~ ' ' ~ translations.hours : '') ~ (m > 0 ? (h > 0 ? ' ' : '') ~ m ~ ' min' : '') ~ (shelfWords[obj.getShelfLifeCategory()] is defined ? ' · ' ~ shelfWords[obj.getShelfLifeCategory()] : '') %}
         {% endif %}
-        {% if obj.getSuggestedSalePrice() %}{% set price = obj.getSuggestedSalePrice()|number_format(2, decimalSep, ' ') ~ ' €' %}{% endif %}
-        {% set storage = obj.getStorageName() ~ (obj.getStorageName() and obj.getStorageTemperature() ? ' · ' : '') ~ (obj.getStorageTemperature() ? obj.getStorageTemperature() ~ ' °C' : '') %}
+        {% if obj.getSuggestedSalePrice() %}{% set price = obj.getSuggestedSalePrice()|number_format(2, decimalSep, ' ') %}{% set price = (lang_code ?? 'fr') == 'nl' ? '€ ' ~ price : price ~ ' €' %}{% endif %}
+        {% set storage = obj.getStorageName() ~ (obj.getStorageName() and obj.getStorageTemperature() ? ' · ' : '') ~ (obj.getStorageTemperature() ? obj.getStorageTemperature() ~ ' °C' : '') %}
         {% if obj.getLabelSize() %}{% set labelSize = obj.getLabelSize()|replace({'x': ' × ', 'X': ' × '}) %}{% endif %}
     {% endif %}
     {% set hasSales = (obj and (price or obj.getQuantityPerLabel() or obj.getTaxValPerc())) or package %}
@@ -861,7 +861,7 @@ function ficheImgErrorSmall(img) {
                                     <td>{{ material.getName() }}</td>
                                     <td class="text-center">{{ material.getQuantity() }}</td>
                                     <td class="text-center">{{ material.getUnitName() }}</td>
-                                    <td class="text-end">{{ material.getBaseUnitPriceGross()|number_format(3, ',', ' ') }} €</td>
+                                    <td class="text-end">{% set gross = material.getBaseUnitPriceGross()|number_format(3, ',', ' ') %}{{ (lang_code ?? 'fr') == 'nl' ? '€ ' ~ gross : gross ~ ' €' }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

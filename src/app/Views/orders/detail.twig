@@ -10,7 +10,8 @@
 {% block head %}<link rel="stylesheet" href="{{ asset('css/order.css') }}">{% endblock %}
 {% block vendor_scripts %}<script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>{% endblock %}
 
-{% macro money(value) %}{{ value|number_format(2, ',', ' ') }} {{ constant('APP_CURRENCY_SYMBOL') }}{% endmacro %}
+{# En néerlandais, le signe passe devant, comme en Vente. #}
+{% macro money(value, lang) %}{% set amount = value|number_format(2, ',', ' ') %}{{ lang == 'nl' ? constant('APP_CURRENCY_SYMBOL') ~ ' ' ~ amount : amount ~ ' ' ~ constant('APP_CURRENCY_SYMBOL') }}{% endmacro %}
 
 {% block content %}
 {% import "components/kit.twig" as kit %}
@@ -54,7 +55,7 @@
         </div>
         <div class="k-card">
             <span>{{ translations.order_total }}</span>
-            <strong>{{ f.money(order.getTotalValue()) }}</strong>
+            <strong>{{ f.money(order.getTotalValue(), lang_code|default('fr')) }}</strong>
             {# Le polonais a trois formes (sztuka, sztuki, sztuk) ; les autres langues, deux. #}
             {% set form = pieces == 1 ? 'one' : (pieces % 10 in 2..4 and pieces % 100 not in 12..14 ? 'few' : 'many') %}
             {% set count = pieces ? (translations['or_n_pieces_' ~ form] ?? translations.or_n_pieces_other)|replace({'{n}': pieces|nombre}) %}
@@ -72,12 +73,12 @@
         {# Une seule TVA se lit dans la tuile du total ; plusieurs, sous chaque produit. #}
         {% set small = [line.getNote(),
             taxes|length > 1 and line.getItemTaxPerc() is not null ? f.tax(translations.product_tax, line.getItemTaxPerc()),
-            line.getItemDiscountValue() > 0 ? translations.product_discount ~ ' ' ~ f.money(line.getItemDiscountValue())]|filter(v => v) %}
+            line.getItemDiscountValue() > 0 ? translations.product_discount ~ ' ' ~ f.money(line.getItemDiscountValue(), lang_code|default('fr'))]|filter(v => v) %}
         {% set priced = line.getTotalGrossValueAfterDiscount() > 0 or line.getUnitGrossPrice() > 0 %}
         <li class="k-row">
             <span class="k-grow"><b>{{ line.getQuantity()|nombre }}{% if line.isPieceBased() is same as(false) %} {{ translations.unit_kg }}{% endif %} ×</b> {{ line.getName() ?? translations.not_available }}{% for text in small %}<small>{{ text }}</small>{% endfor %}</span>
-            <span class="k-num k-grey">{% if priced and line.getQuantity() != 1 and line.getUnitGrossPrice() > 0 %}{{ f.money(line.getUnitGrossPrice()) }}{% endif %}</span>
-            <span class="k-num">{% if priced %}{{ f.money(line.getTotalGrossValueAfterDiscount()) }}{% else %}{{ kit.state({tone: 'warn', label: translations.order_no_price}) }}{% endif %}</span>
+            <span class="k-num k-grey">{% if priced and line.getQuantity() != 1 and line.getUnitGrossPrice() > 0 %}{{ f.money(line.getUnitGrossPrice(), lang_code|default('fr')) }}{% endif %}</span>
+            <span class="k-num">{% if priced %}{{ f.money(line.getTotalGrossValueAfterDiscount(), lang_code|default('fr')) }}{% else %}{{ kit.state({tone: 'warn', label: translations.order_no_price}) }}{% endif %}</span>
         </li>
         {% else %}
         <li class="k-empty">{{ translations.no_products }}</li>

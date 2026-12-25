@@ -80,8 +80,10 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $lang) {
     $expect($x->query('//button[normalize-space()=""][not(@aria-label)]')->length === 0, "Every button says what it does ($lang)");
     [$one, $o] = $page('show', 1042);
     $expect(!str_contains($one, '{name}') && !str_contains($one, '{date}') && $text($o, '//*[@id="odCancel"]') !== '' && $o->query('//*[@id="odCancel"][@data-failed!="" and @data-ask!=""]')->length === 1 && $o->query('//*[@data-order-saved="1042"][@data-text!=""]')->length === 1, "Order page fully written ($lang)");
+    // Le même employé lit les mêmes prix dans les deux modules : « € 41,40 » en néerlandais, « 41,40 € » ailleurs.
+    $expect(str_contains($text($o, '//*[contains(@class,"od-tiles")]'), $lang === 'nl' ? "€ 41,40" : "41,40 €"), "Price written the way of the language ($lang)");
     [$again, $e] = $page('edit', 1042);
-    if (in_array($lang, ['fr', 'pl'], true)) foreach (['new' => $html, 'order' => $one, 'edit' => $again] as $name => $h) file_put_contents("$dir/form-$name" . ($lang === 'fr' ? '' : "-$lang") . '.html', $h);
+    if (in_array($lang, ['fr', 'nl', 'pl'], true)) foreach (['new' => $html, 'order' => $one, 'edit' => $again] as $name => $h) file_put_contents("$dir/form-$name" . ($lang === 'fr' ? '' : "-$lang") . '.html', $h);
 }
 GlobalRegistry::set('lang_code', 'fr');
 

@@ -12,12 +12,13 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
   for(const [width,height,lang=''] of [[1180,820],[390,844],[360,740,'-pl']]){
    const mobile=width<700,fr=!lang,page=await browser.newPage({viewport:{width,height},locale:'fr-BE',timezoneId:'Europe/Brussels'}),errors=[],sent=[],dialogs=[];
    page.on('pageerror',e=>errors.push(e.message));let accept=true;page.on('dialog',d=>{dialogs.push(d.type());accept?d.accept():d.dismiss();});
-   let answer={status:201,json:{status:'success',inserted_id:1042}},wait=0,guest=false;
+   let answer={status:201,json:{status:'success',inserted_id:1042}},wait=0,guest=false,nl=false;
    await page.route('**/*',async route=>{
     const r=route.request(),p=new URL(r.url()).pathname;
     if(p.includes('/assets/')){const file=path.join(root,'public',p.slice(p.indexOf('/assets/')));return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});}
     if(/\/ajax\/(client-orders|clients)/.test(p)&&r.method()!=='GET'){sent.push([r.method(),p.replace('/kitchen',''),r.postDataJSON()]);if(wait)await new Promise(f=>setTimeout(f,wait));return answer==='cut'?route.abort():route.fulfill(answer).catch(()=>{});}
     const name={'/kitchen/orders/new':'form-new','/kitchen/orders/1042':'form-order','/kitchen/orders/1042/edit':'form-edit'}[p];
+    if(nl&&name)return route.fulfill({contentType:'text/html',body:read(name+'-nl')});
     if(name)return route.fulfill({contentType:'text/html',body:guest?read(name+lang).replace('"client":302','"client":null'):read(name+lang)});
     if(p==='/kitchen/orders')return route.fulfill({contentType:'text/html',body:LIST});
     return route.fulfill({json:{}});
@@ -89,6 +90,7 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
    sent.length=0;dialogs.length=0;await page.goto(B+'/orders/1042/edit');
    ok(await step(),'products','Edit opens on the products');ok(await page.evaluate(()=>scrollY),0);yes(await $('#submitOrderBtn').isDisabled(),'Grey until something changes');await fits('modifier');
    ok(await text('.of .k-bar-t'),fr?'9 pièces 41,40 €':'9 sztuk 41,40 €');
+   nl=true;await page.reload();ok((await text('.of .k-bar-t')).split(' ').slice(-2).join(' '),'€ 41,40','Dutch puts the sign first, as in Vente');await fits('modifier nl');nl=false;await page.reload();
    ok(await $('#ofShelves .of-tiles').first().locator('.of-prod').count(),4,'Every product of the order, even out of the catalogue');
    await tile(1).first().locator('[data-k-more]').click();ok(await text('#ofTotal'),'42,60 €','The price of the order, not the price of today');yes(await $('#submitOrderBtn').isEnabled());
    await tile(1).first().locator('[data-k-less]').click();yes(await $('#submitOrderBtn').isDisabled(),'Back to what it was: grey again');
