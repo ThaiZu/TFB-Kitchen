@@ -23,6 +23,23 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    const annotated = page.locator('.or-ord').filter({hasText:'Sac papier <b>test</b>'});
    assert.equal(await annotated.count(),1);
    assert.ok((await annotated.innerText()).includes('Sans <i>sucre</i>'));
+   // La remarque de la commande se lit sous l'heure et le client, jamais dans la liste des articles.
+   const remark=await annotated.evaluate(e=>{const box=s=>{const r=e.querySelector(s).getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
+    const ul=e.querySelector('ul');ul.insertAdjacentHTML('beforeend','<li>x</li>'.repeat(12));
+    const out={text:e.querySelector('.or-com').textContent,inList:ul.textContent.includes('Sac papier'),com:box('.or-com'),t:box('.or-t'),who:box('.or-who'),ul:box('ul')};
+    [...ul.children].slice(-12).forEach(li=>li.remove());return out;});
+   assert.equal(remark.text.trim(),'Sac papier <b>test</b>');assert.equal(remark.inList,false);checks+=2;
+   assert.ok(Math.abs(remark.com.l-remark.t.l)<=1,'Remark starts under the time');checks++;
+   assert.ok(remark.com.t>=remark.who.b&&remark.com.t-remark.who.b<=12,'Remark right under the client, even with a long list: '+JSON.stringify(remark));checks++;
+   assert.ok(mobile?remark.com.b<=remark.ul.t:remark.com.r<=remark.ul.l&&Math.abs(remark.ul.t-remark.t.t)<=1,'Remark never touches the items: '+JSON.stringify(remark));checks++;
+   assert.equal(await page.locator('.or-com').count(),1,'No remark, no empty line');checks++;
+   const tile=await annotated.locator('.or-com').evaluate(e=>{const c=getComputedStyle(e),s=e.querySelector('span'),old=s.textContent,w=()=>e.getBoundingClientRect().width,short=w();s.textContent='Bien cuit '.repeat(40);
+    const long=w(),r=e.getBoundingClientRect(),card=e.parentElement.getBoundingClientRect(),ul=e.parentElement.querySelector('ul').getBoundingClientRect();s.textContent=old;
+    return {bg:c.backgroundColor,radius:c.borderRadius,hugs:short<long,inside:r.right<=card.right&&(r.right<=ul.left||r.bottom<=ul.top)};});
+   assert.deepEqual(tile,{bg:'rgb(251, 238, 223)',radius:'8px',hugs:true,inside:true},'Remark in an apricot tile, as wide as its text');checks++;
+   const iconGap=await annotated.locator('.or-com').evaluate(e=>{const s=e.querySelector('span'),old=s.textContent;s.textContent='Bien cuit, merci de couper en tranches fines '.repeat(4);
+    const i=e.querySelector('svg'),out=s.getBoundingClientRect().left-i.getBoundingClientRect().right;s.textContent=old;return out;});
+   assert.ok(iconGap>=7,'Long remark: the icon keeps its distance, got '+iconGap);checks++;
 
    // Sans filtre : toutes les commandes, les 8 jours, le compte des commandes non lues.
    assert.equal(await cards(),5);assert.equal(await page.locator('.or-dt').count(),8);assert.equal(await page.locator('.or-day').count(),8);checks+=3;
@@ -34,9 +51,9 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
     [['Retirée','idle',0],['Prête','ok',0],['Inconnu','idle',0],['En préparation','run',0],['Nouvelle','idle',0]]);checks++;
    assert.equal(await page.locator('.or-ord').first().locator('.or-t small').textContent(),'n° 4812');checks++;
    assert.deepEqual(await page.locator('.or-ord .or-who small').allTextContents(),['Professionnel · 01 00 00 00 00','06 00 00 00 00','06 00 00 00 00','06 00 00 00 00','06 00 00 00 00']);checks++;
-   // La quantité a sa colonne, la note reste sous son produit, la remarque a sa ligne et sa bulle.
-   const cols=await annotated.evaluate(e=>{const x=n=>Math.round(n.getBoundingClientRect().left),li=[...e.querySelectorAll('li')];return {names:li.map(l=>x(l.querySelector('span'))),qty:li.slice(0,2).map(l=>x(l.querySelector('b'))),note:x(li[1].querySelector('small')??li[0].querySelector('small')),bubble:x(li[2].querySelector('svg')),line:getComputedStyle(li[2]).borderTopWidth,gap:x(li[0].querySelector('span'))-x(li[0].querySelector('b'))};});
-   assert.equal(new Set(cols.names).size,1,JSON.stringify(cols));assert.equal(cols.note,cols.names[0]);assert.equal(cols.bubble,cols.qty[0]);assert.equal(cols.line,'1px');assert.ok(cols.gap>=52);checks+=5;
+   // La quantité a sa colonne, la note reste sous son produit ; la remarque, vérifiée plus haut, a sa bulle.
+   const cols=await annotated.evaluate(e=>{const x=n=>Math.round(n.getBoundingClientRect().left),li=[...e.querySelectorAll('li')];return {names:li.map(l=>x(l.querySelector('span'))),qty:li.slice(0,2).map(l=>x(l.querySelector('b'))),note:x(li[1].querySelector('small')??li[0].querySelector('small')),bubble:e.querySelectorAll('.or-com svg').length,items:li.length,gap:x(li[0].querySelector('span'))-x(li[0].querySelector('b'))};});
+   assert.equal(new Set(cols.names).size,1,JSON.stringify(cols));assert.equal(cols.note,cols.names[0]);assert.equal(cols.bubble,1);assert.equal(cols.items,2,'Only the items in the list');assert.equal(new Set(cols.qty).size,1);assert.ok(cols.gap>=52);checks+=6;
    assert.equal(await page.locator('.or-ord',{hasText:'Claire <script>alert(1)</script>'}).count(),1,'Client name shown as text');checks++;
    assert.equal(await page.locator('.or-ord',{hasText:'J. Martin'}).locator('.or-more').textContent(),'Articles non lus — ouvrir la commande');checks++;
    assert.match(await page.locator('.or-ord').first().getAttribute('href'),/\/orders\/4812$/);checks++;

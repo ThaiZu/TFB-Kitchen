@@ -253,10 +253,11 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         else if (!o.lines.length) lines = '<li class="or-more">—</li>';
         else lines = hit.map(l => `<li><b>${esc(num(l.q))}${P[l.p].piece ? '' : ' kg'}</b> <span>${esc(P[l.p].name)}${l.note ? ' <small>' + esc(l.note) + '</small>' : ''}</span></li>`).join('')
             + (rest ? `<li class="or-more">${esc(plural('or_more', rest))}</li>` : '');
-        return `<a class="or-card or-ord${origin ? ' or-ord-from' : ''}" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}" aria-label="${esc(t('or_order_label', { id: o.id, client, time }) + (origin ? ', ' + origin : ''))}">
+        return `<a class="or-card or-ord${origin ? ' or-ord-from' : ''}${o.comment ? ' or-ord-com' : ''}" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}" aria-label="${esc(t('or_order_label', { id: o.id, client, time }) + (origin ? ', ' + origin : ''))}">
 <div class="or-t"><strong>${esc(time)}</strong><small>${esc(number(o))}</small></div>
 <div class="or-who"><strong>${esc(client)}</strong><small>${who}</small></div>
-<ul>${lines}${o.comment ? `<li class="or-remark">${BUBBLE} <span>${esc(o.comment)}</span></li>` : ''}</ul>
+${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.comment)}</span></div>` : ''}
+<ul>${lines}</ul>
 <div class="or-side"><span class="k-state is-${state.tone}">${esc(state.label)}</span>${origin ? `<span class="or-from or-from-${esc(o.origin)}">${esc(origin)}</span>` : ''}</div>
 </a>`;
     }
