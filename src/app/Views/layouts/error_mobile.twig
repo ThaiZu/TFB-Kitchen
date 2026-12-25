@@ -1,88 +1,34 @@
+{% import "components/kit.twig" as kit %}
 <!DOCTYPE html>
 <html lang="{{ lang_code ?? 'fr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Error{% endblock %}</title>
+    <title>{% block title %}{% endblock %}</title>
 
     {# Pas de police distante ici non plus — voir layouts/base.twig. Une page
        d'erreur qui met treize secondes à s'afficher serait la pire des pages
        d'erreur : elle passerait pour la panne qu'elle est censée expliquer. #}
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/bootstrap.css">
-    <link rel="stylesheet" href="{{ ROOT }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app.css">
     <link rel="stylesheet" href="{{ asset('css/atelier-theme.css') }}">
     <link rel="stylesheet" href="{{ asset('css/kit.css') }}">
     <link rel="shortcut icon" href="{{ ROOT }}/assets/images/favicon.svg" type="image/x-icon">
-
     <style>
-        body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-        }
-        .merr-wrap {
-            text-align: center;
-            padding: 2rem 1.5rem;
-            max-width: 480px;
-            width: 100%;
-        }
-        .merr-code {
-            font-size: 5.5rem;
-            font-weight: 400;
-            line-height: 1;
-            color: #8D1D2C;
-            letter-spacing: .04em;
-            margin-bottom: 1.25rem;
-        }
-        .merr-icon { font-size: 2rem; color: #8d1d2c; padding: 16px 0 8px; }
-        .merr-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-        .merr-links a { min-height: 44px; display: grid; place-items: center; padding: 5px; border-radius: 8px; background: white; color: #56453e; }
-        .merr-actions .btn { min-height: 48px; }
-        .merr-title {
-            font: var(--title);
-            font-variant-ligatures: none;
-            color: var(--c-ink);
-            margin-bottom: 0.5rem;
-        }
-        .merr-subtitle {
-            color: var(--c-muted);
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-        }
-        .merr-actions {
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            margin-bottom: 1rem;
-        }
+        body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; margin: 0; background: var(--c-bg); }
+        .merr-wrap { display: grid; gap: 12px; justify-items: center; width: 100%; max-width: 400px; padding: 24px; text-align: center; }
+        .merr-wrap > img { height: 44px; width: auto; margin-bottom: 20px; }
+        .merr-wrap > p { margin: 0 0 12px; color: var(--c-muted); font-size: 16px; line-height: 1.4; }
     </style>
 </head>
 <body>
-    <div class="merr-wrap">
-        {% block illustration %}{% endblock %}
-
-        <div class="merr-title">{% block error_title %}Error{% endblock %}</div>
-        <div class="merr-subtitle">{% block error_subtitle %}{% endblock %}</div>
-
-        <div class="merr-actions">
-            {% block actions %}
-                {# « ROOT » nu ne correspond à aucune route : le bouton de secours
-                   renvoyait donc sur la page qu'il devait quitter. On vise
-                   l'accueil DU MODE — en WebShop, le tableau de bord cuisine
-                   n'existe pas au menu. #}
-                <a href="{{ ROOT }}{{ mode_home | default('/dashboard') }}" class="btn btn-outline-primary btn-lg w-100">
-                    <i class="bi bi-house me-1"></i>
-                    {{ translations.go_home }}
-                </a>
-            {% endblock %}
-        </div>
-
-        {% block footer %}{% endblock %}
-    </div>
-
-    <script src="{{ ROOT }}/assets/js/bootstrap.bundle.min.js"></script>
+    <main class="merr-wrap">
+        <img src="{{ ROOT }}/assets/brand/logo.png" alt="L'Atelier">
+        <h1 class="k-title">{% block error_title %}{% endblock %}</h1>
+        <p>{% block error_subtitle %}{% endblock %}</p>
+        {# « ROOT » nu ne correspond à aucune route : on vise l'accueil DU MODE —
+           en WebShop, le tableau de bord cuisine n'existe pas au menu. #}
+        {% block actions %}{{ kit.btn(translations.go_home, {primary: true, wide: true, href: ROOT ~ (mode_home | default('/dashboard'))}) }}{% endblock %}
+    </main>
 </body>
 </html>

@@ -1,3 +1,9 @@
+{% import "components/kit.twig" as kit %}
+{# L'erreur d'un champ, posée juste dessous et reliée à lui pour la lecture à voix haute. #}
+{% macro field_error(name, text) %}{% import "components/kit.twig" as kit %}{% if text %}<p class="k-field-err" id="{{ name }}Error">{{ kit.icon('alert-triangle', 18) }}<span>{{ text }}</span></p>{% endif %}{% endmacro %}
+{% macro invalid(name, bad, focus) %}{% if bad %} aria-invalid="true" aria-describedby="{{ name }}Error"{% endif %}{% if focus == name %} autofocus{% endif %}{% endmacro %}
+{# Le champ à corriger reçoit le curseur : un seul, le premier. #}
+{% set focus = errors.shop_id is defined ? 'shop' : (errors.login is defined ? 'login' : (errors.password is defined or errors.invalid_credentials is defined ? 'password' : '')) %}
 <!DOCTYPE html>
 <html lang="{{ lang_code ?? 'fr' }}">
 <head>
@@ -20,286 +26,73 @@
     <link rel="stylesheet" href="{{ asset('css/kit.css') }}">
     <style>
         html, body { height: 100%; margin: 0; }
-        /* Écran de connexion : le formulaire seul, centré.
-           La colonne de présentation qui occupait la gauche s'adressait à
-           quelqu'un qui découvre le produit — pas à une équipe de cuisine qui
-           se connecte chaque matin sur la même tablette. */
-        #auth-root { min-height: 100vh; display: flex; }
-        .auth-form-col {
-            flex: 1;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 48px 24px;
-            background: var(--c-bg);
-        }
-        .auth-panel {
-            width: 100%;
-            max-width: 420px;
-            border: 1px solid var(--c-line);
-            border-radius: var(--r-xl);
-        }
-        /* nagłówek formularza */
-        .auth-panel-header {
-            background: var(--c-surface);
-            border-radius: var(--r-xl) var(--r-xl) 0 0;
-            padding: 22px 26px 18px;
-            border-bottom: 1px solid var(--c-line);
-        }
-        .auth-panel-body {
-            background: var(--c-surface);
-            border-radius: 0 0 var(--r-xl) var(--r-xl);
-            padding: 24px 26px 26px;
-        }
-        .auth-logo-wrap {
-            width: 48px; height: 48px;
-            border-radius: 14px;
-            overflow: hidden;
-            background: var(--c-surface);
-            flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center;
-            border: 1px solid var(--c-line-2);
-        }
-        /* Le monogramme est une image transparente à marges nulles : « cover »
-           le rognerait au ras du cercle. « contain » + un peu d'air le laisse
-           respirer dans sa pastille. */
-        .auth-logo-wrap img {
-            width: 100%; height: 100%; object-fit: contain; padding: 7px;
-        }
+        /* Une carte, trois champs, un bouton : l'équipe se connecte chaque matin sur la même tablette. */
+        #auth-root { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--c-bg); }
+        .auth-panel { width: 100%; max-width: 420px; padding: 28px 24px; border: 1px solid var(--c-line); border-radius: 12px; background: #fff; }
         /* Marque : lettrage commun + nom du module */
-        .auth-brand {
-            display: flex; align-items: center; gap: 10px;
-            padding-bottom: 14px; margin-bottom: 14px;
-            border-bottom: 1px solid var(--c-line);
-        }
-        .auth-brand-logo { height: 24px; width: auto; display: block; flex-shrink: 0; }
-        .auth-brand-module {
-            font-family: var(--font-display); font-size: 1rem; line-height: 1; color: var(--c-primary);
-            padding-left: 10px; border-left: 1px solid var(--c-line-2);
-        }
-        .auth-title   { font: var(--title); letter-spacing: 0; font-variant-ligatures: none; margin: 0; }
-        .auth-subtitle { font-size: .88rem; color: var(--c-muted); margin: 2px 0 0; }
-        /* chip kontekstu – wyraźnie identyfikuje gdzie jest user */
-        .context-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: .45rem;
-            padding: .32rem .7rem;
-            border-radius: 999px;
-            font-size: .78rem;
-            font-weight: 700;
-            letter-spacing: .02em;
-            white-space: nowrap;
-            background: rgba(45,122,62,.1);
-            color: var(--c-vert);
-            border: 1px solid rgba(45,122,62,.28);
-        }
-        .context-badge .dot {
-            width: 6px; height: 6px;
-            border-radius: 50%;
-            background: var(--c-vert);
-            flex-shrink: 0;
-        }
-        /* inputy */
-        .input-wrap {
-            position: relative;
-            margin-bottom: 14px;
-        }
-        .input-wrap .bi {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 1rem;
-            color: var(--c-muted);
-            pointer-events: none;
-            z-index: 2;
-        }
-        .input-wrap input,
-        .input-wrap select {
-            padding-left: 40px;
-            border-radius: var(--r-md);
-            border: 1.5px solid var(--c-line-2);
-            padding-top: .85rem;
-            padding-bottom: .85rem;
-            font-size: .95rem;
-            transition: border-color .15s, box-shadow .15s;
-            width: 100%;
-        }
-        .input-wrap input:focus,
-        .input-wrap select:focus {
-            border-color: var(--c-primary);
-            box-shadow: 0 0 0 1px var(--c-primary);
-        }
-        .input-wrap input.is-invalid,
-        .input-wrap select.is-invalid {
-            border-color: #dc3545;
-        }
-        .input-wrap select {
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236c757d' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            background-size: 16px;
-            padding-right: 40px;
-            cursor: pointer;
-        }
-        .invalid-msg {
-            font-size: .82rem;
-            color: #dc3545;
-            margin: 4px 0 0 4px;
-        }
-        /* przycisk */
-        .btn-login {
-            width: 100%;
-            padding: .9rem;
-            border-radius: var(--r-md);
-            font-weight: 600;
-            font-size: .97rem;
-            background: var(--c-primary);
-            color: #fff;
-            border: none;
-            margin-top: 6px;
-            transition: background .15s, transform .1s;
-        }
-        .btn-login:hover { background: var(--c-primary-hover); color: #fff; }
-        .btn-login:active { transform: scale(.985); }
-        /* alert błędu */
-        .auth-alert-danger {
-            background: #fff5f5;
-            border: 1px solid #fecaca;
-            border-radius: 10px;
-            padding: 10px 14px;
-            font-size: .88rem;
-            color: #991b1b;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        /* stopka */
-        .auth-footer-note {
-            font-size: .78rem;
-            color: var(--c-muted);
-            text-align: center;
-            margin-top: 20px;
-        }
-        /* Widok mobilny */
-        @media (max-width: 767.98px) {
-            .auth-form-col { background: var(--c-bg); padding: 24px 18px; }
-        }
-        .auth-field-label { display: block; font-weight: 700; margin-bottom: 5px; }
-        .input-wrap label + .bi { top: 55px; }
-        .auth-password-toggle { min-height: 48px; margin-top: 6px; border: 1px solid #d5c7ba; border-radius: 8px; background: white; }
+        .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--c-line); }
+        .auth-brand-logo { display: block; flex: none; height: 24px; width: auto; }
+        .auth-brand-module { padding-left: 12px; border-left: 1px solid var(--c-line-2); color: var(--c-primary); font: 400 17px/1.3 var(--font-display); font-variant-ligatures: none; }
+        .auth-panel .k-title { margin-bottom: 24px; }
+        .auth-panel :is(.k-field, .k-msg) { margin-bottom: 20px; }
+        .auth-panel .k-lab { font-weight: 600; }
+        /* L'icône à gauche et l'œil à droite sont posés dans le champ. */
+        .auth-in { position: relative; }
+        .auth-in > .bi { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--c-muted); font-size: 18px; pointer-events: none; }
+        .auth-in:has([aria-invalid]) > .bi { color: var(--c-primary); }
+        .auth-in > .k-in { height: 54px; padding-left: 44px; }
+        .auth-in > input[name="password"] { padding-right: 54px; }
+        .auth-eye { position: absolute; top: 5px; right: 5px; border: 0; background: none; color: var(--c-muted); }
+        .auth-eye[aria-pressed="true"] > svg:first-child, .auth-eye[aria-pressed="false"] > svg:last-child { display: none; }
+        .auth-panel .k-btn-p { min-height: 54px; margin-top: 8px; }
     </style>
 </head>
 <body>
-<div id="auth-root">
-    <div class="auth-form-col">
-        <div class="auth-panel">
-            {# Nagłówek panelu — user ZAWSZE wie gdzie jest #}
-            <div class="auth-panel-header">
-                {# Lettrage de marque commun aux modules, puis le module courant —
-                   même présentation que l'écran de connexion du consultant. #}
-                <div class="auth-brand">
-                    <img src="{{ ROOT }}/assets/brand/logo.png" alt="L'Atelier" class="auth-brand-logo">
-                    <span class="auth-brand-module">{{ translations.module_name }}</span>
+<main id="auth-root">
+    <div class="auth-panel">
+        {# Lettrage de marque commun aux modules, puis le module courant. #}
+        <div class="auth-brand">
+            <img src="{{ ROOT }}/assets/brand/logo.png" alt="L'Atelier" class="auth-brand-logo">
+            <span class="auth-brand-module">{{ translations.module_name }}</span>
+        </div>
+        <h1 class="k-title">{{ translations.kux_tablet_login }}</h1>
+        {% if errors.invalid_credentials is defined %}{{ kit.message('error', translations.error_invalid_credentials) }}{% endif %}
+        <form method="POST" autocomplete="on">
+            <div class="k-field">
+                <label class="k-lab" for="shop">{{ translations.shop_label }}</label>
+                <div class="auth-in"><i class="bi bi-shop-window" aria-hidden="true"></i>
+                    <select class="k-in" name="shop_id" id="shop"{{ _self.invalid('shop', errors.shop_id is defined, focus) }}>
+                        <option value="">{{ translations.shop_placeholder }}</option>
+                        {% for shop in shops %}<option value="{{ shop.getId() }}"{% if old('shop_id') ~ '' == shop.getId() ~ '' %} selected{% endif %}>{{ shop.getRepresentativeName() }}</option>{% endfor %}
+                    </select>
                 </div>
-                <div class="d-flex align-items-center justify-content-between gap-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <div>
-                            <h2 class="auth-title">{{ translations.kux_tablet_login }}</h2>
-                            <p class="auth-subtitle">{{ translations.kux_store_login }}</p>
-                        </div>
-                    </div>
-                </div>
+                {{ _self.field_error('shop', errors.shop_id is defined ? translations[errors.shop_id] : '') }}
             </div>
-            <div class="auth-panel-body">
-                {# Alert błędu logowania #}
-                {% if errors.invalid_credentials is not empty %}
-                    <div class="auth-alert-danger">
-                        <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
-                        {{ translations[errors.invalid_credentials] ?? translations.error_invalid_credentials }}
-                    </div>
-                {% endif %}
-                <form method="POST" autocomplete="on">
-                    {# Sklep #}
-                    <div class="input-wrap">
-                        <label class="auth-field-label" for="shop">{{ translations.shop_label }}</label><i class="bi bi-shop-window" aria-hidden="true"></i>
-                        <select
-                            class="form-select {{ errors.shop is not empty ? 'is-invalid' : '' }}"
-                            name="shop_id"
-                            id="shop"
-                            aria-label="{{ translations.shop_label }}"
-                        >
-                            <option value="">{{ translations.shop_placeholder }}</option>
-                            {% for shop in shops %}
-                                <option value="{{ shop.getId() }}" {{ old('shop') == shop.getId() ? 'selected' : '' }}>
-                                    {{ shop.getRepresentativeName() }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% if errors.shop is not empty %}
-                            <div class="invalid-msg">{{ translations[errors.shop] ?? errors.shop }}</div>
-                        {% endif %}
-                    </div>
-
-                    {# Login #}
-                    <div class="input-wrap">
-                        <label class="auth-field-label" for="login">{{ translations.login_placeholder }}</label><i class="bi bi-person" aria-hidden="true"></i>
-                        <input
-                            type="text"
-                            class="form-control {{ errors.login is not empty ? 'is-invalid' : '' }}"
-                            name="login" id="login"
-                            placeholder="{{ translations.login_placeholder }}"
-                            inputmode="text"
-                            autocomplete="username"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            value="{{ old('login') }}"
-                        >
-                        {% if errors.login is not empty %}
-                            <div class="invalid-msg">{{ translations[errors.login] ?? errors.login }}</div>
-                        {% endif %}
-                    </div>
-                    {# Hasło #}
-                    <div class="input-wrap">
-                        <label class="auth-field-label" for="password">{{ translations.password_placeholder }}</label><i class="bi bi-lock" aria-hidden="true"></i>
-                        <input
-                            type="password"
-                            class="form-control {{ errors.password is not empty ? 'is-invalid' : '' }}"
-                            name="password" id="password"
-                            placeholder="{{ translations.password_placeholder }}"
-                        autocomplete="current-password"
-                    >
-                    <button class="auth-password-toggle" type="button" aria-controls="password" data-show="{{ translations.kux_show_password }}" data-hide="{{ translations.kux_hide_password }}">{{ translations.kux_show_password }}</button>
-                    {% if errors.password is not empty %}
-                        <div class="invalid-msg">{{ translations[errors.password] ?? errors.password }}</div>
-                    {% endif %}
+            <div class="k-field">
+                <label class="k-lab" for="login">{{ translations.login_placeholder }}</label>
+                <div class="auth-in"><i class="bi bi-person" aria-hidden="true"></i>
+                    <input class="k-in" type="text" name="login" id="login" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ old('login') }}"{{ _self.invalid('login', errors.login is defined, focus) }}>
                 </div>
-                    <button type="submit" class="btn-login">
-                        <i class="bi bi-box-arrow-in-right me-2"></i>{{ translations.kux_tablet_connect }}
-                    </button>
-                </form>
-                <p class="auth-footer-note mt-3">{{ translations.kux_pin_next }}</p>
-                <p class="auth-footer-note mb-0 mt-3">
-                    {{ translations.login_help_hint }}
-                </p>
-            </div>{# /auth-panel-body #}
-        </div>{# /auth-panel #}
+                {{ _self.field_error('login', errors.login is defined ? translations[errors.login] : '') }}
+            </div>
+            <div class="k-field">
+                <label class="k-lab" for="password">{{ translations.password_placeholder }}</label>
+                <div class="auth-in"><i class="bi bi-lock" aria-hidden="true"></i>
+                    <input class="k-in" type="password" name="password" id="password" autocomplete="current-password"{{ _self.invalid('password', errors.password is defined, focus) }}>
+                    <button class="k-ib auth-eye" type="button" aria-controls="password" aria-pressed="false" aria-label="{{ translations.kux_show_password }}">{{ kit.icon('eye', 22) }}{{ kit.icon('eye-off', 22) }}</button>
+                </div>
+                {{ _self.field_error('password', errors.password is defined ? translations[errors.password] : '') }}
+            </div>
+            {{ kit.btn(translations.kux_tablet_connect, {primary: true, type: 'submit', wide: true}) }}
+        </form>
     </div>
-</div>
+</main>
 <script>
-(() => {
-    const button=document.querySelector('.auth-password-toggle'),field=document.getElementById('password');
-    if(!button||!field)return;
-    button.addEventListener('click',()=>{
-        const visible=field.type==='password';
-        field.type=visible?'text':'password';
-        button.textContent=visible?button.dataset.hide:button.dataset.show;
-    });
-})();
+document.querySelector('.auth-eye').addEventListener('click', event => {
+    const eye = event.currentTarget, field = document.getElementById('password'), shown = field.type === 'password';
+    field.type = shown ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(shown));
+});
 </script>
 </body>
 </html>

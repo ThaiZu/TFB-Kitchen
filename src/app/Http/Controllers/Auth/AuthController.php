@@ -46,14 +46,17 @@ class AuthController extends Controller
 
             $this->errors = LoginRequest::validateLogin($_POST);
 
+            // Un champ oublié : la page s'affiche une fois, et on s'arrête là.
             if (!empty($this->errors)) {
                 $this->view("auth/login", $data);
+                return;
             }
 
             $logged = $this->authService->login($_POST);
 
             if ($logged) {
                 redirect($home);
+                return;
             } else {
                 $this->errors["invalid_credentials"] = "error_invalid_credentials";
             }
