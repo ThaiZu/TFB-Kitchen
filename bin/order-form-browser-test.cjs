@@ -12,13 +12,13 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
   for(const [width,height,lang=''] of [[1180,820],[390,844],[360,740,'-pl']]){
    const mobile=width<700,fr=!lang,page=await browser.newPage({viewport:{width,height},locale:'fr-BE',timezoneId:'Europe/Brussels'}),errors=[],sent=[],dialogs=[];
    page.on('pageerror',e=>errors.push(e.message));let accept=true;page.on('dialog',d=>{dialogs.push(d.type());accept?d.accept():d.dismiss();});
-   let answer={status:201,json:{status:'success',inserted_id:1042}},wait=0;
+   let answer={status:201,json:{status:'success',inserted_id:1042}},wait=0,guest=false;
    await page.route('**/*',async route=>{
     const r=route.request(),p=new URL(r.url()).pathname;
     if(p.includes('/assets/')){const file=path.join(root,'public',p.slice(p.indexOf('/assets/')));return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});}
     if(/\/ajax\/(client-orders|clients)/.test(p)&&r.method()!=='GET'){sent.push([r.method(),p.replace('/kitchen',''),r.postDataJSON()]);if(wait)await new Promise(f=>setTimeout(f,wait));return answer==='cut'?route.abort():route.fulfill(answer).catch(()=>{});}
     const name={'/kitchen/orders/new':'form-new','/kitchen/orders/1042':'form-order','/kitchen/orders/1042/edit':'form-edit'}[p];
-    if(name)return route.fulfill({contentType:'text/html',body:read(name+lang)});
+    if(name)return route.fulfill({contentType:'text/html',body:guest?read(name+lang).replace('"client":302','"client":null'):read(name+lang)});
     if(p==='/kitchen/orders')return route.fulfill({contentType:'text/html',body:LIST});
     return route.fulfill({json:{}});
    });
@@ -106,6 +106,7 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
     {id_product:66,name:'Quiche retirée du catalogue',weight:0,item_tax_perc:6,item_discount_value:1.4,quantity:4,unit_gross_price:2,total_gross_value_after_discount:6.6},
     {id_product:7,name:'Tarte aux fraises, 6 parts',weight:0,item_tax_perc:6,item_discount_value:0,quantity:1,unit_gross_price:18.9,total_gross_value_after_discount:18.9,note:'Joyeux <b>anniversaire</b>',id_product_portion:12}]}],'What is not touched goes back as it was');
    await page.goto(B+'/orders/1042/edit');await tile(1).first().locator('[data-k-more]').click();await $('.k-back').click();await $('dialog.k-drawer .k-btn').first().click();await page.waitForURL('**/orders/1042');ok(dialogs.length,0,'« Quitter » asks only once');
+   guest=true;await page.goto(B+'/orders/1042/edit');await tile(1).first().locator('[data-k-more]').click();sent.length=0;await $('#submitOrderBtn').click();await page.waitForURL('**/orders/1042');ok('id_client' in sent[0][2],false,'A web order without a client card stays without one');guest=false;
 
    /* ---- Nouveau client ---- */
    answer={status:500,json:{status:'error',description:'X_CODE'}};sent.length=0;await page.goto(B+'/orders/new');await $('#showClientForm').click();await $('#addClientBtn').click();ok(await $('#clientFormMessage .is-error').count(),1);ok(sent.length,0,'Phone needed');

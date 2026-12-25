@@ -47,7 +47,8 @@
     }
 
     const body = () => ({
-        id_client: Number(S.client?.id ?? 0),
+        // Une commande du site peut ne pas avoir de fiche client : on n'en invente pas une.
+        ...(S.client?.id ? { id_client: Number(S.client.id) } : {}),
         pick_up_datetime: S.day && S.hour ? `${S.day} ${S.hour}:${S.day === day && S.hour === clock.slice(0, 5) ? clock.slice(6, 8) || '00' : '00'}` : '',
         comment: S.comment,
         products: S.lines.map(l => ({
