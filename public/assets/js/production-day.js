@@ -500,7 +500,7 @@ function openingFilterControls(filters=openingFilters,scope='opening',catalog=sh
  search.type='search';search.value=filters.search||'';search.placeholder=placeholder;search.setAttribute('aria-label',fullPlaceholder);search.dataset.filterSearch=scope;search.autocomplete='off';
  search.oninput=e=>{if(e.isComposing)return;filters.search=search.value;const caret=search.selectionStart;render();const next=body.querySelector('[data-filter-search="'+scope+'"]');if(next){next.focus({preventScroll:true});next.setSelectionRange(caret,caret);}};
  label.append(closeIcon('search'),search);
- const open=btn('',()=>filterDrawer(filters,scope,catalog));open.className='pd-filter-open';open.dataset.filterOpen=scope;open.setAttribute('aria-haspopup','dialog');open.append(closeIcon('filter'),el('span',tr('filters')+(count?' ('+count+')':'')));
+ const open=btn('',()=>filterDrawer(filters,scope,catalog));open.className='pd-filter-open';open.dataset.filterOpen=scope;open.setAttribute('aria-haspopup','dialog');open.append(closeIcon('filter'),el('span',tr('filters')+(count?' · '+count:'')));
  line.append(label,open);panel.append(line);
  if(count||folded(filters.search)){
   const result=el('div',undefined,'pd-filter-result'),text=el('p'),names=['life','group','category'].map(key=>options[key].find(([value])=>value===filters[key])?.[1]).filter(Boolean);
