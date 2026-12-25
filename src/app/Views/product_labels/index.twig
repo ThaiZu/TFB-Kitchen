@@ -1,52 +1,50 @@
 {% extends 'layouts/base.twig' %}
+{% import 'components/kit.twig' as kit %}
 {% block title %}{{ translations.lp_title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/product-labels.css') }}">{% endblock %}
 {% block content %}
 <div class="labels-page" id="product-labels" data-root="{{ ROOT }}">
-<header class="lp-head"><h1>{{ translations.lp_title }}</h1><p>{{ translations.lp_intro }}</p></header>
+<h1 class="k-title">{{ translations.lp_title }}</h1>
 <script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
-<p class="lp-note" data-printer-note hidden><i class="bi bi-printer" aria-hidden="true"></i><span>{{ translations.lp_no_printer }}</span></p>
-<p class="lp-notice" role="status" aria-live="polite" data-notice></p>
+{{ kit.message('warn', translations.lp_no_printer, {attrs: {'data-printer-note': true, hidden: true}}) }}
 {# Deux choix, deux pages : la file à imprimer ou les impressions récentes. #}
 <nav class="kux-section-nav" data-kux-tabs aria-label="{{ translations.kux_sections }}">
     <a href="#kux-section-labels">{{ translations.kux_print_queue }}<span data-tab-total></span></a>
-    <a href="#kux-section-printed">{{ translations.lp_history }}</a>
+    <a href="#kux-section-printed">{{ translations.lp_recent }}</a>
 </nav>
 <section class="lp-print" id="kux-section-labels" tabindex="-1">
     <div class="lp-card lp-picker">
-        <h2>{{ translations.lp_choose }}</h2>
-        <label class="lp-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{{ translations.lp_search }}</span><input type="search" data-search placeholder="{{ translations.lp_search }}" autocomplete="off" enterkeyhint="search" disabled></label>
-        <div class="lp-products" data-products aria-label="{{ translations.lp_product }}"></div>
+        {{ kit.search(translations.lp_search, {attrs: {'data-search': true, disabled: true}}) }}
+        <div data-load-error hidden></div>
+        <div class="lp-products" data-products role="group" aria-label="{{ translations.lp_search }}"></div>
         <p class="lp-empty" data-no-match hidden>{{ translations.lp_no_match }}</p>
-        <p class="lp-note" data-empty-catalog hidden><i class="bi bi-info-square" aria-hidden="true"></i><span>{{ translations.lp_empty_catalog }}</span></p>
+        {{ kit.message('info', translations.lp_empty_catalog, {attrs: {'data-empty-catalog': true, hidden: true}}) }}
     </div>
     <div class="lp-card lp-queue">
-        <h2>{{ translations.kux_print_queue }} <output data-total>0</output></h2>
         <p class="lp-empty" data-queue-empty>{{ translations.lp_queue_empty }}</p>
-        <ul class="lp-lines" data-lines></ul>
-        <form class="lp-send" data-submit>
-            {# Date et heure séparées, comme sur la réception des livraisons. #}
-            <fieldset class="lp-when">
-                <legend>{{ translations.lp_prepared }}</legend>
-                <div class="lp-when-fields">
-                    <label>{{ translations.lp_date }}<input type="date" data-prepared required></label>
-                    <label>{{ translations.lp_time }}<input type="time" data-prepared-time required step="60"></label>
-                </div>
-                <p class="lp-when-text" data-prepared-text></p>
-            </fieldset>
-            <button type="submit" data-send disabled>{{ translations.lp_send }}</button>
+        <ul class="lp-lines" data-lines aria-label="{{ translations.kux_print_queue }}"></ul>
+        <form class="lp-send" data-submit novalidate>
+            {# La date tient sur une ligne ; le crayon ouvre les deux champs. #}
+            <button type="button" class="lp-when" data-when aria-expanded="false" aria-controls="lpWhenFields">{{ kit.icon('clock', 20) }}<span data-prepared-text></span>{{ kit.icon('pencil', 20) }}</button>
+            <div class="lp-when-fields" id="lpWhenFields" hidden>
+                <label class="k-lab">{{ translations.lp_date }}<input class="k-in" type="date" data-prepared required></label>
+                <label class="k-lab">{{ translations.lp_time }}<input class="k-in" type="time" data-prepared-time required step="60"></label>
+            </div>
+            <div data-form-message hidden></div>
+            <button type="submit" class="k-btn-p" data-send disabled>{{ translations.lp_send }}</button>
         </form>
     </div>
-    {# Téléphone : le bouton d'envoi reste à portée tant que celui de la file est hors de l'écran. #}
+    {# Téléphone : sous le doigt, l'envoi tant que celui de la file est hors de l'écran, puis son résultat. #}
     <div class="lp-sendbar" data-sendbar hidden>
-        <p><strong data-sendbar-total></strong><small data-sendbar-when></small></p>
-        <button type="button" data-sendbar-send>{{ translations.lp_send_short }}</button>
+        <div data-bar-message hidden></div>
+        <div class="k-bar" data-bar-row><p class="k-bar-t"><span data-sendbar-total></span><small data-sendbar-when></small></p><button type="button" class="k-btn-p" data-sendbar-send>{{ translations.lp_send_short }}</button></div>
     </div>
 </section>
 <section class="lp-card lp-history" id="kux-section-printed" tabindex="-1">
-    <div class="lp-history-head"><h2>{{ translations.lp_history }}</h2><span class="lp-auto" data-auto hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span data-auto-text></span></span><button type="button" class="lp-secondary" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ translations.lp_refresh }}</button></div>
-    <p class="lp-empty" data-jobs-empty hidden>{{ translations.lp_history_empty }}</p>
-    <div class="lp-jobs" data-jobs></div>
+    {# Le premier jour de la liste sert de titre, l'heure de mise à jour est à sa droite. #}
+    <div class="lp-history-head"><h2 data-first-day>{{ translations.lp_recent }}</h2><span data-updated></span>{{ kit.ib('refresh-cw', translations.lp_refresh, {attrs: {'data-refresh': true}}) }}</div>
+    <div data-jobs></div>
+    <div class="lp-history-message" data-history-message hidden></div>
 </section>
 </div>
 {% endblock %}
