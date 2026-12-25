@@ -112,7 +112,7 @@ const shown = page => page.locator('[data-stock-product]').evaluateAll(rows => r
 const texts = locator => locator.evaluateAll(nodes => nodes.map(node => node.innerText.replace(/\s+/g, ' ').trim()));
 // The rows are laid out only near the screen (content-visibility: auto): inside a row, read the text content.
 const plain = locator => locator.evaluateAll(nodes => nodes.map(node => node.textContent.replace(/\s+/g, ' ').trim()));
-const caption = (page, id) => page.locator(`[data-stock-product="${id}"] .pd-day-caption`).evaluate(node => node.textContent.replace(/\s+/g, ' ').trim());
+const caption = (page, id) => page.locator(`[data-stock-product="${id}"] .pd-day-line`).evaluate(node => [...node.children].map(child => child.textContent).join(' | ').replace(/\s+/g, ' ').trim());
 const sub = (page, id) => page.locator(`[data-stock-product="${id}"] .pd-day-name`).evaluate(node => [...node.children].map(child => child.textContent).join(' | '));
 const focused = page => page.evaluate(() => {
     const node = document.activeElement;
@@ -131,14 +131,13 @@ const focused = page => page.evaluate(() => {
         ] });
 
         // The head: the title and the time of the last read.
-        assert.equal(await page.locator('.pd-day-head h2').innerText(), 'Stock en direct');
+        assert.equal(await page.locator('.pd-morning-head h2').innerText(), 'Stock en direct');
         assert.match(await page.locator('[data-day-read-at]').innerText(), /^Mis à jour à \d{2}:\d{2}$/);
         checks += 2;
 
         // What is short now, then what runs short before each window ends, most short first; then what this tablet did today.
-        assert.deepEqual(await texts(page.locator('.pd-day-section h3')),
-            ['Manque maintenant', 'Va manquer avant 14:00', 'Va manquer avant 19:00', 'Fait aujourd’hui sur cette tablette']);
-        assert.deepEqual(await texts(page.locator('.pd-day-section span')), ['1 produit', '1 produit', '3 produits', '2 actions']);
+        assert.deepEqual(await texts(page.locator('.pd-day-name small')), ['Vitrine vide', 'Avant 14:00', 'Avant 19:00', 'Avant 19:00', 'Avant 19:00'], 'Each row says when it runs short, no band above');
+        assert.deepEqual(await texts(page.locator('.pd-day-section :is(h3, span)')), ['Fait aujourd’hui sur cette tablette', '2 actions']);
         assert.deepEqual(await shown(page), [CHAUSSON, CROISSANT, BAGUETTE, ECLAIR, QUICHE]);
         assert.deepEqual(await page.locator('[data-stock-product]').evaluateAll(rows => rows.map(row => row.dataset.dayKind)), ['now', 'soon', 'soon', 'soon', 'soon']);
         checks += 4;
@@ -150,13 +149,13 @@ const focused = page => page.evaluate(() => {
 
         // Each row: the name, an empty shop window or the batch size, and the gauge: sold, in the shop window, short until closing.
         assert.equal(await sub(page, CHAUSSON), 'Chausson aux pommes | Vitrine vide');
-        assert.equal(await sub(page, CROISSANT), 'Croissant | 1 fournée = 24');
-        assert.equal(await sub(page, ECLAIR), 'Éclair chocolat');
-        assert.equal(await caption(page, CHAUSSON), 'Vendu 7, en vitrine 0 : manque 5 d’ici la fermeture');
-        assert.equal(await caption(page, QUICHE), 'Vendu 0,6 kg, en vitrine 1,2 kg : manque 0,7 kg d’ici la fermeture');
+        assert.equal(await sub(page, CROISSANT), 'Croissant | Avant 14:00');
+        assert.equal(await sub(page, ECLAIR), 'Éclair chocolat | Avant 19:00');
+        assert.equal(await caption(page, CHAUSSON), 'Vendu 7 · vitrine 0 | Manque 5');
+        assert.equal(await caption(page, QUICHE), 'Vendu 0,6 kg · vitrine 1,2 kg | Manque 0,7 kg');
         assert.deepEqual(await page.locator(`[data-stock-product="${CROISSANT}"] .pd-day-bar i`).evaluateAll(parts => parts.map(part => part.className + ':' + part.style.flexGrow)),
             ['pd-day-sold:9', 'pd-day-shelf:3', 'pd-day-missing:12']);
-        assert.deepEqual(await texts(page.locator('.pd-day-legend span')), ['Vendu', 'En vitrine', 'Manquera d’ici la fermeture']);
+        assert.equal(await page.locator('.pd-day-legend').count(), 0, 'The words are on each row, no legend to learn');
         checks += 7;
 
         // The products that last until closing, and those without a forecast, stay folded on one line. Nothing sold out without sales
@@ -165,23 +164,22 @@ const focused = page => page.evaluate(() => {
         assert.equal(await page.locator(`[data-stock-product="${TARTE}"]`).count(), 0);
         await page.locator('[data-day-show]').click();
         assert.equal(await page.locator('[data-day-show]').getAttribute('aria-expanded'), 'true');
-        assert.deepEqual(await texts(page.locator('.pd-day-section h3')), ['Manque maintenant', 'Va manquer avant 14:00', 'Va manquer avant 19:00',
-            'Assez jusqu’à la fermeture', 'Sans prévision de ventes', 'Fait aujourd’hui sur cette tablette']);
         assert.deepEqual(await shown(page), [CHAUSSON, CROISSANT, BAGUETTE, ECLAIR, QUICHE, PAIN, CAKE]);
-        assert.equal(await caption(page, PAIN), 'Vendu 4, en vitrine 20 : assez jusqu’à la fermeture');
-        assert.equal(await caption(page, CAKE), 'Vendu 1, en vitrine 5');
+        assert.equal(await caption(page, PAIN), 'Vendu 4 · vitrine 20');
+        assert.equal(await caption(page, CAKE), 'Vendu 1 · vitrine 5');
         assert.equal(await page.locator(`[data-stock-product="${PAIN}"] .pd-day-bake, [data-stock-product="${CAKE}"] .pd-day-bake`).count(), 0, 'Nothing to bake for them');
         await page.locator('[data-day-show]').click();
         assert.equal(await page.locator(`[data-stock-product="${PAIN}"]`).count(), 0);
         checks += 9;
 
         // What this tablet saved today, newest first.
-        assert.deepEqual(await texts(page.locator('.pd-day-log-row')), ['09:40 Cuisson : Croissant, 24 pièces', '09:05 Sortie : Pain gris, 1 pièce, abîmé, photo jointe']);
+        assert.deepEqual(await texts(page.locator('.pd-day-log-row')), ['09:40 Cuisson : Croissant, 24 pièces', '09:05 Jeté : Pain gris, 1 pièce, abîmé, photo jointe']);
         checks++;
 
         // Two actions at the bottom, the same width; the bake is the main one.
-        assert.deepEqual(await texts(page.locator('.pd-day-actions button')), ['− Sortie pour problème', '+ Cuisson']);
-        const widths = await page.locator('.pd-day-actions button').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().width)));
+        assert.deepEqual(await texts(page.locator('.pd-footer-actions button')), ['Jeter', '+ Cuisson']);
+        assert.equal(await page.locator('#pd-day-remove svg').count(), 1, 'The bin says it without words');
+        const widths = await page.locator('.pd-footer-actions button').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().width)));
         assert.ok(Math.abs(widths[0] - widths[1]) <= 1, 'Equal buttons: ' + widths);
         assert.equal(await page.locator('#pd-day-bake').evaluate(button => button.classList.contains('pd-primary')), true);
         checks += 3;
@@ -194,7 +192,7 @@ const focused = page => page.evaluate(() => {
         assert.equal(await page.locator('#pd-dialog-description').innerText(), 'Ajoute au stock en vitrine');
         assert.equal(await dialog.evaluate(node => node.classList.contains('pd-day-drawer')), true);
         assert.deepEqual(await texts(dialog.locator('.pd-day-pick button')),
-            ['Chausson aux pommes Manque maintenant', 'Croissant Va manquer avant 14:00', 'Baguette tradition Va manquer avant 19:00', 'Autre produit Rechercher']);
+            ['Chausson aux pommes Vitrine vide', 'Croissant Avant 14:00', 'Baguette tradition Avant 19:00', 'Autre produit Rechercher']);
         assert.deepEqual(await dialog.locator('.pd-day-pick [data-day-product]').evaluateAll(tiles => tiles.map(tile => tile.getAttribute('aria-pressed'))), ['false', 'false', 'true']);
         const tiles = await dialog.locator('.pd-day-pick button').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().width)));
         assert.ok(Math.max(...tiles) - Math.min(...tiles) <= 1, 'Equal tiles: ' + tiles);
@@ -202,8 +200,9 @@ const focused = page => page.evaluate(() => {
         assert.equal(squash(await dialog.locator('.pd-day-qty-value').innerText()), '2 fournées de 20');
         assert.equal(squash(await dialog.locator('[data-day-result]').innerText()), 'Après cuisson : assez jusqu’à la fermeture En vitrine : 48');
         assert.equal(await focused(page), 'dayQuantity=produce', 'The quantity takes the focus');
-        assert.equal(await page.locator('#pd-dialog-save').innerText(), 'Valider la cuisson');
-        assert.deepEqual(await texts(dialog.locator('.pd-day-footer button')), ['Annuler']);
+        assert.equal(await page.locator('#pd-dialog-save').innerText(), 'Enregistrer');
+        assert.deepEqual(await texts(dialog.locator('footer button:visible')), ['Enregistrer'], 'One button; the cross closes');
+        assert.equal(await dialog.locator('#pd-dialog-cancel').getAttribute('aria-label'), 'Zamknij', 'The page of the test is in Polish, its texts in French');
         checks += 12;
 
         // ± one batch, never below one; what is left short after the bake.
@@ -255,7 +254,7 @@ const focused = page => page.evaluate(() => {
         await dialog.locator('[data-day-other]').click();
         await dialog.locator('.pd-day-picker-list').waitFor();
         assert.equal(await focused(page), 'dayPickerSearch=', 'The search takes the focus');
-        assert.deepEqual(await texts(dialog.locator('[data-day-picker-life]')), ['Tous', 'SSL · courte conservation', 'MSL · moyenne conservation']);
+        assert.deepEqual(await texts(dialog.locator('[data-day-picker-life]')), ['Tous', 'Courte', 'Moyenne']);
         assert.equal(await page.locator('#pd-dialog-save').isHidden(), true);
         assert.equal(await page.locator('#pd-dialog-back').isVisible(), true);
         await dialog.locator('[data-day-picker-life="MSL"]').click();
@@ -270,27 +269,27 @@ const focused = page => page.evaluate(() => {
         assert.equal(squash(await dialog.locator('.pd-day-qty-value').innerText()), 'pièces');
         await dialog.locator('[data-day-step="-1"]').click();
         assert.equal(await dialog.locator('[data-day-quantity="produce"]').inputValue(), '5', 'Without a batch, one piece at a time');
-        await dialog.locator('[data-day-cancel]').click();
+        await dialog.locator('#pd-dialog-cancel').click();
         await page.waitForFunction(() => !document.getElementById('pd-dialog').open);
         assert.equal(writes.length, 1, 'Cancelled: nothing saved');
         checks += 12;
 
-        // « Sortie pour problème »: the product first, among those in the shop window.
+        // « Jeter » opens « Poubelle »: the product first, among those in the shop window.
         await page.locator('#pd-day-remove').click();
         await dialog.locator('.pd-day-picker-list').waitFor();
-        assert.equal(await page.locator('#pd-dialog-title').innerText(), 'Sortie pour problème');
-        assert.equal(await page.locator('#pd-dialog-description').innerText(), 'Retire du stock, avec un motif et une photo');
+        assert.equal(await page.locator('#pd-dialog-title').innerText(), 'Poubelle');
+        assert.equal(await page.locator('#pd-dialog-description').isVisible(), false, 'The title is enough');
         assert.deepEqual(await dialog.locator('[data-day-pick]').evaluateAll(items => items.map(item => Number(item.dataset.dayPick))), [BAGUETTE, CAKE, CROISSANT, ECLAIR, PAIN, QUICHE]);
         assert.equal(await page.locator('#pd-dialog-back').isHidden(), true, 'Nothing to go back to');
         await dialog.locator(`[data-day-pick="${CROISSANT}"]`).click();
         await dialog.locator('.pd-day-reasons').waitFor();
         assert.equal(squash(await dialog.locator('[data-day-chosen]').innerText()), 'Croissant En vitrine : 3');
         assert.equal(await dialog.locator('[data-day-quantity="waste"]').inputValue(), '1');
-        assert.equal(squash(await dialog.locator('[data-day-result]').innerText()), 'En vitrine après la sortie : 2 Manquera avant 14:00');
+        assert.equal(squash(await dialog.locator('[data-day-result]').innerText()), 'Reste en vitrine : 2 Manquera avant 14:00');
         assert.deepEqual(await texts(dialog.locator('[data-day-reason]')), ['Périmé', 'Abîmé', 'Qualité', 'Dégustation', 'Autre']);
-        assert.equal(await page.locator('#pd-dialog-save').innerText(), 'Valider la sortie');
+        assert.equal(await page.locator('#pd-dialog-save').innerText(), 'Jeter 1 pièce');
         assert.equal(await page.locator('#pd-dialog-save').isDisabled(), true);
-        assert.equal(await dialog.locator('.pd-day-hint').innerText(), 'Choisissez pourquoi le produit sort.');
+        assert.equal(await dialog.locator('.pd-day-hint').innerText(), 'Choisissez un motif.');
         checks += 11;
 
         // Never more than what is in the shop window; all of it empties the shop window.
@@ -298,7 +297,7 @@ const focused = page => page.evaluate(() => {
         await dialog.locator('[data-day-step="1"]').click();
         assert.equal(await dialog.locator('[data-day-quantity="waste"]').inputValue(), '3');
         assert.equal(await dialog.locator('[data-day-step="1"]').isDisabled(), true);
-        assert.equal(squash(await dialog.locator('[data-day-result]').innerText()), 'En vitrine après la sortie : 0 Vitrine vide');
+        assert.equal(squash(await dialog.locator('[data-day-result]').innerText()), 'Reste en vitrine : 0 Vitrine vide');
         await dialog.locator('[data-day-step="-1"]').click();
         checks += 3;
 
@@ -329,8 +328,8 @@ const focused = page => page.evaluate(() => {
         const [waste] = writes[1].body.lines;
         assert.deepEqual([waste.id_product, waste.mode, waste.quantity, waste.reason, waste.photo_ids.length, waste.discard_confirmed], [CROISSANT, 'waste', '2', 'damage', 1, true]);
         await page.waitForFunction(() => document.querySelectorAll('.pd-day-log-row').length === 4);
-        assert.match(squash(await page.locator('.pd-day-log-row').first().innerText()), /^\d{2}:\d{2} Sortie : Croissant, 2 pièces, abîmé, photo jointe$/);
-        assert.equal(await caption(page, CROISSANT), 'Vendu 9, en vitrine 1 : manque 14 d’ici la fermeture');
+        assert.match(squash(await page.locator('.pd-day-log-row').first().innerText()), /^\d{2}:\d{2} Jeté : Croissant, 2 pièces, abîmé, photo jointe$/);
+        assert.equal(await caption(page, CROISSANT), 'Vendu 9 · vitrine 1 | Manque 14');
         checks += 4;
 
         assert.deepEqual(errors, []);
@@ -340,12 +339,12 @@ const focused = page => page.evaluate(() => {
         // Without the day's forecast: what is in the shop window, without proposals and without fold.
         {
             const { page, errors } = await open(browser, { windows: 'down' });
-            assert.deepEqual(await texts(page.locator('.pd-day-section h3')), ['En vitrine', 'Fait aujourd’hui sur cette tablette']);
+            assert.equal(await page.locator('.pd-day-section').count(), 0, 'Nothing done today: no empty log');
+            assert.equal(await page.locator('.pd-day-bar').count(), 0, 'Nothing to compare: the numbers alone');
             assert.deepEqual(await shown(page), [BAGUETTE, CAKE, CROISSANT, ECLAIR, PAIN, QUICHE]);
             assert.equal(await page.locator('.pd-day-bake').count(), 0);
             assert.equal(await page.locator('.pd-day-enough').count(), 0);
-            assert.equal(await page.locator('.pd-day-log-empty').innerText(), 'Aucune cuisson ni sortie enregistrée sur cette tablette aujourd’hui.');
-            assert.deepEqual(await texts(page.locator('.pd-day-legend span')), ['Vendu', 'En vitrine']);
+            assert.equal(await caption(page, CROISSANT), 'Vendu 9 · vitrine 3');
             // Without the forecast, « + Cuisson » starts from the list.
             await page.locator('#pd-day-bake').click();
             await page.locator('#pd-dialog .pd-day-picker-list').waitFor();
@@ -359,8 +358,7 @@ const focused = page => page.evaluate(() => {
         {
             const { page, errors } = await open(browser, { values: 'down' });
             assert.equal(await page.locator('#pd-values-status').innerText(), 'Les ventes du jour sont indisponibles : la jauge montre seulement ce qui est en vitrine.');
-            assert.equal(await caption(page, CROISSANT), 'En vitrine 3 : manque 12 d’ici la fermeture');
-            assert.deepEqual(await texts(page.locator('.pd-day-legend span')), ['En vitrine', 'Manquera d’ici la fermeture']);
+            assert.equal(await caption(page, CROISSANT), 'Vitrine 3 | Manque 12');
             assert.deepEqual(errors, []);
             checks += 4;
             await page.close();

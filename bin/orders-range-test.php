@@ -74,6 +74,14 @@ $byId=array_column($book['orders'],null,'id');
 $expect($byId[4812]['lines']===[['p'=>'p1','q'=>25.0],['p'=>'p5','q'=>30.0]],'Two lines of the same product merged');
 $expect($byId[4812]['b2b']===true&&$byId[4812]['client']==='Hôtel du Parc'&&$byId[4812]['time']==='09:30','Client, type and time kept');
 $expect($byId[4814]['status']==='in_production'&&$byId[4815]['status']==='unknown','Status normalised; unknown status kept as unknown');
+foreach(['cancelled','Canceled',' CANCELLED '] as $raw)$expect((new OrderModel(['order_status'=>$raw]))->getState()==='cancelled'&&(new OrderModel(['order_status'=>$raw]))->isClosed(),'Cancelled, however the API spells it: '.$raw);
+// Une commande annulée garde sa place, ses lignes et son jour dans le paquet ; c'est l'écran qui ne la compte plus.
+$cancel=fn(array $rows)=>array_map(fn($o)=>new OrderModel($o['id']===4813?['order_status'=>'cancelled']+$o:$o),$rows);
+$cancelled=(new OrderRangeBook())->build($cancel($orders),OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
+$expect(array_column($cancelled['orders'],'status','id')[4813]==='cancelled','A cancelled order says so in the list');
+foreach($cancelled['orders'] as &$one)if($one['id']===4813)$one['status']='new';unset($one);
+$expect($cancelled===$book,'Cancelling changes the word only: same orders, days, products and quantities');
+$expect(array_column(OrderRangeBook::searchRows($cancel($orders)),'status','id')[4813]==='cancelled','And in the search');
 $expect($byId[4815]['known']===false&&$byId[4814]['known']===true,'Order whose lines could not be read is flagged');
 $expect(array_column($book['categories'],'name')===['Boulangerie','Bûches de Noël','Traiteur','Viennoiserie',null],'Categories by name, products without category last');
 $products=array_column($book['products'],null,'id');
@@ -136,6 +144,9 @@ $expect($repository->asked===[4814,4815],'Only orders without lines are fetched 
 $expect($result['without_lines']===1,'Unreadable detail counted');
 $byId=array_column($result['book']['orders'],null,'id');
 $expect(array_column($byId[4814]['lines'],'p')===['p12','p1'],'Detail lines replace the empty list entry');
+$repository->orders[3]['order_status']='cancelled';
+$expect($service->getRangeBook('2026-12-18','2026-12-25')['without_lines']===0,'A cancelled order without lines raises no warning: nothing to prepare');
+$repository->orders[3]['order_status']='surprise';
 $expect($byId[4814]['origin']==='counter','Origin given by the list kept when the detail does not repeat it');
 $repository->details[4814]['fulfilment_mode']='delivery';
 $expect(array_column($service->getRangeBook('2026-12-18','2026-12-25')['book']['orders'],'origin','id')[4814]==='delivery','Origin given by the detail used too');
@@ -157,8 +168,8 @@ $rows=OrderRangeBook::searchRows(array_merge($models,[
     new OrderModel(['id'=>4901,'pick_up_datetime'=>'2026-12-30','order_status'=>'NEW']),
 ]));
 $expect(array_column($rows,'id')===[4901,4817,4816,4815,4814,4813,4812],'Search list: last placed first, whatever the pickup day; an order without pickup date is left out');
-$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
-$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up','origin'=>'web'],'Search row: company name, and nothing more than the panel shows');
+$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'phone'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
+$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','phone'=>'01 00 00 00 00','status'=>'picked_up','origin'=>'web'],'Search row: company name and phone, and nothing more than the panel shows');
 $found=$service->getSearchList('2026-12-18');
 $expect($repository->listRange===[7,'2026-11-18','2027-03-18'],'Search covers the last 30 days and the next 90');
 $expect(count($found??[])===6&&$found[0]['id']===4817,'Search list served');
@@ -207,9 +218,12 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $base=array_values(array_filter($own,fn($k)=>!preg_match('/_(few|many)$/',$k)));sort($base);
     $keys??=$base;
     $expect($base===$keys,'Same screen texts in every language ('.$lang.')');
-    foreach(['status_new','status_in_production','status_completed','status_picked_up','status_unpicked','status_unknown'] as $k)$expect(isset($i18n[$k]),'Status text '.$k.' ('.$lang.')');
+    $expect(str_contains($i18n['order_number']??'','{id}')&&!str_contains($i18n['order_number'],'#'),'Order number written in words ('.$lang.')');
+    // Les mots d'état viennent du kit, les mêmes sur tous les écrans.
+    $kit=json_decode($xpath->query('//script[@id="kitData"]')->item(0)->textContent,true);
+    foreach(OrderModel::STATES as $k)$expect(trim($kit['text']['order_states'][$k]??'')!=='','Status text '.$k.' ('.$lang.')');
     foreach(['web','counter','delivery'] as $k)$expect(trim($i18n['or_origin_'.$k]??'')!=='','Origin text '.$k.' ('.$lang.')');
-    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_w_orders'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
+    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_n_cancelled'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
     $pressed = date('Y-m-d') === '2026-12-18' ? 'true' : 'false';
     $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="'. $pressed .'"]')->length===1,'7-day preset selected only if it matches today ('.$lang.')');
@@ -228,14 +242,24 @@ GlobalRegistry::set('lang_code','fr');
 $repository->orders[]=['id'=>4818,'pick_up_datetime'=>'2026-12-24','order_status'=>'new','client'=>$client('Sans horaire'),'products'=>[$line(5,'Croissant',3)]];
 file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-24','view'=>'hours']));
 array_pop($repository->orders);
+// Deux commandes annulées, dont une aux articles non lus.
+foreach([1,3] as $i)$repository->orders[$i]['order_status']='cancelled';
+file_put_contents($dir.'/cancelled.html',$render(['from'=>'2026-12-18','to'=>'2026-12-25']));
+foreach([1=>'new',3=>'surprise'] as $i=>$was)$repository->orders[$i]['order_status']=$was;
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
+// L'ancienne adresse ?date= ouvre ce jour-là, sauf si la page donne déjà ses dates.
+foreach([[['date'=>'2026-12-24'],'2026-12-24','2026-12-24'],[['date'=>'2026-12-24','from'=>'2026-12-18','to'=>'2026-12-20'],'2026-12-18','2026-12-20'],[['date'=>'nope'],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)],[['date'=>['x']],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)]] as [$get,$from,$to]){
+    $html=$render($get);
+    $expect(str_contains($html,'id="orFrom" value="'.$from.'"')&&str_contains($html,'id="orTo" value="'.$to.'"'),'Old address '.json_encode($get));
+}
 $html=$render([]);
 $expect(str_contains($html,'value="week" aria-pressed="true"'),'Default dates select the week preset');
 $expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contains($html,'id="orTo" value="'.OrderRangeBook::addDays(date('Y-m-d'),7).'"'),'Default screen: today to J+7');
 $repository->fail=true;
 $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
-$expect(str_contains($html,'or-notice-err')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a notice, no empty screen');
+$expect(str_contains($html,'class="k-msg is-error" role="alert"')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a message, no empty screen');
+$expect(preg_match('/<a class="k-btn-p" href="">/',$html)===1&&str_contains($html,'<a class="or-btn" href='),'Unavailable list: try the same address again, the only red button');
 $expect(str_contains($html,'id="orFind"')&&str_contains($html,'orders-search.js')&&str_contains($html,'id="orI18n"'),'Search still offered when the period could not be loaded');
 file_put_contents($dir.'/unavailable.html',$html);
 $search=function()use($container){ob_start();$container->get(OrderController::class)->search();return json_decode(ob_get_clean(),true);};

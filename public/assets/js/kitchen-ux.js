@@ -1,5 +1,8 @@
 (() => {
     'use strict';
+    // What sticks under the top bar (plan table, section tabs) stops right at its edge, whatever its height.
+    const topbar = document.querySelector('.app-topbar');
+    if (topbar && 'ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--app-topbar-height', topbar.offsetHeight + 'px')).observe(topbar);
     // Sticky bars at the bottom (delivery receipt, labels, …) sit just above
     // the tab bar, whose height changes with the language and the width.
     const tabbar = document.querySelector('.app-tabbar-bar');
@@ -12,13 +15,6 @@
     for (const date of document.querySelectorAll('time[data-kux-date]')) {
         const parsed = new Date(date.dateTime.slice(0, 10) + 'T12:00:00Z');
         if (!Number.isNaN(parsed.getTime())) date.textContent = dateFormatter.format(parsed);
-    }
-    // Day and month; the year only when it is not the current one.
-    for (const date of document.querySelectorAll('time[data-kux-day]')) {
-        const parsed = new Date(date.dateTime.slice(0, 10) + 'T12:00:00Z');
-        if (Number.isNaN(parsed.getTime())) continue;
-        date.textContent = new Intl.DateTimeFormat(locale, {day:'numeric', month:'long', timeZone:'UTC',
-            ...(parsed.getUTCFullYear() === new Date().getFullYear() ? {} : {year:'numeric'})}).format(parsed);
     }
     // A toggle bar (data-kux-tabs) shows one page per choice: only the
     // selected panel is on screen, the others stay hidden until chosen.
@@ -107,19 +103,20 @@
     };
     if (amount) {
         const original = Number(amount.dataset.originalYield);
-        // « pour 7 pièces », « 1 pièce » : the cards and the ticket repeat the count, in the singular for one.
-        const counts = [...document.querySelectorAll('[data-kux-pieces-text]')], numbers = [...document.querySelectorAll('[data-kux-pieces-count]')];
-        const hint = document.getElementById('ficheRecipePiecesHint');
+        // « 7 pièces », « 1 pièce » : the cards and the ticket repeat the count, in the singular for one.
+        const counts = [...document.querySelectorAll('[data-kux-pieces-text]')];
+        const hint = document.getElementById('ficheRecipePiecesHint'), yieldNote = document.getElementById('ficheRecipeYield');
+        const usual = Number(amount.defaultValue);
         const scale = () => {
             const requested = amount.valueAsNumber;
             const valid = recipePiecesValid(amount);
             amount.setAttribute('aria-invalid', String(!valid));
             hint.hidden = valid;
+            yieldNote.hidden = !valid || requested === usual;
             showQuantities(valid ? requested/original : NaN);
             const count = valid ? new Intl.NumberFormat(locale).format(requested) : '–';
             const label = requested === 1 ? amount.dataset.kuxPieceOne : amount.dataset.kuxPieceMany;
             for (const element of counts) element.textContent = valid ? label.replace('%d', count) : '–';
-            for (const element of numbers) element.textContent=count;
         };
         amount.addEventListener('input', scale);
         // − and + change the count by one piece, never below 1.

@@ -28,7 +28,7 @@ const cases = [
 ];
 const SHORT = 811, WASTE = 812;
 // The rows are laid out only near the screen (content-visibility: auto): read their text content.
-const caption = row => row.locator('.pd-day-caption').evaluate(node => node.textContent.replace(/\s+/g, ' ').trim());
+const caption = row => row.locator('.pd-day-line').evaluate(node => [...node.children].map(child => child.textContent).join(' | ').replace(/\s+/g, ' ').trim());
 const ids = page => page.locator('[data-stock-product]').evaluateAll(rows => rows.map(row => Number(row.dataset.stockProduct)));
 
 async function open(browser, values, { early = false } = {}) {
@@ -108,25 +108,25 @@ async function open(browser, values, { early = false } = {}) {
                 continue;
             }
             assert.equal(await row.getAttribute('data-day-kind'), 'now', name);
-            assert.match(await caption(row), new RegExp(': zabraknie ' + expected + ' do zamknięcia$'), name);
+            assert.match(await caption(row), new RegExp(' \\| Brak ' + expected + '$'), name);
             checks += 2;
         }
-        assert.match(await caption(page.locator('[data-stock-product="801"]')), /^Sprzedano 3, w witrynie 0:/, 'Sold today, from the stock-values route');
+        assert.match(await caption(page.locator('[data-stock-product="801"]')), /^Sprzedano 3 · witryna 0 /, 'Sold today, from the stock-values route');
         checks++;
 
         // The API's projection wins for the rest of the current window: 3.25 short before 10:00, then 2 more until 13:00.
         const short = page.locator(`[data-stock-product="${SHORT}"]`);
         assert.equal(await short.getAttribute('data-day-kind'), 'soon');
-        assert.equal(await caption(short), 'Sprzedano 0, w witrynie 3: zabraknie 6 do zamknięcia', 'From 3.25 short: 9 to sell for 3 in stock, 6 short');
-        const sections = await page.locator('.pd-day-section h3').allInnerTexts();
-        assert.deepEqual(sections.slice(0, 2), ['Brakuje teraz', 'Zabraknie przed 10:00']);
+        assert.equal(await caption(short), 'Sprzedano 0 · witryna 3 | Brak 6', 'From 3.25 short: 9 to sell for 3 in stock, 6 short');
+        assert.equal(await short.locator('.pd-day-name small').textContent(), 'Przed 10:00');
+        assert.equal(await page.locator('[data-stock-product="801"] .pd-day-name small').textContent(), 'Pusta witryna');
         checks += 3;
 
         // Enough until closing stays folded; once shown, with what was sold today.
         const waste = page.locator(`[data-stock-product="${WASTE}"]`);
         assert.equal(await waste.count(), 0);
         await page.locator('[data-day-show]').click();
-        assert.equal(await caption(waste), 'Sprzedano 12, w witrynie 20: wystarczy do zamknięcia');
+        assert.equal(await caption(waste), 'Sprzedano 12 · witryna 20');
         assert.equal(await waste.locator('.pd-day-bake').count(), 0);
         checks += 3;
         assert.deepEqual(errors, []);
@@ -139,8 +139,8 @@ async function open(browser, values, { early = false } = {}) {
         assert.equal(await down.page.locator('[data-day-show]').getAttribute('aria-expanded'), 'true');
         assert.ok((await ids(down.page)).includes(WASTE));
         assert.equal(await down.page.locator('#pd-values-status').innerText(), 'Dzisiejsza sprzedaż jest niedostępna: wskaźnik pokazuje tylko to, co jest w witrynie.');
-        assert.equal(await caption(down.page.locator(`[data-stock-product="${WASTE}"]`)), 'W witrynie 20: wystarczy do zamknięcia');
-        assert.equal(await down.page.locator('.pd-day-legend .pd-day-sold').count(), 0, 'No « sold » in the legend');
+        assert.equal(await caption(down.page.locator(`[data-stock-product="${WASTE}"]`)), 'Witryna 20');
+        assert.equal(await down.page.locator('.pd-day-sold').count(), 0, 'No « sold » in the gauge');
         assert.deepEqual(down.errors, []);
         checks += 7;
         console.log(`Production-day live stock forecast: ${checks} checks PASS`);

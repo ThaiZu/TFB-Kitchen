@@ -40,6 +40,7 @@ clockExpect(ShiftSession::current(2,date('Y-m-d'))===null,'Fixture reproduces di
 clockExpect(ShiftSession::current(2,ShopClock::today(2))!==null,'Header sees the same active worker');
 clockExpect((new ProductionDayService(new ProductionDayRepository($client)))->screen()['has_shift'],'Production day sees the same active worker');
 clockExpect($controller->tabletWorkerRoster()->getStatusCode()===200&&end($checklist->dates)===$shopDate,'Roster uses the same shop day');
+clockExpect((json_decode($controller->tabletWorkerRoster()->getContent(),true)['on_duty']??null)===24,'Roster names the worker on duty');
 $staffRepository=new class extends \App\Kitchen\app\Repositories\Staff\StaffRepository {
  public array $calls=[];public function __construct(){}public function getSchedule(int $shop,string $date):?array{$this->calls[]=[$shop,$date];return [];}
 };
@@ -56,4 +57,6 @@ $client->responseShop=2;$client->today='2026-02-31';ShopClock::initialize($clien
 clockExpect(ShopClock::today(2)===null,'Malformed API day is rejected');
 ShopClock::remember(2,$shopDate);
 clockExpect(ShiftSession::current(2,$shopDate)!==null,'Read-only checks do not extend or replace the signed worker');
+ShiftSession::close();$roster=json_decode($controller->tabletWorkerRoster()->getContent(),true);
+clockExpect(array_key_exists('on_duty',$roster)&&$roster['on_duty']===null,'Once the shift is over the roster says nobody is on duty');
 echo "Worker business date: $checks checks PASS\n";

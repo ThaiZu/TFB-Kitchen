@@ -337,6 +337,8 @@ class ChecklistController extends Controller
         return $this->json([
             'success' => true,
             'employees' => $roster['list'],
+            // Le service se termine seul après 30 minutes sans rien : une page restée ouverte le croit encore en cours.
+            'on_duty' => ShiftSession::current($this->checklistService->shopId(), $date)['id'] ?? null,
         ]);
     }
 

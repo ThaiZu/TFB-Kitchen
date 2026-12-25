@@ -7,7 +7,6 @@ use App\Kitchen\app\Repositories\Production\ProductionDayRepository;
 use App\Kitchen\core\Support\ProductionSector;
 use App\Kitchen\core\Support\ShopClock;
 use App\Kitchen\core\Support\Route;
-use App\Kitchen\core\Support\ShiftSession;
 class DashboardController extends Controller
 {
     public function __construct(
@@ -22,6 +21,8 @@ class DashboardController extends Controller
         if (\App\Kitchen\core\Support\AppModule::current() === \App\Kitchen\core\Support\AppModule::VENTE) {
             return new \Symfony\Component\HttpFoundation\RedirectResponse(ROOT . \App\Kitchen\core\Support\AppModule::HOMES['vente']);
         }
+        // Le retour arrière redemande la page : l'accueil dit qui est en service et ce qui reste à faire maintenant.
+        header('Cache-Control: private, no-store');
         $shopId = $this->checklistService->shopId();
         $result = $shopId > 0 ? $this->safeFetch(
             fn () => $this->production->sheet($shopId, null, ProductionSector::current($shopId)),
@@ -34,42 +35,20 @@ class DashboardController extends Controller
         if (isset($day['today'])) {
             ShopClock::remember($shopId, $today);
         }
-        try {
-            $checklists = $shopId > 0 ? $this->checklistService->getChecklistsForShop($today) : [];
-        } catch (\Throwable) {
-            $checklists = null;
-        }
-        try {
-            $orders = $shopId > 0 ? $this->orders->getOrders($today) : [];
-        } catch (\Throwable) {
-            $orders = null;
-        }
-        $nextOrder = null;
-        foreach ($orders ?? [] as $order) {
-            $pickup = $order->getPickUpDatetime();
-            if ($pickup !== null && ($nextOrder === null || $pickup < $nextOrder->getPickUpDatetime())) {
-                $nextOrder = $order;
-            }
-        }
-        $shift = $shopId > 0 ? ShiftSession::current($shopId, $today) : null;
-        $entryEmployees = [];
-        if ($shift === null) {
-            $employees = $this->safeFetch(
-                fn() => $this->checklistService->getEmployeesForShop($today),
-                $this->warnings,
-                null,
-                []
-            );
-            $entryEmployees = $this->checklistService->roster($employees)['list'];
-        }
+        // Une liste vide veut dire « rien aujourd'hui » ou « pas de réponse », les services ne le distinguent pas :
+        // la case reste sans état plutôt que d'annoncer « À jour ».
+        $lists = $shopId > 0 ? $this->safeFetch(fn() => $this->checklistService->getChecklistsForShop($today), $this->warnings, null, []) : [];
+        $now = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Brussels')))->format('H:i');
+        $late = array_filter($lists, fn($list) => (int)($list['tasks_total'] ?? 0) > (int)($list['tasks_done'] ?? 0)
+            && ($time = substr((string)($list['execution_time'] ?? ''), 0, 5)) !== '' && $time < $now);
+        $orders = $shopId > 0 ? $this->safeFetch(fn() => $this->orders->getOrders($today), $this->warnings, null, []) : [];
+        $times = array_filter(array_map(fn($order) => $order->getPickUpDatetime(), $orders));
         $this->view("dashboard/dashboard", [
-            'entry_employees' => $entryEmployees,
-            'has_active_shift' => $shift !== null,
             'day_summary' => $day,
             'dashboard_date' => $today,
-            'dashboard_checklists' => $checklists,
-            'dashboard_orders' => $orders,
-            'dashboard_next_order' => $nextOrder,
+            'late_checklists' => $lists ? count($late) : null,
+            'orders_count' => count($orders),
+            'first_order' => $times ? date('H:i', strtotime(min($times))) : null,
         ]);
     }
 }

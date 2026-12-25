@@ -1,0 +1,15 @@
+{#
+  Le tiroir : fond blanc, titre, croix. S'ouvre avec <button data-k-open="monTiroir"> ou Kit.open('monTiroir').
+    {% embed "components/kit_drawer.twig" with {id: 'monTiroir', title: translations.x, sub: '', side: ''} %}
+        {% block body %}…{% endblock %}
+        {% block foot %}<button type="button" class="k-btn" data-k-close>…</button>{% endblock %}
+    {% endembed %}
+  side : '' à droite, 'bottom' en bas sur toute la largeur, 'center' petite fenêtre.
+  Dans un embed, les macros s'importent à nouveau à l'intérieur du bloc.
+#}
+{% import "components/_icons.twig" as icons %}
+<dialog class="k-drawer{{ side|default('') ? ' is-' ~ side }}" id="{{ id }}" aria-labelledby="{{ id }}Title">
+    <header class="k-drawer-h"><div><h2 class="k-h2" id="{{ id }}Title">{{ title }}</h2>{% if sub|default('') %}<p>{{ sub }}</p>{% endif %}</div><button type="button" class="k-ib" data-k-close aria-label="{{ kit_text('close') }}">{{ icons.svg('x', 20) }}</button></header>
+    <div class="k-drawer-b">{% block body %}{% endblock %}</div>
+    <footer class="k-drawer-f">{% block foot %}{% endblock %}</footer>
+</dialog>

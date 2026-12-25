@@ -65,18 +65,27 @@ foreach(['2020-01-01','2099-12-31',['invalid']] as $requested){
 }
 $_GET=[];
 
-$loader=new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial;margin:0;padding:16px;box-sizing:border-box}*{box-sizing:border-box}</style>{% block head %}{% endblock %}</head><body>{% block content %}{% endblock %}</body></html>']),new Twig\Loader\FilesystemLoader(__DIR__.'/../src/app/Views')]);
-$twig=new Twig\Environment($loader,['strict_variables'=>true]);
-foreach(['pl','en','fr','it','nl'] as $lang){$t=array_merge(json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/page_components.json'),true,512,JSON_THROW_ON_ERROR),json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/production_day.json'),true,512,JSON_THROW_ON_ERROR));$html=$twig->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>true,'has_shift'=>true,'view'=>'opening','sheet'=>$sheet]);$check(str_contains($html,'production-day.js') && str_contains($html,'pd-dialog'),'Three-view UI renders '.$lang);$check(!str_contains($html,'<SSL>'),'Product names encoded inside JSON seed');if($lang==='pl')file_put_contents($fixtureDir.'/ui.html',$html);}
+$loader=new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial;margin:0;padding:16px;box-sizing:border-box}*{box-sizing:border-box}</style>'
+    // Le socle de base.twig : les couleurs, le kit et ses données (icônes, dates, nombres).
+    .'<link rel="stylesheet" href="/kitchen/assets/css/atelier-theme.css"><link rel="stylesheet" href="/kitchen/assets/css/kitchen-ux.css"><link rel="stylesheet" href="/kitchen/assets/css/kit.css"><script id="kitData" type="application/json">{{ kit_data()|json_encode(constant(\'JSON_HEX_TAG\'))|raw }}</script><script src="/kitchen/assets/js/kit.js"></script>'
+    .'{% block head %}{% endblock %}</head><body>{% block content %}{% endblock %}</body></html>']),new Twig\Loader\FilesystemLoader(__DIR__.'/../src/app/Views')]);
+// Une langue par environnement, comme en vrai : le kit parle celle de l'écran.
+$twigs=[];foreach(['pl','en','fr','it','nl'] as $lang){$twigs[$lang]=new Twig\Environment($loader,['strict_variables'=>true]);$twigs[$lang]->addExtension(new App\Kitchen\core\Twig\KitExtension($lang, '2026-12-25'));}
+foreach(['pl','en','fr','it','nl'] as $lang){$t=array_merge(json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/page_components.json'),true,512,JSON_THROW_ON_ERROR),json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/production_day.json'),true,512,JSON_THROW_ON_ERROR));$html=$twigs[$lang]->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>true,'has_shift'=>true,'view'=>'opening','sheet'=>$sheet]);$check(str_contains($html,'production-day.js') && str_contains($html,'pd-dialog'),'Three-view UI renders '.$lang);$check(!str_contains($html,'<SSL>'),'Product names encoded inside JSON seed');if($lang==='pl')file_put_contents($fixtureDir.'/ui.html',$html);}
 foreach(['pl','en','fr','it','nl'] as $lang){
  $t=array_merge(json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/page_components.json'),true,512,JSON_THROW_ON_ERROR),json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/production_day.json'),true,512,JSON_THROW_ON_ERROR));
- foreach([[false,'NOT_OPEN',true],[true,'NOT_OPEN',false],[false,'CLOSED',false]] as [$active,$status,$visible]){
-  $html=$twig->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>true,'has_shift'=>$active,'view'=>'opening','sheet'=>array_replace($sheet,['status'=>$status])]);
+ foreach([[false,'NOT_OPEN'],[true,'NOT_OPEN'],[false,'CLOSED']] as [$active,$status]){
+  $html=$twigs[$lang]->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>true,'has_shift'=>$active,'view'=>'opening','sheet'=>array_replace($sheet,['status'=>$status])]);
   $dom=new DOMDocument();@$dom->loadHTML($html);$xp=new DOMXPath($dom);
-  // The employee drawer of the header is the only picker: the page repeats neither its list nor its button, only one line.
-  $check(($xp->query('//*[@id="pd-worker-hint" and not(@hidden)]')->length===1)===$visible,'Worker hint visibility matches employee/day state in '.$lang);
+  // The drawer of the header is the only picker. Without an employee, production-day.js draws the start button at the bottom from this state.
+  $check($xp->query('//*[@id="production-day" and @data-shift="'.($active?'1':'0').'"]')->length===1&&json_decode($xp->evaluate('string(//*[@id="pd-seed"])'),true)['status']===$status,'The page tells its script who is on duty and the day state in '.$lang);
+  $check(json_decode($xp->evaluate('string(//*[@id="pd-translations"])'),true)['tablet_worker_start']!=='','The start button has its words in '.$lang);
   $check($xp->query('//*[@id="pd-worker-required"] | //*[contains(@class,"tablet-worker-grid")] | //*[@data-shift-action]')->length===0,'No second employee picker on the page ('.$status.($active?', employee':'').') in '.$lang);
  }
+ // The day cannot be read: one sentence, one retry, and neither a help nor a date that would have nothing to say.
+ $dom=new DOMDocument();@$dom->loadHTML($twigs[$lang]->render('production_day/index.twig',['ROOT'=>'/kitchen','translations'=>$t,'available'=>false,'has_shift'=>true,'view'=>'opening','sheet'=>null]));$xp=new DOMXPath($dom);
+ $check($xp->query('//*[@role="alert"]//a[@data-day-retry and @href="/kitchen/production-day"]')->length===1&&str_contains($xp->evaluate('string(//*[@role="alert"])'),$t['day_unavailable']),'An unreadable day says so and offers a retry in '.$lang);
+ $check($xp->query('//*[@id="pd-help" or @id="pd-business-date" or @id="pd-seed" or @id="pd-dialog"]')->length===0,'Nothing empty around an unreadable day in '.$lang);
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/production-plan'],['GET','/production-day'],['GET','/production-day/data'],['GET','/production-day/windows'],['POST','/production-day/open'],['POST','/production-day/adjust'],['POST','/production-day/close'],['POST','/production-day/prepare'],['POST','/production-day/prepare_add'],['POST','/production-day/close_draft'],['POST','/production-day/count'],['POST','/production-day/photos']] as [$method,$path])$check($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Route '.$path);

@@ -145,7 +145,7 @@ class OrderRangeBook
                 'comment' => $order->getComment(),
                 'phone'  => $order->getClientPhone(),
                 'b2b'    => $order->isB2B(),
-                'status' => self::status($order),
+                'status' => $order->getState(),
                 'origin' => $order->getOrigin(),
                 'known'  => !isset($unknown[(int)$order->getId()]),
                 'lines'  => $lines,
@@ -176,14 +176,14 @@ class OrderRangeBook
     }
 
     /**
-     * Les commandes pour la recherche par client, la dernière passée en premier.
+     * Les commandes pour la recherche par nom, numéro ou téléphone, la dernière passée en premier.
      *
      * L'ordre est celui des numéros : ils se suivent, alors que l'API ne donne
      * pas la date de prise de commande sur la liste de façon sûre. Une ligne ne
      * porte que ce que le panneau affiche.
      *
      * @param OrderModel[] $orders
-     * @return array<int, array{id:int,date:string,time:?string,client:?string,status:string,origin:?string}>
+     * @return array<int, array{id:int,date:string,time:?string,client:?string,phone:?string,status:string,origin:?string}>
      */
     public static function searchRows(array $orders): array
     {
@@ -198,19 +198,14 @@ class OrderRangeBook
                 'date'   => $date,
                 'time'   => $time,
                 'client' => $order->getClientName(),
-                'status' => self::status($order),
+                'phone'  => $order->getClientPhone(),
+                'status' => $order->getState(),
                 'origin' => $order->getOrigin(),
             ];
         }
         usort($rows, static fn(array $a, array $b): int => $b['id'] <=> $a['id']);
 
         return $rows;
-    }
-
-    private static function status(OrderModel $order): string
-    {
-        $status = strtolower(trim((string)($order->getOrderStatus() ?? '')));
-        return in_array($status, ['new', 'in_production', 'completed', 'picked_up', 'unpicked'], true) ? $status : 'unknown';
     }
 
     /**

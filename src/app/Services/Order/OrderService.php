@@ -51,6 +51,7 @@ class OrderService
             }
         }
         $withoutLines = [];
+        $uncounted = 0;
         if ($missing) {
             $details = $this->orderRepository->getManyByIds(array_values($missing));
             foreach ($missing as $i => $id) {
@@ -58,6 +59,8 @@ class OrderService
                     $orders[$i] = $details[$id]->withOriginOf($orders[$i]);
                 } else {
                     $withoutLines[] = $id;
+                    // Annulée : rien à préparer, donc rien à signaler comme non compté.
+                    $uncounted += $orders[$i]->getState() !== 'cancelled' ? 1 : 0;
                 }
             }
         }
@@ -73,7 +76,7 @@ class OrderService
         return [
             'available'     => true,
             'catalog'       => $catalogOk,
-            'without_lines' => count($withoutLines),
+            'without_lines' => $uncounted,
             'book'          => $this->rangeBook->build($orders, $catalog, $from, $to, $withoutLines),
         ];
     }
@@ -102,7 +105,7 @@ class OrderService
      *
      * @param string|null $date        Dzień odbioru (Y-m-d). Domyślnie: dziś.
      * @param string|null $clientName  Fragment nazwy klienta do wyszukiwania.
-     * @param bool        $pendingOnly Tylko oczekujące na realizację.
+     * @param bool        $pendingOnly Tylko oczekujące na realizację : une commande retirée, non retirée ou annulée n'attend plus.
      * @return OrderModel[]
      */
     public function getOrders(?string $date = null, ?string $clientName = null, bool $pendingOnly = true): array
@@ -113,7 +116,9 @@ class OrderService
             return [];
         }
 
-        return $this->orderRepository->getByShop($shopId, $date, $clientName, $pendingOnly);
+        $orders = $this->orderRepository->getByShop($shopId, $date, $clientName, $pendingOnly);
+
+        return $pendingOnly ? array_values(array_filter($orders, static fn(OrderModel $o) => !$o->isClosed())) : $orders;
     }
 
     /**
@@ -169,6 +174,12 @@ class OrderService
         return $this->orderRepository->getById($id);
     }
 
+    /** @return array{order: ?OrderModel, missing: bool} missing = la commande n'existe pas ; sans elle ni commande, c'est une panne. */
+    public function read(int $id): array
+    {
+        return $this->orderRepository->read($id);
+    }
+
     public function insert(array $data): array
     {
         $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
@@ -177,6 +188,14 @@ class OrderService
         // La personne en service prend la commande. Son identité vient de la
         // session signée, jamais du navigateur.
         unset($data['id_accepting_employee']);
+        $again = !empty($data['retry']);
+        unset($data['retry']);
+        if ($again) {
+            $id = $this->alreadyPlaced($shopId, $data);
+            if ($id !== 0) {
+                return $id === null ? ['success' => false, 'code' => 502] : ['success' => true, 'code' => 200, 'inserted_id' => $id];
+            }
+        }
         $shift = $shopId > 0 ? ShiftSession::current($shopId) : null;
         if ($shift !== null) {
             $data['id_accepting_employee'] = (int)$shift['id'];
@@ -190,14 +209,58 @@ class OrderService
         return $response;
     }
 
+    /**
+     * Après un échec, la commande est peut-être partie quand même : seule la
+     * réponse s'est perdue. Même client, même minute de retrait, même montant :
+     * c'est elle, on ne l'envoie pas une deuxième fois.
+     *
+     * @return int|null son numéro ; 0 = pas trouvée ; null = liste non servie
+     */
+    private function alreadyPlaced(int $shopId, array $data): ?int
+    {
+        $client = (int)($data['id_client'] ?? 0);
+        $minute = substr((string)($data['pick_up_datetime'] ?? ''), 0, 16);
+        if ($shopId <= 0 || $client <= 0 || strlen($minute) < 16) {
+            return 0;
+        }
+        $day = substr($minute, 0, 10);
+        $orders = $this->orderRepository->getListByShopRange($shopId, $day, $day);
+        if ($orders === null) {
+            return null;
+        }
+        $total = array_sum(array_column((array)($data['products'] ?? []), 'total_gross_value_after_discount'));
+
+        $found = 0;
+        foreach ($orders as $order) {
+            if ($order->getIdClient() === $client && !$order->isClosed() && $order->getTotalValue() !== null
+                && substr(str_replace('T', ' ', (string)$order->getPickUpDatetime()), 0, 16) === $minute
+                && abs($order->getTotalValue() - $total) < .005) {
+                $found = max($found, (int)$order->getId());
+            }
+        }
+
+        return $found;
+    }
+
     public function update(int $id, array $data): array
     {
-        return $this->orderRepository->update($id, $data);
+        return $this->refusal($id) ?? $this->orderRepository->update($id, $data);
     }
 
     public function delete(int $id): array
     {
-        return $this->orderRepository->delete($id);
+        return $this->refusal($id) ?? $this->orderRepository->delete($id);
+    }
+
+    /** Une page restée ouverte peut encore proposer « Enregistrer » : la règle se vérifie ici aussi. */
+    private function refusal(int $id): ?array
+    {
+        $order = $this->orderRepository->getById($id);
+        if ($order === null) {
+            return ['success' => false, 'code' => 502];
+        }
+
+        return $order->isClosed() ? ['success' => false, 'code' => 409, 'closed' => true] : null;
     }
 }
 

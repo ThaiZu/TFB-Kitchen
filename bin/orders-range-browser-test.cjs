@@ -38,13 +38,22 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
     return {bg:c.backgroundColor,radius:c.borderRadius,hugs:short<long,inside:r.right<=card.right&&(r.right<=ul.left||r.bottom<=ul.top)};});
    assert.deepEqual(tile,{bg:'rgb(251, 238, 223)',radius:'8px',hugs:true,inside:true},'Remark in an apricot tile, as wide as its text');checks++;
    const iconGap=await annotated.locator('.or-com').evaluate(e=>{const s=e.querySelector('span'),old=s.textContent;s.textContent='Bien cuit, merci de couper en tranches fines '.repeat(4);
-    const i=e.querySelector('i'),out=s.getBoundingClientRect().left-i.getBoundingClientRect().left-parseFloat(getComputedStyle(i).fontSize);s.textContent=old;return out;});
+    const i=e.querySelector('svg'),out=s.getBoundingClientRect().left-i.getBoundingClientRect().right;s.textContent=old;return out;});
    assert.ok(iconGap>=7,'Long remark: the icon keeps its distance, got '+iconGap);checks++;
 
    // Sans filtre : toutes les commandes, les 8 jours, le compte des commandes non lues.
    assert.equal(await cards(),5);assert.equal(await page.locator('.or-dt').count(),8);assert.equal(await page.locator('.or-day').count(),8);checks+=3;
    assert.equal(await page.locator('#orWithoutLines').isVisible(),true);checks++;
-   assert.match(await page.locator('#orKpis .or-kpi').first().textContent(),/^5/);checks++;
+   assert.equal(await page.locator('#orSum').textContent(),'5 commandes · 70 pièces · 1,5 kg','One line under the title: orders, pieces, kilos');checks++;
+   assert.equal(await page.locator('#orKpis,#orCaption,.or-when').count(),0);checks++;
+   // Les mots et les couleurs du kit, sans icône ; « n° 4812 » ; « Particulier » ne s'écrit pas.
+   assert.deepEqual(await page.locator('.or-ord .k-state').evaluateAll(els=>els.map(e=>[e.textContent,e.className.split(' is-')[1],e.parentElement.querySelectorAll('i,svg').length])),
+    [['Retirée','idle',0],['Prête','ok',0],['Inconnu','idle',0],['En préparation','run',0],['Nouvelle','idle',0]]);checks++;
+   assert.equal(await page.locator('.or-ord').first().locator('.or-t small').textContent(),'n° 4812');checks++;
+   assert.deepEqual(await page.locator('.or-ord .or-who small').allTextContents(),['Professionnel · 01 00 00 00 00','06 00 00 00 00','06 00 00 00 00','06 00 00 00 00','06 00 00 00 00']);checks++;
+   // La quantité a sa colonne, la note reste sous son produit ; la remarque, vérifiée plus haut, a sa bulle.
+   const cols=await annotated.evaluate(e=>{const x=n=>Math.round(n.getBoundingClientRect().left),li=[...e.querySelectorAll('li')];return {names:li.map(l=>x(l.querySelector('span'))),qty:li.slice(0,2).map(l=>x(l.querySelector('b'))),note:x(li[1].querySelector('small')??li[0].querySelector('small')),bubble:e.querySelectorAll('.or-com svg').length,items:li.length,gap:x(li[0].querySelector('span'))-x(li[0].querySelector('b'))};});
+   assert.equal(new Set(cols.names).size,1,JSON.stringify(cols));assert.equal(cols.note,cols.names[0]);assert.equal(cols.bubble,1);assert.equal(cols.items,2,'Only the items in the list');assert.equal(new Set(cols.qty).size,1);assert.ok(cols.gap>=52);checks+=6;
    assert.equal(await page.locator('.or-ord',{hasText:'Claire <script>alert(1)</script>'}).count(),1,'Client name shown as text');checks++;
    assert.equal(await page.locator('.or-ord',{hasText:'J. Martin'}).locator('.or-more').textContent(),'Articles non lus — ouvrir la commande');checks++;
    assert.match(await page.locator('.or-ord').first().getAttribute('href'),/\/orders\/4812$/);checks++;
@@ -52,13 +61,13 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    const from=await page.locator('.or-ord').evaluateAll(els=>Object.fromEntries(els.map(e=>{
     const f=e.querySelector('.or-from'),id=e.getAttribute('href').split('/').pop();if(!f)return [id,null];
     const box=(n,text)=>{let r=n.getBoundingClientRect();if(text){const g=document.createRange();g.selectNodeContents(n);r=g.getBoundingClientRect();}return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
-    const cs=getComputedStyle(f),truck=getComputedStyle(f,'::before'),st=box(e.querySelector('.or-st')),who=box(e.querySelector('.or-who strong'),true),b=box(f),h=e.offsetHeight;
-    const out={text:f.textContent,truck:truck.content!=='none'&&truck.backgroundImage.includes('F2C9A0')?truck.width:'',size:parseFloat(cs.fontSize),plain:cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.borderTopWidth==='0px',
+    const cs=getComputedStyle(f),truck=getComputedStyle(f,'::before'),st=box(e.querySelector('.k-state')),who=box(e.querySelector('.or-who strong'),true),b=box(f),h=e.offsetHeight;
+    const out={text:f.textContent,truck:truck.content!=='none'&&truck.backgroundImage.includes('%23675B51')?truck.width:'',size:parseFloat(cs.fontSize),plain:cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.borderTopWidth==='0px',
      right:Math.abs(b.r-st.r)<=1,under:b.t>=st.b-1,clear:who.r<=b.l||who.b<=b.t||who.t>=b.b};
     f.style.display='none';e.classList.remove('or-ord-from');out.grows=h-e.offsetHeight;f.style.display='';e.classList.add('or-ord-from');return [id,out];})));
    assert.equal(from[4815],null,'No origin given: nothing shown');assert.equal(from[4817],null);checks+=2;
    assert.deepEqual([4812,4813,4814].map(id=>from[id]&&from[id].text),['Web','Livraison','Comptoir']);checks++;
-   assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','19px',''],'Apricot truck on deliveries only');checks++;
+   assert.deepEqual([4812,4813,4814].map(id=>from[id].truck),['','18px',''],'The truck of the kit, on deliveries only');checks++;
    for(const id of [4812,4813,4814]){const f=from[id];assert.ok(f.size>=13&&f.plain&&f.right&&f.under&&f.clear,'Origin of '+id+': '+JSON.stringify(f));checks++;}
    for(const id of mobile?[4812,4814]:[4812,4813,4814]){assert.equal(from[id].grows,0,'The row does not grow: '+id);checks++;}
    const label=id=>page.locator(`.or-ord[href$="/orders/${id}"]`).getAttribute('aria-label');
@@ -68,18 +77,17 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
     f.style.fontSize='22px';n.style.fontSize='26px';n.textContent='Hôtel du Parc Vandenbroucke';const g=document.createRange();g.selectNodeContents(n);
     const out=Math.round(f.getBoundingClientRect().left-Math.max(...[...g.getClientRects()].map(r=>r.right)));f.style.fontSize=n.style.fontSize='';n.textContent=old;return out;});
    assert.ok(gap>=8,'Enlarged text: name and origin stay apart, got '+gap);checks++;
-   // Les vignettes d'une rangée ont la même largeur.
-   const widths=await page.locator('#orKpis .or-kpi').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().width)));
-   assert.equal(new Set(widths).size,1);checks++;
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
 
-   // Catégories : tout décocher puis cocher les bûches.
+   // Catégories : rien n'est coché d'avance, et rien de coché veut dire tout ; toucher les bûches montre les bûches.
    await page.locator('#orLbCat .or-lb-btn').click();
    const pop=page.locator('#orLbCat .or-lb-pop');await pop.waitFor();
    assert.equal(await pop.evaluate(e=>getComputedStyle(e).position),mobile?'fixed':'absolute','Drawer on mobile, panel otherwise');checks++;
    assert.equal(await page.locator('#orLbCat .or-opt').count(),5);checks++;
-   await page.locator('#orLbCat [data-all="0"]').click();
-   assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Aucune commande — fermer');checks++;
+   assert.equal(await page.locator('#orLbCat .or-opt input:checked').count(),0);assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Voir 5 commandes');checks+=2;
+   assert.equal(await page.locator('#orLbCat :is(input[type=search],[data-all])').count(),0,'Five categories need no tools');checks++;
+   const seen=async sel=>page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect(),tabs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-tabbar-h'))||0;return r.top>=0&&r.bottom<=innerHeight-(innerWidth<700?0:tabs)&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+   assert.equal(await seen('#orLbCat .or-lb-ok'),true,'« Voir » always in sight');checks++;
    await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();
    assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Voir 2 commandes');checks++;
    await page.locator('#orLbCat .or-lb-ok').click();
@@ -88,15 +96,17 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('#orLbCat .or-v').textContent(),'Bûches de Noël');checks++;
    const petit=page.locator('.or-ord',{hasText:'Mme Petit'});
    assert.deepEqual(await petit.locator('li').allTextContents(),['6 Bûchette individuelle','+ 1 autre article']);checks++;
+   assert.equal(await page.locator('#orSum').textContent(),'2 commandes · 7 pièces','The line follows the filters');checks++;
    assert.match(page.url(),/cat=c9/);checks++;
    assert.equal(await page.locator('#orActive').isVisible(),true);checks++;
 
    // Produits : la liste ne montre que les produits des catégories cochées.
    await page.locator('#orLbProd .or-lb-btn').click();
    assert.deepEqual(await page.locator('#orLbProd .or-opt span:nth-child(2)').allTextContents(),['Bûche chocolat-praliné 6 pers.','Bûchette individuelle']);checks++;
-   await page.locator('#orLbProd .or-opt',{hasText:'Bûchette'}).locator('input').uncheck();
+   await page.locator('#orLbProd .or-opt',{hasText:'Bûchette'}).locator('input').check();
+   assert.equal(await seen('#orLbProd .or-lb-ok'),true);assert.equal(await page.locator('#orLbProd input[type=search]').count(),1,'The longer list keeps its search');checks+=2;
    await page.locator('#orLbProd .or-lb-ok').click();
-   assert.equal(await cards(),1);assert.match(page.url(),/prod=p11/);checks+=2;
+   assert.equal(await cards(),1);assert.match(page.url(),/prod=p12/);checks+=2;
 
    // Le filtre survit à un rechargement (lien partagé).
    await page.reload();await page.locator('.or-ord').first().waitFor();
@@ -129,7 +139,7 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.deepEqual(await eight.locator('.or-hp').evaluateAll(els=>els.map(e=>[...e.children].map(c=>c.textContent).join(' '))),['2 Baguette tradition','6 Bûchette individuelle']);checks++;
    assert.equal(await page.locator('#or-hh-2026-12-20-12 .or-hp',{hasText:'Pâté en croûte'}).locator('b').textContent(),'1,5 kg');checks++;
    // Une commande aux articles non lus reste visible à son heure.
-   assert.equal(await page.locator('#or-hh-2026-12-23-16 .or-hmiss').textContent(),'#4815 · Articles non lus — ouvrir la commande');checks++;
+   assert.equal(await page.locator('#or-hh-2026-12-23-16 .or-hmiss').textContent(),'n° 4815 · Articles non lus — ouvrir la commande');checks++;
    assert.match(await page.locator('#or-hh-2026-12-23-16 .or-hmiss').getAttribute('href'),/\/orders\/4815$/);checks++;
    assert.ok((await page.locator('.or-hp').evaluateAll(els=>Math.min(...els.map(e=>e.getBoundingClientRect().height))))>=44,'Touch target');checks++;
    assert.ok((await page.locator('.or-hp').evaluateAll(els=>Math.min(...els.map(e=>{const r=document.createRange();r.selectNodeContents(e.children[0]);return e.children[1].getBoundingClientRect().left-r.getBoundingClientRect().right;}))))>=8,'Quantity never touches the name');checks++;
@@ -140,9 +150,13 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    await page.screenshot({path:path.join(dir,`hours-${width}.png`)});
    // Le lien rouvre la vue ; les filtres s'y appliquent.
    await page.reload();await page.locator('.or-hour').first().waitFor();
-   await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat [data-all="0"]').click();
+   await page.locator('#orLbCat .or-lb-btn').click();
    await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();await page.locator('#orLbCat .or-lb-ok').click();
    assert.equal(await page.locator('.or-hour').count(),2);assert.equal(await page.locator('.or-hmiss').count(),0);checks+=2;
+   // Décocher la dernière case remontre tout.
+   await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat .or-opt input:checked').uncheck();
+   assert.equal(await page.locator('#orActive').isHidden(),true);assert.doesNotMatch(page.url(),/cat=/);assert.equal(await page.locator('.or-hmiss').count(),1);checks+=3;
+   await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();await page.locator('#orLbCat .or-lb-ok').click();
    // Un appui sur un produit ouvre ses commandes de ce jour-là.
    await page.locator('#or-hh-2026-12-24-08 .or-hp').click();
    await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='or-h-2026-12-24');
@@ -153,7 +167,7 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    await page.locator('.or-hour').first().waitFor();
    assert.deepEqual(await page.locator('#orHourbar .or-dt strong').allTextContents(),['08 h','10 h','Sans heure']);checks++;
    assert.deepEqual(await page.locator('#orHourbar .or-dt small').allTextContents(),['8 pièces','5 pièces','3 pièces']);checks++;
-   assert.equal(await page.locator('#orKpis .or-kpi strong').nth(1).textContent(),'16','Hours add up to the day');checks++;
+   assert.equal(await page.locator('#orSum').textContent(),'3 commandes · 16 pièces','Hours add up to the day');checks++;
    await page.locator('#orHourbar .or-dt').nth(1).click();
    await page.waitForFunction(()=>document.activeElement&&document.activeElement.closest('#or-hh-2026-12-24-10'));
    await page.waitForTimeout(700);
@@ -172,9 +186,14 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('.or-dt.is-on').getAttribute('data-d'),'2026-12-23');checks++;
    await page.screenshot({path:path.join(dir,`orders-${width}.png`)});
 
+   // Au clavier, le contour d'un jour se voit des quatre côtés : la bande défile et couperait ce qui dépasse.
+   await page.locator('#orDaybar .or-dt').nth(1).focus();await page.keyboard.press('Shift+Tab');
+   assert.deepEqual(await page.evaluate(()=>{const a=document.activeElement,s=getComputedStyle(a),o=parseFloat(s.outlineWidth)+parseFloat(s.outlineOffset),r=a.getBoundingClientRect(),b=a.closest('.or-daybar-in').getBoundingClientRect();
+    return [a.className.split(' ')[0],s.outlineStyle,s.outlineWidth,[r.left-o-b.left,r.top-o-b.top,b.right-r.right-o,b.bottom-r.bottom-o].every(d=>d>=-.5)];}),['or-dt','solid','2px',true],'Whole focus ring on a day');checks++;
+
    // Changer une date recharge la période et garde les filtres.
    await page.evaluate(()=>window.scrollTo(0,0));
-   await page.locator('#orLbCat .or-lb-btn').click();await page.locator('#orLbCat [data-all="0"]').click();
+   await page.locator('#orLbCat .or-lb-btn').click();
    await page.locator('#orLbCat .or-opt',{hasText:'Viennoiserie'}).locator('input').check();await page.locator('#orLbCat .or-lb-ok').click();
    const nav=page.waitForRequest(r=>r.url().includes('/kitchen/orders?')&&r.url().includes('to=2026-12-27'));
    await page.locator('#orTo').fill('2026-12-27');await page.locator('#orTo').dispatchEvent('change');
@@ -183,8 +202,37 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    await page.locator('.or-ord').first().waitFor();
 
    assert.deepEqual(errors,[]);checks++;
-   fixture='unavailable';await page.goto('http://kitchen.test/kitchen/orders');
-   assert.equal(await page.locator('.or-notice-err').isVisible(),true);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;
+   // En panne : le message porte son bouton, le seul bordeaux, et recharge la même adresse.
+   // Une commande annulée reste dans la liste, avec son mot, mais ses pièces ne sont plus à préparer.
+   fixture='cancelled';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');await page.locator('.or-ord').first().waitFor();
+   assert.equal(await cards(),5,'Cancelled orders stay in the list');checks++;
+   assert.deepEqual(await page.locator('.or-ord .k-state').allTextContents(),['Retirée','Prête','Annulée','En préparation','Annulée']);checks++;
+   assert.equal(await page.locator('#orSum').textContent(),'3 commandes · 65 pièces · 1,5 kg · 2 annulées');checks++;
+   assert.equal(await page.locator('#or-d-2026-12-24 .or-meta').textContent(),'1 commande · 8 pièces · 1 annulée');checks++;
+   assert.equal(await page.locator('#or-d-2026-12-23 .or-meta').textContent(),'1 annulée','Nothing left to prepare that day');checks++;
+   assert.deepEqual(await page.locator('#orDaybar .or-dt').evaluateAll(els=>['2026-12-23','2026-12-24'].map(d=>els.find(e=>e.dataset.d===d).lastElementChild.textContent)),['—','1 cmd']);checks++;
+   assert.equal(await page.locator('#orWithoutLines').isVisible(),false,'No warning for an order nobody prepares');checks++;
+   await page.locator('#orLbCat .or-lb-btn').click();
+   assert.equal(await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('.or-c').textContent(),'6 pièces','The filters do not count them either');checks++;
+   await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();
+   assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Voir 2 commandes','As many as the list shows');checks++;
+   await page.locator('#orLbCat .or-lb-ok').click();await page.locator('#orReset').click();
+   await page.locator('#orViews [data-view="products"]').click();
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Baguette tradition'}).locator('td.or-tot').textContent(),'27');checks++;
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Bûche chocolat'}).count(),0,'A product only in a cancelled order is not to be made');checks++;
+   assert.equal(await page.locator('#orMatrix tfoot .or-tot').textContent(),'65');checks++;
+   await page.locator('#orViews [data-view="hours"]').click();
+   assert.deepEqual(await page.locator('#or-hd-2026-12-24 .or-hour-h').allTextContents(),['08 h'],'No hour for a cancelled order');checks++;
+   assert.equal(await page.locator('.or-hmiss').count(),0);assert.equal(await page.locator('#or-hd-2026-12-23 .or-none').count(),1);checks+=2;
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
+
+   fixture='unavailable';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25&cat=c9&view=hours');
+   const down=page.locator('.k-msg.is-error');
+   assert.match(await down.textContent(),/Impossible d'afficher les commandes\.\s*Réessayer/);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#or a,#or button')].filter(e=>e.checkVisibility()&&getComputedStyle(e).backgroundColor==='rgb(141, 29, 44)').length),1,'One red button');checks++;
+   const wide=await down.locator('a').evaluate(e=>e.getBoundingClientRect().width/e.parentElement.clientWidth);assert.ok(mobile?wide>.85:wide<.3,'Full width on a phone');checks++;
+   fixture='week';await down.locator('a').click();await page.locator('.or-hour').first().waitFor();
+   assert.equal(new URL(page.url()).search,'?from=2026-12-18&to=2026-12-25&cat=c9&view=hours');checks++;
    await page.close();
   }
   console.log(`Kitchen orders range browser: ${checks} checks PASS (4 layouts, categories, products, URL, product view, hour view, day bar, period change)`);

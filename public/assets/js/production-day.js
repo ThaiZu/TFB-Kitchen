@@ -21,7 +21,7 @@ const productionDayKey=()=>`kitchen-production-day:${sheet.shop_id}:${sheet.date
 const storageKey=productionDayKey(),writable=()=>!sheet.read_only&&root.dataset.shift==='1',stock=p=>Number(p.stock_quantity),product=id=>sheet.products.find(p=>p.id_product===Number(id))||prepCatalog().find(p=>p.id_product===Number(id))||(sheet.stock_products||[]).find(p=>p.id_product===Number(id));
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(text,fn,disabled=false)=>{const n=el('button',text);n.type='button';n.disabled=disabled;n.addEventListener('click',fn);return n;};
-function message(text,error=false){notice.textContent=error?text:'';notice.hidden=!error;notice.className=error?'pd-warning':'';}
+function message(text,error=false){notice.hidden=!error;notice.className=error?'k-msg is-error':'';notice.replaceChildren(...(error?[Kit.icon('alert-triangle'),el('span',text)]:[]));}
 const isPdm=p=>Number(p?.is_pdm)===1;
 const portionEditor=(input,p)=>window.KitchenPortions?.decorate(input,p,{whole:tr('whole_product'),portion:tr('portion'),quantity:tr('quantity'),pieces:tr('pieces')})||input;
 const portionEvidence=input=>window.KitchenPortions?.evidence(input)||{};
@@ -30,6 +30,11 @@ const weighted=p=>p&&(p.unit==='kg'||Number(p.is_divisible)===1||Number(p.is_pie
 const scale=n=>{const m=String(n).replace(',','.').match(/^(0|[1-9]\d{0,7})(?:\.(\d{1,4}))?$/);return m?Number(m[1])*10000+Number((m[2]||'').padEnd(4,'0')):null;};
 const decimal=n=>{const a=Math.abs(n);return (n<0?'-':'')+Math.floor(a/10000)+(a%10000?'.'+String(a%10000).padStart(4,'0').replace(/0+$/,''):'');};
 const difference=(a,b)=>decimal(scale(a)-scale(b));
+// Le bouton de droite : son texte entier sur tablette, un mot au téléphone.
+function labelButton(button,text,short=text){
+ if(short===text){button.replaceChildren(text);button.removeAttribute('aria-label');return button;}
+ button.replaceChildren(el('span',text,'k-long'),el('span',short,'k-short'));button.setAttribute('aria-label',text);return button;
+}
 // « 1 pièce », « 2 pièces » : singular only for exactly one piece.
 const unit=(p,value)=>weighted(p)?'kg':tr(value!==undefined&&Math.abs(scale(value))===10000?'piece':'pieces');
 let quantityId=0;
@@ -72,22 +77,24 @@ async function photoJpeg(file){
 async function photoSend(p,entry){
  try{
   const r=await fetch(root.dataset.root+'/production-day/photos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({id_product:p.id_product,upload_id:entry.id,base64:entry.base64})}),j=await r.json();
+  if(shiftOver(r.status,j.description))askWorker();
   if(!r.ok||j.success!==true||j.data?.id!==entry.id)throw Error();
   entry.status='done';
  }catch(_){entry.status='error';}
 }
-// The « Photo » tile of the mockups, in a row's tiles: a tap takes a picture or chooses one, which replaces the previous one. The tile
+// The « Photo » tile of the mockups: a tap takes a picture or chooses one, which replaces the previous one. The tile
 // then says the photo is taken; a failed upload says so and is tried again by a new tap.
-function photoTile(p,draft,onChange,{need='photo',done='photo_taken'}={}){
+function photoTile(p,draft,onChange){
  const tile=el('label',undefined,'pd-photo-tile'),text=el('span'),input=el('input');
- input.type='file';input.accept='image/*';input.dataset.wastePhotoInput='gallery';input.setAttribute('aria-label',tr(need)+' — '+p.name);
+ input.type='file';input.accept='image/*';input.dataset.wastePhotoInput='gallery';input.setAttribute('aria-label',tr('photo')+' — '+p.name);
  tile.append(text,input);
  const entries=photoEntries.get(draft)||(draft.photo_ids||[]).map(id=>({id,status:'done',base64:null}));
  photoEntries.set(draft,entries);draft.photo_ids=draft.photo_ids||[];
  function show(notify=true){
   draft.photo_ids=entries.filter(e=>e.status==='done').map(e=>e.id);
   const busy=entries.some(e=>e.status==='loading'),failed=entries.some(e=>e.status==='error'),ready=draft.photo_ids.length>0&&!busy;
-  text.textContent=busy?tr('photo_uploading'):failed?tr('photo_retry'):ready?tr(done):tr(need);
+  text.textContent=tr(busy?'photo_uploading':failed?'photo_retry':ready?'photo_taken':'photo');
+  tile.querySelector('svg')?.remove();tile.prepend(Kit.icon(busy||!failed&&!ready?'camera':failed?'refresh-cw':'check',18));
   tile.classList.toggle('is-done',ready);tile.classList.toggle('is-busy',busy);tile.classList.toggle('is-failed',failed&&!busy);
   input.disabled=busy||!writable();
   if(notify)onChange();
@@ -101,13 +108,42 @@ function photoTile(p,draft,onChange,{need='photo',done='photo_taken'}={}){
  show(false);
  return tile;
 }
-function photosReady(draft){const entries=photoEntries.get(draft)||[];return entries.length>0&&entries.every(e=>e.status==='done')&&(draft.photo_ids||[]).length===entries.length;}
-function photoBusy(delta){photoTasks+=delta;dialog.querySelectorAll('#pd-dialog-cancel,#pd-dialog-back,.pd-adjust-footer button,.pd-restore').forEach(n=>n.disabled=photoTasks>0||sending||loading||navigating);}
-function wastePhotos(container,p,draft,onChange=()=>{}){const wrap=el('section',undefined,'pd-waste-photos'),list=el('div',undefined,'pd-photo-list'),status=el('p',undefined,'pd-warning'),controls=el('div',undefined,'pd-photo-controls');wrap.append(el('p',tr('photos_required')),controls,list,status);status.setAttribute('role','status');const entries=photoEntries.get(draft)||(draft.photo_ids||[]).map(id=>({id,status:'done',base64:null}));photoEntries.set(draft,entries);draft.photo_ids=draft.photo_ids||[];
-function renderPhotos(notify=true){draft.photo_ids=entries.filter(e=>e.status==='done').map(e=>e.id);list.replaceChildren();for(const entry of entries){const item=el('div',undefined,'pd-photo-item');if(entry.base64){const img=el('img');img.src='data:image/jpeg;base64,'+entry.base64;img.alt=tr('photo_preview');item.append(img);}item.append(el('span',entry.status==='done'?tr('photo_ready'):entry.status==='error'?tr('photo_failed'):tr('photo_uploading')));if(entry.status==='error'&&entry.base64)item.append(btn(tr('retry'),()=>upload(entry)));item.append(btn(tr('remove_photo'),()=>{entries.splice(entries.indexOf(entry),1);renderPhotos();}));if(entry.status==='loading')item.classList.add('pd-photo-loading');list.append(item);}const uploading=entries.some(e=>e.status==='loading');controls.querySelectorAll('input').forEach(n=>{n.disabled=uploading||sending||loading;delete n.dataset.baseDisabled;});if(notify)onChange();}
-async function upload(entry){photoBusy(1);try{entry.status='loading';renderPhotos();await photoSend(p,entry);renderPhotos();}finally{photoBusy(-1);}}
-async function addFiles(files){photoBusy(1);try{status.textContent='';if(files.length+entries.length>10){status.textContent=tr('photo_limit');return;}for(const file of files){const entry={id:photoId(),status:'loading',base64:null};entries.push(entry);renderPhotos();try{entry.base64=await photoJpeg(file);await upload(entry);}catch(_){entry.status='error';status.textContent=tr('photo_failed');renderPhotos();}}}finally{photoBusy(-1);}}
-for(const camera of [true,false]){const label=el('label',tr(camera?'take_photo':'choose_photos'),'pd-photo-picker'),input=el('input');input.type='file';input.accept='image/*';if(camera)input.setAttribute('capture','environment');else input.multiple=true;input.dataset.wastePhotoInput=camera?'camera':'gallery';input.onchange=()=>{addFiles([...input.files]);input.value='';};label.append(input);controls.append(label);}container.append(wrap);queueMicrotask(()=>renderPhotos(false));return wrap;}
+// One photo sent is enough; one that failed stays on screen to try again but holds nothing back. An upload under way does.
+function photosReady(draft){return (draft.photo_ids||[]).length>0&&!(photoEntries.get(draft)||[]).some(e=>e.status==='loading');}
+function photoMissing(draft){return photosReady(draft)?'':tr((photoEntries.get(draft)||[]).some(e=>e.status==='error')?'photo_retry_or_remove':'live_remove_need_photo');}
+function photoBusy(delta){photoTasks+=delta;dialog.querySelectorAll('#pd-dialog-cancel,#pd-dialog-back,.pd-restore').forEach(n=>n.disabled=photoTasks>0||sending||loading||navigating);}
+// Photos of a loss, up to ten: equal tiles, each with its miniature and its cross, then one tile to take or choose another.
+function wastePhotos(container,p,draft,onChange=()=>{}){
+ const grid=el('div',undefined,'pd-photos'),status=el('p',undefined,'pd-photo-status'),entries=photoEntries.get(draft)||(draft.photo_ids||[]).map(id=>({id,status:'done',base64:null}));
+ status.setAttribute('role','status');photoEntries.set(draft,entries);draft.photo_ids=draft.photo_ids||[];
+ const add=el('label',undefined,'pd-photo is-add'),addText=el('span'),input=el('input');
+ input.type='file';input.accept='image/*';input.multiple=true;input.dataset.wastePhotoInput='gallery';
+ add.append(Kit.icon('camera',18),addText,input);
+ input.onchange=()=>{const files=[...input.files];input.value='';addFiles(files);};
+ function renderPhotos(notify=true){
+  draft.photo_ids=entries.filter(e=>e.status==='done').map(e=>e.id);
+  grid.replaceChildren(...entries.map((entry,i)=>{
+   const name=format('photo_n',{n:i+1}),item=el('div',undefined,'pd-photo is-'+entry.status),remove=btn('',()=>{entries.splice(entries.indexOf(entry),1);renderPhotos();input.focus({preventScroll:true});});
+   if(entry.base64){const img=el('img');img.src='data:image/jpeg;base64,'+entry.base64;img.alt='';item.append(img);}
+   item.append(entry.status==='error'&&entry.base64?btn(tr('retry'),()=>upload(entry)):el('span',entry.status==='done'?name:tr(entry.status==='error'?'photo_failed':'photo_uploading')));
+   remove.className='pd-photo-remove';remove.setAttribute('aria-label',tr('remove_photo')+' '+(i+1));remove.append(Kit.icon('x',18));item.append(remove);
+   return item;
+  }),...(entries.length<10?[add]:[]));
+  addText.textContent=tr(entries.length?'photo_add':'take_photo');add.classList.toggle('is-need',!entries.length);
+  input.setAttribute('aria-label',addText.textContent+' — '+p.name);input.disabled=entries.some(e=>e.status==='loading')||sending||loading;delete input.dataset.baseDisabled;
+  if(notify)onChange();
+ }
+ async function upload(entry){photoBusy(1);try{entry.status='loading';renderPhotos();await photoSend(p,entry);renderPhotos();}finally{photoBusy(-1);}}
+ async function addFiles(files){
+  photoBusy(1);
+  try{
+   status.textContent='';
+   if(files.length+entries.length>10){status.textContent=tr('photo_limit');return;}
+   for(const file of files){const entry={id:photoId(),status:'loading',base64:null};entries.push(entry);renderPhotos();try{entry.base64=await photoJpeg(file);await upload(entry);}catch(_){entry.status='error';status.textContent=tr('photo_failed');renderPhotos();}}
+  }finally{photoBusy(-1);}
+ }
+ container.append(grid,status);renderPhotos(false);
+}
 // Carry review, daytime production and tomorrow preparation edit native quantities with fraction shortcuts.
 function carryStepper(input,p,{weightStep=false}={}){
  const wrap=el('div',undefined,'pd-stepper pd-carry-stepper');
@@ -143,7 +179,7 @@ function pre(p){return {id_product:p.id_product,expected_stock:String(p.in_stock
 function table(headers){const wrap=el('div',undefined,'pd-scroll'),table=el('table',undefined,'pd-table'),head=el('thead'),r=el('tr'),rows=el('tbody');headers.forEach(h=>{const th=el('th',h);th.scope='col';r.append(th);});head.append(r);table.append(head,rows);wrap.append(table);body.append(wrap);return rows;}
 function group(rows,p){const key=String(p.sector_id??'none');if(rows.dataset.sector===key)return;rows.dataset.sector=key;const row=el('tr',undefined,'pd-sector-heading'),th=el('th',p.sector_name||tr('unassigned'));th.colSpan=rows.closest('table').tHead.rows[0].cells.length;th.scope='rowgroup';row.append(th);rows.append(row);}
 function productPhoto(p){const image=el('img',undefined,'pd-product-photo'),url=p?.webshop_image?.url;image.alt=p?.name||'';image.loading='lazy';image.decoding='async';image.hidden=true;if(typeof url==='string'&&/^https?:\/\//i.test(url)){image.hidden=false;image.onerror=()=>image.remove();image.src=url;}return image;}
-function nameCell(p,taxonomy=false){const td=el('td'),name=el('strong',undefined,'pd-product-name'),badges=el('div',undefined,'pd-product-badges');if(p.is_mandatory_assortment){const lock=el('span','🔒','pd-mandatory-lock');lock.role='img';lock.setAttribute('aria-label',tr('mandatory'));lock.title=tr('mandatory');name.append(lock,document.createTextNode(' '));}name.append(document.createTextNode(p.name));td.append(name,badges,productPhoto(p));const life=p.shelf_life_category||'unknown';badges.append(el('span',['SSL','MSL','LSL'].includes(life)?life:tr('unknown'),'pd-badge pd-life-'+life.toLowerCase()));if(taxonomy){for(const g of p.category_groups||[])badges.append(el('span',g.name,'pd-badge pd-category-group'));if(p.category_name)badges.append(el('span',p.category_name,'pd-badge pd-category'));}if(p.supported===false)td.append(el('small',tr('unsupported'),'pd-warning'));return td;}
+function nameCell(p,taxonomy=false){const td=el('td'),name=el('strong',undefined,'pd-product-name'),badges=el('div',undefined,'pd-product-badges');if(p.is_mandatory_assortment){const lock=el('span','🔒','pd-mandatory-lock');lock.role='img';lock.setAttribute('aria-label',tr('mandatory'));lock.title=tr('mandatory');name.append(lock,document.createTextNode(' '));}name.append(document.createTextNode(p.name));td.append(name,badges,productPhoto(p));const life=p.shelf_life_category||'unknown';badges.append(el('span',tr(life.toLowerCase()),'pd-badge pd-life-'+life.toLowerCase()));if(taxonomy){for(const g of p.category_groups||[])badges.append(el('span',g.name,'pd-badge pd-category-group'));if(p.category_name)badges.append(el('span',p.category_name,'pd-badge pd-category'));}if(p.supported===false)td.append(el('small',tr('unsupported'),'pd-warning'));return td;}
 function stockCell(value,p){const cell=el('td',String(value));cell.append(document.createTextNode(' '),el('span',unit(p,value),'pd-unit'));return cell;}
 
 function defaults(){sheet.products=sheet.products.filter(p=>Number(p.production_planning_enabled??1)===1);if(sheet.preparation_products)sheet.preparation_products=sheet.preparation_products.filter(p=>Number(p.production_planning_enabled??1)===1);carryCursor=0;nightCursor=0;productionCursor=0;prepareCursor=0;nightConfirmed.clear();productionConfirmed.clear();openingStep=0;openingReached=0;preparation=new Map(prepCatalog().filter(p=>(p.is_prepared_before_sales||p.is_pdm)&&p.supported&&Number(p.is_active)&&Number(p.sale_enabled)).map(p=>[p.id_product,String(sheet.preparation?.lines?.find(l=>l.id_product===p.id_product)?.quantity??0)]));sheet.products.sort((a,b)=>(a.sector_id===null?1:0)-(b.sector_id===null?1:0)||(a.sector_name||'').localeCompare(b.sector_name||''));opening=new Map(sheet.products.filter(p=>p.default_opening||Number(p.planned_production_quantity)>0||(wizard()&&p.supported&&sheet.prepared_for_today?.lines?.some(l=>l.id_product===p.id_product&&Number(l.quantity)>0))).map(p=>[p.id_product,{quantity:String(stock(p)),reason:null,comment:null,discard_confirmed:false,...(wizard()?newOpeningDraft(p):{})}]));if(wizard())for(const d of opening.values())updateOpeningTotal(d);
@@ -176,14 +212,29 @@ for (const saved of sheet.closing_drafts ?? []) {
 }
 }
 let closingRender=null, stockCountDraft=null;
-function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-adjust-dialog','pd-closing-dialog','pd-count-drawer','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');dialog.querySelector('.pd-adjust-footer')?.remove();dialog.querySelector('.pd-day-footer')?.remove();dialog.querySelector('footer .pd-adjust-summary')?.remove();dialog.querySelector('.pd-count-preview')?.remove();dialog.querySelector('.pd-adjust-heading')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').textContent='';modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
+function modal(title,build,save){closingRender=null;behindWorker=false;dialog.classList.remove('pd-closing-dialog','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');delete $('pd-dialog-save').dataset.retry;dialogRetry=null;dialog.querySelector('footer').hidden=false;dialog.querySelector('.pd-day-hint')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').replaceChildren();modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
-$('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks||pending)return;try{await modalSave();}catch(error){$('pd-dialog-error').textContent=error.message;}});
-async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();reconcileEvening();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+$('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks)return;if(dialogRetry){dialogRetry();return;}if(pending)return;try{await modalSave();}catch(error){showDialogWriteError(error.message);}});
+async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).catch(()=>null),j=await r?.json().catch(()=>null);if(!r?.ok||j?.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();reconcileEvening();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
 const pendingDialogRecovery=new WeakMap();
+// The service ended (30 minutes without a tap): the server recorded nothing. « Qui utilise la tablette ? » opens by itself; an open drawer
+// would hide it, so it steps aside and comes back as it was, code typed or not. The request stays there, to be sent again as it is.
+const shiftOver=(status,code)=>status===403&&String(code||'').startsWith('KITCHEN_SHIFT_');
+const workerDrawer=$('tabletWorkerModal');
+let behindWorker=false;
+function askWorker(){
+ if(!workerDrawer)return;
+ if(dialog.open){dialog.close();behindWorker=true;}
+ window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));
+}
+workerDrawer?.addEventListener('hidden.bs.modal',()=>{
+ if(!behindWorker||dialog.open)return;
+ behindWorker=false;dialog.showModal();
+ if(dialogRetry)$('pd-dialog-save').focus({preventScroll:true});
+});
 let writeAcknowledged=false;
 async function write(operation,lines,extra={},recover=null){
  if(sending||loading||navigating||needsRefresh)return;
@@ -192,14 +243,18 @@ async function write(operation,lines,extra={},recover=null){
  if(recover)pendingDialogRecovery.set(pending,recover);
  remember();await sendPending();
 }
+// A write that did not go through: the drawer keeps what was typed, says so in one line, and its big button becomes « Réessayer »,
+// which sends the very same request again (same request_id: never a second bake).
+let dialogRetry=null,dialogSaveLabel=[];
 function showDialogWriteError(text,retry=null){
- const error=$('pd-dialog-error');
- error.textContent=text;
- if(!retry)return;
- const button=btn(tr('retry'),retry);
- button.dataset.retry='1';
- error.append(document.createTextNode(' '),button);
+ const save=$('pd-dialog-save');dialogRetry=retry;
+ $('pd-dialog-error').replaceChildren(Kit.message('error',text));
+ if(retry){
+  if(!save.dataset.retry)dialogSaveLabel=[...save.childNodes];
+  save.dataset.retry='1';save.dataset.baseDisabled='0';save.hidden=false;retryLabel(save);
+ }else if(save.dataset.retry){delete save.dataset.retry;save.replaceChildren(...dialogSaveLabel);}
 }
+function retryLabel(button){button.replaceChildren(Kit.icon('refresh-cw',18),tr('retry'));}
 async function reloadAfterAddConflict(recover,code){
  try{
   await refresh();
@@ -216,12 +271,13 @@ async function sendPending(){
  if(!pending||sending)return;
  const command=pending,recover=dialog.open?pendingDialogRecovery.get(command):null;
  writeAcknowledged=false;sending=true;busyButton=dialog.open?$('pd-dialog-save'):document.activeElement?.closest('button');lock();busyStatus(tr('saving'));
- let acknowledged=false;
+ let acknowledged=false,expired=false;
  try{
   const r=await fetch(root.dataset.root+'/production-day/'+command.operation,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(command.payload)});
   const j=await r.json();
   if(!r.ok||j.success!==true){
-   if([400,403,409,422].includes(r.status)){
+   expired=shiftOver(r.status,j.description);
+   if(!expired&&[400,403,409,422].includes(r.status)){
     pending=null;remember();
     if(r.status===409){
      if(recover){await reloadAfterAddConflict(recover,j.description);return;}
@@ -250,36 +306,42 @@ async function sendPending(){
    showDialogWriteError(pending?tr('retry_hint'):e.message||tr('network'),pending?sendPending:null);
   }else{
    if(acknowledged){needsRefresh=true;dialog.close();}else if(pending)dialog.close();
-   message(acknowledged?tr('saved_refresh'):e.message||tr('network'),true);
-   $('pd-dialog-error').textContent=notice.textContent;
-   if(needsRefresh)readRetry();
+   // The request was refused: « Réessayer » leaves the footer.
+   if(!pending&&footer.querySelector('[data-retry]'))render();
+   message(!acknowledged?e.message||tr('network'):tr(closingGoes(command)?'evening_not_closed':'saved_refresh'),true);
+   if(dialog.open)showDialogWriteError(notice.textContent);
+   if(needsRefresh)readRetry(closingGoes(command)?eveningClose:null);
   }
  }finally{
   sending=false;lock();busyStatus('');
   if(closingRender&&dialog.open)closingRender();
   if(pending)retryNotice();
-  if(command.operation==='count')notice.querySelector('button')?.focus();
+  if(dialogRetry&&dialog.open)$('pd-dialog-save').focus({preventScroll:true});
+  else if(command.operation==='count')(footer.querySelector('[data-retry]')||notice.querySelector('button'))?.focus();
+  if(expired)askWorker();
  }
+}
+// One of the saves on the way to « Fermer la journée »: the day itself is not closed yet.
+const closingGoes=command=>page==='evening'&&eveningStep===3&&command?.returnPage==='evening'&&['prepare','close_draft'].includes(command.operation);
+// « Réessayer »: the same request again. When it stopped the evening closing on its way, the closing goes on: it was already asked for.
+async function retryPending(){
+ const command=pending;await sendPending();
+ if(writeAcknowledged&&!pending&&closingGoes(command))await eveningClose();
 }
 function busyStatus(text){let status=$('pd-busy-status');if(!status){status=el('div',undefined,'pd-busy-status');status.id='pd-busy-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);}status.textContent=text;status.hidden=!text;root.setAttribute('aria-busy',String(!!text));}
 function lock(){const busy=sending||loading||navigating;root.querySelectorAll('button,input,select,textarea').forEach(n=>{if(!n.dataset.baseDisabled)n.dataset.baseDisabled=n.disabled?'1':'0';n.disabled=busy||(needsRefresh&&n.dataset.refreshRetry!=='1')||(!n.dataset.retry&&!!pending&&!(dialog.open&&n.id==='pd-dialog-cancel'&&pendingDialogRecovery.has(pending)))||n.dataset.baseDisabled==='1';if(n.tagName==='BUTTON'){const spin=busy&&(n===busyButton||(dialog.open&&n.id==='pd-dialog-save'));n.classList.toggle('pd-button-loading',spin);if(spin)n.setAttribute('aria-busy','true');else n.removeAttribute('aria-busy');}});}
 
-function readRetry(){const retry=btn(tr('retry'),async()=>{try{await refresh();message('');}catch(e){message(e.message,true);readRetry();lock();}});retry.id='pd-reload';retry.dataset.refreshRetry='1';notice.append(document.createTextNode(' '),retry);}
+function readRetry(then=null){const said=notice.textContent,retry=btn(tr('retry'),async()=>{try{await refresh();}catch(e){message(then?said:e.message,true);readRetry(then);lock();return;}message('');await then?.();});retry.id='pd-reload';retry.dataset.refreshRetry='1';retry.className='k-btn';notice.append(retry);}
+// The same thing out of the drawers: one line over the big button, at the bottom of the page.
 function retryNotice(){
- notice.hidden=false;notice.className='pd-warning';
- const retry=btn(tr('retry'),sendPending);retry.dataset.retry='1';
- notice.replaceChildren(el('span',tr('retry_hint')+' '),retry);
- const visible=page==='stock'&&pending?.operation==='adjust';
- if(visible){
-  const line=pending.payload.lines[0],p=product(line.id_product);
-  const row=body.querySelector('[data-stock-product="'+line.id_product+'"]');
-  if(row&&p){
-   const quantity=(line.mode==='waste'?'−':'+')+countQuantityText(line.quantity,p);
-   row.querySelector('.pd-stock-pending')?.remove();
-   row.firstElementChild.append(el('small',quantity+' · '+tr('retry_hint'),'pd-stock-pending'));
-  }
-  footer.replaceChildren(notice);
- }else root.querySelector('#pd-body').before(notice);
+ const retry=btn('',retryPending),actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
+ retry.className='pd-primary';retry.dataset.retry='1';retryLabel(retry);actions.append(retry);message('');
+ const line=page==='stock'&&pending.operation==='adjust'?pending.payload.lines[0]:null,p=line&&product(line.id_product),row=p&&body.querySelector('[data-stock-product="'+line.id_product+'"]');
+ if(row){
+  row.querySelector('.pd-stock-pending')?.remove();
+  row.firstElementChild.append(el('small',(line.mode==='waste'?'−':'+')+countQuantityText(line.quantity,p)+' · '+tr('retry_hint'),'pd-stock-pending'));
+ }
+ footer.replaceChildren(Kit.message('error',tr('retry_hint')),actions);footer.hidden=false;sizeFooter();
 }
 const canPickProduct=p=>p.supported&&Number(p.is_active)&&Number(p.sale_enabled)&&p.has_active_availability_period!==false;
 function addSelector(currentQuantity,onAdd,eligible=()=>true,{withQuantity=true,nativeQuantity=false}={}){
@@ -448,7 +510,7 @@ function filterOptions(filters,catalog){
  for(const p of lifeProducts)if(p.category_id!=null&&p.category_name&&(!filters.group||(p.category_groups||[]).some(g=>String(g.id)===filters.group)))categories.set(String(p.category_id),p.category_name);
  if(filters.category&&!categories.has(filters.category))filters.category='';
  const sorted=map=>[...map].sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0]));
- return {life:lifeCodes.map(code=>[code,code]),group:sorted(groups),category:sorted(categories)};
+ return {life:lifeCodes.map(code=>[code,tr(code.toLowerCase())]),group:sorted(groups),category:sorted(categories)};
 }
 const activeFilterCount=filters=>['life','group','category'].filter(key=>filters[key]).length;
 const productCountText=n=>tr(n===1?'product_count':'products_count').replace('%s',String(n));
@@ -460,7 +522,7 @@ function openingFilterControls(filters=openingFilters,scope='opening',catalog=sh
  search.type='search';search.value=filters.search||'';search.placeholder=placeholder;search.setAttribute('aria-label',fullPlaceholder);search.dataset.filterSearch=scope;search.autocomplete='off';
  search.oninput=e=>{if(e.isComposing)return;filters.search=search.value;const caret=search.selectionStart;render();const next=body.querySelector('[data-filter-search="'+scope+'"]');if(next){next.focus({preventScroll:true});next.setSelectionRange(caret,caret);}};
  label.append(closeIcon('search'),search);
- const open=btn('',()=>filterDrawer(filters,scope,catalog));open.className='pd-filter-open';open.dataset.filterOpen=scope;open.setAttribute('aria-haspopup','dialog');open.append(closeIcon('filter'),el('span',tr('filters')+(count?' ('+count+')':'')));
+ const open=btn('',()=>filterDrawer(filters,scope,catalog));open.className='pd-filter-open';open.dataset.filterOpen=scope;open.setAttribute('aria-haspopup','dialog');open.append(closeIcon('filter'),el('span',tr('filters')+(count?' · '+count:'')));
  line.append(label,open);panel.append(line);
  if(count||folded(filters.search)){
   const result=el('div',undefined,'pd-filter-result'),text=el('p'),names=['life','group','category'].map(key=>options[key].find(([value])=>value===filters[key])?.[1]).filter(Boolean);
@@ -483,7 +545,7 @@ function filterDrawer(filters,scope,catalog){
   const scopeFilters=value=>key==='life'?{life:value,group:'',category:''}:key==='group'?{group:value,category:''}:{category:value};
   if(key==='life')grid.append(tile('',tr('filter_all'),counted(scopeFilters(''))));
   else head.append(tile('',tr(key==='group'?'all_groups':'all_categories'),undefined,'pd-filter-reset'));
-  for(const [value,text]of items){const b=tile(value,text,counted(scopeFilters(value)));if(key==='life'){b.title=tr(value.toLowerCase());b.setAttribute('aria-label',tr(value.toLowerCase()));}grid.append(b);}
+  for(const [value,text]of items){grid.append(tile(value,text,counted(scopeFilters(value))));}
   box.append(head,grid);return box;
  }
  function draw(){
@@ -512,16 +574,21 @@ function newOpeningDraft(p){return {base:morningStock(p),carried_quantity:String
 function updateOpeningTotal(d){const values=[d.carried_quantity,d.overnight_quantity,d.production_quantity].map(scale);d.quantity=values.every(v=>v!==null)?decimal(values.reduce((a,b)=>a+b,0)):'invalid';}
 function wizardOpeningLine(id,d){const line={...pre(product(id)),quantity:String(d.quantity),reason:d.reason,comment:d.comment,discard_confirmed:d.discard_confirmed,opening_details:{carried_quantity:d.carried_quantity,overnight_quantity:d.overnight_quantity,production_quantity:d.production_quantity,stock_checked:d.stock_checked,absence_reason:d.absence_reason,absence_comment:d.absence_comment}};if(d.portion_details&&Object.keys(d.portion_details).length)line.opening_details.portion_details=d.portion_details;if(d.photo_ids?.length)line.photo_ids=d.photo_ids;if(d.waste_allocations?.length)line.waste_allocations=d.waste_allocations;return line;}
 function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=product(id);return d.stock_checked&&[d.quantity,d.carried_quantity,d.overnight_quantity,d.production_quantity].every(v=>valid(v,p))&&Number(d.carried_quantity)<=stock(p)&&(!p.is_mandatory_assortment||!Number(p.is_active)||!Number(p.sale_enabled)||Number(d.quantity)>0||((sheet.absence_reasons||[]).includes(d.absence_reason)&&(d.absence_reason!=='other'||(d.absence_comment||'').trim().length>0)));});}
-function wizardFocus(){const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});body.scrollIntoView({block:'start'});}
+// Un nouvel écran repart d'en haut, son titre lu en premier.
+function pageTop(){window.scrollTo({top:0,behavior:'instant'});}
+// The second tap of a double tap lands on the « Suivant » of the step that has just come: it is not for that step. A mouse counts its own clicks, a finger does not always.
+let stepShownAt=-Infinity;
+footer.addEventListener('click',event=>{if(event.isTrusted&&(event.detail>1||(event.pointerType!=='mouse'&&performance.now()-stepShownAt<400))&&event.target.closest('#pd-wizard-next')){event.preventDefault();event.stopImmediatePropagation();}},true);
+function wizardFocus(){stepShownAt=performance.now();const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});pageTop();}
 function finishCarryReview(){for(const d of opening.values())d.stock_checked=true;openingStep=1;openingFilters={life:'',group:'',category:'',search:''};openingReached=Math.max(openingReached,1);render();wizardFocus();}
-function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();body.scrollIntoView({block:'start'});});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label),'pd-wizard-label'));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}wizardCaption(nav,active+1,['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][active]);}
+function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();pageTop();});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label),'pd-wizard-label'));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}wizardCaption(nav,active+1,['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][active]);}
 // The day in three moments, as on the approved tablet mockups: Matin (restes, plaques, production, ouverture), Journée (stock en direct),
-// Soir (restes, poubelle, plaques, fermeture). The moments fill the first row. Each screen then shows its title, « Étape N sur 4 » and
-// the steps as four thin bars named below (done in green, current in bordeaux): momentHead() moves them under the title.
+// Soir (restes, poubelle, plaques, fermeture). The moments fill the first row. Each screen then shows its title and the steps
+// as thin bars named below (done in green, current in bordeaux): momentHead() moves them under the title.
 // A moment opens where the work stands: the morning on its current step, the evening on its current step, else its first free one.
 const dayMoments=[['morning',[0,1,2,6]],['day',[3]],['evening',[7,8,5,4]]];
 const eveningSteps=[7,8,5,4];
-let momentStepInfo=null,momentStepRow=null;
+let momentStepRow=null;
 function wizardNavigation(){
  if(sheet.preparation_revision===undefined)return wizardNavigationLegacy();
  const nav=root.querySelector('.pd-tabs');
@@ -547,12 +614,13 @@ function wizardNavigation(){
   else if(open&&eveningSteps.includes(step)){page='evening';eveningStep=eveningSteps.indexOf(step);}
   else page=step===4?'closing':'prepare';
   if(eveningDrafts.size)keepEvening();
-  render();body.scrollIntoView({block:'start'});
+  render();pageTop();
  };
- const [current,steps]=dayMoments.find(([,list])=>list.includes(active));
+ // A late day has no trays to set: tomorrow's are today's work.
+ const [current,list]=dayMoments.find(([,list])=>list.includes(active)),steps=overdue()?list.filter(step=>step!==5):list;
  const doneStep=step=>sheet.status==='CLOSED'||step<3&&step<active||step===6&&sheet.status!=='NOT_OPEN'||step===3&&(page==='closing'||page==='evening')
   ||page==='evening'&&eveningSteps.includes(step)&&eveningSteps.indexOf(step)<eveningStep;
- const momentRow=el('div',undefined,'pd-moments'),stepRow=el('div',undefined,'pd-moment-steps');
+ const momentRow=el('div',undefined,'pd-moments k-seg'),stepRow=el('div',undefined,'pd-moment-steps');
  momentRow.setAttribute('role','group');momentRow.setAttribute('aria-label',tr('moments'));
  stepRow.setAttribute('role','group');stepRow.setAttribute('aria-label',tr('steps'));
  for(const [key,list] of dayMoments){
@@ -562,8 +630,6 @@ function wizardNavigation(){
   const moment=btn(tr('moment_'+key),()=>{if(!here)go(target);},!here&&!free.length);
   moment.dataset.wizardMoment=key;
   if(here)moment.setAttribute('aria-current','true');
-  // A moment whose steps are all validated fades like them, so that what is left to do stands out.
-  moment.classList.toggle('is-done',!here&&list.every(doneStep));
   momentRow.append(moment);
  }
  for(const step of [0,1,2,6,3,7,8,5,4]){
@@ -579,29 +645,29 @@ function wizardNavigation(){
   stepRow.append(button);
  }
  stepRow.style.setProperty('--pd-step-count',String(steps.length));
- stepRow.dataset.count=String(steps.length);
- stepRow.hidden=steps.length===1;
- momentStepInfo=steps.length>1?{index:steps.indexOf(active),count:steps.length}:null;
+ // Nothing left to do on a closed day: no steps over its summary.
+ stepRow.hidden=steps.length===1||sheet.status==='CLOSED'&&page==='closing';
  // The step bars stand under the screen's title (momentHead). Drawn again while a screen is shown, they replace those of its head.
  const placed=momentStepRow&&body.contains(momentStepRow);
  nav.append(momentRow);
  if(placed)momentStepRow.replaceWith(stepRow);else nav.append(stepRow);
  momentStepRow=stepRow;
 }
-// Top of a moment's screen, as on the mockups: the title with « Étape N sur 4 » (or the time of the last read) on its right,
-// the step bars under it, then one sentence saying what to do.
-function momentHead(title,intro,right=null){
- const head=el('section',undefined,'pd-morning-head pd-moment-head'),top=el('div',undefined,'pd-morning-title');
- top.append(el('h2',title));
- const steps=momentStepRow;
+// Top of a moment's screen: the title, the step bars, the search field (on the title's right on a tablet).
+// A day closed late says which one it is in place of the title: its three steps share it.
+function momentHead(title,{right=null,search=null}={}){
+ const head=el('section',undefined,'pd-morning-head'),top=el('div',undefined,'pd-morning-title'),late=page==='evening'&&overdue();
+ top.append(el('h2',late?format('evening_title_late',{date:dayWords(sheet.date)}):title));
+ if(late)top.append(el('strong',tr('evening_late'),'k-state is-late'));
  if(right)top.append(right);
- else if(steps&&!steps.hidden&&momentStepInfo&&momentStepInfo.index>=0)top.append(el('span',format('step_of',{n:momentStepInfo.index+1,total:momentStepInfo.count}),'pd-step-count'));
  head.append(top);
- if(steps&&!steps.hidden)head.append(steps);
- if(intro)head.append(el('p',intro,'pd-morning-intro'));
+ if(momentStepRow&&!momentStepRow.hidden)head.append(momentStepRow);
+ if(search)head.append(search);
  body.append(head);
  return head;
 }
+// « mercredi 23 décembre », inside a sentence (English keeps its capital).
+function dayWords(date){const text=Kit.dateTitle(date);return document.documentElement.lang==='en'?text:text.charAt(0).toLocaleLowerCase(document.documentElement.lang||undefined)+text.slice(1);}
 // Phones show the six steps as number tiles; the current step is named once below them.
 function wizardCaption(nav,number,label){
  let caption=nav.nextElementSibling;
@@ -647,7 +713,7 @@ function productWalk(entries,cursor,select,{quantityOf,confirmed,selector,groupO
    // The current row repeats its quantity only once it differs from the stock shown under the name.
    const value=quantityOf(draft),verified=confirmed(id,draft),cell=totals.get(id),p=product(id),text=valid(value,p)?countQuantityText(value,p):'';
    cell.textContent=verified||index===cursor&&text!==countQuantityText(p.stock_quantity,p)?text:'';
-   cell.classList.toggle('pd-count-verified',verified);
+   if(verified)cell.prepend(Kit.icon('check',16));cell.classList.toggle('pd-count-verified',verified);
   }
  }
  return {
@@ -685,7 +751,7 @@ function carryReviewView(){
  input.dataset.openingProduct=String(id);input.dataset.openingField='carried_quantity';label.htmlFor=input.id;
  labels.append(label,el('span',tr('carry')+' · '+countQuantityText(p.stock_quantity,p)));
  const quick=el('div',undefined,'pd-carry-quick'),delta=el('div',undefined,'pd-count-difference'),value=el('strong');
- delta.append(el('span',tr('count_difference')),value);value.setAttribute('aria-live','polite');
+ delta.append(el('span',tr('count_gap')),value);value.setAttribute('aria-live','polite');
  for(const [title,quantity] of [['carry_all_available',p.stock_quantity],['carry_none_available','0']]){
   quick.append(btn(tr(title),()=>{input.value=countInputFormatter.format(scale(quantity)/10000);input.dispatchEvent(new Event('input',{bubbles:true}));},input.disabled));
  }
@@ -899,20 +965,20 @@ function morningLeft(step){
 }
 // The products that the opening and the production still leave short before closing ([id, time]), from the production step.
 let morningShort=[];
-// What the footer says above the buttons: the screen's total, then in bold what is still left or still short.
+// What the footer says above the buttons, only when it teaches something: the rows corrected or the pieces to make, then in bold what
+// is still left or still short.
 function morningHint(step){
  const left=morningLeft(step);if(left)return ['',format('morning_hint_go',{text:left})];
  const entries=morningEntries(step);
- if(step===0){const fixed=entries.filter(([id,d])=>morningGap(id,d)).length;return [[plural('morning_summary_products',entries.length),fixed&&plural('morning_summary_fixed',fixed)].filter(Boolean).join(', '),''];}
- if(step===1){const changed=entries.filter(([id,d])=>nightChanged(id,d)).length;return [[plural('morning_summary_products',entries.length),changed&&plural('morning_summary_changed',changed)].filter(Boolean).join(', '),''];}
+ if(step<2){const fixed=entries.filter(([id,d])=>step?nightChanged(id,d):morningGap(id,d)).length;return [fixed?plural('morning_summary_changed',fixed):'',''];}
  const made=entries.filter(([,d])=>scale(d.production_quantity)>0);
  const summary=made.length?plural('morning_summary_pieces',made.length,{amount:piecesText(made.map(([id,d])=>[product(id),Number(d.production_quantity)]))}):tr('morning_summary_nothing');
  return [summary+'.',morningShortText()];
 }
 // « 60 pièces », « 60 pièces + 2,5 kg »: the pieces and the weight of a list of [product, quantity].
-function piecesText(list){
+function piecesText(list,join=' + '){
  const pieces=list.filter(([p])=>!weighted(p)).reduce((sum,[,n])=>sum+n,0),kg=list.filter(([p])=>weighted(p)).reduce((sum,[,n])=>sum+n,0);
- return [(pieces||!kg)&&amountText(pieces,{unit:'piece'}),kg&&amountText(kg,{unit:'kg'})].filter(Boolean).join(' + ');
+ return [(pieces||!kg)&&amountText(pieces,{unit:'piece'}),kg&&amountText(kg,{unit:'kg'})].filter(Boolean).join(join);
 }
 function morningShortText(){
  const short=morningShort.map(([id,time])=>[product(id)?.name,time]).filter(([name])=>name);
@@ -942,16 +1008,27 @@ function morningShow(step,id){
  morningRefresh?.();
 }
 let morningShowAll=false;
-// One search field over a list, as on the mockups. It searches by name; the page is drawn again with the cursor kept in the field.
-function momentSearch(value,onInput){
- const field=el('input',undefined,'pd-moment-search');
- field.type='search';field.placeholder=tr('search_products').replace(/\s*(…|\.\.\.)$/,'');field.value=value||'';field.autocomplete='off';
- field.dataset.filterSearch='moment';field.setAttribute('aria-label',field.placeholder);
- field.oninput=()=>{onInput(field.value);stockRender();};
- body.append(field);
- return field;
+// The kit's search field: it searches by name. Its cross clears it and comes back to it.
+function searchField(value,onInput){
+ const box=el('label',undefined,'k-search'),field=el('input'),clear=btn('',()=>{});
+ field.type='search';field.placeholder=tr('search_products');field.value=value||'';field.autocomplete='off';field.enterKeyHint='search';field.setAttribute('aria-label',field.placeholder);
+ field.oninput=()=>onInput(field.value);
+ clear.dataset.kClear='';clear.hidden=!field.value;clear.setAttribute('aria-label',tr('clear_filters'));clear.append(Kit.icon('x'));
+ box.append(Kit.icon('search'),field,clear);
+ return box;
 }
-// A band of a list: the category or the section, its count on the right.
+// Over a list, the page is drawn again at each letter, with the cursor kept in the field.
+function momentSearch(value,onInput){
+ const box=searchField(value,text=>{onInput(text);stockRender();});box.classList.add('pd-moment-search');box.querySelector('input').dataset.filterSearch='moment';
+ return box;
+}
+// A list has one band per workshop, in the order of its rows ([sector_id, title, rows]).
+function sectorBands(list,productOf){
+ const bands=new Map();
+ for(const item of list){const p=productOf(item),key=String(p.sector_id??'none');if(!bands.has(key))bands.set(key,{title:p.sector_name||tr('unassigned'),rows:[]});bands.get(key).rows.push(item);}
+ return bands.values();
+}
+// A band of a list: the workshop or the section, its count on the right.
 function momentBand(card,title,count,kind=''){
  const band=el('div',undefined,'pd-day-section pd-moment-band'+(kind?' pd-day-section-'+kind:''));
  band.append(el('h3',title),el('span',plural('morning_group_products',count)));card.append(band);return band;
@@ -977,39 +1054,37 @@ function morningBaseForecast(p,d,windows,currentIndex){
  const base=(scale(d.carried_quantity)??0)+(scale(d.overnight_quantity)??0);
  return currentIndex>=0?stockForecast(p,windows,currentIndex,windows.length-1,base/10000,false):null;
 }
-// Production row of the mockup: what is there before production (leftovers, trays), then the bar of the opening against the sales
-// expected until closing, then − / the quantity / + by batch with the proposal or the plan under it.
 // What a row's bar shows: the opening (leftovers and trays), the production, what will be missing. The rows of a list share one scale,
 // so that a small product has a short bar, as on the mockup.
 function morningGaugeParts(d,forecast){
  return [Math.max(0,(Number(d.carried_quantity)||0)+(Number(d.overnight_quantity)||0)),Math.max(0,Number(d.production_quantity)||0),forecast&&forecast.end<0?-forecast.end:0];
 }
-function morningGauge(p,d,forecast,windows,max=0){
- const box=el('div',undefined,'pd-morning-gauge'),bar=el('div',undefined,'pd-morning-bar'),caption=el('p',undefined,'pd-morning-caption');
+// The bar, then « Restes 18 · plaques 24 · ouverture 42 · ventes 12 »: only the parts that exist.
+function morningGauge(p,d,forecast,max=0){
+ const box=el('div',undefined,'pd-morning-gauge'),bar=el('div',undefined,'pd-morning-bar');
  const [open,make,missing]=morningGaugeParts(d,forecast),rest=Math.max(0,max-open-make-missing);
  bar.setAttribute('aria-hidden','true');
  for(const [value,kind] of [[open,'open'],[make,'make'],[missing,'missing']])if(value>0){const part=el('i',undefined,'pd-morning-'+kind);part.style.flexGrow=String(value);bar.append(part);}
  if(!bar.children.length)bar.classList.add('is-empty');
  else if(rest>0){const part=el('i',undefined,'pd-morning-rest');part.style.flexGrow=String(rest);bar.append(part);}
- const now=gaugeAmount(open+make,p);
- if(forecast){
-  const time=windowEnd(windows[forecast.shortIndex??windows.length-1]);
-  const status=el('span',missing?format(time?'morning_short_before':'morning_short_before_closing',{quantity:gaugeAmount(missing,p),time}):tr('live_ok_closing'),missing?'is-short':'is-ok');
-  caption.append(rich(tr('morning_gauge_caption'),{open:now,sales:gaugeAmount(forecast.sales,p),status}));
- }else caption.append(rich(tr('morning_gauge_open'),{open:now}));
- box.append(bar,caption);
+ const parts=[[Number(d.carried_quantity),'rest'],[Number(d.overnight_quantity),'trays'],[open+make,'open',true],[forecast?.sales,'sales',!!forecast]].filter(([n,,always])=>always||n>0);
+ box.append(bar,el('p',capital(parts.map(([n,key])=>format('morning_part_'+key,{n:gaugeAmount(n,p)})).join(' · ')),'pd-morning-line'));
  return box;
 }
+const capital=text=>text.charAt(0).toLocaleUpperCase(document.documentElement.lang||undefined)+text.slice(1);
 function morningListView(step){
  const entries=morningEntries(step),name=morningNames[step];
  if(step===2&&sheet.production_plan_available===false){const warning=el('p',tr('plan_unavailable'),'pd-warning');warning.setAttribute('role','status');body.append(warning);}
- const head=momentHead(tr('morning_title_'+name),tr('morning_intro_'+name));
+ // With the day's forecast, the production step lists what to make (what runs short, what is planned or proposed, a mandatory product
+ // at 0) and folds what has enough. Without it, every product by workshop, with the search as on the other steps.
+ const windows=step===2?stockWindows():(loadWindows(),[]),currentIndex=windows.findIndex(w=>w.current);
+ const split=step===2&&currentIndex>=0,searchable=!split&&entries.length>0;
+ const head=momentHead(tr('morning_title_'+name),{search:searchable?momentSearch(openingFilters.search,value=>{openingFilters.search=value;}):null});
  // After a new read of the day: the leftovers whose stock moved since they were confirmed, named at the top until « Suivant » again.
  const moved=step===0?morningMoved.filter(id=>opening.get(id)&&!opening.get(id).stock_checked).map(id=>product(id)?.name).filter(Boolean):[];
- if(moved.length){const note=el('p',format('morning_moved',{names:moved.slice(0,5).join(', ')+(moved.length>5?' …':'')}),'pd-warning pd-morning-moved');note.setAttribute('role','status');head.append(note);}
- pageHelp('wizard_'+name+'_hint');
+ if(moved.length)movedNote(head,'morning_moved',moved);
+ if(step)pageHelp('wizard_'+name+'_hint');
  // The forecast and the batch sizes load from the first step, so that the production list is drawn once with its gauges.
- const windows=step===2?stockWindows():(loadWindows(),[]),currentIndex=windows.findIndex(w=>w.current);
  if(writable())stockBatchData();
  if(step===2)morningPropose(windows,currentIndex);
  if(!entries.length)body.append(el('p',tr(step===1?(sheet.products.some(isPdm)?'filter_empty':'night_pdm_empty'):step===0?'wizard_no_carry':'empty'),'pd-muted'));
@@ -1018,15 +1093,11 @@ function morningListView(step){
  if(step===2)rowsInfo.forEach(forecastOf);
  // One scale for the bars of the list, set when the list is drawn.
  const gaugeMax=step===2?Math.max(0,...rowsInfo.map(info=>morningGaugeParts(info.d,info.forecast).reduce((a,b)=>a+b,0))):0;
- // With the day's forecast, the production step lists what to make (what runs short, what is planned or proposed, a mandatory product
- // at 0) and folds what has enough. Without it, every product by category, with the search as on the other steps.
- const split=step===2&&currentIndex>=0,searchable=!split&&entries.length>0;
- if(searchable)momentSearch(openingFilters.search,value=>{openingFilters.search=value;});
  const shown=rowsInfo.filter(info=>!searchable||matchesOpeningFilters(info.p,{life:'',group:'',category:'',search:openingFilters.search}));
  const needs=info=>info.kind==='short'||info.kind==='soon'||scale(info.d.production_quantity)>0||mandatoryMissing(info.p,info.d)||!morningValid(2,info.id,info.d);
  const make=split?shown.filter(needs).sort((a,b)=>{const ua=a.kind==='short'||a.kind==='soon',ub=b.kind==='short'||b.kind==='soon';return ub-ua||(ua&&ub?urgency(a,b):productOrder(a.p,b.p));}):shown;
  const enough=split?shown.filter(info=>!needs(info)):[];
- const card=el('div',undefined,'pd-day-list pd-morning-list pd-morning-step-'+name),sectors=new Set(entries.map(([id])=>product(id).sector_name||''));
+ const card=el('div',undefined,'pd-day-list pd-morning-list pd-morning-step-'+name);
  function addRow(info){
   const {id,d,p}=info;
   const row=el('article',undefined,'pd-morning-row'+(step===2?' pd-morning-prow':'')),open=btn('',()=>openMorningCard(step,id)),sub=el('small');
@@ -1039,7 +1110,7 @@ function morningListView(step){
   const gauge=step===2?el('div',undefined,'pd-morning-gauge-cell'):null,note=el('small',undefined,'pd-morning-qty-note');
   if(gauge)row.append(gauge);
   if(step===2){
-   // − / the quantity / +, by batch when its size is known; the plan or the proposal under it.
+   // − / the quantity / +, by batch when its size is known.
    const batch=rebakeBatch(p),unitStep=batch?Math.round(batch*10000):weighted(p)?1000:fractional(p)?2500:10000;
    const box=el('div',undefined,'pd-morning-qty'),stepper=el('div',undefined,'pd-morning-stepper');
    const buttons=[-1,1].map(sign=>{
@@ -1089,25 +1160,26 @@ function morningListView(step){
    const comment=fix.querySelector('.pd-morning-comment');if(comment)comment.hidden=d.absence_reason!=='other';
   }
   function updateRow(){
-   const good=morningValid(step,id,d),gap=step===0&&morningGap(id,d),changed=step===1&&nightChanged(id,d),decision=step===2&&morningDecision(id,d),missing=step===2&&mandatoryMissing(p,d);
-   input.setAttribute('aria-invalid',String(!good));row.classList.toggle('is-invalid',!good);row.classList.toggle('is-gap',good&&(gap||changed||missing));
-   const planned=step===1?preparedQuantity(p):'0',before=(Number(d.carried_quantity)||0)+(Number(d.overnight_quantity)||0);
-   const mandatoryEmpty=step===2&&p.is_mandatory_assortment&&before<=0;
-   sub.className=!good?'pd-morning-error':gap&&!morningGapReady(id,d)||decision||mandatoryEmpty?'pd-morning-warning':'';
+   const good=morningValid(step,id,d),gap=step===0&&morningGap(id,d),changed=step===1&&nightChanged(id,d),decision=step===2&&morningDecision(id,d),empty=step===2&&mandatoryMissing(p,d);
+   input.setAttribute('aria-invalid',String(!good));row.classList.toggle('is-invalid',!good);row.classList.toggle('is-gap',good&&(gap||changed||empty));
+   const planned=step===1?preparedQuantity(p):'0';
+   if(gauge)forecastOf(info);
+   const missing=info.forecast&&info.forecast.end<0?-info.forecast.end:0,time=missing?windowEnd(windows[info.forecast.shortIndex??windows.length-1]):'';
+   sub.className=!good?'pd-morning-error':gap&&!morningGapReady(id,d)||decision?'pd-morning-warning':missing?'is-short':info.forecast?'is-ok':'';
    sub.textContent=!good?(step===0?format('morning_invalid_carry',{quantity:countQuantityText(p.stock_quantity,p)}):tr('morning_invalid'))
     :step===0?(!gap?format('morning_yesterday',{quantity:countQuantityText(p.stock_quantity,p)})
      :format(morningGapReady(id,d)?'morning_gap_done':'morning_gap_why',{yesterday:countQuantityText(p.stock_quantity,p),quantity:gaugeAmount(Number(difference(p.stock_quantity,d.carried_quantity)),p),reason:morningWasteLabel(d)}))
     :step===1?(scale(planned)>0?format(changed?'morning_trays_changed':'morning_trays',{quantity:gaugeAmount(Number(planned),p),done:gaugeAmount(Number(d.overnight_quantity)||0,p)}):tr('morning_trays_none'))
-    :decision?tr('morning_mandatory'):mandatoryEmpty?tr('morning_mandatory_empty'):morningParts(p,d);
+    // Production : un seul mot, « Assez » ou « Manque 4 avant 19:00 » ; rien sans prévision de ventes.
+    :decision?tr('morning_mandatory'):missing?capital(format(time?'morning_short_before':'morning_short_before_closing',{quantity:gaugeAmount(missing,p),time})):info.forecast?tr('quick_ok'):'';
+   sub.hidden=!sub.textContent;
    updateFix();
    if(!gauge)return;
-   forecastOf(info);
-   gauge.replaceChildren(morningGauge(p,d,info.forecast,windows,gaugeMax));
-   const plan=plannedQuantity(p),proposal=info.forecast?rebakeProposal(p,morningBaseForecast(p,d,windows,currentIndex)):null;
-   note.textContent=scale(plan)>0?format('morning_planned',{quantity:gaugeAmount(Number(plan),p)})
-    :proposal?format('morning_proposed',{text:proposal.batch?format('live_batches_of',{batches:batchText(proposal.batches),size:gaugeAmount(proposal.batch,p)}):gaugeAmount(proposal.quantity,p)}):'';
-   note.classList.toggle('is-short',!!info.forecast&&info.forecast.end<0);
-   input.closest('.pd-morning-stepper')?.classList.toggle('is-set',(scale(d.production_quantity)||0)>0);
+   gauge.replaceChildren(morningGauge(p,d,info.forecast,gaugeMax));
+   // Le nombre du plan (ou le nombre proposé) ne se montre que si l'employé en a mis un autre.
+   const plan=plannedQuantity(p),filled=scale(plan)>0?plan:d.proposed||'0',other=good&&scale(filled)!==scale(d.production_quantity);
+   note.textContent=other&&scale(filled)>0?format(scale(plan)>0?'morning_planned':'morning_proposed',{quantity:gaugeAmount(Number(filled),p)}):'';
+   input.closest('.pd-morning-stepper').classList.toggle('is-set',other);
   }
   input.oninput=()=>{
    const value=scale(input.value);d[field]=value===null?input.value:decimal(value);
@@ -1128,14 +1200,8 @@ function morningListView(step){
   if(step===2)for(const button of row.querySelectorAll('[data-morning-step]'))button.disabled=input.disabled||button.dataset.morningStep.endsWith(':-1')&&(scale(input.value)??0)<=0;
   card.append(row);
  }
- // Bands in the order of the list, each followed by its rows.
- const bands=new Map();
- for(const info of make){
-  const {p}=info,key=split?'make':String(p.sector_id??'none')+':'+String(p.category_id??'none');
-  if(!bands.has(key))bands.set(key,{title:split?tr('morning_group_make'):[sectors.size>1&&p.sector_name,p.category_name||tr('uncategorized')].filter(Boolean).join(' › '),list:[]});
-  bands.get(key).list.push(info);
- }
- for(const {title,list} of bands.values()){momentBand(card,title,list.length);list.forEach(addRow);}
+ const bands=!split?sectorBands(make,info=>info.p):make.length?[{title:tr('morning_group_make'),rows:make}]:[];
+ for(const {title,rows} of bands){momentBand(card,title,rows.length);rows.forEach(addRow);}
  if(enough.length){
   const fold=el('div',undefined,'pd-day-enough pd-morning-enough'),toggle=btn(tr(morningShowAll?'morning_hide':'morning_show'),()=>{morningShowAll=!morningShowAll;stockRender();});
   toggle.dataset.morningShow='1';toggle.setAttribute('aria-expanded',String(morningShowAll));
@@ -1163,15 +1229,15 @@ function morningListView(step){
  // « Ajouter un produit » sits under the list, so that the footer keeps « Précédent » and « Suivant » only.
  if(step>0&&addProductAction){const more=el('div',undefined,'pd-moment-more');more.append(addProductAction);body.append(more);}
 }
-// « Restes 10, plaques 24 »: what is there before production, or « Rien en stock ».
-function morningParts(p,d){
- const parts=[[d.carried_quantity,'morning_part_rest'],[d.overnight_quantity,'morning_part_trays']].filter(([n])=>Number(n)>0).map(([n,key])=>format(key,{n:gaugeAmount(Number(n),p)}));
- const text=parts.join(', ')||tr('morning_part_none');
- return text.charAt(0).toLocaleUpperCase(document.documentElement.lang||undefined)+text.slice(1);
+// Products whose stock moved since they were counted, named at the top of the screen.
+function movedNote(head,key,names){
+ if(!names.length)return;
+ const note=Kit.message('warn',format(key,{names:names.slice(0,5).join(', ')+(names.length>5?' …':'')}));
+ note.classList.add('pd-morning-moved');head.append(note);
 }
 // Last step of the morning: what the opening will record, the points to note, then « Ouvrir la journée ».
 function morningReviewView(){
- momentHead(tr('morning_title_review'),tr('morning_intro_review'));
+ momentHead(tr('morning_title_review'));
  const carry=carryEntries(),night=overnightEntries(),made=openingEntries().filter(([,d])=>scale(d.production_quantity)>0);
  const fixed=carry.filter(([id,d])=>morningGap(id,d)),changed=night.filter(([id,d])=>nightChanged(id,d));
  const pieces=made.map(([id,d])=>[product(id),Number(d.production_quantity)]);
@@ -1193,17 +1259,17 @@ function morningReviewView(){
  }
  momentNotes(notes.map(([step,id,text])=>({id,text,step:tr(['step_carry','step_night','wizard_production_short'][step]),go:()=>{openingStep=step;render();morningShow(step,id);},key:step+':'+id,attr:'morningNote'})));
 }
-// The three tiles of a review screen: what it is, the number, what the number counts.
+// The equal tiles of a review screen: what it is, the number, what the number counts.
 function momentTiles(list){
- const tiles=el('div',undefined,'pd-moment-tiles');
- for(const [label,count,note] of list){const tile=el('div',undefined,'pd-moment-tile');tile.append(el('span',label),el('strong',count),el('small',note));tiles.append(tile);}
+ const tiles=el('div',undefined,'pd-moment-tiles is-'+list.length);
+ for(const [label,count,note] of list){const tile=el('div',undefined,'pd-moment-tile');tile.append(el('span',label),el('strong',count.replace(/(\d) /g,'$1\u00a0')));if(note)tile.append(el('small',note));tiles.append(tile);}
  body.append(tiles);
 }
-// « À noter » : one row per point, with its step on the right; a tap goes back to the row on that step.
+// « À noter », when there is something: one row per point, with its step on the right; a tap goes back to the row on that step.
 function momentNotes(notes){
+ if(!notes.length)return;
  const box=el('section',undefined,'pd-moment-notes'),list=el('div',undefined,'pd-day-list');
  box.append(el('h3',tr('morning_review_notes')));
- if(!notes.length)list.append(el('p',tr('morning_note_none'),'pd-day-calm pd-muted'));
  for(const note of notes){
   const p=product(note.id);if(!p)continue;
   const row=el('div',undefined,'pd-moment-note'),words=el('div');words.append(el('strong',p.name),el('small',note.text));
@@ -1213,12 +1279,12 @@ function momentNotes(notes){
  }
  box.append(list);body.append(box);
 }
-// Footer of the mockups: what is recorded (or what is left, in bold) over « Précédent » and « Suivant », of the same width.
-// While something is left, « Suivant » looks paused and takes the worker to it.
+// Footer of the mockups: what is recorded (or what is left, in bold) over « Précédent » and « Suivant », of the same width; the first
+// step has nothing before it, so « Suivant » alone. While something is left, « Suivant » looks paused and takes the worker to it.
 function momentFooter(back,next){
  const actions=el('div',undefined,'pd-footer-actions pd-wizard-actions pd-morning-actions'),line=el('p',undefined,'pd-wizard-footer-hint pd-morning-hint');
  line.setAttribute('role','status');
- next.id='pd-wizard-next';next.classList.add('pd-primary');actions.append(back,next);footer.append(line,actions);
+ next.id='pd-wizard-next';next.classList.add('pd-primary');if(back)actions.append(back);actions.append(next);footer.append(line,actions);
  return ([text,warn])=>{
   line.replaceChildren();if(text)line.append(text);
   if(warn){if(text)line.append(' ');line.append(el('b',warn));}
@@ -1227,12 +1293,12 @@ function momentFooter(back,next){
  };
 }
 function morningFooter(step){
- const back=btn(tr('morning_previous'),()=>{openingStep=step-1;render();wizardFocus();},step===0);back.id='pd-morning-back';
+ const back=step>0?btn(tr('morning_previous'),()=>{openingStep=step-1;render();wizardFocus();}):null;if(back)back.id='pd-morning-back';
  const label=step===3||step===2&&sheet.preparation_revision===undefined?'open':['morning_to_night','morning_to_production','morning_to_review'][step];
- const next=btn(tr(label),()=>{if(step===3){if(morningOpenReady())submitOpen();else message(tr('wizard_absence_required'),true);return;}morningAdvance(step);});
+ const next=labelButton(btn('',()=>{if(step===3){if(morningOpenReady())submitOpen();else message(tr('wizard_absence_required'),true);return;}morningAdvance(step);}),tr(label),tr(label==='open'?'open':'next'));
  const show=momentFooter(back,next);
  morningRefresh=()=>{
-  show(step===3?(morningOpenReady()?[tr('morning_ready_open'),'']:['',tr('wizard_absence_required')]):morningHint(step));
+  show(step===3?['',morningOpenReady()?'':tr('wizard_absence_required')]:morningHint(step));
   updateWizardActions();
  };
  morningRefresh();
@@ -1534,80 +1600,34 @@ function countLine(p,value){
   expected_initialized_at:p.inventory_initialized_at,expected_movement_id:String(p.last_movement_id)};
 }
 
-function optionalStockCount(){
- const products=sheet.stock_products||[];
- if(!writable()||sheet.status!=='OPEN'||sheet.late_closing||!products.length)return;
- let selected=null,input=null;
- modal(tr('optional_count_title'),container=>{
-  dialog.classList.add('pd-count-drawer');
-  $('pd-dialog-description').textContent=tr('optional_count_hint');
-  $('pd-dialog-description').hidden=false;
-  dialog.setAttribute('aria-describedby','pd-dialog-description');
-  const label=el('label',tr('search_products')),search=el('input');
-  search.type='search';
-  search.autofocus=true;
-  label.append(search);
-  const group=el('fieldset',undefined,'pd-count-options');
-  group.append(el('legend',tr('product')));
-  const options=el('div',undefined,'pd-count-options-list'),empty=el('p',tr('no_results'),'pd-muted');
-  empty.setAttribute('role','status');
-  group.append(options,empty);
-  const card=el('section',undefined,'pd-count-editor'),validation=countValidation();
-  const before=el('strong','—'),after=el('strong','—');
-  const preview=el('div',undefined,'pd-count-preview');
-  preview.append(quantitySummary('count_system',before,'current'),quantitySummary('optional_count_after',after,'after'));
-  const save=$('pd-dialog-save');
-  save.textContent=tr('optional_count_save');
-  save.before(preview);
-  const update=()=>{
-   const good=!!input&&valid(input.value,selected);
-   after.textContent=good?countQuantityText(input.value,selected):'—';
-   if(input){
-    validation.hidden=good;
-    input.setAttribute('aria-invalid',String(!good));
-   }
-   save.dataset.baseDisabled=good?'0':'1';
-   save.disabled=!good||sending||loading||!!pending;
-  };
-  const select=p=>{
-   selected=p;
-   input=countInput(p.in_stock,p);
-   input.dataset.optionalStockProduct=String(p.id_product);
-   input.addEventListener('input',update);
-   input.setAttribute('aria-describedby',validation.id);
-   const countLabel=el('label',tr('optional_count_actual'));
-   input.setAttribute('aria-label',tr('optional_count_actual')+' '+p.name);
-   countLabel.htmlFor=input.id;
-   card.replaceChildren(countLabel,countQuantityControl(input,p),validation);
-   before.textContent=countQuantityText(p.in_stock,p);
-   update();
-  };
-  const normalize=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase();
-  const rows=products.map(p=>{
-   const option=el('label',undefined,'pd-count-option'),radio=el('input');
-   radio.type='radio';
-   radio.name='optional-stock-product';
-   radio.value=String(p.id_product);
-   radio.addEventListener('change',()=>select(p));
-   const text=el('span');
-   text.append(el('strong',p.name),el('small',tr('count_system')+' · '+countQuantityText(p.in_stock,p)));
-   option.append(text,radio);
-   options.append(option);
-   return {option,filter:normalize([p.name,p.category_name,p.id_product].join(' '))};
-  });
-  search.addEventListener('input',()=>{
-   const term=normalize(search.value.trim());
-   for(const {option,filter} of rows)option.hidden=!filter.includes(term);
-   empty.hidden=rows.some(({option})=>!option.hidden);
-  });
-  search.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
-  empty.hidden=true;
-  container.append(label,group,card);
-  update();
- },async()=>{
-  if(!input||!valid(input.value,selected)||!writable())throw Error(tr('invalid'));
-  await write('stock_count',[countLine(selected,input.value)]);
+// « Compter un autre produit » : le même tiroir que la cuisson. Rien n'est choisi d'avance : un comptage remplace le stock enregistré.
+function dayCount(){
+ const context=productionDayKey(),products=()=>sheet.stock_products||[],inStock=x=>exactAmount(Number(x.in_stock),x);
+ let p=null,amount=null,qty=null,view='form',container;
+ const choose=x=>{if(x.id_product!==p?.id_product){p=x;amount=Math.max(0,scale(x.in_stock)??0);}view='form';draw();};
+ modal(tr('optional_count_title'),node=>{container=node;dayDrawer();draw();},async()=>{
+  if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
+  const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
+  await write('stock_count',[countLine(p,decimal(value))],{},dayRecover(()=>p,x=>{p=x;},draw,context,products));
  });
+ function draw(){
+  container.replaceChildren();$('pd-dialog-body').scrollTop=0;
+  if(view==='pick'){dayPickView(container,products(),choose,x=>format('live_stock_n',{n:inStock(x)}),()=>{view='form';draw();});return;}
+  $('pd-dialog-back').hidden=true;
+  const all=[...products()].sort((a,b)=>productOrder(a,b)),first=all.slice(0,3),tiles=p&&!first.some(x=>x.id_product===p.id_product)?[products().find(x=>x.id_product===p.id_product)||p,...first.slice(0,2)]:first;
+  container.append(dayPickStep(tiles.map(x=>[x,format('live_stock_n',{n:inStock(x)})]),p,choose,all.length>3?()=>{view='pick';draw();}:null));
+  if(!p){daySave(tr('confirm'),false);queueMicrotask(()=>container.querySelector('button')?.focus({preventScroll:true}));return;}
+  const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
+  result.setAttribute('aria-live','polite');result.dataset.dayResult='';
+  const control=dayQuantity(p,'count',amount,value=>{
+   amount=value===null?amount:value;
+   result.replaceChildren(el('span',format('live_stock_n',{n:inStock(p)})),el('strong',format('live_count_after',{n:value===null?'—':exactAmount(value/10000,p)})));
+   daySave(tr('confirm'),value!==null&&writable(),value===null?tr('invalid'):'');
+  });
+  qty=control.input;
+  qtyStep.append(el('h3',tr('live_how_many')),control.box,result);container.append(qtyStep);control.update();
+  queueMicrotask(()=>stepFocus(qtyStep,qty));
+ }
 }
 
 const remainingFormatter = new Intl.NumberFormat(document.documentElement.lang || undefined, {
@@ -1657,7 +1677,9 @@ function wholePieces(p){
  return !weighted(p)&&!(configured||[]).some(portion=>Number(portion?.id)>0);
 }
 const gaugeAmount=(value,p)=>gaugeFormatter.format(value)+(weighted(p)?' kg':'');
-const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
+// What is really there, counted or left after the tap: never rounded (0,125 kg, three eighths of a tart).
+const exactAmount=(value,p)=>remainingFormatter.format(value)+(weighted(p)?' kg':'');
+const amountText=(value,p)=>remainingFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
 // End of a window, read from its label (« 10:00–14:00 », « ≤ 10:00 »).
 // « 14:00 + » runs until closing (its end is 24:00): no time, the texts say « closing ».
 const windowEnd=w=>{const label=String(w?.label||''),times=label.match(/\d{1,2}[:h.]\d{2}/g);if(/\+\s*$/.test(label)||/^2[4-9]:/.test(String(w?.end||'')))return '';return times?times[times.length-1]:label;};
@@ -1678,66 +1700,6 @@ function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProje
  const sales=round(now-left);
  return {sales,end:now-sales,shortIndex,currentSales:Math.min(sales,round(now-projected))};
 }
-function gaugeStatus(p,forecast,windows,horizonIndex,price,currency,now=stock(p)){
- const icon=(name,kind,text)=>{const line=el('p',undefined,'pd-gauge-status pd-gauge-status-'+kind);line.append(closeIcon(name),el('span',text));return line;};
- if(now<=0)return icon('quality','out',tr('gauge_out'));
- if(!forecast)return null;
- const last=horizonIndex===windows.length-1,time=windowEnd(windows[horizonIndex]);
- if(forecast.end<0)return icon('quality','short',format('gauge_short',{time:windowEnd(windows[forecast.shortIndex??horizonIndex])}));
- if(last&&p.shelf_life_category==='SSL'&&forecast.end>Math.max(wholePieces(p)?1:0,forecast.sales*.1)){
-  let text=format('gauge_waste_status',{time,quantity:amountText(forecast.end,p)});
-  if(price!==null)text+=' · '+money(forecast.end*price,currency);
-  return icon('stock','waste',text);
- }
- return icon('check','ok',format('gauge_ok',{time}));
-}
-// Gauge colour: how far the stock is from the sales expected. Within 2 % green, within 5 % orange, then a red darker at each step up to
-// black. A shortage always counts; a surplus counts only where it ends in the bin: short shelf life, forecast until closing.
-const gaugeLimits=[.02,.05,.15,.3,.5];
-function gaugeLevel(p,forecast,now,last){
- if(!forecast)return null;
- const gap=now-forecast.sales,counted=gap<0||last&&p.shelf_life_category==='SSL'?Math.abs(gap):0;
- if(counted<=0)return 0;
- const ratio=forecast.sales>0?counted/forecast.sales:Infinity,level=gaugeLimits.findIndex(limit=>ratio<=limit+1e-9);
- return level<0?gaugeLimits.length:level;
-}
-// Gauge: a thin solid bar. Sold today (light), then the stock in the colour of its gap; a vertical bar marks the sales expected until the
-// chosen window ends. A stock that stops before the bar is short by the empty part; past the bar is what is left.
-function stockGauge(p,forecast,sold,status,tick,current=stock(p),last=false){
- const box=el('div',undefined,'pd-gauge'),track=el('div',undefined,'pd-gauge-track'),caption=el('p',undefined,'pd-gauge-caption'),now=Math.max(0,current),done=sold!==null&&sold>0?sold:0;
- track.setAttribute('aria-hidden','true');
- const demand=forecast?done+Math.max(0,forecast.sales):0,total=Math.max(done+now,demand),level=gaugeLevel(p,forecast,now,last);
- if(level!==null)box.dataset.gaugeLevel=String(level);
- const at=value=>(value/total*100).toFixed(2)+'%';
- if(total){
-  if(done>0){const part=el('span',undefined,'pd-gauge-sold');part.style.left='0';part.style.width=at(done);track.append(part);}
-  if(now>0){const part=el('span',undefined,forecast?'pd-gauge-level':'pd-gauge-stock');part.style.left=done>0?'calc('+at(done)+' + 2px)':'0';part.style.width=done>0?'calc('+at(now)+' - 2px)':at(now);track.append(part);}
-  if(forecast){const mark=el('i',undefined,'pd-gauge-marker');mark.style.left=at(demand);track.append(mark);}
-  if(forecast&&tick){const mark=el('i',undefined,'pd-gauge-tick');mark.style.left=at(done+forecast.currentSales);track.append(mark);}
- }else track.classList.add('pd-gauge-empty');
- if(sold!==null)caption.append(el('span',format('gauge_sold_n',{n:gaugeAmount(sold,p)})));
- if(forecast)caption.append(el('span',format('gauge_forecast_n',{n:gaugeAmount(forecast.sales,p)})),el('span',format(forecast.end<0?'gauge_missing_n':'gauge_rest_n',{n:gaugeAmount(Math.abs(forecast.end),p)})));
- else caption.append(el('span',format('gauge_stock_n',{n:gaugeAmount(now,p)})));
- box.append(track,caption);
- if(status)box.append(status);
- else if(!forecast)box.append(el('p',tr('gauge_no_forecast'),'pd-gauge-note'));
- return box;
-}
-// Legend of the gauge: sold today, the bar of the sales expected, and the colours of the gap.
-const gaugePercent=new Intl.NumberFormat(document.documentElement.lang||undefined,{style:'percent',maximumFractionDigits:0});
-function gaugeLegend({sold=true,forecast=true,stockOnly=false,tickTime=null}={}){
- const legend=el('div',undefined,'pd-gauge-legend'),item=(swatchClass,text)=>{const span=el('span'),swatch=el('i',undefined,swatchClass);swatch.setAttribute('aria-hidden','true');span.append(swatch,text);legend.append(span);};
- if(sold)item('pd-gauge-swatch pd-gauge-sold',tr('gauge_sold'));
- if(forecast){
-  item('pd-gauge-swatch-marker',tr('gauge_forecast'));
-  if(tickTime)item('pd-gauge-swatch-tick',format('gauge_tick',{time:tickTime}));
-  const scale=el('span',undefined,'pd-gauge-levels');scale.append(el('span',tr('gauge_levels')));
-  [...gaugeLimits,null].forEach((limit,index)=>{const step=el('span'),swatch=el('i',undefined,'pd-gauge-swatch pd-gauge-swatch-level');swatch.dataset.gaugeLevel=String(index);swatch.setAttribute('aria-hidden','true');step.append(swatch,limit===null?tr('gauge_level_beyond'):format('gauge_level_within',{n:gaugePercent.format(limit)}));scale.append(step);});
-  legend.append(scale);
- }
- if(stockOnly)item('pd-gauge-swatch pd-gauge-stock',tr('gauge_stock'));
- return legend;
-}
 // Taille de fournée par produit (route Kitchen /production-day/batches, lue sur le catalogue de production) : elle arrondit les recuissons proposées.
 // Lue une fois par page ; un échec est retenté au prochain rafraîchissement. Sans taille connue, la proposition se fait à l'unité.
 function stockBatchData(){
@@ -1751,9 +1713,6 @@ function stockBatchData(){
  }
  return batchData;
 }
-// A batch counts only when it can be baked as declared: whole pieces need a whole batch of two or more; weighted products take any positive size.
-// Under a proposal: its batches, « à l'unité » for pieces, nothing for a weighted product without a batch size (kg say it already).
-function rebakeNote(p,proposal){return proposal.batch?[el('small',batchText(proposal.batches))]:weighted(p)?[]:[el('small',tr('rebake_unit'))];}
 function rebakeBatch(p){
  const size=Number(stockBatchData().sizes?.[p.id_product]);
  if(!Number.isFinite(size)||size<=0)return null;
@@ -1786,12 +1745,6 @@ const clockFormatter=new Intl.DateTimeFormat(document.documentElement.lang||unde
 const dayLive=()=>page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing&&sheet.date===sheet.today;
 const dayRemovable=p=>p.supported&&stock(p)>0;
 const dayBakeable=p=>p.supported&&canPickProduct(p);
-// A translated sentence whose values are set in bold (« Vendu 5, en vitrine 0 »); a value may also be a node.
-function rich(text,values){
- const out=document.createDocumentFragment();
- String(text).split(/\{(\w+)\}/).forEach((part,index)=>{if(index%2){const value=values[part];out.append(value instanceof Node?value:el('b',String(value??'')));}else if(part)out.append(document.createTextNode(part));});
- return out;
-}
 // The forecast always runs until closing. A change of stock (a bake, a removal) moves the stock and the API's projection alike.
 function dayWindows(){const windows=bakeWindows?.status==='available'?bakeWindows.windows||[]:[];return {windows,currentIndex:windows.findIndex(w=>w.current),last:windows.length-1};}
 const dayForecast=(w,p,delta=0)=>w.currentIndex>=0?stockForecast(p,w.windows,w.currentIndex,w.last,stock(p)+delta,true,delta):null;
@@ -1801,20 +1754,21 @@ function dayGauge(p,now,sold,forecast){
  const box=el('div',undefined,'pd-day-gauge'),bar=el('div',undefined,'pd-day-bar'),done=sold>0?sold:0,shelf=Math.max(0,now),missing=forecast&&forecast.end<0?-forecast.end:0;
  bar.setAttribute('aria-hidden','true');
  for(const [value,kind] of [[done,'sold'],[shelf,'shelf'],[missing,'missing']])if(value>0){const part=el('i',undefined,'pd-day-'+kind);part.style.flexGrow=String(value);bar.append(part);}
- if(!bar.children.length)bar.classList.add('is-empty');
- const counts=document.createElement('span');
- counts.append(sold===null?rich(tr('live_caption_stock'),{now:gaugeAmount(shelf,p)}):rich(tr('live_caption_sold'),{sold:gaugeAmount(done,p),now:gaugeAmount(shelf,p)}));
- const caption=el('p',undefined,'pd-day-caption');
- if(forecast)caption.append(rich(tr('live_caption_join'),{counts,status:el('span',forecast.end<0?format('live_short_closing',{quantity:gaugeAmount(missing,p)}):tr('live_ok_closing'),forecast.end<0?'is-short':'is-ok')}));
- else caption.append(counts);
- box.append(bar,caption);
+ // Without the day's forecast there is nothing to compare: the numbers alone.
+ if(forecast&&bar.children.length)box.append(bar);
+ const line=el('p',undefined,'pd-day-line');
+ line.append(el('span',format(sold===null?'live_caption_stock':'live_caption_sold',{sold:gaugeAmount(done,p),now:gaugeAmount(shelf,p)})));
+ if(missing)line.append(el('b',format('live_short',{quantity:gaugeAmount(missing,p)})));
+ box.append(line);
  return box;
 }
-function dayRow(row,sold){
+// « Vitrine vide » ou « Avant 14:00 » : ce qui presse, sous le nom du produit.
+function dayRow(row,sold,w){
  const {p,now,forecast}=row,article=el('article',undefined,'pd-day-row'),name=el('div',undefined,'pd-day-name');
  article.dataset.stockProduct=String(p.id_product);article.dataset.dayKind=row.kind||'';
- const batch=rebakeBatch(p),sub=now<=0?tr('live_empty_shelf'):batch?format('live_batch_size',{size:gaugeAmount(batch,p)}):'';
- name.append(el('h3',p.name));if(sub)name.append(el('small',sub));
+ name.append(el('h3',p.name));
+ if(row.kind==='now')name.append(el('small',tr('live_empty_shelf'),'is-short'));
+ else if(row.kind==='soon')name.append(el('small',format('live_before',{time:dayShortTime(w,forecast)}),'is-soon'));
  article.append(name,dayGauge(p,now,sold,forecast));
  const proposal=writable()&&dayBakeable(p)?rebakeProposal(p,forecast):null;
  if(proposal){
@@ -1829,61 +1783,48 @@ function stockView(){
  if(sheet.late_closing){body.append(el('p',tr('late_closing_hint'),'pd-warning'));return;}
  if(sheet.status==='NOT_OPEN'){body.append(el('p',tr('open_first')));return;}
  if(sheet.status==='CLOSED'||sheet.date!==sheet.today){history();return;}
- const head=el('section',undefined,'pd-morning-head pd-day-head'),top=el('div',undefined,'pd-morning-title'),time=el('p',format('live_read_at',{time:clockFormatter.format(sheetReadAt)}),'pd-day-time');
- time.dataset.dayReadAt='';top.append(el('h2',tr('live_title')),time);head.append(top,el('p',tr('live_intro'),'pd-morning-intro'));body.append(head);
+ const time=el('p',format('live_read_at',{time:clockFormatter.format(sheetReadAt)}),'pd-day-time');
+ time.dataset.dayReadAt='';momentHead(tr('live_title'),{right:time});
  stockWindows();
  const values=stockValueData(),w=dayWindows(),soldToday=values.status==='available'?values.sold:null;
  if(writable())stockBatchData();
  if(values.status!=='available'){const hint=el('p',tr(values.status==='loading'?'live_sales_loading':'live_sales_unavailable'),'pd-muted');hint.id='pd-values-status';hint.setAttribute('role','status');body.append(hint);}
  const soldOf=p=>soldToday===null?null:finite(soldToday[p.id_product])?Math.max(0,Number(soldToday[p.id_product])):0;
  const rows=sheet.products.filter(p=>stock(p)>0||canPickProduct(p)).map(p=>{const now=stock(p),forecast=dayForecast(w,p);return {p,now,forecast,kind:dayKind(forecast,now)};});
- const card=el('div',undefined,'pd-day-list'),legend=el('div',undefined,'pd-day-legend');
- const swatch=(kind,text)=>{const item=el('span'),mark=el('i',undefined,'pd-day-'+kind);mark.setAttribute('aria-hidden','true');item.append(mark,text);legend.append(item);};
- if(soldToday!==null)swatch('sold',tr('live_legend_sold'));
- swatch('shelf',tr('live_legend_shelf'));
- if(w.currentIndex>=0)swatch('missing',tr('live_legend_missing'));
- card.append(legend);
- const section=(title,count,kind)=>{const row=el('div',undefined,'pd-day-section pd-day-section-'+kind);row.dataset.daySection=kind;row.append(el('h3',title),el('span',plural('morning_group_products',count)));card.append(row);};
- const add=list=>list.forEach(row=>card.append(dayRow(row,soldOf(row.p))));
- const byEnd=(a,b)=>a.forecast.end-b.forecast.end||productOrder(a.p,b.p),byName=(a,b)=>productOrder(a.p,b.p);
- const shortNow=rows.filter(row=>row.kind==='now').sort(byEnd),soon=new Map();
- for(const row of rows.filter(row=>row.kind==='soon').sort((a,b)=>(a.forecast.shortIndex??w.last)-(b.forecast.shortIndex??w.last)||byEnd(a,b))){
-  const at=dayShortTime(w,row.forecast);if(!soon.has(at))soon.set(at,[]);soon.get(at).push(row);
- }
- if(shortNow.length){section(tr('live_section_now'),shortNow.length,'now');add(shortNow);}
- for(const [at,list] of soon){section(format('live_section_soon',{time:at}),list.length,'soon');add(list);}
- const enough=rows.filter(row=>row.kind==='ok').sort(byName),plain=rows.filter(row=>row.kind==='plain').sort(byName);
- if(w.currentIndex<0){
-  // Without the day's forecast, every product in the shop window, in catalogue order.
-  if(plain.length){section(tr('live_section_shelf'),plain.length,'plain');add(plain);}
- }else{
-  if(!shortNow.length&&!soon.size)card.append(el('p',tr('live_nothing_short'),'pd-day-calm'));
+ const card=el('div',undefined,'pd-day-list'),add=list=>list.forEach(row=>card.append(dayRow(row,soldOf(row.p),w)));
+ const byEnd=(a,b)=>a.forecast.end-b.forecast.end||productOrder(a.p,b.p),byName=(a,b)=>productOrder(a.p,b.p),of=kind=>rows.filter(row=>row.kind===kind);
+ // What is empty first, then what runs short, the soonest first.
+ const short=[...of('now').sort(byEnd),...of('soon').sort((a,b)=>(a.forecast.shortIndex??w.last)-(b.forecast.shortIndex??w.last)||byEnd(a,b))];
+ const enough=of('ok').sort(byName),plain=of('plain').sort(byName);
+ const foldRow=(text,button)=>{const row=el('div',undefined,'pd-day-enough');row.append(text,button);card.append(row);};
+ add(short);
+ // Without the day's forecast, every product in the shop window, in catalogue order.
+ if(w.currentIndex<0)add(plain);
+ else{
+  if(!short.length)card.append(el('p',tr('live_nothing_short'),'pd-day-calm'));
   if(enough.length||plain.length){
-   const fold=el('div',undefined,'pd-day-enough'),text=el('div'),toggle=btn(tr(dayShowAll?'morning_hide':'morning_show'),()=>{dayShowAll=!dayShowAll;stockRender();});
+   const text=el('div'),toggle=btn(tr(dayShowAll?'morning_hide':'morning_show'),()=>{dayShowAll=!dayShowAll;stockRender();});
    toggle.dataset.dayShow='1';toggle.setAttribute('aria-expanded',String(dayShowAll));
    if(enough.length)text.append(el('strong',plural('live_enough',enough.length)));
    if(plain.length)text.append(el('small',plural('live_no_forecast',plain.length)));
-   fold.append(text,toggle);card.append(fold);
-   if(dayShowAll){
-    if(enough.length){section(tr('live_section_ok'),enough.length,'ok');add(enough);}
-    if(plain.length){section(tr('live_section_plain'),plain.length,'plain');add(plain);}
-   }
+   foldRow(text,toggle);
+   if(dayShowAll)add([...enough,...plain]);
   }
  }
  if(!rows.some(row=>row.kind))card.append(el('p',tr('empty'),'pd-day-calm pd-muted'));
  dayLogView(card);
- body.append(card);
- if((sheet.stock_products||[]).length){
-  const other=el('section',undefined,'pd-stock-section'),count=btn(tr('optional_count_title'),optionalStockCount,!writable());
-  count.id='pd-optional-stock-count';other.append(el('h2',tr('stock_other_products')),count);body.append(other);
+ if(!nobody()&&(sheet.stock_products||[]).length){
+  const text=el('div'),count=btn(tr('live_count_action'),dayCount,!writable());
+  count.id='pd-optional-stock-count';count.setAttribute('aria-haspopup','dialog');count.setAttribute('aria-label',tr('optional_count_title'));text.append(el('span',tr('optional_count_title')));foldRow(text,count);
  }
+ body.append(card);
 }
-// Bottom of the day: a removal for a problem, then a bake, the same width.
+// Bottom of the day: a loss, then a bake, the same width.
 function dayFooter(){
  const actions=el('div',undefined,'pd-footer-actions pd-morning-actions pd-day-actions');
- const remove=btn('− '+tr('live_remove_action'),()=>dayRemove(),!writable()||!sheet.products.some(dayRemovable));
+ const remove=btn('',()=>dayRemove(),!writable()||!sheet.products.some(dayRemovable));
  const bake=btn('+ '+tr('live_bake_action'),()=>dayBake(),!writable()||!sheet.products.some(dayBakeable));
- remove.id='pd-day-remove';bake.id='pd-day-bake';bake.classList.add('pd-primary');
+ remove.append(Kit.icon('trash'),tr('live_remove_action'));remove.id='pd-day-remove';bake.id='pd-day-bake';bake.classList.add('pd-primary');
  for(const button of [remove,bake])button.setAttribute('aria-haspopup','dialog');
  actions.append(remove,bake);footer.append(actions);
 }
@@ -1905,9 +1846,9 @@ function dayLogAdd(command){
  }catch(_){}
 }
 function dayLogView(card){
- const entries=dayLogRead(),head=el('div',undefined,'pd-day-section pd-day-section-log');
+ const entries=dayLogRead();if(!entries.length)return;
+ const head=el('div',undefined,'pd-day-section');
  head.dataset.daySection='log';head.append(el('h3',tr('live_log_title')),el('span',plural('live_log_count',entries.length)));card.append(head);
- if(!entries.length){card.append(el('p',tr('live_log_empty'),'pd-day-log-empty'));return;}
  for(const entry of entries){
   const row=el('p',undefined,'pd-day-log-row'),at=new Date(entry.at),time=el('time',clockFormatter.format(at));time.dateTime=at.toISOString();
   const reason=entry.reason?entry.reason.toLocaleLowerCase(document.documentElement.lang||undefined):'';
@@ -1923,18 +1864,18 @@ function dayAutoRead(){
  const y=window.scrollY;refresh().then(()=>window.scrollTo(0,y)).catch(()=>{});
 }
 
-// ---------- Tiroirs de la journée : Cuisson et Sortie pour problème ----------
+// ---------- Tiroirs de la journée : Cuisson, Poubelle, Compter un autre produit ----------
 // Quantity steps: a batch for a bake when its size is known, else a piece, a quarter for products sold in portions, 0.1 kg.
 function dayLimits(p,mode){
  const quarter=mode==='produce'&&!weighted(p)&&fractional(p);
  const portions=(p.portions||[]).map(part=>Math.round(part.numerator*10000/part.denominator)).filter(n=>n>0&&n<10000);
  const batch=mode==='produce'?rebakeBatch(p):null;
  const step=batch?Math.round(batch*10000):weighted(p)?1000:quarter?2500:fractional(p)?(portions.length?Math.min(...portions):2500):10000;
- return {batch,step,min:quarter?'0.25':fractional(p)?'0.0001':'1',inputStep:quarter?'0.25':fractional(p)?'0.0001':'1',max:mode==='waste'?String(stock(p)):'99999999'};
+ return {batch,step,min:mode==='count'?'0':quarter?'0.25':fractional(p)?'0.0001':'1',inputStep:quarter?'0.25':fractional(p)?'0.0001':'1',max:mode==='waste'?String(stock(p)):'99999999'};
 }
 function dayAmount(p,input){
  const amount=scale(input.value);
- return amount!==null&&amount>0&&valid(input.value,p)&&amount>=scale(input.min)&&amount<=scale(input.max)&&onStep(input)?amount:null;
+ return amount!==null&&valid(input.value,p)&&amount>=scale(input.min)&&amount<=scale(input.max)&&onStep(input)?amount:null;
 }
 // « Combien ? » : − / the quantity, typed or stepped / +, three equal tiles.
 function dayQuantity(p,mode,start,onChange){
@@ -1971,14 +1912,12 @@ function dayQuantity(p,mode,start,onChange){
 // A product list with a search and the shelf-life tiles, inside the drawer: a tap chooses the product.
 function dayPicker(container,products,onPick,subText){
  let life='',term='';
- const top=el('div',undefined,'pd-day-picker-top'),label=el('label',tr('search_products').replace(/\s*(…|\.\.\.)$/,''),'pd-picker-search'),search=el('input');
- search.type='search';search.dataset.dayPickerSearch='';label.append(search);
- const filters=el('div',undefined,'pd-day-picker-life'),list=el('div',undefined,'pd-day-picker-list');
+ const top=el('div',undefined,'pd-day-picker-top'),box=searchField('',text=>{term=text;draw();}),search=box.querySelector('input'),filters=el('div',undefined,'k-seg'),list=el('div',undefined,'pd-day-picker-list');
+ search.dataset.dayPickerSearch='';filters.setAttribute('role','group');filters.setAttribute('aria-label',tr('filter_shelf_life'));
  for(const key of ['','SSL','MSL','LSL'].filter(key=>!key||products.some(p=>p.shelf_life_category===key))){
   const button=btn(tr(key?key.toLowerCase():'filter_all'),()=>{life=key;filters.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));draw();list.querySelector('button')?.focus({preventScroll:true});});
   button.dataset.dayPickerLife=key;button.setAttribute('aria-pressed',String(key===life));filters.append(button);
  }
- filters.style.setProperty('--pd-day-tiles',String(filters.children.length));
  function draw(){
   list.replaceChildren();
   const found=products.filter(p=>(!life||p.shelf_life_category===life)&&pickerSearchText(p.name).includes(pickerSearchText(term.trim()))).sort(productOrder);
@@ -1988,36 +1927,51 @@ function dayPicker(container,products,onPick,subText){
   }
   if(!found.length)list.append(el('p',tr('no_results'),'pd-muted'));
  }
- search.oninput=()=>{term=search.value;draw();};
  search.onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
- top.append(label,filters);container.append(top,list);draw();
+ top.append(box,filters);container.append(top,list);draw();
  return search;
 }
-// Shared frame of both drawers: title, what the action does on the right, and at the bottom « Annuler » and the validation, the same width.
-function dayDrawer(title,help){
+// The picker fills the drawer; a choice (or « Retour », when there is a form behind it) goes back to the form.
+function dayPickView(container,products,onPick,subText,back){
+ const search=dayPicker(container,products,onPick,subText);
+ dayPickFooter(back);
+ queueMicrotask(()=>{if(!matchMedia('(pointer: coarse)').matches)search.focus({preventScroll:true});});
+}
+// « Quel produit ? » : equal tiles ([product, line under its name, is it empty]), then « Autre produit » when there are more.
+function dayPickStep(tiles,chosen,onPick,onOther){
+ const step=el('section',undefined,'pd-day-step'),pick=el('div',undefined,'pd-day-pick');
+ pick.setAttribute('role','group');pick.setAttribute('aria-label',tr('live_which_product'));
+ for(const [p,text,empty] of tiles){
+  const tile=btn('',()=>onPick(p));
+  tile.dataset.dayProduct=String(p.id_product);tile.setAttribute('aria-pressed',String(p.id_product===chosen?.id_product));tile.append(el('strong',p.name),el('small',text,empty?'is-short':''));pick.append(tile);
+ }
+ if(onOther){const other=btn('',onOther);other.className='pd-day-pick-other';other.dataset.dayOther='';other.append(el('strong',tr('live_other_product')),el('small',tr('live_search')));pick.append(other);}
+ pick.style.setProperty('--pd-day-tiles',String(pick.children.length));
+ step.append(el('h3',tr('live_which_product')),pick);
+ return step;
+}
+// Shared frame of the drawers: the title, a line saying what the action does when it is not obvious, one button at the bottom.
+function dayDrawer(help=''){
  dialog.classList.add('pd-day-drawer');
- const description=$('pd-dialog-description');description.hidden=false;description.textContent=help;
- const tools=el('div',undefined,'pd-day-footer'),hint=el('p',undefined,'pd-day-hint'),cancel=btn(tr('cancel'),()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();});
- hint.setAttribute('role','status');cancel.dataset.dayCancel='';tools.append(hint,cancel);dialog.querySelector('footer').prepend(tools);
- return {hint,cancel};
+ const description=$('pd-dialog-description');description.hidden=!help;description.textContent=help;
+ const hint=el('p',undefined,'pd-day-hint');hint.setAttribute('role','status');hint.hidden=true;dialog.querySelector('footer').prepend(hint);
 }
 function daySave(text,ready,hintText=''){
- const save=$('pd-dialog-save'),frame=dialog.querySelector('.pd-day-footer .pd-day-hint');
- save.hidden=false;save.textContent=text;save.dataset.baseDisabled=ready?'0':'1';save.disabled=!ready||sending||loading||!!pending;
- if(frame){frame.textContent=hintText;frame.hidden=!hintText;}
+ const save=$('pd-dialog-save'),hint=dialog.querySelector('.pd-day-hint');
+ dialog.querySelector('footer').hidden=false;delete save.dataset.retry;save.hidden=false;save.textContent=text;save.dataset.baseDisabled=ready?'0':'1';save.disabled=!ready||sending||loading||!!pending;
+ hint.textContent=hintText;hint.hidden=!hintText;
 }
-// Picker view: « Retour » goes back to the form when there is one; nothing to validate.
+// Picker view: « Retour » goes back to the form when there is one; nothing to save.
 function dayPickFooter(back){
  const save=$('pd-dialog-save'),button=$('pd-dialog-back');
- save.hidden=true;save.dataset.baseDisabled='1';
+ save.hidden=true;save.dataset.baseDisabled='1';dialog.querySelector('footer').hidden=!back;dialog.querySelector('.pd-day-hint').hidden=true;
  button.hidden=!back;button.textContent=tr('back');button.disabled=false;delete button.dataset.baseDisabled;
  button.onclick=()=>{if(back&&!sending&&!loading&&!photoTasks)back();};
- const hint=dialog.querySelector('.pd-day-footer .pd-day-hint');if(hint){hint.textContent='';hint.hidden=true;}
 }
 // After a conflict the drawer stays open with the product read again, as the stock drawer did.
-function dayRecover(getProduct,setProduct,redraw,context){
+function dayRecover(getProduct,setProduct,redraw,context,list=()=>sheet.products){
  return refreshed=>{
-  const current=getProduct(),updated=refreshed&&current&&productionDayKey()===context&&sheet.status==='OPEN'&&writable()?sheet.products.find(row=>row.id_product===current.id_product):null;
+  const current=getProduct(),updated=refreshed&&current&&productionDayKey()===context&&sheet.status==='OPEN'&&writable()?list().find(row=>row.id_product===current.id_product):null;
   if(updated){setProduct(updated);redraw();}
   return !!updated;
  };
@@ -2033,7 +1987,7 @@ function dayBake(chosen=null,start=null){
  if(!p){const first=urgentRows()[0];if(first)p=first.p;else view='pick';}
  if(p)amount=start!==null?Math.round(start*10000):startAmount(p);
  let container;
- modal(tr('live_bake_title'),node=>{container=node;dayDrawer(tr('live_bake_title'),tr('live_bake_help'));draw();},async()=>{
+ modal(tr('live_bake_title'),node=>{container=node;dayDrawer(tr('live_bake_help'));draw();},async()=>{
   if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
   const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
   await write('adjust',[{...pre(p),mode:'produce',...portionEvidence(qty),quantity:decimal(value),reason:null,comment:null,photo_ids:[],discard_confirmed:false}],{},dayRecover(()=>p,x=>{p=x;},draw,context));
@@ -2041,33 +1995,24 @@ function dayBake(chosen=null,start=null){
  function draw(){
   container.replaceChildren();$('pd-dialog-body').scrollTop=0;
   if(view==='pick'){
-   const search=dayPicker(container,sheet.products.filter(dayBakeable),x=>{p=x;amount=startAmount(x);view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}));
-   dayPickFooter(p||urgentRows().length?()=>{view='form';draw();}:null);
-   queueMicrotask(()=>{if(!matchMedia('(pointer: coarse)').matches)search.focus({preventScroll:true});});
+   dayPickView(container,sheet.products.filter(dayBakeable),x=>{p=x;amount=startAmount(x);view='form';draw();},x=>format('live_shelf_n',{n:exactAmount(stock(x),x)}),p||urgentRows().length?()=>{view='form';draw();}:null);
    return;
   }
   $('pd-dialog-back').hidden=true;
   const w=dayWindows(),urgent=urgentRows(),tiles=[...(p&&!urgent.slice(0,3).some(row=>row.p.id_product===p.id_product)?[{p,now:stock(p),forecast:dayForecast(w,p)}]:[]),...urgent].slice(0,3);
-  const pickStep=el('section',undefined,'pd-day-step'),pick=el('div',undefined,'pd-day-pick');
-  pick.setAttribute('role','group');pick.setAttribute('aria-label',tr('live_which_product'));
-  for(const row of tiles){
-   const tile=btn('',()=>{if(p?.id_product!==row.p.id_product){p=row.p;amount=startAmount(row.p);}draw();});
-   const forecast=row.forecast,sub=el('small',forecast&&forecast.end<0?(row.now<=0?tr('live_section_now'):format('live_section_soon',{time:dayShortTime(w,forecast)})):format('live_shelf_n',{n:gaugeAmount(stock(row.p),row.p)}));
-   if(forecast&&forecast.end<0&&row.now<=0)sub.className='is-short';
-   tile.dataset.dayProduct=String(row.p.id_product);tile.setAttribute('aria-pressed',String(row.p.id_product===p?.id_product));tile.append(el('strong',row.p.name),sub);pick.append(tile);
-  }
-  const other=btn('',()=>{view='pick';draw();});other.className='pd-day-pick-other';other.dataset.dayOther='';other.append(el('strong',tr('live_other_product')),el('small',tr('live_search')));pick.append(other);
-  pick.style.setProperty('--pd-day-tiles',String(pick.children.length));
-  pickStep.append(el('h3',tr('live_which_product')),pick);container.append(pickStep);
+  container.append(dayPickStep(tiles.map(({p:x,now,forecast})=>{
+   const short=forecast&&forecast.end<0,empty=short&&now<=0;
+   return [x,empty?tr('live_empty_shelf'):short?format('live_before',{time:dayShortTime(w,forecast)}):format('live_shelf_n',{n:exactAmount(stock(x),x)}),empty];
+  }),p,x=>{if(p?.id_product!==x.id_product){p=x;amount=startAmount(x);}draw();},()=>{view='pick';draw();}));
   const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
   result.setAttribute('aria-live','polite');result.dataset.dayResult='';
   const control=dayQuantity(p,'produce',amount,value=>{
    amount=value===null?amount:value;
-   const shelf=el('span',format('live_shelf_n',{n:value===null?'—':gaugeAmount((scale(p.stock_quantity)+value)/10000,p)}));
+   const shelf=el('span',format('live_shelf_n',{n:value===null?'—':exactAmount((scale(p.stock_quantity)+value)/10000,p)}));
    const forecast=value===null?null:dayForecast(dayWindows(),p,value/10000);
    result.className='pd-day-result'+(forecast?forecast.end<0?' is-short':' is-ok':'');
    result.replaceChildren(el('strong',!forecast?tr('live_bake_after'):forecast.end<0?format('live_bake_after_short',{quantity:gaugeAmount(-forecast.end,p)}):tr('live_bake_after_ok')),shelf);
-   daySave(tr('live_bake_save'),value!==null&&writable(),value===null?tr('invalid'):'');
+   daySave(tr('confirm'),value!==null&&writable(),value===null?tr('invalid'):'');
   });
   qty=control.input;
   qtyStep.append(el('h3',tr('live_how_many')),control.box,result);container.append(qtyStep);control.update();
@@ -2075,7 +2020,7 @@ function dayBake(chosen=null,start=null){
  }
 }
 
-// Sortie pour problème : the product, how much, why, and a photo; the shop window after it says until when the stock still lasts.
+// Poubelle : the product, how much, why, and a photo; the shop window after it says until when the stock still lasts.
 function dayRemove(chosen=null){
  loadWindows();
  const context=productionDayKey();
@@ -2083,7 +2028,7 @@ function dayRemove(chosen=null){
  const startAmount=x=>Math.min(scale(x.stock_quantity),weighted(x)?1000:10000);
  if(p)amount=startAmount(p);
  let container,updateForm=null;
- modal(tr('live_remove_title'),node=>{container=node;dayDrawer(tr('live_remove_title'),tr('live_remove_help'));draw();},async()=>{
+ modal(tr('live_remove_title'),node=>{container=node;dayDrawer();draw();},async()=>{
   if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
   const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
   if(!reason)throw Error(tr('live_remove_need_reason'));
@@ -2093,14 +2038,12 @@ function dayRemove(chosen=null){
  function draw(focus='quantity'){
   container.replaceChildren();$('pd-dialog-body').scrollTop=0;
   if(view==='pick'){
-   const search=dayPicker(container,sheet.products.filter(dayRemovable),x=>{if(x.id_product!==p?.id_product){p=x;amount=startAmount(x);evidence={photo_ids:[]};}view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}));
-   dayPickFooter(p?()=>{view='form';draw();}:null);
-   queueMicrotask(()=>{if(!matchMedia('(pointer: coarse)').matches)search.focus({preventScroll:true});});
+   dayPickView(container,sheet.products.filter(dayRemovable),x=>{if(x.id_product!==p?.id_product){p=x;amount=startAmount(x);evidence={photo_ids:[]};}view='form';draw();},x=>format('live_shelf_n',{n:exactAmount(stock(x),x)}),p?()=>{view='form';draw();}:null);
    return;
   }
   $('pd-dialog-back').hidden=true;
   const pickStep=el('section',undefined,'pd-day-step'),chosenBox=el('div',undefined,'pd-day-chosen'),card=el('div');
-  card.dataset.dayChosen=String(p.id_product);card.append(el('strong',p.name),el('small',format('live_shelf_n',{n:gaugeAmount(stock(p),p)})));
+  card.dataset.dayChosen=String(p.id_product);card.append(el('strong',p.name),el('small',format('live_shelf_n',{n:exactAmount(stock(p),p)})));
   const change=btn(tr('live_change'),()=>{view='pick';draw();});change.dataset.dayChange='';
   chosenBox.append(card,change);pickStep.append(el('h3',tr('live_which_product')),chosenBox);
   const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
@@ -2110,7 +2053,7 @@ function dayRemove(chosen=null){
   const order=['expiration','damage','quality','tasting','other_waste'];
   for(const item of [...(sheet.waste_reasons||[])].sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key))){
    const option=btn(item.label,()=>{reason=item.key;reasons.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===option)));updateForm();
-    if(!photosReady(evidence))focusStep(photoStep,photoStep.querySelector('[data-waste-photo-input="camera"]'));else focusSave();});
+    if(!photosReady(evidence))focusStep(photoStep,photoStep.querySelector('[data-waste-photo-input]'));else focusSave();});
    option.dataset.dayReason=item.key;option.setAttribute('aria-pressed',String(item.key===reason));reasons.append(option);
   }
   reasonStep.append(el('h3',tr('live_why')),reasons);
@@ -2120,7 +2063,7 @@ function dayRemove(chosen=null){
    amount=value===null?amount:value;
    const after=value===null?null:scale(p.stock_quantity)-value,forecast=value===null?null:dayForecast(dayWindows(),p,-value/10000);
    const right=after===null?null:after<=0?el('span',tr('live_empty_shelf'),'is-short'):!forecast?null:forecast.end<0?el('span',format('live_remove_short',{time:dayShortTime(dayWindows(),forecast)}),'is-short'):el('span',tr('live_ok_until_closing'),'is-ok');
-   result.replaceChildren(el('strong',format('live_remove_after',{n:after===null?'—':gaugeAmount(after/10000,p)})),...(right?[right]:[]));
+   result.replaceChildren(el('strong',format('live_remove_after',{n:after===null?'—':exactAmount(after/10000,p)})),...(right?[right]:[]));
    updateForm?.();
   });
   qty=control.input;
@@ -2128,8 +2071,9 @@ function dayRemove(chosen=null){
   container.append(pickStep,qtyStep,reasonStep,photoStep);
   wastePhotos(photoStep,p,evidence,()=>{updateForm?.();const ready=photosReady(evidence);if(ready&&!photosWereReady){if(!reason)focusStep(reasonStep,reasons.querySelector('button'));else focusSave();}photosWereReady=ready;});
   updateForm=()=>{
-   const value=dayAmount(p,qty),missing=value===null?tr('invalid'):!reason?tr('live_remove_need_reason'):!photosReady(evidence)?tr('live_remove_need_photo'):'';
-   daySave(tr('live_remove_save'),!missing&&writable(),missing);
+   const value=dayAmount(p,qty),missing=value===null?tr('invalid'):!reason?tr('live_remove_need_reason'):photoMissing(evidence);
+   // Une dégustation n'est pas jetée.
+   daySave(value===null||reason==='tasting'?tr(value===null?'live_remove_action':'confirm'):format('live_remove_save',{quantity:amountText(value/10000,p)}),!missing&&writable(),missing);
   };
   control.update();
   if(focus)queueMicrotask(()=>stepFocus(qtyStep,qty));
@@ -2274,9 +2218,9 @@ function eveningLeft(step){
   const bad=entries.filter(([id,p])=>!eveningThrownValid(p,eveningDraft(id)));
   if(bad.length)return [bad[0][0],plural('morning_count_invalid',bad.length),'input'];
   const why=entries.filter(([id,p])=>{const d=eveningDraft(id);return eveningWhy(p,d)&&!d.reason;});
-  if(why.length)return [why[0][0],why.length===1?format('evening_missing_reason_name',{name:why[0][1].name}):plural('evening_missing_reason',why.length),'[data-evening-reason]'];
+  if(why.length)return [why[0][0],plural('evening_missing_reason',why.length),'[data-evening-reason]'];
   const photo=entries.filter(([id,p])=>{const d=eveningDraft(id);return eveningWhy(p,d)&&!morningPhotosReady(d);});
-  if(photo.length)return [photo[0][0],photo.length===1?format('evening_missing_photo_name',{name:photo[0][1].name}):plural('evening_missing_photo',photo.length),'[data-waste-photo-input]'];
+  if(photo.length)return [photo[0][0],plural('evening_missing_photo',photo.length),'[data-waste-photo-input]'];
   return null;
  }
  if(step===2){const trays=eveningTraysReady();const bad=trays?[...trays].filter(([id,n])=>!valid(n,product(id))):[];return bad.length?[bad[0][0],plural('morning_count_invalid',bad.length),'input']:null;}
@@ -2297,34 +2241,20 @@ function eveningTotals(){
 function eveningView(){
  if(!eveningOpen()){page='closing';closingView();return;}
  if(overdue()&&eveningStep===2)eveningStep=3;
- if(sheet.late_closing)body.append(el('p',tr('late_closing_hint'),'pd-warning'));
  stockValueData();if(writable())stockBatchData();
  [eveningRestView,eveningWasteView,eveningTraysView,eveningCloseView][eveningStep]();
 }
-function eveningMovedNote(head){
- const names=eveningMoved.map(id=>product(id)?.name).filter(Boolean);
- if(!names.length)return;
- const note=el('p',format('evening_moved',{names:names.slice(0,5).join(', ')+(names.length>5?' …':'')}),'pd-warning pd-morning-moved');note.setAttribute('role','status');head.append(note);
-}
-// Rows grouped by category, one band each, as on the morning screens.
-function eveningBands(card,list,addRow){
- const sectors=new Set(list.map(([,p])=>p.sector_name||'')),bands=new Map();
- for(const [id,p] of list){
-  const key=String(p.sector_id??'none')+':'+String(p.category_id??'none');
-  if(!bands.has(key))bands.set(key,{title:[sectors.size>1&&p.sector_name,p.category_name||tr('uncategorized')].filter(Boolean).join(' › '),rows:[]});
-  bands.get(key).rows.push([id,p]);
- }
- for(const {title,rows} of bands.values()){momentBand(card,title,rows.length);rows.forEach(([id,p])=>addRow(id,p));}
+function eveningHead(name,search=null){
+ movedNote(momentHead(tr('evening_title_'+name),{search}),'evening_moved',eveningMoved.map(id=>product(id)?.name).filter(Boolean));
 }
 // Step 1: the calculated stock, counted.
 function eveningRestView(){
- const head=momentHead(tr('evening_title_rest'),tr('evening_intro_rest'));eveningMovedNote(head);
  const entries=eveningEntries();
+ eveningHead('rest',entries.length?momentSearch(eveningSearch,value=>{eveningSearch=value;}):null);
  if(!entries.length){body.append(el('p',tr('evening_nothing_left'),'pd-muted'));return;}
- momentSearch(eveningSearch,value=>{eveningSearch=value;});
  const term=folded(eveningSearch),shown=entries.filter(([,p])=>!term||folded(p.name).includes(term));
  const card=el('div',undefined,'pd-day-list pd-evening-list pd-evening-rest');
- eveningBands(card,shown,(id,p)=>{
+ function addRow([id,p]){
   const d=eveningDraft(id),row=el('article',undefined,'pd-morning-row'),name=el('div',undefined,'pd-morning-name'),sub=el('small'),input=countInput(d.counted,p);
   row.dataset.eveningProduct=String(id);name.append(el('strong',p.name),sub);
   input.dataset.eveningCount=String(id);input.max=String(stock(p));input.disabled=!writable()||!p.supported;
@@ -2338,22 +2268,25 @@ function eveningRestView(){
   }
   input.oninput=()=>{const value=scale(input.value);d.counted=value===null?input.value:decimal(value);if(eveningCountValid(p,d)&&scale(d.thrown)>scale(d.counted))d.thrown=d.counted;keepEvening();update();eveningRefresh?.();};
   update();row.append(name,input);card.append(row);
- });
+ }
+ for(const {title,rows} of sectorBands(shown,([,p])=>p)){momentBand(card,title,rows.length);rows.forEach(addRow);}
  if(!shown.length)card.append(el('p',tr('filter_empty'),'pd-day-calm pd-muted'));
  body.append(card);
 }
 // Step 2: the waste. Short shelf life first (all of it, with a photo), then what is kept for tomorrow and what is thrown of it.
 function eveningWasteView(){
- const head=momentHead(tr('evening_title_waste'),tr('evening_intro_waste'));eveningMovedNote(head);
+ eveningHead('waste');
  const entries=eveningEntries(),short=entries.filter(([,p])=>shortLife(p)),kept=entries.filter(([,p])=>!shortLife(p));
  if(!entries.length){body.append(el('p',tr('evening_nothing_left'),'pd-muted'));return;}
  const card=el('div',undefined,'pd-day-list pd-evening-list pd-evening-waste');
  function addRow(id,p){
   const d=eveningDraft(id),row=el('article',undefined,'pd-evening-row'),name=el('div',undefined,'pd-morning-name'),sub=el('small');
   row.dataset.eveningProduct=String(id);name.append(el('strong',p.name),sub);row.append(name);
-  const photoCell=el('div',undefined,'pd-evening-photo'),fix=el('div',undefined,'pd-morning-fix');
+  // Short shelf life: the number and its photo on the product's line. A kept product asks its reason and photo under it once some is thrown.
+  const fix=el('div',undefined,'pd-morning-fix'),reasons=el('div',undefined,'pd-morning-reasons');
   let input=null;
   if(shortLife(p)){
+   row.classList.add('is-short');
    const amount=el('div',gaugeAmount(stock(p),p),'pd-evening-fixed');amount.setAttribute('aria-label',format('evening_all_thrown',{quantity:countQuantityText(p.stock_quantity,p)})+' — '+p.name);row.append(amount);
   }else{
    input=countInput(d.thrown,p);input.dataset.eveningThrown=String(id);input.min='0';input.disabled=!writable()||!p.supported;
@@ -2370,31 +2303,22 @@ function eveningWasteView(){
    input.oninput=()=>{const value=scale(input.value);d.thrown=value===null?input.value:decimal(value);keepEvening();update();eveningRefresh?.();};
    row.update=()=>{const now=scale(input.value)??0;buttons[0].disabled=!writable()||now<=0;buttons[1].disabled=!writable()||now>=(scale(d.counted)??0);stepper.classList.toggle('is-set',now>0);};
   }
-  row.append(photoCell,fix);
-  const reasons=el('div',undefined,'pd-morning-reasons');reasons.setAttribute('role','group');reasons.setAttribute('aria-label',format('morning_reason_label',{name:p.name}));
+  reasons.setAttribute('role','group');reasons.setAttribute('aria-label',format('morning_reason_label',{name:p.name}));
   if(!shortLife(p))for(const reason of morningWasteReasons()){
-   const option=btn(reason.label,()=>{d.reason=reason.key;keepEvening();update();eveningRefresh?.();if(!morningPhotosReady(d))photoCell.querySelector('input')?.focus({preventScroll:true});},!writable());
+   const option=btn(reason.label,()=>{d.reason=reason.key;keepEvening();update();eveningRefresh?.();if(!morningPhotosReady(d))tile.querySelector('input').focus({preventScroll:true});},!writable());
    option.dataset.eveningReason=id+':'+reason.key;reasons.append(option);
   }
-  fix.append(reasons);
-  const tile=photoTile(p,d,()=>{keepEvening();update();eveningRefresh?.();},{need:'evening_take_photo',done:'photo_taken'});
+  const tile=photoTile(p,d,()=>{keepEvening();update();eveningRefresh?.();});
+  if(shortLife(p))row.append(tile);else{reasons.append(tile);fix.append(reasons);row.append(fix);}
   function update(){
-   const waste=eveningWaste(p,d),why=(waste||0)>0,ready=eveningReady(p,d),reason=(sheet.waste_reasons||[]).find(item=>item.key===d.reason)?.label||'';
-   row.classList.toggle('is-gap',why&&!ready);row.classList.toggle('is-invalid',waste===null);
+   const waste=eveningWaste(p,d),why=(waste||0)>0,ready=eveningReady(p,d),counted=Number(d.counted)||0,gap=Number(difference(p.stock_quantity,d.counted));
+   row.classList.toggle('is-gap',!shortLife(p)&&why&&!ready);row.classList.toggle('is-invalid',waste===null);
    if(input)input.setAttribute('aria-invalid',String(!eveningThrownValid(p,d)));
    fix.hidden=shortLife(p)||!why;
    for(const option of reasons.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option.dataset.eveningReason===id+':'+d.reason));
-   photoCell.replaceChildren(why?tile:el('span',tr('evening_nothing_to_throw'),'pd-evening-none'));
    tile.classList.toggle('is-need',why&&!morningPhotosReady(d));
-   const missing=[why&&!d.reason&&tr('evening_reason_missing'),why&&!morningPhotosReady(d)&&tr('evening_photo_missing')].filter(Boolean).join(' ');
-   if(shortLife(p))sub.textContent=[reason,!morningPhotosReady(d)&&tr('evening_photo_missing')].filter(Boolean).join('. ')||reason;
-   else if(waste===null)sub.textContent=tr('morning_invalid');
-   else{
-    const counted=Number(d.counted)||0,thrown=Number(d.thrown)||0,gap=Number(difference(p.stock_quantity,d.counted));
-    sub.textContent=[thrown>0?format('evening_kept_some',{counted:gaugeAmount(counted,p),thrown:gaugeAmount(thrown,p),kept:gaugeAmount(counted-thrown,p)}):format('evening_kept_all',{counted:gaugeAmount(counted,p)}),
-     gap>0&&format('evening_gap_short',{quantity:gaugeAmount(gap,p)}),missing].filter(Boolean).join('. ');
-   }
-   sub.className=waste===null?'pd-morning-error':why&&!ready?'pd-morning-warning':'';
+   sub.textContent=waste===null?tr('morning_invalid'):shortLife(p)?'':[format('evening_kept_all',{counted:gaugeAmount(counted,p)}),gap>0&&format('evening_gap_short',{quantity:gaugeAmount(gap,p)})].filter(Boolean).join('. ');
+   sub.hidden=!sub.textContent;sub.className=waste===null?'pd-morning-error':'';
    row.update?.();
   }
   update();card.append(row);
@@ -2405,7 +2329,7 @@ function eveningWasteView(){
 }
 // Step 3: the trays for tomorrow, from this morning's, by batch.
 function eveningTraysView(){
- const head=momentHead(tr('evening_title_trays'),tr('evening_intro_trays'));eveningMovedNote(head);
+ eveningHead('trays');
  const trays=eveningTraysReady();
  if(!trays){body.append(el('p',tr('windows_loading'),'pd-muted'));return;}
  if(!trays.size){body.append(el('p',tr('wizard_prepare_empty'),'pd-muted'));return;}
@@ -2453,13 +2377,13 @@ function eveningTraysView(){
 }
 // Step 4: what the closing will record, the points to note, then « Fermer la journée ».
 function eveningCloseView(){
- momentHead(tr('evening_title_close'),tr('evening_intro_close'));
+ momentHead(tr('evening_title_close'));
  const totals=eveningTotals(),trays=eveningTraysReady(),trayList=trays?[...trays].filter(([id,n])=>scale(n)>0&&product(id)).map(([id,n])=>[product(id),Number(n)]):[];
- const pieces=list=>gaugeFormatter.format(list.filter(([p])=>!weighted(p)).reduce((sum,[,n])=>sum+n,0));
+ const count=list=>list.length?plural('morning_group_products',list.length):'';
  momentTiles([
-  [tr('evening_tile_kept'),pieces(totals.kept),plural('morning_review_pieces',totals.kept.length)],
-  [tr('evening_tile_waste'),pieces(totals.waste),totals.money!==null&&totals.waste.length?format('evening_tile_money',{money:money(totals.money,totals.currency)}):plural('morning_review_pieces',totals.waste.length)],
-  [tr('evening_tile_trays'),overdue()?'—':pieces(trayList),overdue()?tr('evening_trays_later'):plural('morning_review_pieces',trayList.length)]]);
+  [tr('evening_tile_waste'),piecesText(totals.waste,' · '),totals.money!==null&&totals.waste.length?money(totals.money,totals.currency):count(totals.waste)],
+  [tr('evening_tile_kept'),piecesText(totals.kept,' · '),count(totals.kept)],
+  ...(overdue()?[]:[[tr('evening_tile_trays'),piecesText(trayList,' · '),count(trayList)]])]);
  const notes=[];
  for(const [id,p] of eveningEntries()){
   const d=eveningDraft(id);
@@ -2499,12 +2423,15 @@ async function eveningClose(){
   if(page==='evening')render();
  }
 }
+// « mercredi 23 », on the closing button of a late day.
+function shortDay(date){const part=Object.fromEntries(new Intl.DateTimeFormat(document.documentElement.lang||undefined,{weekday:'long',day:'numeric',timeZone:'UTC'}).formatToParts(new Date(date+'T12:00:00Z')).map(x=>[x.type,x.value]));return part.weekday+' '+part.day;}
 function eveningFooter(){
  const step=eveningStep;
- const back=btn(tr('morning_previous'),()=>eveningGo(step===3&&overdue()?1:step-1),step===0||!!eveningClosing);back.id='pd-evening-back';
- const label=['evening_to_waste',overdue()?'evening_to_close':'evening_to_trays','evening_to_close','evening_close'][step];
- const next=btn(tr(label),async()=>{
-  if(step===3){await eveningClose();return;}
+ const back=step>0?btn(tr('morning_previous'),()=>eveningGo(step===3&&overdue()?1:step-1),!!eveningClosing):null;if(back)back.id='pd-evening-back';
+ const name=()=>step===3?labelButton(next,overdue()?capital(format('evening_close_day',{day:shortDay(sheet.date)})):tr('close')):labelButton(next,tr(['evening_to_waste',overdue()?'evening_to_close':'evening_to_trays','evening_to_close'][step]),tr('next'));
+ const next=btn('',async()=>{
+  // The stock could not be read again on the way: the button reads it, then goes on closing, as « Réessayer » does.
+  if(step===3){if(needsRefresh)$('pd-reload')?.click();else await eveningClose();return;}
   const left=eveningLeft(step);
   if(left){eveningRowShow(left[0],left[2]);return;}
   if(step===2&&prepWritable()&&traysChanged()){
@@ -2513,19 +2440,21 @@ function eveningFooter(){
   }
   eveningGo(step===1&&overdue()?3:step+1);
  },!!eveningClosing||(step===3||step===2&&traysChanged())&&!writable());
- const show=momentFooter(back,next);
+ if(step===3)next.dataset.refreshRetry='1';
+ const show=momentFooter(back,next);name();
  eveningRefresh=()=>{
   const left=eveningLeft(step);
   if(eveningClosing){show([format('evening_saving',{done:eveningClosing.done,total:eveningClosing.total}),'']);return;}
+  // Poubelle : le bouton dit ce qui manque et y mène, puis redevient « Suivant ».
+  if(step===1){if(left){labelButton(next,left[1]);show(['','']);return;}name();}
   if(left){show(['',step===3?tr('evening_left_before_close')+' '+left[1]:format('morning_hint_go',{text:left[1]})]);return;}
-  const entries=eveningEntries();
-  if(step===0){const fixed=entries.filter(([id,p])=>eveningGap(p,eveningDraft(id))).length;show([[plural('morning_summary_products',entries.length),fixed&&plural('morning_summary_changed',fixed)].filter(Boolean).join(', '),'']);}
+  if(step===0){const fixed=eveningEntries().filter(([id,p])=>eveningGap(p,eveningDraft(id))).length;show([fixed?plural('morning_summary_changed',fixed):'','']);}
   else if(step===1){
    const totals=eveningTotals();
    show([[totals.waste.length?format(totals.money!==null?'evening_summary_waste_money':'evening_summary_waste',{amount:piecesText(totals.waste),money:totals.money!==null?money(totals.money,totals.currency):''}):tr('evening_summary_no_waste'),
     totals.kept.length&&format('evening_summary_kept',{amount:piecesText(totals.kept)})].filter(Boolean).join(', ')+'.','']);
   }else if(step===2){const trays=[...(eveningTraysReady()||new Map())].filter(([id,n])=>scale(n)>0&&product(id));show([trays.length?plural('evening_summary_trays',trays.length,{amount:piecesText(trays.map(([id,n])=>[product(id),Number(n)]))}):tr('evening_no_trays'),'']);}
-  else show([tr('morning_ready_open'),'']);
+  else show(['','']);
  };
  eveningRefresh();
 }
@@ -2570,7 +2499,7 @@ function beginClose(cursor){
  closingCursor=at;
  body.replaceChildren();footer.replaceChildren();
  if(sheet.late_closing)body.append(el('p',tr('late_closing_hint'),'pd-warning'));
- const actions=el('div',undefined,'pd-count-actions'),back=btn(tr('close_walk_previous'),()=>move(at-1),at===0);
+ const actions=el('div',undefined,'pd-footer-actions pd-morning-actions'),back=btn(tr('close_walk_previous'),()=>move(at-1),at===0);
  const save=btn(tr(review?'close':'close_walk_next'),submit,!writable());
  back.id='pd-close-back';save.id='pd-close-save';save.classList.add('pd-primary');
  const card=el('section',undefined,'pd-count-card');
@@ -2668,68 +2597,49 @@ summary=el('section',undefined,'pc-progress');summary.setAttribute('aria-label',
 const list=el('div',undefined,'pc-list');container.append(list);
 for(const [id,draft]of waste){const p=product(id),node=el('section',undefined,'pc-card'),panel=el('div',undefined,'pc-card-panel'),statusIcon=el('span',undefined,'pc-status-icon'),status=el('span',undefined,'pc-status'),headerSummary=el('span',undefined,'pc-card-summary');panel.id='pc-panel-'+id;panel.hidden=true;node.dataset.closingCard=String(id);
 const header=btn('',()=>openCard(card));header.className='pc-card-heading';header.id='pc-heading-'+id;header.setAttribute('aria-controls',panel.id);header.setAttribute('aria-expanded','false');panel.setAttribute('role','region');panel.setAttribute('aria-labelledby',header.id);
-const title=el('span',undefined,'pc-card-title'),name=el('strong',p.name),meta=el('span',undefined,'pc-card-meta');meta.append(el('span',p.shelf_life_category,'pc-life'),el('span',String(Number(draft.quantity))+' '+unit(p),'pc-waste-amount'),status);title.append(name,meta,headerSummary);const arrow=el('span',undefined,'pc-arrow');arrow.append(closeIcon('chevron'));header.append(statusIcon,title,arrow);
+const title=el('span',undefined,'pc-card-title'),name=el('strong',p.name),meta=el('span',undefined,'pc-card-meta');meta.append(el('span',tr((p.shelf_life_category||'unknown').toLowerCase()),'pc-life'),el('span',String(Number(draft.quantity))+' '+unit(p),'pc-waste-amount'),status);title.append(name,meta,headerSummary);const arrow=el('span',undefined,'pc-arrow');arrow.append(closeIcon('chevron'));header.append(statusIcon,title,arrow);
 const stockView=el('div',undefined,'pc-stock-preview');for(const [key,value]of [['closing_before',p.stock_quantity],['closing_after',difference(p.stock_quantity,draft.quantity)]]){const cell=el('div');cell.append(el('span',tr(key)),el('strong',String(Number(value))+' '+unit(p)));stockView.append(cell);}stockView.children[0].append(closeIcon('stock'));panel.append(productPhoto(p),stockView);
 const reasonSection=el('section',undefined,'pc-reasons'),heading=el('div',undefined,'pc-step-title');heading.append(el('h3',tr('closing_step_reason')),el('span',tr('closing_required')));const reasons=el('div',undefined,'pc-reason-grid');reasons.setAttribute('role','group');reasons.setAttribute('aria-label',tr('reason'));reasonSection.append(heading,reasons);panel.append(reasonSection);
 if(!draft.reason&&p.shelf_life_category==='SSL')draft.reason='expiration';draft.comment=null;
 for(const item of sheet.waste_reasons){const tile=btn('',()=>{if(draft.reason!==item.key){draft.reason=item.key;draft.discard_confirmed=false;}updateReasons();renderClosing();});tile.className='pc-reason-tile';tile.dataset.closingReason=item.key;tile.append(closeIcon(item.key),el('span',item.label),el('span','✓','pc-tile-check'));reasons.append(tile);}
 function updateReasons(){reasons.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.closingReason===draft.reason)));}updateReasons();
-const photoSection=el('section',undefined,'pc-photos'),photoHeading=el('div',undefined,'pc-step-title');photoHeading.append(el('h3',tr('closing_step_photo')),el('span',tr('closing_required')));const camera=el('div',undefined,'pc-camera-icon');camera.append(closeIcon('camera'));photoSection.append(photoHeading,camera);panel.append(photoSection);wastePhotos(photoSection,p,draft,()=>{draft.discard_confirmed=false;renderClosing();});const photoText=photoSection.querySelector('.pd-waste-photos>p');if(photoText)photoText.textContent=tr('closing_photo_hint');const picker=photoSection.querySelectorAll('.pd-photo-picker');if(picker[1])picker[1].firstChild.textContent=tr('closing_choose_file');
+const photoSection=el('section',undefined,'pc-photos'),photoHeading=el('div',undefined,'pc-step-title');photoHeading.append(el('h3',tr('closing_step_photo')),el('span',tr('closing_required')));photoSection.append(photoHeading);panel.append(photoSection);wastePhotos(photoSection,p,draft,()=>{draft.discard_confirmed=false;renderClosing();});
 const hint=el('p',undefined,'pc-confirm-hint');hint.setAttribute('role','status');const confirm=btn(format('closing_confirm_amount',{quantity:Number(draft.quantity),unit:unit(p)}),()=>{if(card.issue())return;draft.discard_confirmed=true;renderClosing();const index=cards.indexOf(card),next=cards.slice(index+1).find(c=>!c.confirmed())||cards.find(c=>c!==card&&!c.confirmed());if(next)openCard(next,true);else{active=null;for(const c of cards){c.panel.hidden=true;c.header.setAttribute('aria-expanded','false');}$('pd-dialog-save').focus({preventScroll:true});}});confirm.dataset.confirmDisposal='1';confirm.className='pc-confirm';
 const card={node,panel,header,draft,statusIcon,status,headerSummary,hint,confirm,issue:()=>{if(!sheet.waste_reasons.some(r=>r.key===draft.reason))return tr('closing_need_reason');const entries=photoEntries.get(draft)||[];if(!entries.length)return tr('closing_need_photo');if(entries.some(e=>e.status==='loading'))return tr('photo_uploading');if(entries.some(e=>e.status==='error'))return tr('photo_failed');return photosReady(draft)?null:tr('closing_need_photo');},confirmed:()=>draft.discard_confirmed===true&&!card.issue()};panel.append(hint,confirm);node.append(header,panel);list.append(node);cards.push(card);
 }
 closingRender=renderClosing;document.body.classList.add('pd-modal-open');dialog.classList.add('pd-closing-dialog');dialog.setAttribute('aria-describedby','pd-dialog-description');$('pd-dialog-kicker').textContent=tr('closing_kicker');$('pd-dialog-kicker').hidden=false;$('pd-dialog-description').textContent=tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_description');$('pd-dialog-description').hidden=false;$('pd-dialog-progress').hidden=false;$('pd-dialog-back').hidden=false;$('pd-dialog-save').textContent=tr(sheet.can_confirm_empty_close?'empty_confirmation_button':sheet.late_closing?'late_close':'close');
 renderClosing();const first=cards.find(c=>!c.confirmed());if(first){active=first;for(const c of cards){c.panel.hidden=c!==first;c.header.setAttribute('aria-expanded',String(c===first));}queueMicrotask(()=>{if(dialog.open)first.header.focus({preventScroll:true});});}
 },async()=>{if(cards.some(c=>!c.confirmed()))throw Error(tr('confirm_each'));await write('close',[...closing].map(([id,d])=>({...pre(product(id)),...d,quantity:String(d.quantity)})));});}
+// A closed day: what was thrown and what was kept, in total then product by product, one band per workshop.
 function history(){
- const snapshot=sheet.closing;
- if(!snapshot){body.append(el('p',tr('history_empty')));return;}
- const headline=el('section',undefined,'pd-count-intro'),copy=el('div');
- copy.append(el('h2',tr('status_closed')),el('p',tr(snapshot.count_only?'reconciliation_pilot_saved':'closed_readonly')));
- headline.append(copy);body.append(headline);
- const groups=new Map(),totals={waste:{piece:0,kg:0},keep:{piece:0,kg:0}};
- for(const p of snapshot.lines){
-  const waste=p.waste_quantity,keep=p.carryover_quantity;
-  const key=p.sector_name||product(p.id_product)?.sector_name||tr('unassigned');
-  const reference=product(p.id_product)||p,unitKey=weighted(reference)?'kg':'piece';
-  if(!groups.has(key)){
-   const section=el('section',undefined,'pd-stock-section');
-   section.append(el('h3',key));groups.set(key,section);
+ momentHead(tr('status_closed'));
+ if(sheet.closing)closedTable(sheet.closing);else body.append(el('p',tr('history_empty')));
+ // The trays for tomorrow can still be corrected after the closing.
+ if(prepWritable()&&(preparation.size||prepCatalog().some(isPdm))){const trays=btn(tr('wizard_prepare'),()=>{page='prepare';render();wizardFocus();}),more=el('div',undefined,'pd-moment-more');trays.id='pd-closed-trays';more.append(trays);body.append(more);}
+}
+function closedTable(snapshot){
+ if(snapshot.count_only)body.append(el('p',tr('reconciliation_pilot_saved')));
+ const columns=snapshot.count_only?[['evening_counted',p=>p.counted_quantity??p.carryover_quantity]]:[['evening_tile_waste',p=>p.waste_quantity],['evening_tile_kept',p=>p.carryover_quantity]];
+ const table=el('table',undefined,'pd-closed'),reference=p=>product(p.id_product)||p,groups=new Map();
+ for(const p of snapshot.lines){const key=p.sector_name||product(p.id_product)?.sector_name||tr('unassigned');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
+ if(columns.length>1)momentTiles(columns.map(([key,of])=>[tr(key),piecesText(snapshot.lines.map(p=>[reference(p),Number(of(p))||0]),' · ')]));
+ for(const [name,lines] of groups){
+  const group=el('tbody'),band=el('tr'),title=el('th',name);title.scope='rowgroup';band.append(title);
+  for(const [key] of columns){const th=el('th',tr(key));th.scope='col';band.append(th);}
+  group.append(band);
+  for(const p of lines){
+   const row=el('tr'),head=el('th',p.name);head.scope='row';row.append(head);
+   for(const [,of] of columns){const n=Number(of(p))||0,cell=el('td',n?exactAmount(n,reference(p)):'–',n?'':'is-zero');if(!n)cell.setAttribute('aria-label','0');row.append(cell);}
+   group.append(row);
   }
-  const row=el('div',undefined,'pd-close-review-row');
-  row.append(el('strong',p.name));
-  if(snapshot.count_only)row.append(el('span',countQuantityText(p.counted_quantity??keep,reference)));
-  else{
-   totals.waste[unitKey]+=scale(waste)||0;totals.keep[unitKey]+=scale(keep)||0;
-   row.append(el('span',tr('waste')+' · '+countQuantityText(waste,reference)),el('span',tr('keep')+' · '+countQuantityText(keep,reference)));
-  }
-  groups.get(key).append(row);
+  table.append(group);
  }
- if(!snapshot.count_only){
-  const summary=el('div',undefined,'pd-opening-facts');
-  for(const [key,units] of Object.entries(totals)){
-   const label=Object.entries(units).filter(([,n])=>n>0).map(([unitKey,n])=>countQuantityText(decimal(n),{unit:unitKey})).join(' · ');
-   summary.append(quantitySummary(key,label||'0',key));
-  }
-  body.append(summary);
- }
- body.append(...groups.values());
+ body.append(table);
 }
 function stockCheckGate(){
  const {products=[],token}=sheet.stock_check;
  const canCount=sheet.stock_check.can_count&&root.dataset.shift==='1'&&products.length>0;
- const intro=el('section',undefined,'pd-count-intro'),copy=el('div');
- const icon=el('img');
- icon.src=root.dataset.root+'/assets/vendors/bootstrap-icons/hash.svg';
- icon.alt='';
- intro.append(icon,copy);
- copy.append(el('h2',format('count_before_open',{total:products.length})),el('p',tr('count_explanation')));
- if(wizard()&&sheet.preparation_revision!==undefined&&sheet.can_prepare){
-  const prepare=btn(tr('wizard_prepare'),()=>{page='prepare';render();body.scrollIntoView({block:'start'});});
-  prepare.classList.add('pd-count-prepare');
-  intro.append(prepare);
- }
- body.append(intro);
+ momentHead(tr('count_before_open'));
  if(!canCount)return;
 
  const key=productionDayKey()+':'+token;
@@ -2741,15 +2651,12 @@ function stockCheckGate(){
  const card=el('section',undefined,'pd-count-card'),list=el('section',undefined,'pd-count-list');
  list.id='pd-count-list';
  list.setAttribute('aria-label',tr('count_list'));
- const actions=el('div',undefined,'pd-count-actions');
- const previous=btn('',()=>move(at-1),at===0);
- previous.append(el('span',tr('close_walk_previous'),'pd-count-long-label'),el('span',tr('count_previous_short'),'pd-count-short-label'));
- previous.id='pd-count-back';
- const next=btn(review?tr('count_confirm'):'',confirm);
- if(!review)next.append(el('span',tr('count_next'),'pd-count-long-label'),el('span',tr('count_next_short'),'pd-count-short-label'));
+ const actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
+ if(at>0){const previous=btn(tr('morning_previous'),()=>move(at-1));previous.id='pd-count-back';actions.append(previous);}
+ const next=btn(tr('confirm'),confirm);
  next.id='pd-count-next';
  next.classList.add('pd-primary');
- actions.append(previous,next);
+ actions.append(next);
  footer.append(actions);
 
  function move(position){
@@ -2794,7 +2701,7 @@ function stockCheckGate(){
   const row=btn('',()=>move(i)),text=el('span'),count=el('span');
   row.dataset.countEdit=String(p.id_product);
   if(i===at)row.setAttribute('aria-current','step');
-  text.append(el('strong',p.name),el('small',tr('count_system')+' · '+countQuantityText(p.in_stock,p)));
+  text.append(el('strong',p.name));
   row.append(text,count);
   groups.get(sector).append(row);
   return count;
@@ -2808,7 +2715,7 @@ function stockCheckGate(){
    const text=valid(item.quantity,item.p)?countQuantityText(item.quantity,item.p):'';
    count.textContent=item.confirmed?countQuantityText(item.quantity,item.p):i===at&&text!==countQuantityText(item.p.in_stock,item.p)?text:'';
    count.classList.toggle('pd-count-verified',item.confirmed);
-   if(item.confirmed)count.append(el('span',' · '+tr('closing_done'),'pd-sr-only'));
+   if(item.confirmed){count.prepend(Kit.icon('check',16));count.append(el('span',' · '+tr('evening_counted'),'pd-sr-only'));}
   }
   const good=review?done===items.length:valid(active.quantity,active.p);
   next.dataset.baseDisabled=good?'0':'1';
@@ -2831,20 +2738,19 @@ function stockCheckGate(){
   listButton.setAttribute('aria-expanded','false');
   listButton.setAttribute('aria-controls',list.id);
   toolbar.append(el('span',format('count_position',{position:at+1,total:items.length})),listButton);
-  const meta=[p.sector_name,p.category_name,p.shelf_life_category].filter(Boolean);
   const input=countInput(active.quantity,p),label=el('label',tr('count_actual')),labels=el('div',undefined,'pd-count-labels');
   input.dataset.countProduct=String(p.id_product);
   label.htmlFor=input.id;
   const validation=countValidation();
   input.setAttribute('aria-describedby',validation.id);
-  labels.append(label,el('span',tr('count_system')+' · '+countQuantityText(p.in_stock,p)));
+  labels.append(label,el('span',format('count_planned',{quantity:countQuantityText(p.in_stock,p)})));
   const diff=el('div',undefined,'pd-count-difference'),value=el('strong');
   diff.setAttribute('aria-live','polite');
-  diff.append(el('span',tr('count_difference')),value);
+  diff.append(el('span',tr('count_gap')),value);
   const updateDifference=()=>{
    const good=valid(active.quantity,p),delta=good?scale(active.quantity)-scale(p.in_stock):0;
    value.textContent=good?(delta>0?'+':delta<0?'−':'')+countQuantityText(decimal(Math.abs(delta)),p):'—';
-   diff.dataset.changed=String(delta!==0);
+   diff.dataset.changed='true';diff.hidden=delta===0;
    validation.hidden=good;
    input.setAttribute('aria-invalid',String(!good));
    update();
@@ -2852,7 +2758,6 @@ function stockCheckGate(){
   input.addEventListener('input',()=>{active.quantity=input.value;active.confirmed=false;updateDifference();});
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();confirm();}});
   card.append(toolbar,heading);
-  if(meta.length)card.append(el('p',meta.join(' · '),'pd-muted'));
   card.append(labels,countQuantityControl(input,p),validation,diff);
   updateDifference();
  }
@@ -2872,9 +2777,15 @@ function openingPreview(){
   if(p.sector_name)row.append(el('small',p.sector_name));
   group.append(row);
  }
- body.append(group);footer.hidden=true;sizeFooter();
+ body.append(group);
 }
-function render(){const workerHint=$('pd-worker-hint');if(workerHint){workerHint.hidden=root.dataset.shift==='1'||sheet.status==='CLOSED';workerHint.textContent=tr(sheet.status==='NOT_OPEN'&&page!=='prepare'?'worker_hint':'shift');}if(eveningOpen()&&(page==='prepare'||page==='closing')){eveningStep=page==='prepare'?2:Math.min(eveningReached,3);page='evening';}if(overdue())page=eveningOpen()?'evening':'closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.classList.toggle('pd-moments-mode',wizard()&&sheet.preparation_revision!==undefined);root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production','review'][openingStep]:page==='evening'?['evening-rest','evening-waste','evening-trays','evening-close'][eveningStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView,evening:eveningView}[page]||openingView)();if(momentStepRow&&!momentStepRow.isConnected)root.querySelector('.pd-moment-nav')?.append(momentStepRow);footer.hidden=false;footerActions();sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();}
+// Nobody on duty: starting the shift is the only thing to do, so its button replaces the others (and the one of the top bar, by CSS).
+const nobody=()=>root.dataset.shift!=='1'&&sheet.status!=='CLOSED'&&!sheet.read_only;
+function startFooter(){
+ const actions=el('div',undefined,'pd-footer-actions pd-morning-actions'),start=btn(t.tablet_worker_start,()=>{});
+ start.dataset.shiftAction='login';start.className='pd-primary pd-start';actions.append(start);footer.replaceChildren(actions);
+}
+function render(){if(eveningOpen()&&(page==='prepare'||page==='closing')){eveningStep=page==='prepare'?2:Math.min(eveningReached,3);page='evening';}if(overdue())page=eveningOpen()?'evening':'closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.classList.toggle('pd-moments-mode',wizard()&&sheet.preparation_revision!==undefined);root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production','review'][openingStep]:page==='evening'?['evening-rest','evening-waste','evening-trays','evening-close'][eveningStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();if(root.dataset.shift!=='1')startFooter();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();startFooter();footer.hidden=false;sizeFooter();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView,evening:eveningView}[page]||openingView)();if(momentStepRow&&!momentStepRow.isConnected)root.querySelector('.pd-moment-nav')?.append(momentStepRow);if(nobody())startFooter();else footerActions();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending||needsRefresh)lock();}
 const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!help.contains(e.target))help.open=false;});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help?.open&&!dialog.open){help.open=false;help.querySelector('summary').focus();e.preventDefault();}});
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});

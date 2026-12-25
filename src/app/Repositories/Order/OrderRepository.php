@@ -150,18 +150,22 @@ class OrderRepository
      */
     public function getById(int $id): ?OrderModel
     {
+        return $this->read($id)['order'];
+    }
+
+    /**
+     * La même lecture, qui dit aussi si l'API répond que la commande n'existe
+     * pas (404). Tout autre échec est une panne : la commande est peut-être là.
+     *
+     * @return array{order: ?OrderModel, missing: bool}
+     */
+    public function read(int $id): array
+    {
         $response = $this->apiClient->get("/client-orders/{$id}?include=products");
-
-        if (!($response['success'] ?? false)) {
-            return null;
-        }
-
         $data = $response['data'] ?? null;
-        if (!is_array($data)) {
-            return null;
-        }
+        $ok = ($response['success'] ?? false) && is_array($data);
 
-        return new OrderModel($data);
+        return ['order' => $ok ? new OrderModel($data) : null, 'missing' => ($response['error'] ?? null) === 404];
     }
 
     public function insert(array $data): array

@@ -40,6 +40,7 @@ $last=end($api->calls);$check($last[1]['expected_revision']===3&&$last[1]['expec
 unset($receipt['expected_revision']);$check(!$production->receive($receipt)['success'],'Reject incomplete production snapshot');
 $loader=new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;background:#f6f2ed;font-family:Arial}*{box-sizing:border-box}</style>{% block head %}{% endblock %}</head><body>{% block content %}{% endblock %}</body></html>']),new Twig\Loader\FilesystemLoader(__DIR__.'/../src/app/Views')]);
 $twig=new Twig\Environment($loader,['autoescape'=>'html']);
+$twig->addExtension(new App\Kitchen\core\Twig\KitExtension('fr', '2026-12-25'));
 $lines=[];
 foreach ([[1,'Bread',25,'2026-09-01'],[2,'Zero',0,'2026-09-01'],[3,'Unknown',0,null],[4,'Weighted',2,'2026-09-01'],[5,'Legacy placeholder',999,null]] as [$id,$name,$stock,$initialized])$lines[]=['id_product'=>$id,'name'=>$name,'in_stock'=>(string)$stock,'inventory_initialized_at'=>$initialized,'last_movement_id'=>'45','is_piece_based'=>$id!==4,'is_divisible'=>false,'reserved_quantity'=>0];
 $view=['ROOT'=>'/kitchen','shop_id'=>2,'available'=>true,'snapshot_date'=>$today,'plan_date'=>$today,'has_shift'=>true,'is_today'=>true,'lines'=>$lines];

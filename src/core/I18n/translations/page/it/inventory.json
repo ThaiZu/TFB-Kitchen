@@ -1,11 +1,4 @@
 {
-  "nav_inventory": "Stato prodotti",
-  "inventory_subtitle": "Conta i prodotti e conferma la giacenza fisica.",
-  "receive_plan": "Carica la produzione in magazzino",
-  "receive_plan_hint": "Le quantità corrispondono al piano salvato residuo: pianificato meno già ricevuto. Adattale alla produzione effettiva; zero esclude la riga.",
-  "select_receipt": "Ricevi",
-  "to_receive": "Da ricevere",
-  "receive_selected": "Ricevi i prodotti selezionati",
   "reload": "Aggiorna dati",
   "result": "Risultato",
   "selected_count": "Prodotti selezionati",

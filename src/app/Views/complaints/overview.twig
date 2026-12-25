@@ -1,347 +1,96 @@
 {% extends "layouts/base.twig" %}
-{% block title %}{{ translations.complaints_title }}{% endblock %}
+{% import "components/kit.twig" as kit %}
+{# « 2 pièces », « 1,5 kg » : le nombre à la française, l'unité en mots #}
+{% macro quantity(value, name, t) %}
+{%- set unit = name|default('')|trim -%}{%- set whole = unit|lower in ['pcs', 'g', 'ml'] -%}
+{{- value|nombre(whole ? 0 : 3) -}}
+{%- if unit|lower == 'pcs' %} {{ value < 2 ? t.complaint_piece_one : t.complaint_piece_other }}{% elseif unit %} {{ unit }}{% endif -%}
+{% endmacro %}
+{% block title %}{{ translations.complaints }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/complaints.css') }}">{% endblock %}
 {% block page_heading %}
-    <div class="page-heading"><h3>{{ translations.complaints }}</h3></div>
+{{ kit.head(translations.complaints, {actions: kit.btn(translations.add_complaint, {href: ROOT ~ '/complaints/new', icon: 'plus', primary: true, attrs: {'aria-label': translations.new_complaint}})}) }}
 {% endblock %}
 {% block content %}
-{% set statuses = {'NEW': translations.status_new, 'IN_REVIEW': translations.status_in_review, 'ACCEPTED': translations.status_accepted, 'REJECTED': translations.status_rejected} %}
+{% set groups = {waiting: [], closed: []} %}
 {% set suppliers = [] %}
 {% for complaint in complaints %}
+    {% set key = complaint.getStatus()|default('')|upper in ['ACCEPTED', 'REJECTED'] ? 'closed' : 'waiting' %}
+    {% set groups = groups|merge({(key): groups[key]|merge([complaint])}) %}
     {% if complaint.getSupplierName() and complaint.getSupplierName() not in suppliers %}{% set suppliers = suppliers|merge([complaint.getSupplierName()]) %}{% endif %}
 {% endfor %}
-<a href="{{ ROOT }}/complaints/new" class="btn btn-primary kux-wide">{{ translations.new_complaint }}</a>
-
-<div class="kux-panel kux-claim-filters">
-    <label>{{ translations.status }}
-        <select class="form-select" id="claimStatus">
-            <option value="all">{{ translations.all }}</option>
-            {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-    </label>
-    <label>{{ translations.supplier }}
-        <select class="form-select" id="claimSupplier">
-            <option value="all">{{ translations.all }}</option>
-            {% for supplier in suppliers %}<option value="{{ supplier }}">{{ supplier }}</option>{% endfor %}
-        </select>
-    </label>
+{% if photos_lost|default(false) %}{{ kit.message('warn', translations.photos_failed) }}{% endif %}
+{% if list_failed|default(false) %}
+{{ kit.message('error', translations.list_failed) }}
+{% else %}
+<div class="cl-bar{{ suppliers|length > 1 ? ' has-suppliers' }}">
+    <div class="k-seg" role="tablist" aria-label="{{ translations.complaints }}">
+        {% for key, group in groups %}
+        <button type="button" role="tab" id="clTab-{{ key }}" aria-controls="clPane-{{ key }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"{% if not loop.first %} tabindex="-1"{% endif %}><span>{{ translations['tab_' ~ key] }} · <span data-cl-count>{{ group|length }}</span></span></button>
+        {% endfor %}
+    </div>
+    {% if suppliers|length > 1 %}
+    <select class="k-in" id="clSupplier" aria-label="{{ translations.supplier }}">
+        <option value="">{{ translations.all_suppliers }}</option>
+        {% for supplier in suppliers|sort %}<option value="{{ supplier }}">{{ supplier }}</option>{% endfor %}
+    </select>
+    {% endif %}
 </div>
 
-{% set groups = {'waiting': complaints|filter(c => c.getStatus() in ['NEW','IN_REVIEW']), 'closed': complaints|filter(c => c.getStatus() not in ['NEW','IN_REVIEW'])} %}
 {% for key, group in groups %}
-{% if group %}
-<section class="kux-claim-group">
-    <h2>{{ translations['kux_complaints_' ~ key] }} (<span data-claim-count>{{ group|length }}</span>)</h2>
+<section id="clPane-{{ key }}" role="tabpanel" aria-labelledby="clTab-{{ key }}"{% if not loop.first %} hidden{% endif %}>
     <div class="kux-claims">
     {% for complaint in group %}
-        {% set status = complaint.getStatus() %}
-        <button type="button" class="kux-claim" data-status="{{ status }}" data-supplier="{{ complaint.getSupplierName() }}" onclick="openComplaintDetails({{ complaint.getId() }})">
-            <span class="kux-claim-head">
-                <strong>{{ complaint.getMaterialName() }}</strong>
-                <span class="kux-status" data-status="{{ status }}">{{ statuses[status] ?? status }}</span>
-            </span>
-            <span>{{ complaint.getReasonName() }}{% if complaint.getQty() is not null %}{% set unit = (complaint.getUnitName() ?? '')|lower|trim %}, {% if unit in ['pcs', 'g', 'ml'] %}{{ complaint.getQty()|round(0, 'common') }}{% else %}{{ complaint.getQty() }}{% endif %} {{ unit == 'pcs' ? (complaint.getQty() < 2 ? translations.complaint_piece_one : translations.complaint_piece_other) : complaint.getUnitName() }}{% endif %}</span>
+        {% set quantity = complaint.getQty() is not null ? _self.quantity(complaint.getQty(), complaint.getUnitName(), translations) : '' %}
+        <button type="button" class="kux-claim" data-claim="{{ complaint.getId() }}" data-supplier="{{ complaint.getSupplierName() }}" aria-haspopup="dialog">
+            <span class="kux-claim-head"><strong>{{ complaint.getMaterialName() }}</strong>{{ kit.state(complaint.getStatus()|claim_state) }}</span>
+            <span>{{ complaint.getReasonName() }}{% if quantity|trim %}{{ complaint.getReasonName() ? ', ' }}{{ quantity }}{% endif %}</span>
             <small>{{ complaint.getSupplierName() }}</small>
-            {% if complaint.getProductionResponse() %}<span>{{ translations.complaint_answer }} « {{ complaint.getProductionResponse() }} »</span>{% endif %}
-            <small>{% if complaint.getComplaintKey() %}{{ complaint.getComplaintKey() }}, {% endif %}<time data-kux-day datetime="{{ complaint.getCreatedAt()|slice(0,10) }}">{{ complaint.getCreatedAt()|slice(0,10) }}</time></small>
+            {% if complaint.getProductionResponse() %}<span class="cl-says">{{ translations.complaint_answer }} « {{ complaint.getProductionResponse() }} »</span>{% endif %}
+            <small>{{ [complaint.getComplaintKey(), complaint.getCreatedAt()|date_short]|filter(v => v)|join(', ') }}</small>
         </button>
+        {# Ce que montre le tiroir : la réponse d'abord, les numéros et les dates en bas. #}
+        <template id="clClaim-{{ complaint.getId() }}">
+            <p class="cl-sub">{{ kit.state(complaint.getStatus()|claim_state) }}<span>{{ [complaint.getReasonName(), quantity|trim, complaint.getSupplierName()]|filter(v => v)|join(', ') }}</span></p>
+            <div class="cl-answer"><span class="cl-lab">{{ translations.production_response }}</span><p>{{ complaint.getProductionResponse()|default(translations.no_response_yet, true) }}</p></div>
+            <dl class="cl-facts">
+            {% if complaint.getStatus()|upper == 'ACCEPTED' and (complaint.getCompensationMethod() or complaint.getAcceptedQty() is not null) %}
+                <div><dt>{{ translations.compensation_method }}</dt><dd>{{ [complaint.getCompensationMethod() ? translations['compensation_method_' ~ complaint.getCompensationMethod()|lower]|default(kit_text('state_unknown')) : '', complaint.getAcceptedQty() is not null ? _self.quantity(complaint.getAcceptedQty(), complaint.getUnitName(), translations)|trim : '']|filter(v => v)|join(', ') }}</dd></div>
+            {% endif %}
+                <div><dt>{{ translations.description }}</dt><dd class="cl-text">{{ complaint.getDescription()|default(translations.no_description, true) }}</dd></div>
+            {% if complaint.getRequestedAction() %}
+                <div><dt>{{ translations.requested_action }}</dt><dd>{{ translations['requested_action_' ~ complaint.getRequestedAction()|lower]|default(kit_text('state_unknown')) }}</dd></div>
+            {% endif %}
+            </dl>
+            {% set photos = 0 %}{% set documents = 0 %}
+            {% if complaint.getAttachments() is not empty %}
+            <div class="cl-files">
+            {% for file in complaint.getAttachments() %}
+                {% set mime = file.mime_type|default(file.mime|default('')) %}{% set name = file.original_name|default(file.name|default('')) %}
+                {% set photo = mime ? mime starts with 'image/' : name|lower matches '/\\.(jpe?g|png|webp|heic)$/' %}
+                {% if photo %}{% set photos = photos + 1 %}{% else %}{% set documents = documents + 1 %}{% endif %}
+                <button type="button" class="k-tile" data-file="{{ file.uuid|default(file.id|default('')) }}">{{ kit.icon(photo ? 'image' : 'file-text', 26) }}<span>{{ (photo ? translations.photo_n : translations.document_n)|replace({'{n}': photo ? photos : documents}) }}</span></button>
+            {% endfor %}
+            </div>
+            <div id="clFileMessage"></div>
+            {% endif %}
+            {% set created = complaint.getCreatedAt()|date_short(true) %}{% set updated = complaint.getUpdatedAt()|date_short(true) %}
+            <p class="cl-foot">
+            {% for parts in [
+                [complaint.getComplaintKey(), complaint.getOrderKey() ? translations.foot_order|replace({'{n}': complaint.getOrderKey()}) : '', complaint.getSupplierSku() ? translations.foot_sku|replace({'{n}': complaint.getSupplierSku()}) : ''],
+                [created ? translations.foot_created|replace({'{date}': created}) : '', updated and updated != created ? translations.foot_updated|replace({'{date}': updated}) : '']
+            ] %}
+                <span>{% for part in parts|filter(v => v) %}<span>{{ part }}{{ loop.last ? '' : ',' }}</span> {% endfor %}</span>
+            {% endfor %}
+            </p>
+        </template>
     {% endfor %}
     </div>
+    <p class="k-empty" data-cl-empty{% if group is not empty %} hidden{% endif %}>{{ translations.no_complaints_found }}</p>
 </section>
-{% endif %}
 {% endfor %}
-<p class="kux-panel" id="noResultsRow"{% if complaints is not empty %} hidden{% endif %}>{{ translations.no_complaints_found }}</p>
-<p class="kux-panel">{{ translations.kux_help_claim }} <a href="{{ ROOT }}/deliveries">{{ translations.nav_deliveries }}</a></p>
 
-{# Modal szczegółów reklamacji #}
-<div class="modal fade" id="complaintDetailsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="bi bi-clipboard2-x me-2"></i>{{ translations.complaint_details }}
-                    <code class="ms-2 text-primary fw-semibold" id="modalComplaintKey" style="font-size:.85rem;"></code>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.supplier }}</label>
-                            <div class="fw-semibold" id="modalSupplierName"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.product_name }}</label>
-                            <div id="modalMaterialName"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.order_key }}</label>
-                            <div id="modalOrderKey"></div>
-                        </div>
-                        <div class="mb-3" id="modalSkuBlock">
-                            <label class="form-label text-muted small mb-1">{{ translations.complaint_supplier_sku }}</label>
-                            <div id="modalSku"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.requested_action }}</label>
-                            <div id="modalRequestedAction"></div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.complaint_reason }}</label>
-                            <div id="modalReasonName"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.complained_quantity }}</label>
-                            <div id="modalQty"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.status }}</label>
-                            <div id="modalStatus"></div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">{{ translations.description }}</label>
-                            <div class="border rounded p-2 bg-light" id="modalDescription" style="min-height:3rem; white-space:pre-wrap;"></div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">
-                                <i class="bi bi-chat-left-dots me-1"></i>{{ translations.production_response }}
-                            </label>
-                            <div class="border rounded p-2 bg-light" id="modalProductionResponse" style="min-height:3rem; white-space:pre-wrap;"></div>
-                        </div>
-                    </div>
-                    <div class="col-12" id="modalResolutionBlock" style="display:none;">
-                        <div class="card border-0 rounded-3" id="modalResolutionCard">
-                            <div class="card-body py-3 px-3">
-                                <h6 class="mb-3 d-flex align-items-center gap-2 fw-bold" id="modalResolutionTitle">
-                                    <i class="bi bi-check2-all"></i>{{ translations.resolution_summary }}
-                                </h6>
-                                <div class="row g-2">
-                                    <div class="col-12 col-sm-6">
-                                        <div class="small fw-semibold opacity-75 mb-1">{{ translations.accepted_quantity }}</div>
-                                        <div class="fw-bold fs-6" id="modalAcceptedQty">—</div>
-                                    </div>
-                                    <div class="col-12 col-sm-6">
-                                        <div class="small fw-semibold opacity-75 mb-1">{{ translations.compensation_method }}</div>
-                                        <div class="fw-semibold" id="modalCompensationMethod">—</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label text-muted small mb-2">
-                            <i class="bi bi-paperclip me-1"></i>{{ translations.attachments }}
-                        </label>
-                        <div id="modalAttachmentsList"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <div class="text-muted small me-auto" id="modalDates"></div>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.back }}</button>
-            </div>
-        </div>
-    </div>
-</div>
+{% embed "components/kit_drawer.twig" with {id: 'clDrawer', title: ''} %}{% endembed %}
+{% endif %}
 {% endblock %}
-{% block scripts %}
-<script>
-const complaintsData = {
-{% for complaint in complaints %}
-"{{ complaint.getId() }}": {
-    complaint_key: {{ complaint.getComplaintKey() ? ('`' ~ complaint.getComplaintKey() ~ '`') : 'null' }},
-    supplier_name: `{{ complaint.getSupplierName()|escape('js') }}`,
-    material_name: `{{ complaint.getMaterialName()|escape('js') }}`,
-    supplier_sku: `{{ (complaint.getSupplierSku() ?? '')|escape('js') }}`,
-    order_key: `{{ complaint.getOrderKey()|escape('js') }}`,
-    reason_name: `{{ complaint.getReasonName()|escape('js') }}`,
-    qty: {{ complaint.getQty() is not null ? complaint.getQty() : 'null' }},
-    unit_name: {{ complaint.getUnitName() ? ('`' ~ complaint.getUnitName()|escape('js') ~ '`') : 'null' }},
-    status: `{{ complaint.getStatus() }}`,
-    description: {{ complaint.getDescription() ? ('`' ~ complaint.getDescription()|escape('js') ~ '`') : 'null' }},
-    production_response: {{ complaint.getProductionResponse() ? ('`' ~ complaint.getProductionResponse()|escape('js') ~ '`') : 'null' }},
-    requested_action: {{ complaint.getRequestedAction() ? ('`' ~ complaint.getRequestedAction()|escape('js') ~ '`') : 'null' }},
-    accepted_qty: {{ complaint.getAcceptedQty() is not null ? complaint.getAcceptedQty() : 'null' }},
-    compensation_method: {{ complaint.getCompensationMethod() ? ('`' ~ complaint.getCompensationMethod()|escape('js') ~ '`') : 'null' }},
-    created_at: `{{ complaint.getCreatedAt()|slice(0,16)|replace({'T': ' '}) }}`,
-    updated_at: {{ complaint.getUpdatedAt() ? ('`' ~ complaint.getUpdatedAt()|slice(0,16)|replace({'T': ' '}) ~ '`') : 'null' }},
-    attachments: [
-        {% for file in complaint.getAttachments() %}
-        {
-            id: `{{ (file.uuid ?? file.id ?? '')|escape('js') }}`,
-            name: `{{ (file.original_name ?? file.name ?? '')|escape('js') }}`,
-            mime: `{{ (file.mime_type ?? file.mime ?? '')|escape('js') }}`,
-            size: {{ file.size_bytes ?? file.size ?? 0 }}
-        }{% if not loop.last %},{% endif %}
-        {% endfor %}
-    ]
-}{% if not loop.last %},{% endif %}
-{% endfor %}
-};
-const t = {
-    no_response_yet: `{{ translations.no_response_yet|escape('js') }}`,
-    no_description: `{{ translations.no_description|escape('js') }}`,
-    not_specified: `{{ translations.not_specified|escape('js') }}`,
-    status_new: `{{ translations.status_new|escape('js') }}`,
-    status_ready: `{{ translations.status_ready|escape('js') }}`,
-    status_in_review: `{{ translations.status_in_review|escape('js') }}`,
-    status_accepted: `{{ translations.status_accepted|escape('js') }}`,
-    status_rejected: `{{ translations.status_rejected|escape('js') }}`,
-    date_of_report: `{{ translations.date_of_report|escape('js') }}`,
-    last_update: `{{ translations.last_update|escape('js') }}`,
-    attachment: `{{ translations.attachment|escape('js') }}`,
-    requested_action_refund: `{{ translations.requested_action_refund|escape('js') }}`,
-    requested_action_replacement: `{{ translations.requested_action_replacement|escape('js') }}`,
-    requested_action_credit: `{{ translations.requested_action_credit|escape('js') }}`,
-    compensation_method_replacement: `{{ translations.compensation_method_replacement|escape('js') }}`,
-    compensation_method_credit_note: `{{ translations.compensation_method_credit_note|escape('js') }}`,
-    compensation_method_refund: `{{ translations.compensation_method_refund|escape('js') }}`
-};
-function getStatusText(status) {
-    const map = { NEW: t.status_new, IN_REVIEW: t.status_in_review, ACCEPTED: t.status_accepted, REJECTED: t.status_rejected };
-    const text = document.createElement('span');
-    text.className = 'kux-status'; text.dataset.status = status; text.textContent = map[status] ?? (status || '—');
-    return text;
-}
-function getMimeIcon(mime) {
-    if (!mime) return 'bi-paperclip';
-    if (mime.startsWith('image/')) return 'bi-file-image';
-    if (mime === 'application/pdf') return 'bi-file-earmark-pdf text-danger';
-    if (mime.includes('spreadsheet') || mime.includes('excel')) return 'bi-file-earmark-excel text-success';
-    if (mime.includes('word') || mime.includes('document')) return 'bi-file-earmark-word text-primary';
-    return 'bi-file-earmark';
-}
-function formatQty(qty, unit) {
-    if (qty === null || qty === undefined) return '—';
-    const wholeUnits = ['pcs', 'g', 'ml'];
-    return wholeUnits.includes((unit ?? '').toLowerCase().trim()) ? Math.round(qty) : qty;
-}
-function formatBytes(bytes) {
-    if (!bytes || bytes === 0) return '';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / 1048576).toFixed(1)} MB`;
-}
-function labelRequestedAction(code) {
-    const map = { REFUND: t.requested_action_refund, REPLACEMENT: t.requested_action_replacement, CREDIT: t.requested_action_credit };
-    return code ? (map[code.toUpperCase()] ?? code) : t.not_specified;
-}
-function labelCompensationMethod(code) {
-    if (!code) return t.not_specified;
-    const map = { REPLACEMENT: t.compensation_method_replacement, CREDIT_NOTE: t.compensation_method_credit_note, REFUND: t.compensation_method_refund };
-    return map[code.toUpperCase()] ?? code;
-}
-function applyFilters() {
-    const status = document.getElementById('claimStatus').value, supplier = document.getElementById('claimSupplier').value;
-    let total = 0;
-    for (const group of document.querySelectorAll('.kux-claim-group')) {
-        let visible = 0;
-        for (const card of group.querySelectorAll('.kux-claim')) {
-            card.hidden = !((status === 'all' || card.dataset.status === status) && (supplier === 'all' || card.dataset.supplier === supplier));
-            if (!card.hidden) visible++;
-        }
-        group.querySelector('[data-claim-count]').textContent = visible;
-        group.hidden = visible === 0;
-        total += visible;
-    }
-    document.getElementById('noResultsRow').hidden = total > 0;
-}
-for (const id of ['claimStatus', 'claimSupplier']) document.getElementById(id).addEventListener('change', applyFilters);
-applyFilters();
-function openComplaintDetails(id) {
-    const c = complaintsData[String(id)];
-    if (!c) return;
-    document.getElementById('modalComplaintKey').textContent = c.complaint_key ?? '';
-    document.getElementById('modalSupplierName').textContent = c.supplier_name ?? '—';
-    document.getElementById('modalMaterialName').textContent = c.material_name ?? '—';
-    document.getElementById('modalOrderKey').textContent     = c.order_key ?? '—';
-    document.getElementById('modalReasonName').textContent   = c.reason_name ?? '—';
-    document.getElementById('modalQty').textContent          = c.qty !== null
-        ? `${formatQty(c.qty, c.unit_name)}${c.unit_name ? ' ' + c.unit_name : ''}`
-        : '—';
-    document.getElementById('modalStatus').replaceChildren(getStatusText(c.status));
-    document.getElementById('modalSku').textContent = c.supplier_sku;
-    document.getElementById('modalSkuBlock').hidden = !c.supplier_sku;
-    document.getElementById('modalRequestedAction').textContent = labelRequestedAction(c.requested_action);
-    const descEl = document.getElementById('modalDescription');
-    if (c.description) { descEl.textContent = c.description; }
-    else { descEl.innerHTML = `<span class="text-muted fst-italic">${t.no_description}</span>`; }
-    const respEl = document.getElementById('modalProductionResponse');
-    if (c.production_response) { respEl.textContent = c.production_response; }
-    else { respEl.innerHTML = `<span class="text-muted fst-italic">${t.no_response_yet}</span>`; }
-    const resBlock = document.getElementById('modalResolutionBlock');
-    const resCard  = document.getElementById('modalResolutionCard');
-    if (c.status === 'ACCEPTED' || c.status === 'REJECTED') {
-        resBlock.style.display = '';
-        const ok = c.status === 'ACCEPTED';
-        // bg-light-success: #d2ffe8 / #00391c  →  kontrast 12.2:1 ✓
-        // bg-light-danger:  #ffdede / #450000  →  kontrast 13.3:1 ✓
-        resCard.className = `card border-0 rounded-3 ${ok ? 'bg-light-success' : 'bg-light-danger'}`;
-        const titleEl = document.getElementById('modalResolutionTitle');
-        if (titleEl) titleEl.className = 'mb-3 d-flex align-items-center gap-2 fw-bold';
-        const aqEl = document.getElementById('modalAcceptedQty');
-        if (c.accepted_qty !== null && c.accepted_qty !== undefined) {
-            aqEl.textContent = `${formatQty(c.accepted_qty, c.unit_name)}${c.unit_name ? ' ' + c.unit_name : ''}`;
-            aqEl.className = ok ? 'fw-bold fs-6' : 'fw-bold fs-6 text-decoration-line-through opacity-50';
-        } else {
-            aqEl.textContent = '—'; aqEl.className = 'fw-bold fs-6';
-        }
-        const cmEl = document.getElementById('modalCompensationMethod');
-        cmEl.textContent = labelCompensationMethod(c.compensation_method);
-        cmEl.className = 'fw-semibold';
-    } else {
-        resBlock.style.display = 'none';
-    }
-    let datesHtml = `${t.date_of_report}: <strong>${c.created_at ?? '—'}</strong>`;
-    if (c.updated_at && c.updated_at !== c.created_at) {
-        datesHtml += `\u00A0\u00A0|\u00A0\u00A0${t.last_update}: <strong>${c.updated_at}</strong>`;
-    }
-    document.getElementById('modalDates').innerHTML = datesHtml;
-    const attachEl = document.getElementById('modalAttachmentsList');
-    if (c.attachments && c.attachments.length > 0) {
-        let html = '<div class="list-group list-group-flush border rounded">';
-        c.attachments.forEach(function (file) {
-            const icon = getMimeIcon(file.mime);
-            const size = formatBytes(file.size);
-            html += `<div class="list-group-item px-3 py-2 d-flex align-items-center gap-2">
-                <i class="bi ${icon} fs-5 flex-shrink-0"></i>
-                <span class="flex-grow-1 text-truncate" title="${file.name}">${file.name}</span>
-                ${size ? `<small class="text-muted text-nowrap">${size}</small>` : ''}
-                <button class="btn btn-sm btn-outline-primary ms-2 flex-shrink-0" onclick="downloadAttachment('${file.id}')">
-                    <i class="bi bi-download me-1"></i>${t.attachment}
-                </button>
-            </div>`;
-        });
-        html += '</div>';
-        attachEl.innerHTML = html;
-    } else {
-        attachEl.innerHTML = '<span class="text-muted fst-italic small">—</span>';
-    }
-    new bootstrap.Modal(document.getElementById('complaintDetailsModal')).show();
-}
-function downloadAttachment(id) {
-    fetch(`{{ ROOT }}/ajax/complaints/attachment/${id}/presigned-url`)
-        .then(r => r.json())
-        .then(result => {
-            if (result.ok && result.url) {
-                const a = document.createElement('a');
-                a.href = result.url;
-                a.target = '_blank';
-                a.download = '';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-            } else {
-                showSnack(false, '{{ translations.file_load_error|escape('js') }}');
-            }
-        })
-        .catch(() => showSnack(false, '{{ translations.connection_error|escape('js') }}'));
-}
-</script>
-{% endblock %}
+{% block scripts %}<script src="{{ asset('js/complaints.js') }}" data-file-url="{{ ROOT }}/ajax/complaints/attachment/" data-file-failed="{{ translations.file_failed }}"></script>{% endblock %}

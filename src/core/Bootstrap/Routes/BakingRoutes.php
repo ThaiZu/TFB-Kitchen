@@ -6,11 +6,8 @@ return function (RouteCollector $r) {
 
     $controller = \App\Kitchen\app\Http\Controllers\Baking\BakingController::class;
 
-    // Écran de cuisson : plan de charge simplifié + fournées en cours.
-    $r->addRoute('GET', '/baking', [
-        'controller' => $controller,
-        'method'     => 'index',
-    ]);
+    // L'ancien écran de cuisson : son adresse ouvre la Journée, comme /production.
+    $r->addRoute('GET', '/baking', ['controller' => \App\Kitchen\app\Http\Controllers\Production\ProductionDayController::class, 'method' => 'legacy']);
 
     // Relecture du plan — sondée toutes les 30 secondes.
     $r->addRoute('GET', '/ajax/baking', [

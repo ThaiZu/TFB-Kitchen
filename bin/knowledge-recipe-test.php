@@ -1,5 +1,5 @@
 <?php
-// Product sheet, « Quantités et mise en œuvre » (option A of the recipe mockups): one card per preparation in work order, each
+// Product sheet, « Recette »: one line (title, piece count, printer), then one card per preparation in work order, each
 // sub-recipe with what the product needs of it, its own elements brought to that amount (the API's required_quantity, else the
 // ratio from its yield or from its elements), its times, steps, photos and competence from its own technical sheet
 // (GET /subrecipes/{id}/technical-sheet/raw), and the product's recipe last. « Imprimer la recette » shows the 80 mm ticket.
@@ -62,7 +62,9 @@ $check($near($cards[0]['quantity'],50)&&$near($rows($cards[0])['Crème 35 %'],10
 $check($rows($cards[3])['Pâte d’amande']===null&&$cards[3]['batch']===null,'Unknown batch: the décor’s element is not scaled');
 $check(array_column($cards[2]['rows'],'ref','name')['Praliné maison']===2&&array_column($cards[4]['rows'],'ref','name')['Ganache montée']===1&&array_column($cards[4]['rows'],'ref','name')['Décor']===4,'A sub-recipe row names its preparation number');
 $check(($cards[1]['used_by']??null)===3&&($cards[0]['used_by']??null)===5,'Each preparation knows where it goes');
-$check($cards[0]['steps'][0]==='Porter la crème à frémissement.'&&count($cards[0]['steps'])===4,'Steps follow step_number');
+// A step is a list of parts: text, and amounts that follow the recipe (RecipeWorkPlan::amounts).
+$stepText=fn($step)=>implode('',array_map(fn($part)=>isset($part['q'])?(string)round($part['q'],3):$part['t'],$step));
+$check(array_map($stepText,array_slice($cards[0]['steps'],0,3))===['Porter la crème à frémissement.','Verser sur le chocolat blanc en trois fois.','Filmer au contact et laisser 12 h au froid.']&&count($cards[0]['steps'])===4,'Steps follow step_number');
 $check(array_column($cards[0]['times'],2)===['5 min','12 h','4 min']&&$cards[3]['times']===[]&&$cards[3]['steps']===[],'Times formatted; a sheet that did not answer leaves no times or steps');
 $check($cards[0]['photos']===[rtrim(SHARED_FILES_URL,'/').'/recipes/ganache.jpg','https://img.example/ganache-1.jpg'],'Photos: r2:// resolved, empty slots skipped');
 $check($cards[0]['competences']===['Foisonnement des crèmes']&&$cards[1]['competences']===['Cuisson du sucre']&&$cards[4]['competences']===['Montage d’entremets'],'Competences from the sheet, its object, or the product');
@@ -90,7 +92,7 @@ $subCalls=array_values(array_filter($api->calls,fn($path)=>str_starts_with($path
 $check($subCalls===['/subrecipes/702/technical-sheet/raw?lang_code=fr','/subrecipes/703/technical-sheet/raw?lang_code=fr','/subrecipes/704/technical-sheet/raw?lang_code=fr','/subrecipes/705/technical-sheet/raw?lang_code=fr'],'One read per sub-recipe, nested ones included: '.implode(' ',$subCalls));
 $check($api->calls[1]==='/products/501/webshop-image','The product image is still read right after the sheet');
 $readCards=array_column($read->getWorkPlan()['cards'],'steps','name');
-$check($readCards['Praliné maison']===['Étape 703']&&$readCards['Décor']===[],'Steps come from each sheet; a sheet that fails leaves its card without steps');
+$check(array_map($stepText,$readCards['Praliné maison'])===['Étape 703']&&$readCards['Décor']===[],'Steps come from each sheet; a sheet that fails leaves its card without steps');
 $many=$recipe;$many['elements']=array_map(fn($i)=>['recipe_id'=>800+$i,'name'=>'Base '.$i,'type'=>'sub-recipe','recipe_quantity'=>1,'unit_name'=>'g','elements'=>[]],range(1,15));
 $api->calls=[];$api->sheet=['object'=>['id'=>501,'name'=>'X'],'recipe'=>$many];(new TechnicalSheetRepository($api))->getById(501,'fr');
 $check(count(array_filter($api->calls,fn($path)=>str_starts_with($path,'/subrecipes/')))===12,'At most 12 sub-recipe sheets per product');
@@ -102,7 +104,7 @@ foreach(['fr','pl','en','nl','it'] as $lang){
  $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8">'.$html);$xp=new DOMXPath($dom);
  $check($xp->query('//input[@id="ficheRecipePieces"]')->length===1,$lang.': the piece count is there');
  $check($xp->query('//article[@data-kux-work]')->length===5,$lang.': five cards');
- $check($xpText($xp,'//article[@data-kux-work="1"]//h4')==='Ganache montée'&&str_contains($xpText($xp,'//article[@data-kux-work="5"]//h4'),'Bûche praliné 16 cm'),$lang.': in work order, the product last');
+ $check($xpText($xp,'//article[@data-kux-work="1"]//h4')==='Ganache montée'&&$xpText($xp,'//article[@data-kux-work="5"]//h4')===['fr'=>'Montage','pl'=>'Montaż','en'=>'Assembly','nl'=>'Opbouw','it'=>'Montaggio'][$lang],$lang.': in work order, the assembly last');
  $check($xp->query('//article[@data-kux-work="1"]//ol/li')->length===4&&$xp->query('//article[@data-kux-work="4"]//ol')->length===0,$lang.': steps listed, none for the décor');
  $check($xp->query('//article[@data-kux-work="1"]//*[contains(@class,"kux-work-times")]/div')->length===3,$lang.': three time tiles for the ganache');
  $check($xp->query('//article[@data-kux-work="1"]//img[contains(@class,"fiche-zoomable")]')->length===2,$lang.': the ganache’s photos open in the viewer');
@@ -110,35 +112,53 @@ foreach(['fr','pl','en','nl','it'] as $lang){
  $check(abs((float)$xp->evaluate('string(//article[@data-kux-work="3"]//div[contains(@class,"kux-work-row")][span[contains(.,"Praliné maison")]]//@data-kux-ingredient)')-80*150/1040)<0.001,$lang.': the praliné row in the coating, for one piece');
  $check($xp->query('//article[@data-kux-work="4"]//div[contains(@class,"kux-work-row")][span[contains(.,"Pâte d’amande")]]//*[@data-kux-ingredient]')->length===0&&str_contains($xpText($xp,'//article[@data-kux-work="4"]//div[contains(@class,"kux-work-row")][span[contains(.,"Pâte d’amande")]]'),'30 g'),$lang.': unknown batch, the element stays as entered');
  $check($xp->query('//button[@data-kux-print-open][@aria-controls="kuxRecipeTicket"]')->length===1,$lang.': the print button opens the ticket');
- $check($xp->query('//div[@id="kuxRecipeTicket"][@hidden]//*[@role="dialog"][@aria-modal="true"]')->length===1,$lang.': the ticket is a modal, closed at first');
+ $check($xp->query('//dialog[@id="kuxRecipeTicket"][not(@open)][@aria-labelledby="kuxRecipeTicketTitle"]')->length===1&&$xp->query('//h2[@id="kuxRecipeTicketTitle"]')->length===1,$lang.': the ticket is a modal, closed at first');
  $check($xp->query('//*[@data-kux-ticket]//*[@data-kux-line="preparation"]')->length===5&&$xp->query('//*[@data-kux-ticket]//*[@data-kux-line="step"]')->length===14,$lang.': the ticket lists the five preparations and their 14 steps');
- $check($xp->query('//div[@id="kuxRecipeTicket"]//button[@disabled][@aria-describedby="kuxRecipeTicketStatus"]')->length===1,$lang.': dispatch waits for a verified till');
- // Each preparation is a drop-down: the first one open, the others closed; inside, « Recette » shown, « Mise en œuvre » hidden.
+ $check($xp->query('//dialog[@id="kuxRecipeTicket"]//button[@data-kux-print-send][@disabled][@aria-describedby="kuxRecipeTicketStatus"]')->length===1,$lang.': dispatch waits for a verified till');
+ $check($xp->query('//dialog[@id="kuxRecipeTicket"]//button')->length===2&&$xp->query('//dialog[@id="kuxRecipeTicket"]//button[@data-k-close][@aria-label]')->length===1&&$xp->query('//dialog[@id="kuxRecipeTicket"]//*[contains(@class,"kux-ticket-facts")]')->length===0,$lang.': the ticket, a cross and one button, nothing said twice');
+ // Each preparation is a drop-down: the first one open, the others closed; inside, « Ingrédients » shown, « Mise en œuvre » hidden.
+ // The décor has ingredients only: no tabs, its page alone.
  $check($xp->query('//article[@data-kux-work="1"]//button[@data-kux-work-toggle][@aria-expanded="true"][@aria-controls="kuxWorkBody1"]')->length===1&&$xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1,$lang.': the first preparation is open');
  $check($xp->query('//button[@data-kux-work-toggle][@aria-expanded="false"]')->length===4&&$xp->query('//div[contains(@class,"kux-work-body")][@hidden]')->length===4,$lang.': the other four are closed');
- $check($xp->query('//*[@role="tablist"][count(button[@role="tab"])=2]')->length===5&&$xp->query('//button[@role="tab"][@aria-selected="true"][starts-with(@id,"kuxWorkTabRecipe")]')->length===5,$lang.': two tabs per preparation, « Recette » chosen');
- $check($xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkSteps")][@hidden]')->length===5&&$xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkRecipe")][not(@hidden)]')->length===5,$lang.': one page per tab');
- $check($xp->query('//section[@id="kuxWorkSteps1"]//ol/li')->length===4&&$xp->query('//section[@id="kuxWorkSteps1"]//*[contains(@class,"kux-work-times")]')->length===1&&$xp->query('//section[@id="kuxWorkRecipe1"]//div[contains(@class,"kux-work-row")]')->length===2,$lang.': ingredients under « Recette », times and steps under « Mise en œuvre »');
+ $check($xp->query('//*[@role="tablist"][count(button[@role="tab"])=2]')->length===4&&$xp->query('//button[@role="tab"][@aria-selected="true"][starts-with(@id,"kuxWorkTabRecipe")]')->length===4&&$xp->query('//article[@data-kux-work="4"]//*[@role="tablist" or @role="tab" or @role="tabpanel"]')->length===0,$lang.': two tabs where there are two pages, the ingredients chosen');
+ $check($xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkSteps")][@hidden]')->length===4&&$xp->query('//section[@role="tabpanel"][starts-with(@id,"kuxWorkRecipe")][not(@hidden)]')->length===4&&$xp->query('//section[@id="kuxWorkRecipe4"][not(@hidden)][not(@role)]')->length===1&&$xp->query('//section[@id="kuxWorkSteps4"]')->length===0,$lang.': one page per tab');
+ // The quantities come first: no subtitle, no sentence, and the recipe's own yield only once the chosen count differs.
+ $check($xp->query('//section[@id="ficheGeneralPanel"]//h3')->length===0&&$xp->query('//section[@id="ficheGeneralPanel"]//h5')->length===0&&$xp->query('//section[@id="ficheGeneralPanel"]//p[not(@hidden)][not(ancestor::article)]')->length===0&&$xp->query('//p[@id="ficheRecipeYield"][@hidden]')->length===1,$lang.': one line, then the cards');
+ $check($xp->query('//label[@for="ficheRecipePieces"]')->length===1&&$xp->query('//button[@data-kux-print-open][@aria-label]')->length===1,$lang.': the count and the printer have a name');
+ $check($xp->query('//section[@id="kuxWorkSteps1"]//ol/li')->length===4&&$xp->query('//section[@id="kuxWorkSteps1"]//*[contains(@class,"kux-work-times")]')->length===1&&$xp->query('//section[@id="kuxWorkRecipe1"]//div[contains(@class,"kux-work-row")]')->length===2,$lang.': ingredients on their page, times and steps under « Mise en œuvre »');
  $check(!str_contains($html,'recipe_work_')&&!str_contains($html,'recipe_print_')&&!str_contains($html,'recipe_ticket_'),$lang.': every text translated');
  if($lang==='fr'){
-  $check($xpText($xp,'//article[@data-kux-work="2"]//header//small')==='Sous-recette de la préparation 3, lot de base 200 g','fr: the praliné says where it goes and its batch');
-  $check($xpText($xp,'//article[@data-kux-work="5"]//h4')==='Montage : Bûche praliné 16 cm','fr: the product card is the assembly');
-  $check([$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//article[@data-kux-work="4"]//small[contains(@class,"kux-work-sum")]')]===['2 ingrédients, 4 étapes','1 ingrédient, pas d’étape'],'fr: the closed band sums up the preparation');
-  $check([$xpText($xp,'//button[@id="kuxWorkTabRecipe1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps1"]'),$xpText($xp,'//button[@id="kuxWorkTabSteps4"]')]===['Recette 2 ingrédients','Mise en œuvre 4 étapes, 3 temps','Mise en œuvre pas d’étape'],'fr: each tab says what it holds');
-  $check(str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Allergènes : nuts, milk')&&str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Document interne, non fiscal'),'fr: allergens and « non fiscal » on the ticket');
+  $check($xpText($xp,'//article[@data-kux-work="2"]//header//h4/following-sibling::span')==='Sous-recette de la préparation 3'&&$xpText($xp,'//section[@id="kuxWorkSteps2"]//*[contains(@class,"kux-work-batch")]')==='Lot de base 200 g','fr: the praliné says where it goes, its batch stays with its steps');
+  $check([$xpText($xp,'//article[@data-kux-work="5"]//*[contains(@class,"kux-work-amount")]'),$xpText($xp,'//article[@data-kux-work="1"]//header//h4/following-sibling::span')]===['1 pièce','Sous-recette'],'fr: the assembly gives the pieces, a preparation says what it is');
+  $check(array_map(fn($id)=>str_replace("\u{00A0}",' ',$xpText($xp,'//button[@id="'.$id.'"]')),['kuxWorkTabRecipe1','kuxWorkTabSteps1','kuxWorkTabRecipe5'])===['Ingrédients · 2','Mise en œuvre · 4','Ingrédients · 4'],'fr: each tab says what it holds');
+  $check($xpText($xp,'//p[@id="ficheRecipeYield"]')==='Rendement : 1 pièce','fr: the recipe’s own yield is ready');
+  // With the Vente module, the allergens speak the tablet's language; without it, the API's words stay.
+  $allergens=\App\Kitchen\core\Support\VenteGate::open()?'Fruits à coque, Lait':'nuts, milk';
+  $check(str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Allergènes : '.$allergens)&&str_contains($xpText($xp,'//*[@data-kux-ticket]'),'Document interne, non fiscal'),'fr: allergens and « non fiscal » on the ticket');
   $check($xp->query('//*[@id="kuxRecipeTicketStatus"][@role="status"][@data-accepted]')->length===1,'fr: accessible dispatch status');
   file_put_contents($dir.'/kitchen-recipe.html',$html);
  }
  if($lang==='pl'){
-  $check([$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//article[@data-kux-work="3"]//small[contains(@class,"kux-work-sum")]'),$xpText($xp,'//button[@id="kuxWorkTabSteps2"]')]===['2 składniki, 4 kroki','5 składników, 3 kroki','Wykonanie 3 kroki, 3 czasy'],'pl: plural forms for 2 to 4 and for 5');
+  $check(str_replace("\u{00A0}",' ',$xpText($xp,'//button[@id="kuxWorkTabSteps2"]'))==='Wykonanie · 3'&&$xpText($xp,'//article[@data-kux-work="2"]//header//h4/following-sibling::span')==='Podreceptura przygotowania 3','pl: same tabs, same words');
  }
 }
-// Only one card (no sub-recipe): no intro, the card is named after the product.
+// Only one card (no sub-recipe): it is named after the product. Ingredients only: no tabs, nothing said about missing steps.
 GlobalRegistry::set('lang_code','fr');ob_start();$controller->view('knowledge/product/detail',['product'=>new ProductDetailModel(['object'=>['id'=>7,'name'=>'Croissant'],'recipe'=>['id'=>7,'yield_quantity'=>12,'elements'=>[$ing(1,'Farine',1000)]]])]);$html=ob_get_clean();
 $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8">'.$html);$xp=new DOMXPath($dom);
-$check($xp->query('//article[@data-kux-work]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//h4')==='Croissant'&&$xp->query('//*[contains(@class,"kux-work-intro")]')->length===0,'A single recipe: one card named after the product, no intro');
-$check(str_contains($xpText($xp,'//article[@data-kux-work="1"]//*[contains(@class,"kux-work-empty")]'),'Aucune étape'),'No steps recorded: the card says so');
-$check($xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//small[contains(@class,"kux-work-sum")]')==='1 ingrédient, pas d’étape','A single recipe: its card is open, « 1 ingrédient » in the singular');
+$check($xp->query('//article[@data-kux-work]')->length===1&&$xpText($xp,'//article[@data-kux-work="1"]//h4')==='Croissant','A single recipe: one card named after the product');
+$check($xp->query('//div[@id="kuxWorkBody1"][not(@hidden)]')->length===1&&$xp->query('//*[@role="tablist"]')->length===0&&$xp->query('//section[@id="kuxWorkRecipe1"][not(@hidden)]//*[contains(@class,"kux-work-row")]')->length===1&&$xp->query('//*[contains(@class,"kux-work-empty")]')->length===0,'A single recipe: open on its ingredients, no tabs');
+$check($xpText($xp,'//article[@data-kux-work="1"]//*[contains(@class,"kux-work-amount")]')==='12 pièces','A single recipe: its pieces on the band');
+// The other shapes: steps without ingredients, nothing but a yield, and a recipe without a yield. Shelf life in words.
+$sheet=function(array $data)use($controller){ob_start();$controller->view('knowledge/product/detail',['product'=>new ProductDetailModel($data)]);$dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="utf-8">'.ob_get_clean());return new DOMXPath($dom);};
+$xp=$sheet(['object'=>['id'=>8,'name'=>'Glaçage'],'preparation'=>['types'=>[],'steps'=>$steps('Fondre.','Verser.')]]);
+$check($xp->query('//*[@role="tablist"]')->length===0&&$xp->query('//section[@id="kuxWorkSteps1"][not(@hidden)]//li')->length===2&&$xp->query('//section[@id="kuxWorkRecipe1"]')->length===0,'Steps without ingredients: the steps show at once');
+$check($xp->query('//input[@id="ficheRecipePieces"]')->length===0&&$xp->query('//p[@id="ficheRecipeYield"]')->length===0&&$xp->query('//button[@data-kux-print-open]')->length===1&&$xpText($xp,'//article//*[contains(@class,"kux-work-amount")]')==='','No yield: no count to choose, the printer stays');
+$xp=$sheet(['object'=>['id'=>8,'name'=>'Vide'],'recipe'=>['id'=>8,'yield_quantity'=>4,'elements'=>[]]]);
+$check($xpText($xp,'//section[@id="kuxWorkRecipe1"]')==='Aucun ingrédient enregistré.','Nothing recorded: the card says so');
+foreach(['SSL'=>'24 h · Courte','MSL'=>'24 h · Moyenne','LSL'=>'24 h · Longue','XYZ'=>'24 h',''=>'24 h'] as $code=>$expected){
+ $xp=$sheet(['object'=>['id'=>8,'name'=>'Tarte','shelf_life_minutes'=>1440,'shelf_life_category'=>$code]]);
+ $check($xpText($xp,'//*[@data-fiche-fact="shelf-life"]/dd')===$expected,'Shelf life in words for « '.$code.' »: '.$expected);
+}
 // Verify actual Kitchen proxy decisions, including an API rejection of a locally valid shift.
 $printApi = new class extends ApiClient {
     public array $reply;

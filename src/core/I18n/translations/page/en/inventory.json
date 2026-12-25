@@ -1,11 +1,4 @@
 {
-  "nav_inventory": "Product stock",
-  "inventory_subtitle": "Count products and confirm physical stock.",
-  "receive_plan": "Receive production into stock",
-  "receive_plan_hint": "Quantities contain the remaining saved plan: planned minus already received. Adjust them to actual production; zero skips a line.",
-  "select_receipt": "Receive",
-  "to_receive": "To receive",
-  "receive_selected": "Receive selected products",
   "reload": "Reload data",
   "result": "Result",
   "selected_count": "Selected products",

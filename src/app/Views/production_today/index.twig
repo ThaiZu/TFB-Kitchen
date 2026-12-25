@@ -5,7 +5,6 @@
 {% block head %}
 <style>
     .pt-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
-    .pt-head h1 { margin:0; font-size:1.45rem; font-weight:800; }
     .pt-head p { margin:4px 0 0; color:var(--c-muted,#766f68); font-size:.9rem; }
     .pt-reload { min-height:44px; display:inline-flex; align-items:center; padding:8px 14px; border:1px solid var(--c-primary,#8d1d2c); border-radius:10px; color:var(--c-primary,#8d1d2c); font-weight:700; text-decoration:none; white-space:nowrap; }
     .pt-card { margin-bottom:12px; overflow:hidden; background:#fff; border:1px solid var(--c-line,rgba(36,26,22,.1)); border-radius:16px; }
@@ -44,7 +43,7 @@
     .pt-confirm-feedback { display:none; margin:0 0 12px; padding:12px 14px; border-radius:10px; background:#edf7ee; color:#236c35; font-weight:700; }
     .pt-confirm-feedback.is-visible { display:block; }
     .pt-confirm-feedback.is-error { background:#fff1f1; color:#9a2626; }
-    @media (max-width:500px) { .pt-head h1 { font-size:1.25rem; } .pt-table th,.pt-table td { padding-inline:10px; } .pt-table { min-width:580px; } .pt-table .pt-product-heading,.pt-table .pt-product { width:30%; } .pt-table .pt-cycle-heading { min-width:92px; } }
+    @media (max-width:500px) {  .pt-table th,.pt-table td { padding-inline:10px; } .pt-table { min-width:580px; } .pt-table .pt-product-heading,.pt-table .pt-product { width:30%; } .pt-table .pt-cycle-heading { min-width:92px; } }
 </style>
 {% endblock %}
 

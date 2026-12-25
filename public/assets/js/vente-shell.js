@@ -38,10 +38,12 @@
     }
 
     // Une commande ou un formulaire commencé ailleurs que dans Vente n'est pas gardé : on demande avant.
+    // La journée garde déjà sa saisie : rien à demander. Aux Étiquettes, seule compte la liste à imprimer.
+    const labels = document.getElementById('product-labels'), kept = document.getElementById('production-day') || labels;
     let dirty = false;
     const touched = e => {
         const el = e.target;
-        if (!e.isTrusted || document.getElementById('vente') || el.closest('.app-topbar,.app-nav-sheet,.app-tabbar-bar,.modal#tabletWorkerModal,#productionSectorModal')) return;
+        if (!e.isTrusted || document.getElementById('vente') || kept || el.closest('.app-topbar,.app-nav-sheet,.app-tabbar-bar,.modal#tabletWorkerModal,#productionSectorModal')) return;
         if (e.type === 'input' ? !el.closest('form[method="GET" i],form[method="get" i]') : /\/orders\/(new|\d+)/.test(location.pathname) && el.closest('button')) dirty = true;
     };
     document.addEventListener('input', touched, true);
@@ -51,7 +53,7 @@
         if (!b || b.getAttribute('aria-pressed') === 'true') return;
         const leave = new Event('beforeunload', {cancelable: true});
         if (!window.dispatchEvent(leave) || leave.defaultPrevented) return window.showSnack?.(false, codes.lang_busy);
-        if (dirty && !confirm(codes.lang_lose)) return;
+        if ((dirty || labels?.querySelector('[data-lines] > *')) && !confirm(codes.lang_lose)) return;
         b.disabled = true;
         if (await send('/ajax/language', {lang: b.dataset.venteLang})) { location.reload(); setTimeout(() => { b.disabled = false; }, 4000); return; }
         b.disabled = false;
@@ -68,9 +70,4 @@
     offline();
     navigator.serviceWorker?.ready.then(offline);
     navigator.serviceWorker?.addEventListener('controllerchange', offline);
-
-    // Le serveur répond avec un code (« invalid_pin ») : on affiche une phrase.
-    for (const box of document.querySelectorAll('#tabletWorkerError,#dashboardShiftEntryModal [role="alert"],#dashboardShiftEntryModal .alert')) {
-        new MutationObserver(() => { const said = box.textContent.trim(), t = codes[said] || (/^(Failed to fetch|Load failed|NetworkError|Unexpected token|Unexpected end|JSON\.parse|The string did not match)/.test(said) && codes.network); if (t) box.textContent = t; }).observe(box, {childList: true, characterData: true, subtree: true});
-    }
 })();

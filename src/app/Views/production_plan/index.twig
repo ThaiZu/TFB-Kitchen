@@ -1,51 +1,53 @@
 {% extends 'layouts/base.twig' %}
+{% import 'components/kit.twig' as kit %}
 {% block title %}{{ translations.plan_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/production-day.css?v=64">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/production-day.css') }}">{% endblock %}
+{# « – » pour zéro ; une case vide quand la répartition du produit n'est pas connue. #}
+{% macro amount(value, cycle = '') %}<td{% if cycle %} data-plan-cycle="{{ cycle }}"{% endif %}{% if value is not null and value == 0 %} class="is-zero"{% endif %}>{{ value is null ? "" : (value == 0 ? "–" : value|nombre) }}</td>{% endmacro %}
 {% block content %}
+{% set cycles = available ? model.cycles|default([]) : [] %}
+{% set products = available ? model.products|default([]) : [] %}
+{% set lives = {'SSL': translations.kux_short, 'MSL': translations.kux_medium, 'LSL': translations.kux_long} %}
+{% set day %}{% if available %}<time class="pp-date" datetime="{{ model.date }}"><span class="k-long">{{ model.date|date_title }}</span><span class="k-short">{{ model.date|date_short }}</span></time>{% endif %}{% endset %}
 <div id="production-day">
-<header class="pp-heading"><h1>{{ translations.plan_title }}</h1>{% if available %}<time class="pd-business-date" datetime="{{ model.date }}" data-kux-date>{{ model.date }}</time>{% endif %}</header>
-<nav class="pd-module-nav" aria-label="{{ translations.plan_title }}"><a href="{{ ROOT }}/production-day">{{ translations.nav_production_day }}</a><a href="{{ ROOT }}/production-plan" aria-current="page">{{ translations.plan_title }}</a></nav>
-<nav class="pp-days" aria-label="{{ translations.plan_days }}">{% for value in 0..2 %}<a href="{{ ROOT }}/production-plan?offset={{ value }}" data-plan-offset="{{ value }}" {% if offset == value %}aria-current="date"{% endif %}>{{ [translations.plan_today,translations.plan_tomorrow,translations.plan_after_tomorrow][value] }}</a>{% endfor %}</nav>
-{% if not available %}<p class="pd-warning" role="alert">{{ translations.plan_unavailable }}</p><a class="pp-retry" data-plan-retry href="{{ ROOT }}/production-plan?offset={{ offset }}">{{ translations.plan_retry }}</a>
+{{ kit.head(translations.plan_title, {actions: day}) }}
+<nav class="k-seg pp-days" aria-label="{{ translations.plan_days }}">{% for label in [translations.plan_today, translations.plan_tomorrow, translations.plan_after_tomorrow] %}<a href="{{ ROOT }}/production-plan?offset={{ loop.index0 }}" data-plan-offset="{{ loop.index0 }}"{% if offset == loop.index0 %} aria-current="date"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if not available %}
+{{ kit.message('error', translations.plan_unavailable, {action: kit.btn(translations.plan_retry, {href: ROOT ~ '/production-plan?offset=' ~ offset, attrs: {'data-plan-retry': true}})}) }}
+{% elseif not products %}
+<p class="k-empty">{{ translations.plan_empty }}</p>
 {% else %}
-{% if not model.cycle_distribution_available|default(false) %}<p class="pp-cycle-note" role="status">{{ translations.plan_cycles_unavailable }}</p>{% endif %}
-{% set cycles = model.cycles|default([]) %}
-{% set sectors = model.products|reduce((items, product) => items|merge([product.sector_name|default(translations.plan_product, true)]), [])|reduce((items, sector) => sector in items ? items : items|merge([sector]), []) %}
-<div class="kux-plan-totals">
-    <div class="kux-panel"><strong>{{ model.products|reduce((total, product) => total + product.quantity, 0) }} {{ translations.plan_pieces }}</strong><span>{{ translations.plan_quantity }} · {{ model.products|length }} {{ translations.plan_product }}</span></div>
+{% if not model.cycle_distribution_available|default(false) %}{{ kit.message('warn', translations.plan_cycles_unavailable, {attrs: {'data-plan-cycles-missing': true}}) }}{% endif %}
+{% set sectors = products|reduce((items, product) => items|merge([product.sector_name|default(translations.plan_other, true)]), [])|reduce((items, sector) => sector in items ? items : items|merge([sector]), []) %}
+{# Un seul tableau : le jour en haut (il reste collé), un bandeau par atelier, puis ses produits. #}
+<table class="pp-table{% if cycles|length > 3 %} is-wide{% endif %}">
+<thead><tr>
+    <th scope="col">{{ translations.plan_day_total }}</th>
+    <th scope="col">{{ translations.plan_total }}<small>{{ translations.plan_pieces }}</small><b>{{ products|reduce((total, product) => total + product.quantity, 0)|nombre }}</b></th>
     {% for cycle in cycles %}
-        {% set known = model.products|filter(product => product.cycle_quantities is defined and product.cycle_quantities is not null and attribute(product.cycle_quantities, cycle.key) is defined) %}
-        <div class="kux-panel pp-cycle-heading"><strong>{{ known ? known|reduce((total, product) => total + attribute(product.cycle_quantities, cycle.key), 0) : '—' }} {{ known ? translations.plan_pieces : '' }}</strong><span>{{ cycle.name|default(translations.plan_cycle|replace({'{number}':loop.index}), true) }}{% if cycle.start|default('') %} · {{ cycle.start }}–{{ cycle.end }}{% endif %}</span></div>
+    {% set start = cycle.start|default('') %}{% set end = cycle.end|default('') %}
+    {% set round = start|slice(-3) == ':00' and end|slice(-3) == ':00' %}
+    {% set total = products|reduce((sum, product) => sum + (product.cycle_quantities[cycle.key] ?? 0), 0) %}
+    <th scope="col" data-plan-cycle-head="{{ cycle.key }}">{{ cycle.name|default(translations.plan_cycle|replace({'{number}': loop.index}), true) }}
+        {%- if start and end %}<small>{% for key in ['plan_hours', 'plan_hours_short'] %}<span class="{{ loop.first ? 'k-long' : 'k-short' }}">{{ round ? translations[key]|replace({'{start}': start|slice(0, 2) + 0, '{end}': end|slice(0, 2) + 0}) : start ~ '–' ~ end }}</span>{% endfor %}</small>{% endif -%}
+        <b{% if not total %} class="is-zero"{% endif %}>{{ total ? total|nombre : '–' }}</b></th>
     {% endfor %}
-</div>
-{% if sectors|length > 1 %}
-<nav class="kux-section-nav" aria-label="{{ translations.kux_sections }}">
-    {% for sector in sectors %}<a href="#kux-section-plan-{{ loop.index }}">{{ sector }}</a>{% endfor %}
-</nav>
-{% endif %}
+</tr></thead>
 {% for sector in sectors %}
-<section id="kux-section-plan-{{ loop.index }}" tabindex="-1">
-    <h2 class="kux-subheading">{{ sector }}</h2>
-    <ul class="kux-plan-products">
-    {% for product in model.products|filter(p => p.sector_name|default(translations.plan_product, true) == sector) %}
-        <li data-plan-product="{{ product.id_product }}" class="kux-plan-row">
-            <div><strong>{{ product.name }}</strong><small>{{ product.category_name }}{% set types={'SSL':translations.kux_short,'MSL':translations.kux_medium,'LSL':translations.kux_long} %}{% if types[product.shelf_life_category]|default('') %} · {{ types[product.shelf_life_category] }}{% endif %}</small></div>
-            <strong class="pp-plan-quantity">{{ product.quantity }} {{ translations.plan_pieces }}</strong>
-            <div class="kux-plan-cycles">
-            {% for cycle in cycles %}
-            <div class="pp-cycle-quantity" data-plan-cycle="{{ cycle.key }}">
-                <span>{{ cycle.name|default(translations.plan_cycle|replace({'{number}':loop.index}), true) }}</span>
-                {% if product.cycle_quantities is defined and product.cycle_quantities is not null and attribute(product.cycle_quantities,cycle.key) is defined %}
-                    <strong>{{ attribute(product.cycle_quantities,cycle.key) }} {{ translations.plan_pieces }}</strong>
-                {% else %}<span title="{{ translations.plan_cycles_unavailable }}">—</span>{% endif %}
-            </div>
-            {% endfor %}
-            </div>
-        </li>
+{% set rows = products|filter(product => product.sector_name|default(translations.plan_other, true) == sector) %}
+<tbody data-plan-sector>
+    <tr class="pp-band"><th scope="rowgroup">{{ sector }}</th>{{ _self.amount(rows|reduce((total, product) => total + product.quantity, 0)) }}{% for cycle in cycles %}{{ _self.amount(rows|reduce((total, product) => total + (product.cycle_quantities[cycle.key] ?? 0), 0)) }}{% endfor %}</tr>
+    {% for product in rows %}
+    <tr data-plan-product="{{ product.id_product }}">
+        <th scope="row">{{ product.name }}<small>{% if product.category_name|default('') %}<span class="pp-category">{{ product.category_name }}{{ lives[product.shelf_life_category]|default('') ? ' · ' }}</span>{% endif %}{{ lives[product.shelf_life_category]|default('') }}</small>
+            {%- if cycles and product.cycle_quantities|default(null) is null %}<small class="pp-unsplit">{{ translations.plan_unsplit }}</small>{% endif %}</th>
+        {{ _self.amount(product.quantity) }}
+        {% for cycle in cycles %}{{ _self.amount(product.cycle_quantities[cycle.key] ?? null, cycle.key) }}{% endfor %}
+    </tr>
     {% endfor %}
-    </ul>
-</section>
-{% else %}<p class="pd-muted">{{ translations.plan_empty }}</p>{% endfor %}
+</tbody>
+{% endfor %}
+</table>
 {% endif %}
-</div><script src="{{ ROOT }}/assets/js/production-plan.js?v=1" defer></script>
+</div><script src="{{ asset('js/production-plan.js') }}" defer></script>
 {% endblock %}

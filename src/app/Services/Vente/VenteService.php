@@ -12,7 +12,6 @@ use App\Kitchen\core\Support\ShiftSession;
 
 class VenteService
 {
-    public const STATUSES = ['new', 'in_production', 'completed', 'picked_up', 'unpicked'];
     public const PICKED_UP = 3;
     public const PORTIONS = ['ONE_EIGHTH' => '1/8', 'ONE_SIXTH' => '1/6', 'ONE_QUARTER' => '1/4', 'ONE_THIRD' => '1/3', 'ONE_HALF' => '1/2', 'TWO_THIRDS' => '2/3', 'THREE_QUARTERS' => '3/4'];
     /**
@@ -75,11 +74,10 @@ class VenteService
             $lines[] = ['name' => (string)$line->getName(), 'q' => (float)$line->getQuantity(), 'note' => (string)$line->getNote(),
                 'part' => $line->getPortionType() === null ? '' : (self::PORTIONS[$line->getPortionType()] ?? $line->getPortionType())];
         }
-        $status = (string)$order->getOrderStatus();
         return [
             'id' => (int)$order->getId(), 'date' => $m[1], 'time' => $m[2] ?? '',
             'client' => (string)$order->getClientName(), 'phone' => (string)$order->getClientPhone(),
-            'comment' => (string)$order->getComment(), 'status' => in_array($status, self::STATUSES, true) ? $status : 'unknown',
+            'comment' => (string)$order->getComment(), 'status' => $order->getState(),
             'total' => $order->getTotalValue(),
             // Une vente liée se voit ; son absence ne prouve pas que rien n'est payé.
             'sale' => $order->getIdTransaction() !== null,
@@ -108,7 +106,7 @@ class VenteService
         if ($shift === null) return ['success' => false, 'code' => 403, 'reason' => 'shift'];
         $before = $this->orders->getById($id);
         if ($before === null || $before->getIdShop() !== $shop) return ['success' => false, 'code' => 404, 'reason' => 'order'];
-        if (in_array($before->getOrderStatus(), ['picked_up', 'unpicked'], true)) return ['success' => false, 'code' => 409, 'reason' => 'done', 'order' => self::orderRow($before)];
+        if ($before->isClosed()) return ['success' => false, 'code' => 409, 'reason' => 'done', 'order' => self::orderRow($before)];
         if (!self::canHandOver($before)) return ['success' => false, 'code' => 409, 'reason' => 'not_ready'];
 
         $answer = $this->orders->update($id, ['id_order_status' => self::PICKED_UP, 'id_issuing_employee' => (int)$shift['id']]);
@@ -209,7 +207,8 @@ class VenteService
         $shelf = (string)($row['category']['base_name'] ?? $row['base_category_name'] ?? $row['category_name'] ?? '');
         return [
             'id' => (int)$row['id'], 'name' => (string)($row['name'] ?? ''), 'base' => (string)($row['base_name'] ?? ''),
-            'cat' => (string)($row['category_name'] ?? ''), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
+            // En Vente, un « bundle » se dit assortiment, aussi quand c'est le nom du rayon.
+            'cat' => (string)preg_replace('/\bbundles?\b/iu', 'Assortiment', (string)($row['category_name'] ?? '')), 'shelf' => $shelf, 'price' => $price > 0 ? round($price, 2) : null,
             'image' => is_string($image) && $image !== '' ? $image : null, 'draw' => VenteSell::drawing($shelf),
             // null = pas rempli. Ne jamais le changer en liste vide.
             'al' => $codes ?: null,
@@ -294,7 +293,7 @@ class VenteService
         return ['items' => $items ?? [], 'sure' => $items !== null];
     }
 
-    /** @return array|null les bundles et promotions du jour pour un produit */
+    /** @return array|null les assortiments et promotions du jour pour un produit */
     public function offers(int $id, \DateTimeImmutable $now): ?array
     {
         $catalog = array_column($this->catalog() ?? [], null, 'id');
@@ -312,26 +311,31 @@ class VenteService
         return $out;
     }
 
-    /** @return array{promos:object,bundles:object,sure:bool}|null pour la liste : numéro du produit => nom de l'offre */
+    /** @return array{offers:object,sure:bool}|null pour la liste : numéro du produit => ses promotions, leur nom et leur gain */
     public function offerIds(\DateTimeImmutable $now): ?array
     {
         $catalog = $this->catalog();
         if ($catalog === null) return null;
         $shop = $this->shop();
-        $out = ['promos' => [], 'bundles' => []];
+        $out = $sets = [];
         $web = ($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) : null;
-        foreach ($web ?? [] as $s) {
-            $kind = $s['bundle'] ? 'bundles' : 'promos';
-            foreach ($s['products'] as $id) $out[$kind][$id] ??= $s['name'];
+        foreach ($web ?? [] as $n => $s) {
+            foreach ($s['products'] as $id) {
+                $row = VenteOffers::brief(VenteOffers::deal($s, $id));
+                if ($s['bundle']) $sets[$id][] = $row; else $out[$id][$s['id'] ?: "x$n"] = $row;
+            }
         }
         $till = $this->discounts($shop);
         $sure = $web !== null && $till['sure'];
         foreach ($till['items'] ? $catalog : [] as $p) {
             $found = VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now);
             $sure = $sure && $found['sure'];
-            if ($found['rows']) $out['promos'][$p['id']] ??= $found['rows'][0]['name'];
+            // Déjà donnée par le webshop : elle n'est pas dite deux fois.
+            foreach ($found['rows'] as $n => $row) $out[$p['id']][$row['id'] ?: "t$n"] ??= VenteOffers::brief($row);
         }
-        return array_map(static fn($names) => (object)$names, $out) + ['sure' => $sure];
+        // Les assortiments après les promotions, comme sur la fiche.
+        foreach ($sets as $id => $rows) $out[$id] = [...array_values($out[$id] ?? []), ...$rows];
+        return ['offers' => (object)array_map('array_values', $out), 'sure' => $sure];
     }
 
     /**
@@ -608,6 +612,8 @@ class VenteService
         if ($clients === null) return ['success' => false, 'code' => 502, 'reason' => 'clients'];
         if (!isset($clients[$input['client']])) return ['success' => false, 'code' => 422, 'reason' => 'client'];
         $known = $this->sameOrders($order['data']);
+        // Un nouvel essai après une réponse perdue : sans la liste, impossible de savoir si la commande est déjà là.
+        if ($known === null && ($input['retry'] ?? false) === true) return ['success' => false, 'code' => 502, 'reason' => 'order_unknown'];
         if ($known && ($input['again'] ?? false) !== true) return ['success' => false, 'code' => 409, 'reason' => 'twice'];
         $answer = $this->orderService->insert($order['data']);
         if ($answer['success'] ?? false) return ['success' => true, 'code' => 200, 'id' => (int)($answer['inserted_id'] ?? 0)];

@@ -1,4 +1,4 @@
-#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font-size:1.3rem;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#checklist-wizard.cw-active .tk-list{width:100%;max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}.cw-active .tk-head{flex-wrap:wrap}}
+#checklist-wizard [hidden]{display:none!important}.cw-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cw-toolbar h2{font:var(--title);letter-spacing:0;font-variant-ligatures:none;margin:0;overflow-wrap:anywhere}#checklist-wizard button{min-height:48px;border-radius:8px;touch-action:manipulation}#cw-progress{background:var(--c-surface,#fff);border:1px solid var(--c-line,#dfd4c9);padding:14px;border-radius:12px;margin-bottom:16px}#cw-progress p{margin:0 0 8px}#cw-progress-bar{width:100%;height:12px;accent-color:var(--c-primary,#8d1d2c)}#cw-navigation{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:90px;background:var(--c-surface,#fff);padding:12px;border:1px solid var(--c-line,#dfd4c9);border-radius:12px;margin-top:16px;z-index:5}#checklist-wizard.cw-active .tk-list{width:100%;max-width:900px;margin:auto}#cw-summary{padding:16px;background:var(--c-surface,#fff);border-radius:12px}.cw-summary-task{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--c-line,#dfd4c9);background:#fff;margin-top:8px;overflow-wrap:anywhere}.cw-active .tk-item{scroll-margin-block:110px 190px}@media(max-width:600px){.cw-toolbar{align-items:stretch;flex-direction:column}#cw-navigation{bottom:78px}.cw-active .tk-head{flex-wrap:wrap}}
 
 .cw-active .tk-title{overflow-wrap:anywhere}
 
@@ -18,11 +18,9 @@
 .cw-summary-status[data-status="failed"]{color:#8d1d2c}
 .cw-summary-status[data-status="skipped"]{color:#8a5a12}
 
-/* The current task and the step that waits for an answer show where the focus is. */
-.cw-active .tk-item:focus{outline:2px solid var(--c-secondary,#f2c9a0);outline-offset:2px}
-/* !important: Bootstrap's reboot drops the outline of [tabindex="-1"] after a tap,
-   and the step that waits for an answer must stay visible after a tap too. */
-#checklist-wizard .cw-step:focus{outline:2px solid var(--c-secondary,#f2c9a0)!important;outline-offset:4px;border-radius:10px}
+/* The page itself puts the focus on the current task: it is a card, not a button, and shows no frame. The step that waits for an answer does. */
+.cw-active .tk-item:focus-visible{outline:0}
+#checklist-wizard .cw-step:focus-visible{outline:2px solid var(--c-primary);outline-offset:4px;border-radius:10px}
 
 /* Task evidence is available immediately inside the wizard card. */
 .cw-task-form { margin-top:0; }
@@ -66,10 +64,9 @@
 #modalPhotoPreviewImg{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--c-line,#dfd4c9);background:#f4efe8}
 .cw-photo-actions{display:flex;flex-direction:column;gap:10px;min-width:0}
 #checklist-wizard .cw-photo-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:8px 12px;border:2px solid #1f4f6b;border-radius:12px;background:#1f4f6b;color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;line-height:1.25;text-align:center;-webkit-tap-highlight-color:transparent}
-/* app.css pins .bi to 1rem × 1rem: let the bigger icons keep their own box. */
-#checklist-wizard .cw-photo-btn i{width:auto;height:auto;font-size:1.15rem;line-height:1}
+#checklist-wizard .cw-photo-btn .bi{font-size:1.15rem}
 #checklist-wizard .cw-photo-btn:active{transform:scale(.99)}
-#checklist-wizard .cw-photo-btn:focus-visible{outline:3px solid var(--c-secondary,#f2c9a0);outline-offset:2px}
+#checklist-wizard .cw-photo-btn:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px}
 #checklist-wizard .cw-photo-btn.is-secondary,
 .cw-photo[data-state="taken"] #modalOpenCameraBtn,
 .cw-photo.is-optional #modalOpenCameraBtn{background:#fff;color:#1f4f6b}
@@ -107,6 +104,14 @@
 #checklist-wizard #cw-navigation{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px;margin-top:16px}
 #checklist-wizard #cw-navigation>button{flex:1 1 0;min-width:0;min-height:52px;margin:0;padding:8px 10px;white-space:normal;line-height:1.25}
 #checklist-wizard #cw-navigation>button{overflow-wrap:break-word}
+/* The task starts level with the list of tasks, and ends right above the bar. */
+#checklist-wizard.cw-active .tk-list{margin-block:0;align-self:start}
+/* A refused save is said here, whole, on its own row above the buttons. */
+#checklist-wizard #cw-navigation>.k-msg{flex:1 1 100%;margin:0}
+@media(min-width:601px){
+ #checklist-wizard #cw-navigation:has(>.k-msg:not([hidden])){flex-wrap:wrap}
+ #checklist-wizard #cw-navigation:has(>.k-msg:not([hidden]))>button{flex-basis:calc(25% - 10px)}
+}
 @media(max-width:600px){
  #checklist-wizard #cw-navigation{flex-wrap:wrap;gap:8px;padding:10px}
  #checklist-wizard #cw-navigation>button{padding:6px;font-size:.85rem}

@@ -1,0 +1,33 @@
+{# « Qui utilise la tablette ? » : un nom, quatre chiffres. Le quatrième démarre le service ; js/worker.js fait le reste. #}
+{% import "components/kit.twig" as kit %}
+{% set texts = {
+    loading: translations.tablet_worker_loading, empty: translations.tablet_worker_empty, roster: translations.tablet_worker_roster_error,
+    someone: translations.tablet_worker_employee_fallback, start: translations.tablet_worker_start_error, expired: translations.tablet_worker_session_expired,
+    change: translations.shift_change, duty: translations.worker_on_duty, end: translations.worker_end, network: translations.worker_err_network,
+    codes: {invalid_pin: translations.worker_err_pin, pin_locked: translations.worker_err_locked, employee_not_scheduled: translations.worker_err_planning,
+        employee_not_in_shop: translations.worker_err_shop, verification_unavailable: translations.worker_err_down, employees_unavailable: translations.tablet_worker_roster_error, shop_not_found: translations.worker_err_down}
+} %}
+<div class="modal fade k-drawer" id="tabletWorkerModal" tabindex="-1" aria-labelledby="tabletWorkerModalTitle" aria-hidden="true" data-root="{{ ROOT }}" data-texts="{{ texts|json_encode }}"{% if checklist_identity %} data-duty="{{ {id: checklist_identity.id|default(null), name: checklist_identity.name, initials: checklist_identity.initials}|json_encode }}"{% endif %}>
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title" id="tabletWorkerModalTitle">{{ translations.tablet_worker_title }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+        </div>
+        <div class="modal-body app-worker">
+            <div id="tabletWorkerError" hidden></div>
+            <div id="tabletWorkerList" class="app-choices"></div>
+            <div id="tabletWorkerPinGroup" hidden>
+                {# inputmode none : les touches sont à l'écran, le clavier de la tablette ne monte pas par-dessus. #}
+                <div class="app-pin" id="tabletWorkerPinBoxes" role="group" aria-label="{{ translations.tablet_worker_pin_label }}">
+                    {% for i in 1..4 %}<input type="password" inputmode="none" maxlength="1" autocomplete="off" aria-label="{{ translations.tablet_worker_pin_digit }} {{ i }}">{% endfor %}
+                </div>
+                <div class="app-keys" id="tabletWorkerKeypad">
+                    {% for n in 1..9 %}<button type="button" data-pin-key="{{ n }}">{{ n }}</button>{% endfor %}
+                    <button type="button" data-pin-key="clear">{{ translations.worker_clear }}</button>
+                    <button type="button" data-pin-key="0">0</button>
+                    <button type="button" data-pin-key="back" aria-label="{{ translations.kux_pin_back }}"><i class="bi bi-backspace" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </div>
+    </div></div>
+</div>
