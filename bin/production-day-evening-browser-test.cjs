@@ -52,7 +52,7 @@ function day(extra = {}) {
     };
 }
 
-async function open(browser, sheet, { width = 1024, height = 900, storage = null } = {}) {
+async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true } = {}) {
     const context = await browser.newContext({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
     const page = await context.newPage();
     const errors = [], writes = [];
@@ -88,7 +88,7 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
         if (url.pathname !== '/kitchen/production-day') return route.fulfill({ status: 404, body: '' });
         return route.fulfill({
             contentType: 'text/html',
-            body: fixture.replace(/<html lang="[^"]*"/, '<html lang="fr"').replace(/data-view="[^"]*"/, 'data-view="stock"')
+            body: fixture.replace(/<html lang="[^"]*"/, '<html lang="fr"').replace(/data-view="[^"]*"/, 'data-view="' + (sheet.status === 'CLOSED' ? 'closing' : 'stock') + '"').replace(/data-shift="[^"]*"/, 'data-shift="' + (shift ? 1 : 0) + '"')
                 .replace(textPattern, (_, a, _t, c) => a + JSON.stringify(french).replace(/</g, '\\u003c') + c)
                 .replace(seedPattern, (_, a, _s, c) => a + JSON.stringify(sheet).replace(/</g, '\\u003c') + c),
         });
@@ -264,6 +264,64 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             await page.screenshot({ path: path.join(fixtureDir, `evening-waste-${width}.png`) });
             assert.deepEqual(errors, []);
             checks += 3;
+            await context.close();
+        }
+
+        // 7. The closed day: two totals, then one table with a band per workshop; a zero is a quiet dash; tomorrow's trays stay one tap away.
+        for (const width of [1024, 360]) {
+            const line = (id, waste, kept) => ({ id_product: id, name: catalogue.find(row => row[0] === id)[1], waste_quantity: waste, carryover_quantity: kept });
+            const sheet = day({ status: 'CLOSED', read_only: true, default_view: 'closing', closing: { lines: [line(CROISSANT, '4.0000', '0.0000'), line(RAISINS, '0.0000', '4.0000'), line(ECLAIR, '1.0000', '3.0000')] } });
+            const { page, context, errors, writes } = await open(browser, sheet, { width });
+            await page.locator('.pd-closed').waitFor();
+            assert.equal(await text(page, '.pd-morning-head h2'), 'Journée clôturée');
+            assert.deepEqual(await page.locator('.pd-moment-tile').evaluateAll(tiles => tiles.map(tile => [...tile.children].map(node => node.textContent.replace(/\s/g, ' ')))), [['Jeté', '5 pièces'], ['Gardé', '7 pièces']]);
+            assert.equal(await page.locator('table').count(), 1);
+            assert.deepEqual(await page.locator('.pd-closed th[scope=rowgroup]').allTextContents(), ['Viennoiserie', 'Pâtisserie']);
+            assert.deepEqual(await page.locator('.pd-closed tr:has(td)').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.textContent))), [['Croissant', '4', '–'], ['Pain aux raisins', '–', '4'], ['Éclair chocolat', '1', '3']]);
+            assert.deepEqual(await page.locator('.pd-closed .is-zero').evaluateAll(cells => cells.map(cell => cell.getAttribute('aria-label'))), ['0', '0'], 'The dash is read as zero');
+            assert.equal(await page.locator('[data-wizard-step]:visible, #pd-footer button:visible').count(), 0, 'Nothing left to do: no step, no button at the bottom');
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+            assert.equal(await page.locator('#pd-closed-trays').isEnabled(), true);
+            assert.equal(writes.length, 0);
+            assert.deepEqual(errors, []);
+            checks += 11;
+            await context.close();
+        }
+
+        // 8. Nobody on duty: the day can be read, its only button starts the shift, and the one at the top gives way to it.
+        for (const width of [1024, 390]) {
+            const { page, context, errors } = await open(browser, day(), { width, shift: false });
+            await page.locator('.pd-day-list').waitFor();
+            assert.deepEqual(await page.locator('#pd-footer button').evaluateAll(buttons => buttons.map(button => button.dataset.shiftAction)), ['login']);
+            assert.equal(await page.locator('#tabletWorkerStatus').isVisible(), false);
+            assert.equal(await page.locator('[data-day-bake]:visible, #pd-optional-stock-count').count(), 0, 'No button that could not be used');
+            assert.deepEqual(errors, []);
+            checks += 4;
+            await context.close();
+        }
+
+        // 9. Photos: one tile each with its cross, « Ajouter une photo » until ten.
+        {
+            const { page, context, errors } = await open(browser, day());
+            await page.locator('#pd-day-remove').click();
+            await page.locator('#pd-dialog [data-day-pick]').first().click();
+            const tiles = page.locator('#pd-dialog .pd-photo:not(.is-add)'), add = page.locator('#pd-dialog .pd-photo.is-add'), input = page.locator('#pd-dialog [data-waste-photo-input]');
+            assert.equal(await add.innerText(), 'Prendre une photo');
+            const files = n => Array.from({ length: n }, (_, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: png }));
+            await input.setInputFiles(files(2));
+            await page.locator('#pd-dialog .pd-photo.is-done').nth(1).waitFor();
+            assert.deepEqual(await tiles.locator('span').allTextContents(), ['Photo 1', 'Photo 2']);
+            assert.equal(await add.innerText(), 'Ajouter une photo');
+            await tiles.first().locator('.pd-photo-remove').click();
+            assert.deepEqual(await tiles.locator('span').allTextContents(), ['Photo 1'], 'The photo left takes the first number');
+            await input.setInputFiles(files(10));
+            assert.equal(await tiles.count(), 1, 'Eleven photos: none of the ten is taken');
+            assert.ok(await page.locator('#pd-dialog').evaluate((node, words) => node.innerText.includes(words), french.day_photo_limit));
+            await input.setInputFiles(files(9));
+            await page.locator('#pd-dialog .pd-photo.is-done').nth(9).waitFor();
+            assert.equal(await add.count(), 0, 'Ten photos: nothing more to add');
+            assert.deepEqual(errors, []);
+            checks += 8;
             await context.close();
         }
         console.log(`Production-day evening: ${checks} checks PASS`);

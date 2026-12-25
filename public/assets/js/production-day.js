@@ -1053,7 +1053,7 @@ function morningListView(step){
  // After a new read of the day: the leftovers whose stock moved since they were confirmed, named at the top until « Suivant » again.
  const moved=step===0?morningMoved.filter(id=>opening.get(id)&&!opening.get(id).stock_checked).map(id=>product(id)?.name).filter(Boolean):[];
  if(moved.length)movedNote(head,'morning_moved',moved);
- pageHelp('wizard_'+name+'_hint');
+ if(step)pageHelp('wizard_'+name+'_hint');
  // The forecast and the batch sizes load from the first step, so that the production list is drawn once with its gauges.
  if(writable())stockBatchData();
  if(step===2)morningPropose(windows,currentIndex);
@@ -1670,66 +1670,6 @@ function stockForecast(p,windows,currentIndex,horizonIndex,now=stock(p),useProje
  const sales=round(now-left);
  return {sales,end:now-sales,shortIndex,currentSales:Math.min(sales,round(now-projected))};
 }
-function gaugeStatus(p,forecast,windows,horizonIndex,price,currency,now=stock(p)){
- const icon=(name,kind,text)=>{const line=el('p',undefined,'pd-gauge-status pd-gauge-status-'+kind);line.append(closeIcon(name),el('span',text));return line;};
- if(now<=0)return icon('quality','out',tr('gauge_out'));
- if(!forecast)return null;
- const last=horizonIndex===windows.length-1,time=windowEnd(windows[horizonIndex]);
- if(forecast.end<0)return icon('quality','short',format('gauge_short',{time:windowEnd(windows[forecast.shortIndex??horizonIndex])}));
- if(last&&p.shelf_life_category==='SSL'&&forecast.end>Math.max(wholePieces(p)?1:0,forecast.sales*.1)){
-  let text=format('gauge_waste_status',{time,quantity:amountText(forecast.end,p)});
-  if(price!==null)text+=' · '+money(forecast.end*price,currency);
-  return icon('stock','waste',text);
- }
- return icon('check','ok',format('gauge_ok',{time}));
-}
-// Gauge colour: how far the stock is from the sales expected. Within 2 % green, within 5 % orange, then a red darker at each step up to
-// black. A shortage always counts; a surplus counts only where it ends in the bin: short shelf life, forecast until closing.
-const gaugeLimits=[.02,.05,.15,.3,.5];
-function gaugeLevel(p,forecast,now,last){
- if(!forecast)return null;
- const gap=now-forecast.sales,counted=gap<0||last&&p.shelf_life_category==='SSL'?Math.abs(gap):0;
- if(counted<=0)return 0;
- const ratio=forecast.sales>0?counted/forecast.sales:Infinity,level=gaugeLimits.findIndex(limit=>ratio<=limit+1e-9);
- return level<0?gaugeLimits.length:level;
-}
-// Gauge: a thin solid bar. Sold today (light), then the stock in the colour of its gap; a vertical bar marks the sales expected until the
-// chosen window ends. A stock that stops before the bar is short by the empty part; past the bar is what is left.
-function stockGauge(p,forecast,sold,status,tick,current=stock(p),last=false){
- const box=el('div',undefined,'pd-gauge'),track=el('div',undefined,'pd-gauge-track'),caption=el('p',undefined,'pd-gauge-caption'),now=Math.max(0,current),done=sold!==null&&sold>0?sold:0;
- track.setAttribute('aria-hidden','true');
- const demand=forecast?done+Math.max(0,forecast.sales):0,total=Math.max(done+now,demand),level=gaugeLevel(p,forecast,now,last);
- if(level!==null)box.dataset.gaugeLevel=String(level);
- const at=value=>(value/total*100).toFixed(2)+'%';
- if(total){
-  if(done>0){const part=el('span',undefined,'pd-gauge-sold');part.style.left='0';part.style.width=at(done);track.append(part);}
-  if(now>0){const part=el('span',undefined,forecast?'pd-gauge-level':'pd-gauge-stock');part.style.left=done>0?'calc('+at(done)+' + 2px)':'0';part.style.width=done>0?'calc('+at(now)+' - 2px)':at(now);track.append(part);}
-  if(forecast){const mark=el('i',undefined,'pd-gauge-marker');mark.style.left=at(demand);track.append(mark);}
-  if(forecast&&tick){const mark=el('i',undefined,'pd-gauge-tick');mark.style.left=at(done+forecast.currentSales);track.append(mark);}
- }else track.classList.add('pd-gauge-empty');
- if(sold!==null)caption.append(el('span',format('gauge_sold_n',{n:gaugeAmount(sold,p)})));
- if(forecast)caption.append(el('span',format('gauge_forecast_n',{n:gaugeAmount(forecast.sales,p)})),el('span',format(forecast.end<0?'gauge_missing_n':'gauge_rest_n',{n:gaugeAmount(Math.abs(forecast.end),p)})));
- else caption.append(el('span',format('gauge_stock_n',{n:gaugeAmount(now,p)})));
- box.append(track,caption);
- if(status)box.append(status);
- else if(!forecast)box.append(el('p',tr('gauge_no_forecast'),'pd-gauge-note'));
- return box;
-}
-// Legend of the gauge: sold today, the bar of the sales expected, and the colours of the gap.
-const gaugePercent=new Intl.NumberFormat(document.documentElement.lang||undefined,{style:'percent',maximumFractionDigits:0});
-function gaugeLegend({sold=true,forecast=true,stockOnly=false,tickTime=null}={}){
- const legend=el('div',undefined,'pd-gauge-legend'),item=(swatchClass,text)=>{const span=el('span'),swatch=el('i',undefined,swatchClass);swatch.setAttribute('aria-hidden','true');span.append(swatch,text);legend.append(span);};
- if(sold)item('pd-gauge-swatch pd-gauge-sold',tr('gauge_sold'));
- if(forecast){
-  item('pd-gauge-swatch-marker',tr('gauge_forecast'));
-  if(tickTime)item('pd-gauge-swatch-tick',format('gauge_tick',{time:tickTime}));
-  const scale=el('span',undefined,'pd-gauge-levels');scale.append(el('span',tr('gauge_levels')));
-  [...gaugeLimits,null].forEach((limit,index)=>{const step=el('span'),swatch=el('i',undefined,'pd-gauge-swatch pd-gauge-swatch-level');swatch.dataset.gaugeLevel=String(index);swatch.setAttribute('aria-hidden','true');step.append(swatch,limit===null?tr('gauge_level_beyond'):format('gauge_level_within',{n:gaugePercent.format(limit)}));scale.append(step);});
-  legend.append(scale);
- }
- if(stockOnly)item('pd-gauge-swatch pd-gauge-stock',tr('gauge_stock'));
- return legend;
-}
 // Taille de fournée par produit (route Kitchen /production-day/batches, lue sur le catalogue de production) : elle arrondit les recuissons proposées.
 // Lue une fois par page ; un échec est retenté au prochain rafraîchissement. Sans taille connue, la proposition se fait à l'unité.
 function stockBatchData(){
@@ -1743,9 +1683,6 @@ function stockBatchData(){
  }
  return batchData;
 }
-// A batch counts only when it can be baked as declared: whole pieces need a whole batch of two or more; weighted products take any positive size.
-// Under a proposal: its batches, « à l'unité » for pieces, nothing for a weighted product without a batch size (kg say it already).
-function rebakeNote(p,proposal){return proposal.batch?[el('small',batchText(proposal.batches))]:weighted(p)?[]:[el('small',tr('rebake_unit'))];}
 function rebakeBatch(p){
  const size=Number(stockBatchData().sizes?.[p.id_product]);
  if(!Number.isFinite(size)||size<=0)return null;
@@ -1778,12 +1715,6 @@ const clockFormatter=new Intl.DateTimeFormat(document.documentElement.lang||unde
 const dayLive=()=>page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing&&sheet.date===sheet.today;
 const dayRemovable=p=>p.supported&&stock(p)>0;
 const dayBakeable=p=>p.supported&&canPickProduct(p);
-// A translated sentence whose values are set in bold (« Vendu 5, en vitrine 0 »); a value may also be a node.
-function rich(text,values){
- const out=document.createDocumentFragment();
- String(text).split(/\{(\w+)\}/).forEach((part,index)=>{if(index%2){const value=values[part];out.append(value instanceof Node?value:el('b',String(value??'')));}else if(part)out.append(document.createTextNode(part));});
- return out;
-}
 // The forecast always runs until closing. A change of stock (a bake, a removal) moves the stock and the API's projection alike.
 function dayWindows(){const windows=bakeWindows?.status==='available'?bakeWindows.windows||[]:[];return {windows,currentIndex:windows.findIndex(w=>w.current),last:windows.length-1};}
 const dayForecast=(w,p,delta=0)=>w.currentIndex>=0?stockForecast(p,w.windows,w.currentIndex,w.last,stock(p)+delta,true,delta):null;
@@ -1852,7 +1783,7 @@ function stockView(){
  }
  if(!rows.some(row=>row.kind))card.append(el('p',tr('empty'),'pd-day-calm pd-muted'));
  dayLogView(card);
- if((sheet.stock_products||[]).length){
+ if(!nobody()&&(sheet.stock_products||[]).length){
   const text=el('div'),count=btn(tr('live_count_action'),dayCount,!writable());
   count.id='pd-optional-stock-count';count.setAttribute('aria-haspopup','dialog');count.setAttribute('aria-label',tr('optional_count_title'));text.append(el('span',tr('optional_count_title')));foldRow(text,count);
  }
@@ -2467,7 +2398,7 @@ function shortDay(date){const part=Object.fromEntries(new Intl.DateTimeFormat(do
 function eveningFooter(){
  const step=eveningStep;
  const back=step>0?btn(tr('morning_previous'),()=>eveningGo(step===3&&overdue()?1:step-1),!!eveningClosing):null;if(back)back.id='pd-evening-back';
- const name=()=>step===3?labelButton(next,overdue()?format('evening_close_day',{day:shortDay(sheet.date)}):tr('close')):labelButton(next,tr(['evening_to_waste',overdue()?'evening_to_close':'evening_to_trays','evening_to_close'][step]),tr('next'));
+ const name=()=>step===3?labelButton(next,overdue()?capital(format('evening_close_day',{day:shortDay(sheet.date)})):tr('close')):labelButton(next,tr(['evening_to_waste',overdue()?'evening_to_close':'evening_to_trays','evening_to_close'][step]),tr('next'));
  const next=btn('',async()=>{
   if(step===3){await eveningClose();return;}
   const left=eveningLeft(step);

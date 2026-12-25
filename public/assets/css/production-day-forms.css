@@ -28,7 +28,6 @@
 
 /* Modification du stock : même en-tête dans le tiroir. */
 #production-day #pd-dialog .pd-adjust-head { align-items: center; }
-#production-day #pd-dialog .pd-adjust-head .pd-adjust-product { margin: 0; font-size: 1.25rem; font-weight: 600; }
 #production-day #pd-dialog .pd-adjust-head .pd-product-photo {
   width: 96px;
   height: 96px;
@@ -240,10 +239,6 @@
   gap: 12px;
   padding: 10px 14px;
 }
-#production-day .pd-action-drawer footer .pd-adjust-state { gap: 10px; }
-#production-day .pd-action-drawer footer .pd-adjust-state > .pd-adjust-icon { width: 36px; height: 36px; padding: 6px; }
-#production-day .pd-action-drawer footer .pd-adjust-state span { font-size: .8rem; }
-#production-day .pd-action-drawer footer .pd-adjust-state strong { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; }
 
 /* ---------- Barre d'onglets déplacée dans le dock : l'onglet « Plus » garde le style des autres onglets ---------- */
 #production-day .app-tabbar-bar .app-tab-more:not(.is-active) {
@@ -314,7 +309,6 @@
 /* ---------- Plus de ronds : bouton d'aide, coches, pastilles d'erreur ---------- */
 #production-day .pd-help > summary { border-radius: 10px; }
 #production-day #pd-dialog.pd-adjust-dialog button[aria-pressed="true"]::after { border-radius: 8px; }
-#production-day .pd-adjust-validation.is-error::before { border-radius: 6px; }
 #production-day .pd-closing-dialog .pc-confirmed .pc-status-icon { border-radius: 6px; }
 
 /* ---------- Onglets du module : trois tuiles égales sur toute la largeur ---------- */
@@ -344,116 +338,14 @@
 /* ---------- Stock actuel : prix, valeurs et jauge jusqu'à la fin du créneau choisi ----------
    Couleurs vérifiées deux à deux pour les segments qui se touchent (vision normale et daltonisme) ;
    ventes prévues et manque sont aussi hachurés, et chaque segment est nommé sous la jauge. */
-#production-day .pd-gauge-controls { display: grid; gap: 10px; }
-#production-day .pd-gauge-controls .pd-muted { margin: 0; }
-#production-day .pd-window-tiles { display: grid; grid-template-columns: repeat(var(--pd-window-count, 3), minmax(0, 1fr)); gap: 8px; }
-#production-day .pd-window-tile {
-  display: grid; gap: 2px; justify-items: start; align-content: start; min-height: 64px; margin: 0; padding: 10px 12px;
-  border: 1px solid #cdbeb1; border-radius: 10px; background: #fff; color: #4d3f36; text-align: left; box-shadow: none;
-}
-#production-day .pd-window-tile strong { font-size: .95rem; color: #2f2925; }
-#production-day .pd-window-tile span { font-size: .84rem; font-variant-numeric: tabular-nums; }
-#production-day .pd-window-tile small { font-size: .78rem; color: #6b5f56; }
-#production-day .pd-window-tile[aria-pressed=true] { background: var(--c-primary-soft); border-color: #8d1d2c; color: #8d1d2c; }
-#production-day .pd-window-tile[aria-pressed=true] :is(strong, small) { color: inherit; }
 /* Légende : vendu aujourd'hui, la barre des ventes prévues, puis l'échelle des écarts (vert, orange, rouges de plus en plus foncés, noir). */
-#production-day .pd-gauge-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: .8rem; color: #5d524a; }
-#production-day .pd-gauge-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-#production-day .pd-gauge-legend > .pd-gauge-levels { flex-wrap: wrap; gap: 4px 12px; }
-#production-day .pd-gauge-levels > span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#production-day .pd-gauge-swatch { display: inline-block; flex: none; width: 18px; height: 6px; border-radius: 3px; }
-#production-day .pd-gauge-swatch-marker { display: inline-block; flex: none; width: 3px; height: 16px; background: #2f2925; border-radius: 2px; }
-#production-day .pd-gauge-swatch-tick { display: inline-block; flex: none; width: 2px; height: 8px; margin-top: 8px; background: #8c7b6e; border-radius: 1px; }
 /* Jauge : barre pleine et fine, sans hachures. La couleur du stock dit l'écart avec les ventes prévues. */
-#production-day .pd-gauge-sold { background: #d9cbbd; }
-#production-day .pd-gauge-stock { background: #8c7b6e; }
-#production-day :is(.pd-gauge[data-gauge-level="0"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="0"]) { background: #2e7d32; }
-#production-day :is(.pd-gauge[data-gauge-level="1"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="1"]) { background: #e08a00; }
-#production-day :is(.pd-gauge[data-gauge-level="2"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="2"]) { background: #d32f2f; }
-#production-day :is(.pd-gauge[data-gauge-level="3"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="3"]) { background: #9e1b1b; }
-#production-day :is(.pd-gauge[data-gauge-level="4"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="4"]) { background: #5e1212; }
-#production-day :is(.pd-gauge[data-gauge-level="5"] .pd-gauge-level, .pd-gauge-swatch-level[data-gauge-level="5"]) { background: #1c1412; }
 
 /* Filtres rapides (stock actuel et production du matin) : tuiles égales, le nombre au-dessus du nom, au centre. Le nombre prend la couleur
    de son état ; la tuile choisie se teinte de cette couleur avec une bordure plus forte. */
-#production-day .pd-quick-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-#production-day .pd-quick-tile {
-  display: grid; gap: 2px; justify-items: center; align-content: center; min-height: 60px; margin: 0; padding: 8px 10px;
-  border: 1px solid #cdbeb1; border-radius: 8px; background: #fff; color: #4d3f36; text-align: center; box-shadow: none; hyphens: manual;
-}
-#production-day .pd-quick-tile strong { font-size: 1.25rem; font-weight: 600; line-height: 1.1; color: #2f2925; font-variant-numeric: tabular-nums; }
-#production-day .pd-quick-tile span { font-size: .9rem; line-height: 1.2; overflow-wrap: normal; }
-#production-day :is(.pd-quick-short, .pd-quick-gap) strong { color: #b3261e; }
-#production-day .pd-quick-soon strong { color: #8a5300; }
-#production-day :is(.pd-quick-ok, .pd-quick-done) strong { color: #276b2b; }
-#production-day .pd-quick-gap strong { color: #8a5300; }
-#production-day .pd-quick-tile[aria-pressed=true] { border-color: #2f2925; background: #efe7df; box-shadow: inset 0 0 0 1px #2f2925; color: #2f2925; font-weight: 600; }
-#production-day .pd-quick-short[aria-pressed=true] { border-color: #b3261e; background: #fdecec; box-shadow: inset 0 0 0 1px #b3261e; color: #8d1d2c; }
-#production-day :is(.pd-quick-soon, .pd-quick-gap)[aria-pressed=true] { border-color: #c98a2b; background: #fdf0d9; box-shadow: inset 0 0 0 1px #c98a2b; color: #7a4a00; }
-#production-day :is(.pd-quick-ok, .pd-quick-done)[aria-pressed=true] { border-color: #2e7d32; background: #e9f4ea; box-shadow: inset 0 0 0 1px #2e7d32; color: #1f5f24; }
-#production-day .pd-quick-tile[aria-pressed=true] span { font-weight: 600; }
 /* Recuisson proposée : la quantité en gras, la fournée (ou « à l'unité ») dessous. */
-#production-day .pd-stock-rebake { display: grid; gap: 1px; justify-items: center; align-content: center; text-align: center; }
-#production-day .pd-stock-rebake strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-#production-day .pd-stock-rebake small { font-size: .78rem; font-weight: 400; }
-#production-day .pd-rebake { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e2d7cc; border-radius: 10px; background: #faf6f2; }
-#production-day .pd-rebake p { margin: 0; }
-#production-day .pd-rebake-proposal { font-weight: 600; color: #2f2925; }
-#production-day .pd-rebake-need { font-size: .9rem; color: #5d524a; }
-#production-day .pd-rebake-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-#production-day .pd-rebake-steps button { min-height: 48px; margin: 0; }
-#production-day .pd-modal-quantity > .pd-gauge-status { margin-top: 10px; }
-
-#production-day .pd-stock-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
-#production-day .pd-stock-section-head h2 { margin: 0; }
-#production-day .pd-stock-section-total { margin: 0; color: #665c54; font-size: .85rem; font-variant-numeric: tabular-nums; }
-#production-day .pd-stock-row {
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.15fr);
-  gap: 16px; padding: 14px 0;
-}
-#production-day .pd-stock-row h3 { margin-bottom: 2px; }
-#production-day .pd-stock-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#production-day .pd-stock-numbers > div { display: grid; gap: 1px; align-content: start; min-width: 0; }
-#production-day .pd-stock-numbers span { font-size: .75rem; color: #665c54; }
-#production-day .pd-stock-numbers strong { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#production-day .pd-stock-numbers small { font-size: .8rem; color: #5d524a; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#production-day .pd-stock-empty .pd-stock-numbers [data-stock-quantity] { color: #8d1d2c; }
-#production-day .pd-stock-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-#production-day .pd-gauge { display: grid; gap: 6px; min-width: 0; }
-#production-day .pd-gauge-track { position: relative; height: 8px; margin: 8px 0 6px; border-radius: 4px; background: #efe7df; }
-#production-day .pd-gauge-track > span { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; }
-#production-day .pd-gauge-track > .pd-gauge-sold + span { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-#production-day .pd-gauge-track > .pd-gauge-sold:not(:last-of-type) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* Ventes prévues : une barre verticale qui dépasse la jauge, cerclée de blanc pour rester lisible sur le noir. */
-#production-day .pd-gauge-marker { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #2f2925; box-shadow: 0 0 0 1.5px #fff; }
-#production-day .pd-gauge-tick { position: absolute; top: calc(100% + 2px); height: 6px; width: 2px; margin-left: -1px; border-radius: 1px; background: #8c7b6e; }
-#production-day .pd-gauge-caption { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .78rem; color: #665c54; font-variant-numeric: tabular-nums; }
-#production-day .pd-gauge-caption span { white-space: nowrap; }
-#production-day .pd-gauge-status { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.25; }
-#production-day .pd-gauge-status svg { flex: none; width: 16px; height: 16px; }
-#production-day :is(.pd-gauge-status-out, .pd-gauge-status-short) { color: #b3261e; }
-#production-day .pd-gauge-status-ok { color: #2e7d32; }
-#production-day .pd-gauge-status-waste { color: #8a5300; }
-#production-day .pd-gauge-note { margin: 0; color: #665c54; font-size: .8rem; }
 /* Tablette en portrait : la ligne fait 480 à 670 px, deux colonnes (nom | chiffres, puis jauge | boutons). */
-@media (min-width: 741px) and (max-width: 999px) {
-  #production-day .pd-stock-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-  #production-day .pd-stock-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 740px) {
-  #production-day .pd-stock-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  #production-day .pd-stock-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 600px) {
-  #production-day .pd-window-tiles { grid-template-columns: repeat(var(--pd-window-columns-narrow, 3), minmax(0, 1fr)); }
-  #production-day .pd-window-tile { min-height: 60px; padding: 8px; }
-  #production-day .pd-window-tile span { font-size: .76rem; }
-  #production-day .pd-window-tile small { font-size: .72rem; }
-  #production-day .pd-gauge-legend { gap: 4px 12px; font-size: .74rem; }
-  #production-day .pd-quick-tiles { gap: 6px; }
-  #production-day .pd-quick-tile { min-height: 60px; padding: 8px; }
-  #production-day .pd-quick-tile span { font-size: .76rem; }
-}
 
 /* Motifs : quatre motifs tiennent sur une ligne (deux lignes de deux sur téléphone), texte lisible. */
 #production-day :is(.pd-count-card, .pd-shortage-wizard) .pd-stock-reason-badges > button { font-size: .9rem !important; line-height: 1.2; }
@@ -483,55 +375,18 @@
 #production-day #pd-dialog.pd-adjust-dialog header { padding-right: 76px; }
 #production-day #pd-dialog.pd-adjust-dialog #pd-dialog-title { overflow-wrap: anywhere; }
 /* Opérations l'une sous l'autre : la description tient sur une ligne et la coche ne touche plus le titre. */
-#production-day #pd-dialog.pd-adjust-dialog .pd-operation-badges { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-#production-day #pd-dialog.pd-adjust-dialog .pd-operation-badges > button { min-height: 84px; padding: 14px 18px !important; gap: 18px; }
-#production-day #pd-dialog.pd-adjust-dialog .pd-operation-badges > button > span:last-child { padding-right: 44px; }
 /* Motifs : toutes les tuiles ont la même hauteur. */
 #production-day #pd-dialog.pd-adjust-dialog .pd-stock-reason-badges { grid-auto-rows: 1fr; }
 /* Barre du bas : résumé, message sur une ligne, puis « Annuler » et le bouton d'enregistrement côte à côte. */
 #production-day #pd-dialog.pd-adjust-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; }
 #production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-footer { display: contents; }
 #production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-summary { order: -2; flex: 1 1 100%; margin: 0; }
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-validation { order: -1; flex: 1 1 100%; margin: 0; font-size: .85rem; line-height: 1.3; }
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-validation:empty { display: none; }
-#production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-validation.is-error::before { width: 20px; height: 20px; margin-right: 8px; }
 #production-day #pd-dialog.pd-adjust-dialog footer > button,
 #production-day #pd-dialog.pd-adjust-dialog footer .pd-adjust-footer > button { flex: 0 0 auto; width: auto; min-height: 48px; }
 #production-day #pd-dialog.pd-adjust-dialog footer #pd-dialog-save { order: 1; flex: 1 1 0; min-width: 0; width: auto; white-space: normal; line-height: 1.2; }
 /* Les étapes atteintes par le focus automatique s'arrêtent sous l'en-tête du tiroir. */
-#production-day #pd-dialog :is(.pd-modal-quantity, .pd-stock-reasons, .pd-adjust-photo-section) { scroll-margin-top: 12px; }
 
 /* ---------- Tiroir « Ajouter un produit » (stock) : recherche et filtres fixes, tuiles égales ---------- */
-#production-day #pd-dialog .pd-picker-top {
-  position: sticky;
-  top: -12px;
-  z-index: 2;
-  display: grid;
-  gap: 12px;
-  margin: -12px -16px 12px;
-  padding: 12px 16px 12px;
-  background: #fff;
-  border-bottom: 1px solid #ece3db;
-}
-#production-day #pd-dialog .pd-picker-search { display: grid; gap: 6px; margin: 0; font-weight: 600; }
-#production-day #pd-dialog .pd-picker-search input { min-height: 48px; }
-#production-day #pd-dialog .pd-picker-life {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-#production-day #pd-dialog .pd-picker-life > button {
-  width: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: 8px 10px !important;
-  justify-content: center;
-  text-align: center;
-  white-space: normal;
-  line-height: 1.2;
-}
-#production-day #pd-dialog .pd-stock-picker { display: grid; gap: 8px; }
 /* Sans bouton d'enregistrement, la barre du bas vide disparaît : la liste va jusqu'en bas. */
 #production-day #pd-dialog.pd-add-wizard footer:not(:has(button:not([hidden]), .pd-adjust-summary)) { display: none; }
 
@@ -793,7 +648,7 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
   #production-day .pd-morning-actions > :only-child .k-short { display: none; }
   #production-day .pd-footer .pd-morning-actions > button { min-height: 52px; padding: 8px 6px !important; font-size: 16px !important; }
   #production-day .pd-closed :is(th, td) { padding: 6px 14px; font-size: 16px; }
-  #production-day .pd-closed :is(td, th[scope=col]) { width: 62px; padding-left: 0; padding-right: 0; }
+  #production-day .pd-closed :is(td, th[scope=col]) { width: 62px; padding-left: 10px; padding-right: 0; }
   #production-day .pd-closed tr > :last-child { width: 76px; padding-right: 14px; }
   #production-day .pd-closed tr > :first-child { padding-right: 8px; }
 }
