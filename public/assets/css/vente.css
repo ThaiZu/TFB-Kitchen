@@ -49,10 +49,11 @@
 .vt-prow{grid-template-columns:44px minmax(0,1fr) auto}
 /* Une ligne par promotion : son nom, et ce que le client gagne. */
 .vt-prow:has(.vt-offs){row-gap:4px;padding-bottom:10px;align-content:start}.vt-offs{grid-column:2/-1;display:grid;gap:4px;font-size:15px;line-height:1.3}.vt-offs>span{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.vt-offs em{white-space:nowrap}
-.vt-arow{grid-template-columns:minmax(0,1fr) fit-content(60%)}.vt-two>.vt-arow{grid-template-columns:minmax(0,1fr);gap:4px}.vt-two>.vt-arow:has(>:nth-child(2)){align-content:start}
+.vt-arow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:56px}.vt-two>.vt-arow{grid-template-columns:minmax(0,1fr);gap:4px}.vt-two>.vt-arow:has(>:nth-child(2)){align-content:start}
 .vt-client{grid-template-columns:minmax(0,1fr) auto}.vt-client:has(svg){grid-template-columns:minmax(0,1fr) auto auto}.vt-client em{color:var(--or-muted)}.vt-client svg{color:var(--or-ruby)}
 .vt-thumb{width:44px;height:44px;border-radius:8px;background:#F1EAE1;overflow:hidden}.vt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 /* Allergènes */
+.vt h2.vt-title:has(+.vt-al){margin:0 0 12px;padding-top:.14em}.vt .vt-al+.vt-warn{margin-bottom:8px}
 .vt-al{display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));gap:8px;margin-bottom:10px}
 .vt-al button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:78px;padding:6px 4px;border:1px solid var(--vt-line);border-radius:10px;background:#fff;color:var(--or-ink);font-size:14px;line-height:1.1}
 .vt-ai{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.vt-al .vt-ai{width:28px;height:28px;color:var(--or-ruby)}
@@ -177,12 +178,12 @@ body:has(.vt-tabs) .or-head{align-items:flex-start}body:has(.vt-tabs) .or-acts .
 .vt-order[data-step="2"] .vt-ticket{position:static}.vt-order[data-step="2"] .vt-tfoot p.vt-win{margin:0 0 6px}
 /* L'anneau de la couleur du fond cache ce qui passe derrière la barre. */
 .vt .vt-bar{position:sticky;bottom:calc(var(--app-tabbar-h,72px) + 4px);z-index:15;margin-top:16px;padding:10px 14px;box-shadow:0 2px 12px rgba(36,31,28,.14),0 0 0 14px var(--c-bg)}}
-@media(max-width:991px){.vt-al{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-al button{min-height:66px}.vt-wmore{padding-left:0}.vt .vt-wmore .vt-reasons>*{padding:0 2px;font-size:14px}}
+@media(max-width:991px){.vt-al{grid-template-columns:repeat(var(--m,3),minmax(0,1fr))}.vt-al button{min-height:66px}.vt-wmore{padding-left:0}.vt .vt-wmore .vt-reasons>*{padding:0 2px;font-size:14px}}
 @media(max-width:900px){.vt-top:has(#lPromo,#aSeg){flex-wrap:wrap}.vt-top:has(#lPromo,#aSeg)>.or-search{flex-basis:100%}.vt-top>:is(#lPromo,#aSide){flex:1}#aSide{width:auto}.vt-sheet{grid-template-columns:minmax(0,1fr)}.vt-face:not(:has(span)){aspect-ratio:16/9}.vt-shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.vt-orow{grid-template-columns:58px minmax(0,1fr) auto;gap:2px 14px;padding-block:12px}.vt-orow>b:first-child{grid-row:1/3}.vt-orow>span:nth-child(2){display:contents}.vt-orow strong{grid-column:2;grid-row:1}.vt .vt-orow span>small{grid-column:2/-1;grid-row:2}.vt-orow>.r{grid-column:3;grid-row:1}
 .vt-state{grid-column:2/-1;grid-row:3;display:flex;flex-wrap:wrap;gap:0 16px;justify-content:start}.vt-state .k-state{order:-1}.vt-ptop{flex-wrap:wrap}.vt-ptop>h1{flex:1 1 calc(100% - 60px)}.vt-ptop>.vt-price{margin-left:auto}}
 @media(max-width:767px){.vt-top:not(:has(#lPromo,#aSeg)){flex-wrap:wrap}.vt-top>:is(.or-search,.vt-title,#pView,#nSteps,#wTab){flex:1 1 100%;width:auto}
-.vt-tiles,.solo .vt-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-hours{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.vt-days:not(.vt-hours){grid-template-columns:repeat(4,minmax(0,1fr))}#nGauge h3{min-height:47px}.vt-arow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.vt-tiles,.solo .vt-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-hours{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.vt-days:not(.vt-hours){grid-template-columns:repeat(4,minmax(0,1fr))}.vt-al{grid-template-columns:repeat(var(--s,3),minmax(0,1fr))}#nGauge h3{min-height:47px}.vt-arow{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media(max-width:600px){
 .vt-lang--top{display:none}.vt-lang--menu{display:grid}
 .app-tabbar-bar.vt-tabs .app-tab:is(.vt-tab--orders,.vt-tab--pickup,.vt-tab--allergens,.vt-tab--waste){display:flex}

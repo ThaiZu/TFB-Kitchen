@@ -197,8 +197,9 @@ function allergens() {
     const KNOWN = ['cereals_gluten', 'milk', 'eggs', 'nuts', 'peanuts', 'soybeans', 'sesame_seeds', 'fish', 'mustard'];
     const found = [...new Set(S.products.flatMap(p => p.al || []))], codes = [...KNOWN.filter(c => found.includes(c)), ...found.filter(c => !KNOWN.includes(c)).sort()];
     const V = {pick: new Set(), side: 'with', q: ''};
-    const complete = KNOWN.every(c => found.includes(c)) && found.length === KNOWN.length;
-    body.innerHTML = `<div class="vt-al" id="aPick" style="--n:${codes.length > 9 ? Math.ceil(codes.length / 2) : codes.length}">${codes.map(c => `<button type="button" data-a="${esc(c)}" aria-pressed="false">${allergenIcon(c)}${esc(allergenName(c))}</button>`).join('')}</div><p class="vt-warn">${esc(t(complete ? 'al_missing' : 'al_missing_one'))} ${esc(t('al_trace'))}</p><div class="vt-top">${search('aFind', t('search'))}<div id="aSide"></div></div><p id="aHelp"></p><div id="aList"></div>`;
+    // Des cases égales sur toute la largeur : la tablette couchée, la tablette debout, le téléphone.
+    const c = codes.length, wide = c > 9 ? Math.ceil(c / 2) : c, mid = c < 5 ? c : c % 4 ? 3 : 4, slim = c === 4 ? 2 : Math.min(c, 3);
+    body.innerHTML = `<h2 class="vt-title">${esc(t('al_title'))}</h2><div class="vt-al" id="aPick" style="--n:${wide};--m:${mid};--s:${slim}">${codes.map(c => `<button type="button" data-a="${esc(c)}" aria-pressed="false">${allergenIcon(c)}${esc(allergenName(c))}</button>`).join('')}</div><p class="vt-warn" id="aHelp" role="status"></p><div class="vt-top">${search('aFind', t('search'))}<div id="aSide"></div></div><div id="aList"></div>`;
     const hits = p => (p.al || []).filter(a => V.pick.has(a));
     // Jamais « sans » : une fiche peut avoir des codes et en oublier un.
     const side = p => !p.al ? 'empty' : hits(p).length ? 'with' : 'check';
@@ -206,12 +207,13 @@ function allergens() {
         const rows = S.products.filter(p => finds(p.name + ' ' + p.base, V.q)), n = {with: 0, check: 0, empty: 0};
         rows.forEach(p => n[side(p)]++);
         // Une recherche montre tout ce qui est trouvé, chacun avec son état : jamais « aucun résultat » pour un produit qui existe.
-        const on = V.pick.size > 0, asked = V.q.trim() !== '', help = asked ? '' : !on ? 'al_lead' : V.side === 'with' ? '' : `al_${V.side}_help`;
+        const on = V.pick.size > 0, asked = V.q.trim() !== '', help = `${t(asked || !on || V.side === 'with' ? 'al_warn' : `al_${V.side}_help`)} ${t('al_trace')}`;
         $('aSide').innerHTML = on && !asked ? seg('aSeg', {with: `${t('al_with')} ${n.with}`, check: `${t('al_check')} ${n.check}`, empty: `${t('al_empty')} ${n.empty}`}, V.side) : '';
-        $('aHelp').textContent = help && t(help); $('aHelp').hidden = !help; $('aHelp').className = on ? 'vt-warn' : 'vt-lead';
+        // Un seul avertissement, à la même place : il change avec la liste montrée.
+        if ($('aHelp').textContent !== help) $('aHelp').textContent = help;
         const every = asked || !on, L = every ? rows : rows.filter(p => side(p) === V.side);
-        const ask = k => `<em class="vt-low">${esc(t(k))}, ${esc(t('al_ask'))}</em>`, what = p => !p.al ? ask('al_empty') : on ? hits(p).length ? allergenList(hits(p), t('al_contains')) : ask('al_check') : p.al.length ? allergenList(p.al, t('al_contains')) : ask('al_check');
-        const row = p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc([p.cat, (p.menu || p.bundle) && t('al_menu_short')].filter(Boolean).join(' · '))}</small></span>${every ? `<span>${what(p)}</span>` : on && V.side === 'with' && V.pick.size > 1 ? `<span>${allergenList(hits(p))}</span>` : ''}</button>`;
+        const ask = k => `<em class="vt-low">${esc(t(k))}, ${esc(t('al_ask'))}</em>`, what = p => !p.al ? ask('al_empty') : on ? hits(p).length ? allergenList(hits(p)) : ask('al_check') : p.al.length ? allergenList(p.al) : ask('al_check');
+        const row = p => `<button type="button" class="vt-row vt-arow" data-p="${p.id}"><span><strong>${esc(p.name)}</strong>${p.menu || p.bundle ? `<small>${esc(t('al_menu_short'))}</small>` : ''}</span>${every ? `<span>${what(p)}</span>` : on && V.side === 'with' && V.pick.size > 1 ? `<span>${allergenList(hits(p))}</span>` : ''}</button>`;
         $('aList').innerHTML = `<div class="or-card ${every ? 'vt-list' : 'vt-two'}">${L.map(row).join('') || emptyRow(t('none'))}</div>`;
     }
     $('aPick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; V.pick.has(a) ? V.pick.delete(a) : V.pick.add(a); b.setAttribute('aria-pressed', String(V.pick.has(a))); if (V.pick.size === 1) V.side = 'with'; draw(); };
