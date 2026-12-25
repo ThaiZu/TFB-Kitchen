@@ -21,8 +21,13 @@
         </div>
         <div class="or-acts">
             <button type="button" class="or-btn" id="orFind" aria-haspopup="dialog" aria-expanded="false" aria-controls="orFindPanel">{{ kit.icon('search') }}{{ translations.filter_search }}</button>
-            {# Un seul bouton bordeaux : en panne, c'est « Réessayer ». #}
-            <a class="or-btn{{ available ? ' or-btn-p' }}" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            {# Un seul bouton bordeaux : en panne, c'est « Réessayer ». Dans la Vente, le même bouton que « À retirer » ouvre le même écran. #}
+            {% set btn = 'or-btn' ~ (available ? ' or-btn-p') %}
+            {% if app_module|default('production') == 'vente' %}
+            <a class="{{ btn }}" href="{{ ROOT }}/vente/order">{{ kit.icon('plus', 20) }}{{ translations.vt_order_new }}</a>
+            {% else %}
+            <a class="{{ btn }}" href="{{ ROOT }}/orders/new">{{ translations.new_order }}</a>
+            {% endif %}
             <div class="or-find" id="orFindPanel" role="dialog" aria-modal="false" aria-labelledby="orFind" data-root="{{ ROOT }}" hidden>
                 <div class="or-lb-head"><strong>{{ translations.filter_search }}</strong><button type="button" class="or-lb-x" aria-label="{{ translations.or_close }}">{{ kit.icon('x') }}</button></div>
                 <label class="or-search">{{ kit.icon('search') }}<input type="search" id="orFindInput" placeholder="{{ translations.or_search_hint }}" aria-label="{{ translations.or_search_hint }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>

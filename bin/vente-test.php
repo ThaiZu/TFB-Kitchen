@@ -38,7 +38,8 @@ $ok(!array_filter(array_keys($page('fr', 'page_components')), static fn($k) => s
 foreach (['nl', 'en', 'pl', 'it'] as $l) foreach ($shell as $k => $_) $ok(($page($l, 'vente_shell')[$k] ?? '') !== '', "$l $k");
 preg_match_all("/\\bt\\('([a-z_]+)'/", file_get_contents(__DIR__ . '/../public/assets/js/vente.js'), $m);
 foreach (array_unique($m[1]) as $k) if (!str_ends_with($k, '_')) $ok(isset($fr['v_' . $k]), "texte manquant : v_$k");
-foreach (V::STATUSES as $s) $ok(isset($fr['v_status_' . $s]), $s);
+// Les états viennent du kit : les mêmes mots dans les deux modules.
+foreach (['fr', 'nl', 'en', 'pl', 'it'] as $l) foreach (V::STATUSES as $s) $ok(($page($l, 'kit')['order_states'][$s] ?? '') !== '', "$l $s");
 foreach (V::REASONS as $r) $ok(isset($fr['v_r_' . $r]), $r);
 
 // Produits : pas de coût, pas de prix à zéro, « pas rempli » ne devient jamais « aucun allergène ».
@@ -106,6 +107,11 @@ $cougnou = ['id_promotion' => 24, 'name' => 'Cougnou 4+1', 'promotion_type' => '
     'items' => [['id_product' => 10, 'product_name' => 'Cougnou', 'product_portion_type' => null, 'quantity' => '5.00000000', 'role' => 'trigger_and_reward', 'trigger_quantity' => '4', 'reward_quantity' => '1']], 'reward' => ['type' => 'FREE', 'quantity' => 1, 'value' => null], 'reward_options' => [['id_product' => 10], ['id_product' => 11]]];
 $s = O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => []]);
 $ok($s[0]['products'] === [10, 11] && !$s[0]['bundle'] && O::deal($s[0], 10)['deal'] === ['items' => [['id' => 10, 'name' => 'Cougnou', 'q' => 5.0, 'extra' => 1.0, 'part' => '']], 'pay' => 11.6, 'full' => 14.5, 'gift' => ['FREE', null]], 'cougnou 4+1');
+// Un seul nom partout, et le gain seulement quand la réponse le donne pour ce produit.
+$ok(O::deal($s[0], 10)['lot'] === [5.0, 4.0, ''] && O::deal($s[0], 11)['lot'] === [5.0, 4.0, ''] && O::brief(O::deal($s[0], 10)) === ['name' => 'Cougnou 4+1', 'lot' => [5.0, 4.0, ''], 'off' => ['FIXED_AMOUNT_DISCOUNT', 2.9]] && O::brief(O::deal($s[0], 11))['off'] === null, 'cinq pour le prix de quatre, avec le gain');
+$lot = static fn(array $x) => O::deal(O::suggestions(['promotion_suggestions' => [$x + $cougnou]])[0], 10)['lot'];
+$ok($lot(['promotion_total_gross_after_discount' => '12.60', 'discount_total' => '1.90']) === null && $lot(['reward' => ['type' => 'FIXED_PRICE', 'value' => '1.00']]) === null && $lot(['reward' => ['type' => 'PERCENTAGE_DISCOUNT', 'value' => '100']]) === [5.0, 4.0, ''] && $lot(['reward' => ['type' => 'PERCENTAGE_DISCOUNT', 'value' => '50']]) === null && $lot(['reward' => null]) === null && $lot(['items' => [...$cougnou['items'], ['id_product' => 11]]]) === null, 'le prix d’un autre compte ne se dit pas « 5 pour le prix de 4 »');
+$ok(O::brief(['name' => 'Fin de journée', 'off' => ['PERCENTAGE_DISCOUNT', 20.0]]) === ['name' => 'Fin de journée', 'lot' => null, 'off' => ['PERCENTAGE_DISCOUNT', 20.0]] && O::brief(['name' => 'x', 'off' => null])['off'] === null, 'la remise de la caisse, telle quelle');
 $ok(O::deal($s[0], 11)['deal'] === null && O::deal($s[0], 11)['name'] === 'Cougnou 4+1', 'le prix d’un autre produit n’est pas montré');
 $ok(count(O::suggestions(['promotion_suggestions' => [$cougnou], 'bundle_suggestions' => [$cougnou]])) === 1 && O::suggestions(['promotion_suggestions' => [['promotion_type' => 'BUNDLE'] + $cougnou]])[0]['bundle'], 'pas en double, bundle reconnu');
 $ok(O::suggestions(null) === null && O::suggestions(['success' => true]) === null && O::suggestions(['promotion_suggestions' => [['name' => 'x']]]) === null && O::suggestions(['promotion_suggestions' => []]) === [], 'illisible n’est pas « aucune »');

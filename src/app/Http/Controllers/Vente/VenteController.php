@@ -32,12 +32,28 @@ class VenteController extends Controller
 
     public function home(): Response { return new RedirectResponse(ROOT . AppModule::HOMES[AppModule::VENTE]); }
 
-    public function pickup(): void { $this->speak(); $this->page('pickup', ['orders' => $this->nextOrders()]); }
+    public function pickup(): void
+    {
+        $this->speak();
+        $day = $this->askedDay();
+        $this->page('pickup', ['orders' => $this->nextOrders($day), 'show' => $day === null ? null : ['date' => $day, 'order' => (int)($_GET['order'] ?? 0)]]);
+    }
 
-    private function nextOrders(): ?array
+    /** Le jour de la commande qu'on vient de prendre, donné par « Voir les commandes ». */
+    private function askedDay(): ?string
+    {
+        $day = is_string($_GET['date'] ?? null) ? $_GET['date'] : '';
+        $at = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+        return $at !== false && $at->format('Y-m-d') === $day && $day >= $this->today() ? $day : null;
+    }
+
+    private function nextOrders(?string $day): ?array
     {
         $from = $this->today();
-        return $this->vente->pickup($from, date('Y-m-d', strtotime($from . ' +6 days')));
+        $to = date('Y-m-d', strtotime($from . ' +6 days'));
+        $orders = $this->vente->pickup($from, $to);
+        // Au-delà des sept jours, on lit aussi ce jour-là. S'il ne vient pas, la liste reste juste sans lui.
+        return $orders === null || $day === null || $day <= $to ? $orders : [...$orders, ...($this->vente->pickup($day, $day) ?? [])];
     }
 
     /** L'écran reste ouvert toute la journée : il se met à jour par ici. */
@@ -45,7 +61,7 @@ class VenteController extends Controller
     {
         if (!$this->local()) return $this->json(['success' => false], 403);
         header('Cache-Control: private, no-store');
-        $orders = $this->nextOrders();
+        $orders = $this->nextOrders($this->askedDay());
         return $this->json(['success' => $orders !== null, 'today' => $this->today(), 'orders' => $orders], $orders === null ? 502 : 200);
     }
 
@@ -80,6 +96,15 @@ class VenteController extends Controller
         $keep = array_flip(['id', 'name', 'base', 'cat', 'price', 'image', 'draw', 'menu', 'bundle']);
         $this->page('products', ['products' => $products === null ? null : array_map(static fn($p) => array_intersect_key($p, $keep)
             + ['periods' => $p['periods'] === null ? null : VenteOffers::periods($p['periods'], $today)], $products)]);
+    }
+
+    /** Le dessin du rayon de chaque produit, pour la Poubelle : la journée de production ne le connaît pas. */
+    public function drawings(): JsonResponse
+    {
+        if (!$this->local()) return $this->json(['success' => false], 403);
+        header('Cache-Control: private, no-store');
+        $products = $this->vente->catalog();
+        return $this->json(['success' => $products !== null, 'drawings' => (object)array_filter(array_column($products ?? [], 'draw', 'id'))], $products === null ? 502 : 200);
     }
 
     public function offerIds(): JsonResponse

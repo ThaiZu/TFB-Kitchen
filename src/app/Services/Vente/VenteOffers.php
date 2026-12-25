@@ -163,8 +163,29 @@ final class VenteOffers
     public static function deal(array $s, int $product): array
     {
         $own = in_array($product, array_column($s['items'], 'id'), true) && $s['full'] !== null;
-        return ['id' => $s['id'], 'name' => $s['name'], 'off' => null, 'hours' => [], 'min' => $s['min'] ?: null,
+        return ['id' => $s['id'], 'name' => $s['name'], 'lot' => self::lot($s), 'off' => null, 'hours' => [], 'min' => $s['min'] ?: null,
             'deal' => $own ? ['items' => $s['items'], 'pay' => $s['pay'], 'full' => $s['full'], 'gift' => $s['gift']] : null];
+    }
+
+    /**
+     * « 5 pour le prix de 4 » : seulement si le prix demandé est bien celui de 4.
+     *
+     * @return array{0:float,1:float,2:string}|null combien on en prend, combien on en paie, la portion
+     */
+    private static function lot(array $s): ?array
+    {
+        [$i, $gift] = [$s['items'][0], $s['gift'] ?? ['', null]];
+        $paid = $i['q'] - $i['extra'];
+        $free = $gift[0] === 'FREE' || ($gift[0] === 'PERCENTAGE_DISCOUNT' && $gift[1] === 100.0);
+        if (count($s['items']) > 1 || $i['extra'] <= 0 || $paid <= 0 || !$free || $s['full'] === null || abs($s['full'] * $paid / $i['q'] - $s['pay']) >= .005) return null;
+        return [$i['q'], $paid, $i['part']];
+    }
+
+    /** La même promotion, pour la liste : son nom et ce que le client gagne. null = on ne sait pas combien. */
+    public static function brief(array $row): array
+    {
+        $deal = $row['deal'] ?? null;
+        return ['name' => $row['name'], 'lot' => $row['lot'] ?? null, 'off' => $deal ? ['FIXED_AMOUNT_DISCOUNT', round($deal['full'] - $deal['pay'], 2)] : $row['off']];
     }
 
     /** @return array{rows:array[],sure:bool} */
