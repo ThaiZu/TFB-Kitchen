@@ -30,29 +30,8 @@
        hébergée en local par atelier-theme.css, qui recouvre le
        « body { font-family: Nunito } » de bootstrap.css. On payait treize
        secondes pour une police invisible. Ne pas la réintroduire. #}
-    {# ── Ce qui est ici sert sur TOUTES les pages ──
-       Le reste descend dans les écrans qui l'emploient, via le bloc
-       « vendor_head » plus bas. Cette coque chargeait quinze feuilles de style
-       et sept scripts sur chaque page, dont la plupart n'étaient utilisés
-       nulle part : 934 Ko et 31 requêtes pour afficher quatre chiffres, sur
-       une tablette en wifi de magasin et sans cache applicatif.
-
-       Ce qui a été retiré, et pourquoi — vérifié fichier par fichier :
-         • perfect-scrollbar (CSS + JS) : n'est appelé que par assets/js/main.js,
-           qui n'était chargé nulle part ;
-         • dripicons (webfont.css + pages/dripicons.css) : aucune vue n'utilise
-           ces icônes, elles viennent du gabarit Mazer d'origine ;
-         • filepond ×3 : le CSS était chargé, jamais le JS, et aucun écran
-           n'instancie FilePond — les pièces jointes des réclamations passent
-           par un champ fichier natif ;
-         • cropper (CSS + JS) : aucune vue n'appelle Cropper ;
-         • functions.js : ses neuf fonctions (getJSON, sortTable, filterTable…)
-           ne sont référencées par aucune vue ;
-         • modules.js : employé par les deux écrans de commande seulement, il y
-           est déclaré désormais.
-
-       Ce qui reste : Bootstrap (grille, modales, offcanvas), bootstrap-icons
-       (utilisé par quinze gabarits), et les trois feuilles maison. #}
+    {# Ici, seulement ce qui sert sur TOUTES les pages : Bootstrap, ses icônes et les feuilles maison.
+       Une bibliothèque propre à un écran se déclare dans son bloc « vendor_head ». #}
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/bootstrap.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app.css">
