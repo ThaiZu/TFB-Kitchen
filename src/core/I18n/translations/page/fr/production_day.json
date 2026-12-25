@@ -230,7 +230,7 @@
   "day_count_invalid": "Saisissez une quantité valide.",
   "day_carry_all_available": "Tout vendable",
   "day_carry_none_available": "Rien de vendable",
-  "day_filters": "Filtres",
+  "day_filters": "Filtrer",
   "day_clear_filters": "Effacer",
   "day_products_count": "%s produits",
   "day_product_count": "%s produit",

@@ -179,7 +179,7 @@
   // The active filter stays visible above the list, with one button to clear it.
   function renderFilterState() {
     const active = activeFilters();
-    filterLabel.textContent = messages.filters + (active ? ' (' + active + ')' : '');
+    filterLabel.textContent = messages.filters + (active ? ' · ' + active : '');
     filterOpen.dataset.active = String(active > 0);
     const searching = search.value.trim() !== '';
     filterResult.hidden = !active && !searching;

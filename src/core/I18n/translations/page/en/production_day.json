@@ -230,7 +230,7 @@
   "day_count_invalid": "Enter a valid quantity.",
   "day_carry_all_available": "Keep all for sale",
   "day_carry_none_available": "Keep none for sale",
-  "day_filters": "Filters",
+  "day_filters": "Filter",
   "day_clear_filters": "Clear",
   "day_products_count": "%s products",
   "day_product_count": "%s product",

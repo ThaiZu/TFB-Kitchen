@@ -1,4 +1,4 @@
-// Material stocktaking in the browser: « Filtres » drawer, client-side filters, and the sticky footer clearance.
+// Material stocktaking in the browser: « Filtrer » drawer, client-side filters, and the sticky footer clearance.
 // Fixture: run `php bin/material-stocktaking-test.php` first (writes KITCHEN_MATERIAL_FIXTURE_DIR/material-stocktaking.html).
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),dir=process.env.KITCHEN_MATERIAL_FIXTURE_DIR||path.join(require('node:os').tmpdir(),'kitchen-material-stocktaking');
@@ -50,7 +50,7 @@ try{for(const [width,height,touch] of [[800,1340,true],[390,844,true],[1180,820,
  const leaves=()=>page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
  ok(await leaves()===true,`${at} an untouched list is left freely`);await first.locator('.ms-expected').click();
  ok(await leaves()===false,`${at} a count under way is not lost without a question`);await first.locator('input').fill('');await first.locator('input').blur();
- // « Filtres » opens the drawer in one tap.
+ // « Filtrer » opens the drawer in one tap.
  await page.click('#msFilterOpen');ok(await page.locator('#msFilterDrawer[open]').count()===1,`${at} drawer opens in one tap`);
  const status=await page.locator('#msStatusTiles .ms-filter-tile').evaluateAll(ns=>ns.map(n=>[n.dataset.filterValue,n.querySelector('small').textContent,Math.round(n.getBoundingClientRect().width)]));
  ok(JSON.stringify(status.map(s=>s.slice(0,2)))==='[["all","54"],["todo","54"],["done","0"]]',`${at} status tiles Tous / À compter / Comptés with counts`);
@@ -70,7 +70,7 @@ try{for(const [width,height,touch] of [[800,1340,true],[390,844,true],[1180,820,
  await page.click('#msFilterApply');
  ok(await page.locator('#msFilterDrawer[open]').count()===0,`${at} the drawer closes`);
  const shown=await page.evaluate(()=>({result:!document.getElementById('msFilterResult').hidden,summary:document.getElementById('msFilterSummary').textContent,label:document.getElementById('msFilterLabel').textContent,focus:document.activeElement.textContent,top:document.getElementById('msFilterBar').getBoundingClientRect().top-document.querySelector('.app-topbar').getBoundingClientRect().bottom,end:scrollY+innerHeight>=document.documentElement.scrollHeight-1}));
- ok(shown.result&&shown.summary==='Chocolaterie · À compter · 9 matières'&&shown.label==='Filtres (2)',`${at} the active filter shows outside the drawer`);
+ ok(shown.result&&shown.summary==='Chocolaterie · À compter · 9 matières'&&shown.label==='Filtrer · 2',`${at} the active filter shows outside the drawer`);
  ok(shown.focus==='Chocolaterie'&&shown.top>=0&&(shown.top<40||shown.end),`${at} the filtered list starts under the top bar (or the page is too short to scroll), its heading focused`);
  // « Matière suivante à compter »: every focused row lands clear of the footer and of the top bar.
  for(let i=0;i<9;i++){
@@ -89,10 +89,10 @@ try{for(const [width,height,touch] of [[800,1340,true],[390,844,true],[1180,820,
  await page.click('#msFilterOpen');await page.click('#msStatusTiles [data-filter-value="done"]');
  ok(await page.locator('#msStatusTiles [data-filter-value="done"] small').textContent()==='0'&&await rows()===0&&await page.locator('.ms-empty').count()===1,`${at} « Comptés » in Biscuiterie is empty, with a message`);
  await page.click('#msCategoryTiles [data-filter-value=""]');ok(await rows()===9,`${at} « Comptés » over all categories lists the 9 counted lines`);
- await page.keyboard.press('Escape');ok(await page.locator('#msFilterDrawer[open]').count()===0&&(await active()).id==='msFilterOpen',`${at} Escape closes the drawer and gives focus back to « Filtres »`);
+ await page.keyboard.press('Escape');ok(await page.locator('#msFilterDrawer[open]').count()===0&&(await active()).id==='msFilterOpen',`${at} Escape closes the drawer and gives focus back to « Filtrer »`);
  // Clear from outside the drawer.
  await page.click('#msFilterClear');
- ok(await rows()===54&&await page.locator('#msFilterResult').isHidden()&&await page.locator('#msFilterLabel').textContent()==='Filtres',`${at} « Effacer les filtres » shows the whole list again`);
+ ok(await rows()===54&&await page.locator('#msFilterResult').isHidden()&&await page.locator('#msFilterLabel').textContent()==='Filtrer',`${at} « Effacer » shows the whole list again`);
  // End of the list: the last row is above the footer.
  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
  ok(await page.evaluate(()=>{const rows=document.querySelectorAll('#msManualLines .ms-row');return document.getElementById('msManualActions').getBoundingClientRect().top-rows[rows.length-1].getBoundingClientRect().bottom>=0;}),`${at} the last row ends above the footer`);
