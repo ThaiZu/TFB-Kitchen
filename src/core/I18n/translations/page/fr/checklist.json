@@ -36,13 +36,13 @@
     "complete_success": "La tâche a été marquée comme effectuée.",
     "complete_error_invalid_pin": "PIN incorrect.",
     "complete_error_employee_not_found": "Employé introuvable.",
-    "complete_error_generic": "Erreur lors du marquage de la tâche. Réessayez.",
+    "complete_error_generic": "Pas encore enregistré. Réessayez.",
     "complete_error_employee_required": "Sélectionnez un employé.",
     "complete_error_pin_required": "Saisissez le PIN.",
     "photo_required": "Photo requise",
     "modal_photo_label": "Photo",
     "modal_photo_hint": "Photographiez ce que vous venez de constater.",
-    "complete_error_photo_required": "Cette tâche nécessite une photo. Veuillez ajouter une photo avant de confirmer.",
+    "complete_error_photo_required": "Prenez d’abord la photo.",
     "shift_signing": "signe les tâches de cette checklist",
     "shift_change": "Changer",
     "no_employees": "Aucun employé actif.",
@@ -84,5 +84,6 @@
     "modal_photo_taken": "Photo prise",
     "modal_photo_retake": "Reprendre la photo",
     "modal_photo_optional_label": "Photo (optionnelle)",
-    "wizard_task_list": "Toutes les tâches"
+    "wizard_task_list": "Toutes les tâches",
+    "employees_failed": "Les employés ne s’affichent pas. Rechargez la page."
 }

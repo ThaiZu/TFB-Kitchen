@@ -104,6 +104,14 @@
 #checklist-wizard #cw-navigation{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px;margin-top:16px}
 #checklist-wizard #cw-navigation>button{flex:1 1 0;min-width:0;min-height:52px;margin:0;padding:8px 10px;white-space:normal;line-height:1.25}
 #checklist-wizard #cw-navigation>button{overflow-wrap:break-word}
+/* The task starts level with the list of tasks, and ends right above the bar. */
+#checklist-wizard.cw-active .tk-list{margin-block:0;align-self:start}
+/* A refused save is said here, whole, on its own row above the buttons. */
+#checklist-wizard #cw-navigation>.k-msg{flex:1 1 100%;margin:0}
+@media(min-width:601px){
+ #checklist-wizard #cw-navigation:has(>.k-msg:not([hidden])){flex-wrap:wrap}
+ #checklist-wizard #cw-navigation:has(>.k-msg:not([hidden]))>button{flex-basis:calc(25% - 10px)}
+}
 @media(max-width:600px){
  #checklist-wizard #cw-navigation{flex-wrap:wrap;gap:8px;padding:10px}
  #checklist-wizard #cw-navigation>button{padding:6px;font-size:.85rem}

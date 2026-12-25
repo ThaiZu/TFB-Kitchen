@@ -36,13 +36,13 @@
     "complete_success": "Il compito è stato contrassegnato come completato.",
     "complete_error_invalid_pin": "PIN non valido.",
     "complete_error_employee_not_found": "Dipendente non trovato.",
-    "complete_error_generic": "Errore durante la marcatura del compito. Riprova.",
+    "complete_error_generic": "Non ancora salvato. Riprova.",
     "complete_error_employee_required": "Seleziona un dipendente.",
     "complete_error_pin_required": "Inserisci il PIN.",
     "photo_required": "Foto richiesta",
     "modal_photo_label": "Foto",
     "modal_photo_hint": "Fotografa ciò che hai appena constatato.",
-    "complete_error_photo_required": "Questo compito richiede una foto. Aggiungi una foto prima di confermare.",
+    "complete_error_photo_required": "Scatta prima la foto.",
     "shift_signing": "firma le attività di questa checklist",
     "shift_change": "Cambiare",
     "no_employees": "Nessun dipendente attivo.",
@@ -84,5 +84,6 @@
     "modal_photo_taken": "Foto scattata",
     "modal_photo_retake": "Rifai la foto",
     "modal_photo_optional_label": "Foto (opzionale)",
-    "wizard_task_list": "Tutte le attività"
+    "wizard_task_list": "Tutte le attività",
+    "employees_failed": "I dipendenti non sono visibili. Ricarica la pagina."
 }
