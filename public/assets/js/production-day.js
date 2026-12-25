@@ -1572,7 +1572,7 @@ function countLine(p,value){
 
 // « Compter un autre produit » : le même tiroir que la cuisson. Rien n'est choisi d'avance : un comptage remplace le stock enregistré.
 function dayCount(){
- const context=productionDayKey(),products=()=>sheet.stock_products||[],inStock=x=>gaugeAmount(Number(x.in_stock),x);
+ const context=productionDayKey(),products=()=>sheet.stock_products||[],inStock=x=>exactAmount(Number(x.in_stock),x);
  let p=null,amount=null,qty=null,view='form',container;
  const choose=x=>{if(x.id_product!==p?.id_product){p=x;amount=Math.max(0,scale(x.in_stock)??0);}view='form';draw();};
  modal(tr('optional_count_title'),node=>{container=node;dayDrawer();draw();},async()=>{
@@ -1591,7 +1591,7 @@ function dayCount(){
   result.setAttribute('aria-live','polite');result.dataset.dayResult='';
   const control=dayQuantity(p,'count',amount,value=>{
    amount=value===null?amount:value;
-   result.replaceChildren(el('span',format('live_stock_n',{n:inStock(p)})),el('strong',format('live_count_after',{n:value===null?'—':gaugeAmount(value/10000,p)})));
+   result.replaceChildren(el('span',format('live_stock_n',{n:inStock(p)})),el('strong',format('live_count_after',{n:value===null?'—':exactAmount(value/10000,p)})));
    daySave(tr('confirm'),value!==null&&writable(),value===null?tr('invalid'):'');
   });
   qty=control.input;
@@ -1647,6 +1647,8 @@ function wholePieces(p){
  return !weighted(p)&&!(configured||[]).some(portion=>Number(portion?.id)>0);
 }
 const gaugeAmount=(value,p)=>gaugeFormatter.format(value)+(weighted(p)?' kg':'');
+// What is really there, counted or left after the tap: never rounded (0,125 kg, three eighths of a tart).
+const exactAmount=(value,p)=>remainingFormatter.format(value)+(weighted(p)?' kg':'');
 const amountText=(value,p)=>gaugeFormatter.format(value)+' '+(weighted(p)?'kg':tr(value===1?'piece':'pieces'));
 // End of a window, read from its label (« 10:00–14:00 », « ≤ 10:00 »).
 // « 14:00 + » runs until closing (its end is 24:00): no time, the texts say « closing ».
@@ -2032,20 +2034,20 @@ function dayBake(chosen=null,start=null){
  function draw(){
   container.replaceChildren();$('pd-dialog-body').scrollTop=0;
   if(view==='pick'){
-   dayPickView(container,sheet.products.filter(dayBakeable),x=>{p=x;amount=startAmount(x);view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}),p||urgentRows().length?()=>{view='form';draw();}:null);
+   dayPickView(container,sheet.products.filter(dayBakeable),x=>{p=x;amount=startAmount(x);view='form';draw();},x=>format('live_shelf_n',{n:exactAmount(stock(x),x)}),p||urgentRows().length?()=>{view='form';draw();}:null);
    return;
   }
   $('pd-dialog-back').hidden=true;
   const w=dayWindows(),urgent=urgentRows(),tiles=[...(p&&!urgent.slice(0,3).some(row=>row.p.id_product===p.id_product)?[{p,now:stock(p),forecast:dayForecast(w,p)}]:[]),...urgent].slice(0,3);
   container.append(dayPickStep(tiles.map(({p:x,now,forecast})=>{
    const short=forecast&&forecast.end<0,empty=short&&now<=0;
-   return [x,empty?tr('live_empty_shelf'):short?format('live_before',{time:dayShortTime(w,forecast)}):format('live_shelf_n',{n:gaugeAmount(stock(x),x)}),empty];
+   return [x,empty?tr('live_empty_shelf'):short?format('live_before',{time:dayShortTime(w,forecast)}):format('live_shelf_n',{n:exactAmount(stock(x),x)}),empty];
   }),p,x=>{if(p?.id_product!==x.id_product){p=x;amount=startAmount(x);}draw();},()=>{view='pick';draw();}));
   const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
   result.setAttribute('aria-live','polite');result.dataset.dayResult='';
   const control=dayQuantity(p,'produce',amount,value=>{
    amount=value===null?amount:value;
-   const shelf=el('span',format('live_shelf_n',{n:value===null?'—':gaugeAmount((scale(p.stock_quantity)+value)/10000,p)}));
+   const shelf=el('span',format('live_shelf_n',{n:value===null?'—':exactAmount((scale(p.stock_quantity)+value)/10000,p)}));
    const forecast=value===null?null:dayForecast(dayWindows(),p,value/10000);
    result.className='pd-day-result'+(forecast?forecast.end<0?' is-short':' is-ok':'');
    result.replaceChildren(el('strong',!forecast?tr('live_bake_after'):forecast.end<0?format('live_bake_after_short',{quantity:gaugeAmount(-forecast.end,p)}):tr('live_bake_after_ok')),shelf);
@@ -2075,12 +2077,12 @@ function dayRemove(chosen=null){
  function draw(focus='quantity'){
   container.replaceChildren();$('pd-dialog-body').scrollTop=0;
   if(view==='pick'){
-   dayPickView(container,sheet.products.filter(dayRemovable),x=>{if(x.id_product!==p?.id_product){p=x;amount=startAmount(x);evidence={photo_ids:[]};}view='form';draw();},x=>format('live_shelf_n',{n:gaugeAmount(stock(x),x)}),p?()=>{view='form';draw();}:null);
+   dayPickView(container,sheet.products.filter(dayRemovable),x=>{if(x.id_product!==p?.id_product){p=x;amount=startAmount(x);evidence={photo_ids:[]};}view='form';draw();},x=>format('live_shelf_n',{n:exactAmount(stock(x),x)}),p?()=>{view='form';draw();}:null);
    return;
   }
   $('pd-dialog-back').hidden=true;
   const pickStep=el('section',undefined,'pd-day-step'),chosenBox=el('div',undefined,'pd-day-chosen'),card=el('div');
-  card.dataset.dayChosen=String(p.id_product);card.append(el('strong',p.name),el('small',format('live_shelf_n',{n:gaugeAmount(stock(p),p)})));
+  card.dataset.dayChosen=String(p.id_product);card.append(el('strong',p.name),el('small',format('live_shelf_n',{n:exactAmount(stock(p),p)})));
   const change=btn(tr('live_change'),()=>{view='pick';draw();});change.dataset.dayChange='';
   chosenBox.append(card,change);pickStep.append(el('h3',tr('live_which_product')),chosenBox);
   const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
@@ -2100,7 +2102,7 @@ function dayRemove(chosen=null){
    amount=value===null?amount:value;
    const after=value===null?null:scale(p.stock_quantity)-value,forecast=value===null?null:dayForecast(dayWindows(),p,-value/10000);
    const right=after===null?null:after<=0?el('span',tr('live_empty_shelf'),'is-short'):!forecast?null:forecast.end<0?el('span',format('live_remove_short',{time:dayShortTime(dayWindows(),forecast)}),'is-short'):el('span',tr('live_ok_until_closing'),'is-ok');
-   result.replaceChildren(el('strong',format('live_remove_after',{n:after===null?'—':gaugeAmount(after/10000,p)})),...(right?[right]:[]));
+   result.replaceChildren(el('strong',format('live_remove_after',{n:after===null?'—':exactAmount(after/10000,p)})),...(right?[right]:[]));
    updateForm?.();
   });
   qty=control.input;
