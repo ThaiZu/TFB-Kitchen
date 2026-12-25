@@ -1,5 +1,8 @@
 (() => {
     'use strict';
+    // What sticks under the top bar (plan table, section tabs) stops right at its edge, whatever its height.
+    const topbar = document.querySelector('.app-topbar');
+    if (topbar && 'ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--app-topbar-height', topbar.offsetHeight + 'px')).observe(topbar);
     // Sticky bars at the bottom (delivery receipt, labels, …) sit just above
     // the tab bar, whose height changes with the language and the width.
     const tabbar = document.querySelector('.app-tabbar-bar');

@@ -606,7 +606,7 @@ function ficheImgErrorSmall(img) {
                     {% if obj.getIsVegetarian() %}<li><i class="bi bi-check2" aria-hidden="true"></i>{{ translations.vegetarian }}</li>{% endif %}
                     {% if obj.getIsPreparedBeforeSales() %}<li><i class="bi bi-clock-history" aria-hidden="true"></i>{{ translations.prepared_before }}</li>{% endif %}
                     {% if obj.getStorageDescription() %}<li><i class="bi bi-bag" aria-hidden="true"></i>{{ obj.getStorageDescription() }}</li>{% endif %}
-                    {% if obj.getReheatingTimeMinutes() > 0 %}<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ translations.fiche_reheating|replace({'%s': obj.getReheatingTimeMinutes() ~ ' min' ~ (obj.getReheatingTemperatureCelsius() > 0 ? ' · ' ~ obj.getReheatingTemperatureCelsius() ~ ' °C' : '')}) }}</li>{% endif %}
+                    {% if obj.getReheatingTimeMinutes() > 0 %}<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ translations.fiche_reheating|replace({'%s': obj.getReheatingTimeMinutes() ~ ' min' ~ (obj.getReheatingTemperatureCelsius() > 0 ? ' · ' ~ obj.getReheatingTemperatureCelsius() ~ ' °C' : '')}) }}</li>{% endif %}
                     {% if obj.getNutriscore() %}<li><i class="bi bi-clipboard-check" aria-hidden="true"></i>Nutri-Score {{ obj.getNutriscore()|upper }}</li>{% endif %}
                 </ul>
                 {% endif %}

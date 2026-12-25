@@ -18,8 +18,8 @@
 .cw-summary-status[data-status="failed"]{color:#8d1d2c}
 .cw-summary-status[data-status="skipped"]{color:#8a5a12}
 
-/* The current task and the step that waits for an answer show where the focus is. */
-.cw-active .tk-item:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px}
+/* The page itself puts the focus on the current task: it is a card, not a button, and shows no frame. The step that waits for an answer does. */
+.cw-active .tk-item:focus-visible{outline:0}
 #checklist-wizard .cw-step:focus-visible{outline:2px solid var(--c-primary);outline-offset:4px;border-radius:10px}
 
 /* Task evidence is available immediately inside the wizard card. */
