@@ -317,9 +317,15 @@ const day = average => [
 
         // The opening sent is the cards' one.
         await next(page).click({ force: true });
-        await page.waitForFunction(() => document.querySelector('#pd-wizard-next') !== null);
-        await page.waitForTimeout(200);
+        await page.locator('#pd-footer .k-msg.is-error').waitFor();
         eq(writes.map(w => w.path), ['/kitchen/production-day/open']);
+        // This server refused it: the review stays, and the same button sends the same request again.
+        eq(await text(page, '#pd-footer .k-msg'), 'Pas encore enregistré.');
+        await page.getByRole('button', { name: 'Réessayer' }).click();
+        await page.waitForTimeout(400);
+        eq(writes.length, 2);
+        eq(writes[1].body, writes[0].body, 'Same request, same identifier: never a second opening');
+        eq(typeof writes[0].body.request_id, 'string');
         const lines = Object.fromEntries(writes[0].body.lines.map(line => [line.id_product, line]));
         eq(Object.keys(lines).map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
         eq(lines[CROISSANT].quantity, '54');
