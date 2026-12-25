@@ -15,11 +15,12 @@ $order=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery
     ['key'=>str_repeat('b',64),'name'=>'Gift','sku'=>'CR','pallet_id'=>'456','ordered'=>0,'declared'=>1,'quantity'=>1,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
 ]];
 $repository=new class($order) extends DeliveryRepository {
-    public array $writes=[];public bool $fail=false;public bool $networkFailure=false;
+    public array $writes=[];public bool $fail=false;public bool $networkFailure=false;public bool $bare=false;
     public function __construct(public array $order){}
     public function recent(int $shop):array{
-        $delivery=['id'=>40,'supplier_name'=>'Supplier','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','product_count'=>1,'pack_count'=>3];
-        return ['success'=>!$this->fail,'data'=>[$delivery,array_replace($delivery,['id'=>41,'status'=>'ARCHIVED'])]];
+        if($this->bare)return ['success'=>true,'data'=>[['id'=>43,'supplier_name'=>null,'status'=>'PARTLY_LOST']]];
+        $delivery=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','product_count'=>1,'pack_count'=>3];
+        return ['success'=>!$this->fail,'data'=>[$delivery,array_replace($delivery,['id'=>41,'status'=>'ARCHIVED']),array_replace($delivery,['id'=>42,'status'=>'DELIVERED','product_count'=>5,'pack_count'=>1250])]];
     }
     public function detail(int $shop,int $order):array{return ['success'=>!$this->fail,'data'=>$this->order];}
     public function receive(int $shop,int $order,array $payload):array{$this->writes[]=[$shop,$order,$payload];if($this->networkFailure)return ['success'=>false,'code'=>0];return ['success'=>true,'data'=>['success_insert_delivery'=>true,'success_recalculate_costs'=>true]];}
@@ -65,12 +66,21 @@ foreach(['pl','en','fr','nl','it'] as $lang){
         $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);
         $expect($xpath->query('//a[@href="'.ROOT.'/deliveries"]')->length>=2,'Delivery navigation in '.$lang);
         $expect(!str_contains($html,'<script>alert(1)</script>'),'Escaped supplier and product names');
-        $expect(!preg_match('/<h1>\s*<\/h1>/',$html),'Localized title');
+        $title=$xpath->query('//h1[contains(@class,"k-title")]');
+        $expect($title->length===1&&trim($title->item(0)->textContent)!=='','Localized title, once, in the shared style');
+        $expect(!preg_match('/\{(n|id|packs|date|total)\}/',strip_tags(preg_replace('/<script\b.*?<\/script>|data-pallet-text="[^"]*"/s','',$html))),'No unfilled placeholder in '.$lang);
         $expect(!str_contains($html,'quantity_hint')&&!str_contains($html,'recent_hint'),'Removed introductory descriptions');
         if($view==='index'){
             $expect(!str_contains($html,'3,00'),'Package total has no decimal zeros');
             $expect($xpath->query('//*[@id="kux-section-incoming"]//a[@href="'.ROOT.'/deliveries/40"]')->length===1,'In-transit order appears in incoming deliveries');
             $expect($xpath->query('//a[@href="'.ROOT.'/deliveries/41"]')->length===0,'Archived order from an older API is hidden');
+            $row=$xpath->query('//*[@id="kux-section-incoming"]//a')->item(0);$kit=new App\Kitchen\core\Twig\KitExtension($lang);
+            $expect(str_contains($row->textContent,$kit->dateShort('2026-11-05')),'Short date in the row, not 05.11.2026');
+            $expect($xpath->query('.//*[contains(@class,"k-state") and contains(@class,"is-run")]',$row)->length===1,'In transit is a blue word');
+            $done=$xpath->query('//*[@id="kux-section-received"]//a')->item(0);
+            $expect($xpath->query('.//*[contains(@class,"k-state")]',$done)->length===0,'The received tab does not repeat the state on each row');
+            $expect(str_contains($done->textContent,$kit->number(1250,0)),'Packs are written with the shared thousands separator');
+            if($lang==='fr')$expect(str_contains($row->textContent,'1 produit, 3 colis')&&str_contains($done->textContent,'5 produits'),'Singular and plural');
         }
         if($view==='receive') {
             $expect($xpath->query('//*[contains(@class,"dl-ordered")]')->length===2,'Ordered quantities have their own column');
@@ -79,6 +89,10 @@ foreach(['pl','en','fr','nl','it'] as $lang){
             $expect($xpath->query('//form[@id="dlPalletScan"]//input[@id="dlPalletCode"]')->length===1
                 && $xpath->query('//form[@id="dlForm"]//input[@id="dlPalletCode"]')->length===0,'Pallet code never submits the receipt');
             $expect(!str_contains($html,'1 opakowanie ='),'Pack contents removed');
+            $expect($xpath->query('//*[contains(@class,"dl-cols")]')->length===1,'Columns are named in the list, not on each product');
+            $expect($xpath->query('//header//input[@form="dlForm"]')->length===2,'Date and time stand in the page head and still belong to the receipt');
+            $expect($xpath->query('//*[contains(concat(" ",@class," ")," k-btn-p ")]')->length===2,'One main button on the screen, one in the window');
+            $expect($xpath->query('//dialog[@id="dlConfirm"]//button')->length===2,'The window offers two answers');
         }
         if($view==='receive')$expect($xpath->query('//input[@id="dlDate" and @type="date"] | //input[@id="dlTime" and @type="time"]')->length===2,'Separate editable date and time controls');
         if($lang==='pl')file_put_contents($dir.'/'.$view.'.html',$html);
@@ -96,6 +110,15 @@ $legacy['shipment_revision'] = 0;
 foreach (array_keys($legacy['lines']) as $index) unset($legacy['lines'][$index]['pallet_id']);
 $mixed = $order;
 $mixed['lines'][1]['pallet_id'] = null;
+// Ce que l'API ne dit pas n'est pas inventé : ni 0 produit, ni code technique, ni nom vide.
+$repository->bare=true;$_GET['url']='deliveries';
+foreach(['fr','nl','en','it','pl'] as $lang){
+    GlobalRegistry::set('lang_code',$lang);ob_start();$container->get(Controller::class)->view('deliveries/index',$base+$service->screen(null));$html=ob_get_clean();
+    $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);$row=$xpath->query('//a[contains(@class,"dl-order") and contains(@href,"/43")]')->item(0);
+    $expect($row!==null&&trim($xpath->query('.//*[contains(@class,"dl-order-q")]',$row)->item(0)->textContent)===''&&str_contains($xpath->query('.//b',$row)->item(0)->textContent,"\u{2014}"),'Missing counts and name are not made up in '.$lang);
+    $expect(!str_contains($html,'PARTLY_LOST'),'No raw status code in '.$lang);
+}
+$repository->bare=false;
 foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mixed'=>['available'=>true,'order'=>$mixed,'has_shift'=>false], 'empty'=>['available'=>true,'orders'=>[],'has_shift'=>true], 'unavailable'=>['available'=>false,'orders'=>[],'has_shift'=>true], 'closed'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'DELIVERED','delivered_on'=>'2026-11-03 09:45:00']),'has_shift'=>true], 'archived'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'ARCHIVED','delivered_on'=>null]),'has_shift'=>true], 'anonymous'=>['available'=>true,'order'=>$order,'has_shift'=>false]] as $name=>$data){
     ob_start();$container->get(Controller::class)->view('deliveries/'.(isset($data['order'])?'receive':'index'),$base+$data);$html=ob_get_clean();
     file_put_contents($dir.'/'.$name.'.html',$html);
@@ -105,7 +128,9 @@ foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mix
         $expect($xpath->query('//*[@id="dlForm"]//input | //*[@id="dlForm"]//button')->length===0,'Closed delivery uses text, never disabled controls');
         $expect(!str_contains($html,'Ta dostawa została już przyjęta.')&&!str_contains($html,'To zamówienie nie jest dostępne do przyjęcia.'),'No redundant closed-delivery notice');
         $expect($xpath->query('//*[@id="dlConfirm"]')->length===0,'Closed delivery has no save confirmation dialog');
-        if($name==='closed')$expect(str_contains($html,'03.11.2026 09:45'),'Stored receipt date displayed instead of current time');
+        if($name==='closed')$expect(str_contains($html,(new App\Kitchen\core\Twig\KitExtension('pl'))->dateShort('2026-11-03 09:45:00',true)),'Stored receipt date displayed instead of current time');
+        $expect($xpath->query('//*[contains(@class,"dl-entry") or contains(@class,"k-step")]')->length===0&&$xpath->query('//*[contains(@class,"dl-diff-cell")]')->length===2,'A received delivery keeps its three tiles');
+        $expect(str_contains($xpath->query('//*[contains(@class,"dl-difference")]')->item(0)->textContent,"\u{2212}1"),'Real minus sign');
     }
 }
 $preparing=array_replace($order, ['status'=>'NEW','erp_progress'=>'PREPARING']);
@@ -118,4 +143,7 @@ foreach (['index'=>['orders'=>[$ready]],'receive'=>['order'=>$preparing]] as $vi
 }
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
 foreach([['GET','/deliveries'],['GET','/deliveries/40'],['POST','/ajax/deliveries/40/receive']] as [$method,$path])$expect($dispatcher->dispatch($method,$path)[0]===FastRoute\Dispatcher::FOUND,'Registered route '.$path);
+// No screen speaks of mapping, of base units or of a result it does not understand.
+foreach(['fr'=>'/correspondance|r\x{e9}sultat est incertain|administrateur|Panel|exclu/iu','nl'=>'/koppeling|beheerder|Panel|resultaat is onzeker/iu','en'=>'/mapping|administrator|Panel/iu','it'=>'/corrispondenz|amministratore|Panel/iu','pl'=>'/powiązani|administrator|Panel/iu'] as $lang=>$words)
+    $expect(!preg_match($words,implode("\n",json_decode(file_get_contents(__DIR__.'/../src/core/I18n/translations/page/'.$lang.'/deliveries.json'),true))),'Plain words in '.$lang);
 echo "Kitchen deliveries: $checks checks PASS\n";

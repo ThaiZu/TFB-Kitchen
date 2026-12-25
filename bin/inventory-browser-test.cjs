@@ -52,7 +52,8 @@ const { chromium }=require('playwright');const fs=require('fs');
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Receipt no page overflow '+width);
   await page.goto('https://kitchen.test/kitchen/production-list');check(await page.locator('#plRemaining').isChecked(),'Remaining default enabled '+width);
   await page.locator('tr[data-product="1"] .pl-plan-input').fill('0');check(!(await page.locator('tr[data-product="1"]').isVisible()),'Remaining filter actually runs '+width);
-  await page.goto('https://kitchen.test/kitchen/production');await page.locator('input[type="date"]').fill('2026-09-15');await page.waitForURL('**/production?date=2026-09-15');check(true,'Date loads automatically '+width);
+  await page.goto('https://kitchen.test/kitchen/production');await page.locator('input[type="date"]').fill('2026-09-15');// Choosing a day opens the production day: /production only redirects there now.
+  await page.waitForURL('**/production-day?date=2026-09-15');check(await page.locator('input[type="date"]').count()===1,'Date loads automatically '+width);
   check(errors.length===0,'No JS errors '+width);await context.close();
  }
  await browser.close();console.log('Kitchen inventory browser: '+checks+' checks passed');

@@ -1,80 +1,104 @@
 {% extends 'layouts/base.twig' %}
+{% import "components/kit.twig" as kit %}
+{% import "components/_icons.twig" as icons %}
 {% block title %}{{ translations.receive_title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/deliveries.css') }}">{% endblock %}
 {% block content %}
+{% if not available or not order %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
-{% if not available or not order %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p><a class="dl-button" href="">{{ translations.check_status }}</a>
+{{ kit.message('error', translations.unavailable) }}{{ kit.btn(translations.check_status, {href: ROOT ~ current_path|default('/deliveries')}) }}
 {% else %}
 {% set display_status = order.status == 'NEW' and (order.erp_progress ?? '') in ['PREPARING', 'READY'] ? order.erp_progress : order.status %}
-<section class="dl-heading"><div><h1>{{ order.supplier_name }}</h1><p>#{{ order.id }} · {{ translations.delivery_date }}: {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}</p></div>{% set status_icon = {NEW: 'bi-clock', IN_TRANSIT: 'bi-truck', DELIVERED: 'bi-check2', CANCELLED: 'bi-x-circle', ARCHIVED: 'bi-archive'}[order.status] ?? 'bi-clock' %}<span class="dl-status dl-status--{{ order.status|lower }}"><i class="bi {{ status_icon }}" aria-hidden="true"></i><span data-status-text>{{ attribute(translations, 'status_' ~ display_status)|default(display_status) }}</span></span></section>
-{% if order.can_receive and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
-<p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
-<a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
+{% set status_text = attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')) %}
+{% set number = translations.number|replace({'{id}': order.id}) %}
+{# Deux écrans : la réception en cours (.dl-entry, une ligne par produit) et la livraison déjà reçue, qui garde ses trois cases. #}
+{% set entry = order.can_receive %}
+<div{% if entry %} class="dl-entry"{% endif %} data-screen>
+{% if entry %}
+<header class="k-head dl-head">
+    {{ kit.ib('chevron-left', translations.back_to_deliveries, {href: ROOT ~ '/deliveries'}) }}
+    <div class="dl-head-t"><h1 class="k-title">{{ order.supplier_name }}</h1><span>{{ number }}</span>{{ kit.state({label: status_text, tone: {IN_TRANSIT: 'run', CANCELLED: 'late'}[order.status] ?? 'idle'}) }}</div>
+    <div class="dl-when" id="dlDateFields"><span id="dlWhen">{{ translations.received_on }}</span><input class="k-in" id="dlDate" form="dlForm" required type="date" aria-labelledby="dlWhen" title="{{ translations.date_label }}" value="{{ order.now|slice(0, 10) }}" max="{{ order.now|slice(0, 10) }}"{% if not has_shift %} disabled{% endif %}><input class="k-in" id="dlTime" form="dlForm" required type="time" step="60" aria-label="{{ translations.time_label }}" value="{{ order.now|slice(11, 5) }}"{% if not has_shift %} disabled{% endif %}></div>
+</header>
+{% else %}
+<a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
+<section class="dl-heading"><h1 class="k-title">{{ order.supplier_name }}</h1><p>{{ number }} · {{ translations.delivery_date_is|replace({'{date}': order.delivery_date ? order.delivery_date|slice(0, 10)|date_short : '—'}) }}</p>{% set status_icon = {NEW: 'bi-clock', IN_TRANSIT: 'bi-truck', DELIVERED: 'bi-check2', CANCELLED: 'bi-x-circle', ARCHIVED: 'bi-archive'}[order.status] ?? 'bi-clock' %}<span class="k-state is-{{ {IN_TRANSIT: 'run', DELIVERED: 'ok', CANCELLED: 'late'}[order.status] ?? 'idle' }} dl-status"><i class="bi {{ status_icon }}" aria-hidden="true"></i>{{ status_text }}</span></section>
+{% endif %}
+{% if entry and not has_shift %}{{ kit.message('warn', translations.shift_required) }}{% endif %}
+<div id="dlNotice"></div>
+{{ kit.btn(translations.check_status, {href: ROOT ~ '/deliveries/' ~ order.id, attrs: {id: 'dlCheck', hidden: true}}) }}
 {# Deux pages : la saisie (filtrable par palette) et le contenu de chaque palette, par catégorie. Le contenu est construit par deliveries.js à partir des lignes. #}
 <nav class="kux-section-nav dl-tabs" data-kux-tabs aria-label="{{ translations.pallet_tabs }}" hidden>
- <a href="#kux-section-lines"><i class="bi bi-pencil-square" aria-hidden="true"></i>{{ order.can_receive ? translations.tab_receive : translations.tab_lines }}</a>
- <a href="#kux-section-pallets"><i class="bi bi-stack" aria-hidden="true"></i>{{ translations.tab_pallets }}</a>
+ <a href="#kux-section-lines">{% if entry %}{{ translations.tab_quantities }}{% else %}<i class="bi bi-pencil-square" aria-hidden="true"></i>{{ translations.tab_lines }}{% endif %}</a>
+ <a href="#kux-section-pallets">{% if entry %}{{ translations.pallets_label }}{% else %}<i class="bi bi-stack" aria-hidden="true"></i>{{ translations.tab_pallets }}{% endif %}</a>
 </nav>
 <section id="kux-section-lines" tabindex="-1">
-{% set pallet_text = {unknown: translations.unknown_pallet, camera_error: translations.pallet_camera_error, all: translations.all_lines, unassigned: translations.unassigned_pallet, whole: order.can_receive ? translations.whole_delivery : '', shown: translations.pallet_shown, pallets: translations.pallets_label, products: translations.products_label, ordered_packs: translations.ordered_packs, differing: translations.differing_label, open: order.can_receive ? translations.open_pallet : translations.view_pallet, product_col: translations.product_col, ordered: translations.ordered, received: order.delivered_on or order.status == 'DELIVERED' or order.can_receive ? translations.received : translations.declared, difference: translations.difference, uncategorized: translations.uncategorized} %}
+{% set pallet_text = {unknown: translations.unknown_pallet, camera_error: translations.pallet_camera_error, all: translations.all_lines, unassigned: translations.unassigned_pallet, shown: translations.pallet_shown, pallets: translations.pallets_label, products: translations.products_label, ordered_packs: translations.ordered_packs, differing: translations.differing_label, open: entry ? translations.open_pallet : translations.view_pallet, product_col: translations.product_col, ordered: translations.ordered, received: order.delivered_on or order.status == 'DELIVERED' or entry ? translations.received : translations.declared, difference: translations.difference, uncategorized: translations.uncategorized} %}
 <div class="dl-pallet-picker" data-pallet-text="{{ pallet_text|json_encode }}" hidden>
-    <span class="dl-pallet-title" id="dlPalletTitle">{{ translations.pallet_preview }}</span>
+    <span class="dl-pallet-title{{ entry ? ' visually-hidden' }}" id="dlPalletTitle">{{ translations.pallet_preview }}</span>
     <form class="dl-pallet-scan" id="dlPalletScan">
-        <label for="dlPalletCode">{{ translations.pallet_code }}</label>
-        <input id="dlPalletCode" class="form-control" inputmode="numeric" autocomplete="off" required>
-        <button type="submit" class="dl-button">{{ translations.view_pallet }}</button>
-        <button type="button" class="dl-button" id="dlCameraStart"><i class="bi bi-camera" aria-hidden="true"></i> {{ translations.scan_pallet }}</button>
+        <label for="dlPalletCode"{% if entry %} class="visually-hidden"{% endif %}>{{ translations.pallet_code }}</label>
+        <input id="dlPalletCode" class="k-in" inputmode="numeric" autocomplete="off"{% if entry %} placeholder="{{ translations.pallet_code }}"{% endif %} required>
+        {% if not entry %}<button type="submit" class="k-btn">{{ translations.view_pallet }}</button>{% endif %}
+        <button type="button" class="k-btn" id="dlCameraStart" aria-label="{{ translations.scan_pallet }}">{{ icons.svg('camera', 20) }}<span{% if entry %} class="k-long"{% endif %}>{{ translations.scan_pallet }}</span></button>
     </form>
     <dialog id="dlCamera" aria-label="{{ translations.scan_pallet }}">
         <video playsinline muted data-zxing="{{ ROOT }}/assets/vendors/zxing/zxing-library.min.js?v=0.23.0"></video>
-        <button type="button" class="dl-button">{{ translations.stop_scan }}</button>
+        <button type="button" class="k-btn">{{ translations.stop_scan }}</button>
     </dialog>
-    <p id="dlPalletError" class="dl-notice" role="alert" hidden></p>
+    <p id="dlPalletError" class="k-msg is-error" role="alert" hidden></p>
     <div class="dl-pallet-filter" id="dlPallet" role="group" aria-labelledby="dlPalletTitle" aria-controls="dlLines"></div>
     <p class="dl-pallet-hint" id="dlPalletHint" aria-live="polite"></p>
 </div>
 <form id="dlForm">
-<fieldset {% if order.can_receive and not has_shift %}disabled{% endif %}>
-{% if order.can_receive %}
-<div class="dl-datetime" id="dlDateFields"><span class="dl-date-title">{{ translations.actual_delivery_date }}</span><div class="dl-datetime-fields"><label>{{ translations.date_label }}<input id="dlDate" required type="date" value="{{ order.now|slice(0, 10) }}" max="{{ order.now|slice(0, 10) }}"></label><label>{{ translations.time_label }}<input id="dlTime" required type="time" step="60" value="{{ order.now|slice(11, 5) }}"></label></div></div>
-{% else %}
-<div class="dl-date"><span>{{ translations.actual_delivery_date }}</span><strong>{{ order.delivered_on ? order.delivered_on|date('d.m.Y H:i') : '—' }}</strong></div>
+<fieldset {% if entry and not has_shift %}disabled{% endif %}>
+{% if not entry %}
+<div class="dl-date"><span>{{ translations.actual_delivery_date }}</span><strong>{{ order.delivered_on ? order.delivered_on|date_short(true) : '—' }}</strong></div>
 {% endif %}
-<div class="dl-lines" id="dlLines">
+<div class="dl-lines{{ entry ? ' k-list' }}" id="dlLines">
 {# Lignes regroupées par catégorie de matière (voir DeliveryService::groups). #}
 {% set line_groups = order.line_groups ?? [{name: '', lines: order.lines}] %}
 {% for group in line_groups %}
+{% set group_name = group.name or line_groups|length > 1 ? group.name ?: translations.uncategorized : '' %}
 <div class="dl-group">
-{% if group.name or line_groups|length > 1 %}<h2 class="dl-group-title">{{ group.name ?: translations.uncategorized }}</h2>{% endif %}
+{# En réception, les colonnes se nomment une fois : sur la première ligne de titre affichée (deliveries.css). #}
+{% if entry %}<div class="dl-cols">{% if group_name %}<h2 class="dl-group-title">{{ group_name }}</h2>{% else %}<span></span>{% endif %}<span aria-hidden="true">{{ translations.ordered }}</span><span aria-hidden="true">{{ translations.received }}</span><span aria-hidden="true">{{ translations.difference }}</span></div>
+{% elseif group_name %}<h2 class="dl-group-title">{{ group_name }}</h2>{% endif %}
 {% for line in group.lines %}
 {% set position = line.position ?? loop.index0 %}
-{% set quantity = order.can_receive and (order.shipment_revision ?? 0) == 0 ? line.ordered : line.quantity %}
+{% set quantity = entry and (order.shipment_revision ?? 0) == 0 ? line.ordered : line.quantity %}
 {% set diff = quantity - line.ordered %}
 <section class="dl-line" data-key="{{ line.key }}" data-index="{{ position }}" data-pallet="{{ line.pallet_id ?? '' }}" data-ordered="{{ line.ordered }}">
-    <div class="dl-product"><strong>{{ line.name }}</strong><small>{{ line.sku }}</small><small data-pallet-label>{% if line.pallet_id is defined and line.pallet_id is not null %}{{ translations.pallet }} {{ line.pallet_id }}{% else %}{{ translations.unassigned_pallet }}{% endif %}</small>{% if order.can_receive and not line.mapped %}<small class="dl-warning">{{ translations.unmapped_line }}</small>{% endif %}</div>
-    <div class="dl-ordered"><span class="dl-quantity-label">{{ translations.ordered }}</span><strong>{{ line.ordered|number_format(0, ',', ' ') }}</strong></div>
+    <div class="dl-product"><strong>{{ line.name }}</strong><small>{{ line.sku }}</small><small data-pallet-label>{% if line.pallet_id is defined and line.pallet_id is not null %}{{ translations.pallet }} {{ line.pallet_id }}{% else %}{{ translations.unassigned_pallet }}{% endif %}</small>{% if entry and not line.mapped %}<small class="dl-warning">{{ translations.unmapped_line }}</small>{% endif %}</div>
+    <div class="dl-ordered"><span class="dl-quantity-label">{{ translations.ordered }}</span><strong>{{ line.ordered|nombre(0) }}</strong></div>
     <div class="dl-count">
-    {% if order.can_receive %}<label class="dl-quantity-label" for="qty-{{ position + 1 }}">{{ translations.received }}<span class="visually-hidden"> {{ line.name }}</span></label><div class="dl-stepper"><button type="button" data-step="-1" aria-label="{{ translations.decrease }} {{ line.name }}">−</button><input id="qty-{{ position + 1 }}" name="{{ line.key }}" aria-label="{{ translations.received }} {{ line.name }}" type="number" inputmode="numeric" min="0" max="99999999" step="1" value="{{ quantity|number_format(0, '.', '') }}" required><button type="button" data-step="1" aria-label="{{ translations.increase }} {{ line.name }}">+</button></div>
-    {% else %}<span class="dl-quantity-label">{{ order.delivered_on or order.status == 'DELIVERED' ? translations.received : translations.declared }}</span><strong class="dl-received">{{ line.quantity|number_format(0, ',', ' ') }}</strong>{% endif %}
+    {% if entry %}<div class="k-step"><button type="button" data-step="-1" aria-label="{{ translations.decrease }} {{ line.name }}">{{ icons.svg('minus', 20) }}</button><input id="qty-{{ position + 1 }}" name="{{ line.key }}" aria-label="{{ translations.received }} {{ line.name }}" type="number" inputmode="numeric" min="0" max="99999999" step="1" value="{{ quantity|number_format(0, '.', '') }}" required><button type="button" data-step="1" aria-label="{{ translations.increase }} {{ line.name }}">{{ icons.svg('plus', 20) }}</button></div>
+    {% else %}<span class="dl-quantity-label">{{ order.delivered_on or order.status == 'DELIVERED' ? translations.received : translations.declared }}</span><strong class="dl-received" data-value="{{ line.quantity|number_format(0, '.', '') }}">{{ line.quantity|nombre(0) }}</strong>{% endif %}
     </div>
-    <div class="dl-diff-cell"><span class="dl-quantity-label">{{ translations.difference }}</span>{% if order.can_receive %}<output class="dl-difference{{ diff != 0 ? ' is-different' : '' }}" for="qty-{{ position + 1 }}" aria-live="polite">{{ diff > 0 ? '+' : '' }}{{ diff|number_format(0, ',', ' ') }}</output>{% else %}<span class="dl-difference{{ diff != 0 ? ' is-different' : '' }}">{{ diff > 0 ? '+' : '' }}{{ diff|number_format(0, ',', ' ') }}</span>{% endif %}</div>
+    <div class="dl-diff-cell"><span class="dl-quantity-label">{{ translations.difference }}</span>{% if entry %}<output class="dl-difference{{ diff != 0 ? ' is-different' }}" for="qty-{{ position + 1 }}" aria-live="polite">{{ diff|nombre(0, true) }}</output>{% else %}<span class="dl-difference{{ diff != 0 ? ' is-different' }}">{{ diff|nombre(0, true) }}</span>{% endif %}</div>
 </section>
 {% endfor %}
 </div>
 {% endfor %}
 </div>
-{% if order.can_receive and has_shift %}<div class="dl-actions"><span id="dlSummary" aria-live="polite"></span><button class="dl-button dl-primary" id="dlSave" type="submit">{{ translations.review_delivery }}</button></div>{% endif %}
+{% if entry and has_shift %}<div class="k-bar dl-actions"><p class="k-bar-t" id="dlSummary" aria-live="polite"></p>{{ kit.btn(translations.review_delivery, {primary: true, short: translations.review_short, type: 'submit', attrs: {id: 'dlSave'}}) }}</div>{% endif %}
 </fieldset>
 </form>
 </section>
 <section id="kux-section-pallets" class="dl-overview" tabindex="-1" hidden aria-live="off"></section>
-{% if order.can_receive and has_shift %}
-<dialog id="dlConfirm" aria-labelledby="dlConfirmTitle"><h2 id="dlConfirmTitle">{{ translations.confirm_title }}</h2><p id="dlConfirmText"></p><ul id="dlIssues"></ul><div class="dl-dialog-actions"><button id="dlCancel" class="dl-button" type="button">{{ translations.cancel_receipt }}</button><button id="dlConfirmSave" class="dl-button dl-primary" type="button">{{ translations.confirm_receipt }}</button></div></dialog>
-<script type="application/json" id="dlData">{{ {root: ROOT, order: order, messages: translations}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+{% if entry and has_shift %}
+<dialog class="k-drawer is-center" id="dlConfirm" aria-labelledby="dlConfirmTitle">
+    <h2 class="k-h2" id="dlConfirmTitle"></h2>
+    <ul class="k-list" id="dlIssues"></ul>
+    <p id="dlConfirmText">{{ translations.confirm_hint }}</p>
+    <div class="dl-dialog-actions">{{ kit.btn(translations.cancel_receipt, {attrs: {id: 'dlCancel', 'data-k-close': true}}) }}{{ kit.btn(translations.confirm_receipt, {primary: true, attrs: {id: 'dlConfirmSave'}}) }}</div>
+</dialog>
+<script type="application/json" id="dlData">{{ {root: ROOT, order: {id: order.id, shipment_revision: order.shipment_revision ?? 0}, messages: translations}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 {% endif %}
-{% if not order.can_receive %}
-<aside class="dl-notice"><strong>{{ translations.kux_help_claim }}</strong> <a href="{{ ROOT }}/complaints/new">{{ translations.complaints }}</a></aside>
+{% if not entry %}
+<aside class="k-msg is-warn dl-claim"><span><strong>{{ translations.kux_help_claim }}</strong> <a href="{{ ROOT }}/complaints/new">{{ translations.complaints }}</a></span></aside>
 {% endif %}
+</div>
 {% endif %}
 {% endblock %}
 {% block scripts %}{% if available and order %}<script src="{{ asset('js/code-scanner.js') }}"></script><script src="{{ asset('js/deliveries.js') }}"></script>{% endif %}{% endblock %}

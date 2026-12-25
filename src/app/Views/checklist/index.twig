@@ -760,7 +760,9 @@
                            tabindex="-1" accept="image/*" capture="environment">
                 </div>
 
-                <div id="modalAlertBox" class="alert mt-3 d-none"></div>
+                {# Dans l'assistant, ce message passe en tête de la barre du bas : il s'y lit
+                   en entier, au ras des boutons qu'il concerne. #}
+                <div id="modalAlertBox" class="k-msg" role="alert" hidden>{{ icons.svg('alert-triangle', 20) }}<span></span></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -792,6 +794,7 @@
         complete_error_pin_required:       {{ (translations.complete_error_pin_required) | json_encode | raw }},
         complete_error_photo_required:     {{ (translations.complete_error_photo_required) | json_encode | raw }},
         complete_error_note_required:      {{ (translations.complete_error_note_required) | json_encode | raw }},
+        employees_failed:                  {{ (translations.employees_failed) | json_encode | raw }},
         complete_error_no_eligible:        {{ (translations.complete_error_no_eligible) | json_encode | raw }},
     };
 
@@ -817,6 +820,7 @@
     if(inlineForm){
         // En dernier, donc à droite : le geste qui conclut tombe sous le pouce.
         document.getElementById('cw-navigation').append(wizardConfirm);
+        document.getElementById('cw-navigation').prepend(document.getElementById('modalAlertBox'));
         wizardConfirm.hidden=true;
     }
     const taskNameEl     = document.getElementById('modalTaskName');
@@ -1013,12 +1017,21 @@
     }
 
     function showAlert(message, type) {
-        alertBox.className = 'alert alert-' + type + ' mt-3';
-        alertBox.textContent = message;
-        alertBox.classList.remove('d-none');
+        alertBox.className = 'k-msg ' + (type === 'danger' ? 'is-error' : 'is-warn');
+        alertBox.lastElementChild.textContent = message;
+        alertBox.hidden = false;
     }
 
-    function hideAlert() { alertBox.classList.add('d-none'); }
+    // La réponse n'est pas partie : le message agrandit la barre, la page suit
+    // pour que la dernière étape reste visible juste au-dessus.
+    function keepLastStep() {
+        if (!inlineForm) return;
+        const card = modal.closest('[data-cw-task-id]');
+        const covered = card ? card.getBoundingClientRect().bottom - document.getElementById('cw-navigation').getBoundingClientRect().top : 0;
+        if (covered > 0) window.scrollBy({ top: covered, behavior: 'instant' });
+    }
+
+    function hideAlert() { alertBox.hidden = true; }
 
     function stopCamera() {
         if (cameraStream) {
@@ -1134,12 +1147,12 @@
             else                                   { displayMsg = translations.complete_error_generic; }
 
             // Hors fenêtre, il n'y a pas d'encart d'erreur : le bandeau sert.
-            if (inModal) { showAlert(displayMsg, 'danger'); }
+            if (inModal) { showAlert(displayMsg, 'danger'); keepLastStep(); }
             else if (typeof showSnack === 'function') { showSnack(false, displayMsg); }
             return false;
         } catch (err) {
             const m = translations.complete_error_generic;
-            if (inModal) { showAlert(m, 'danger'); }
+            if (inModal) { showAlert(m, 'danger'); keepLastStep(); }
             else if (typeof showSnack === 'function') { showSnack(false, m); }
             return false;
         } finally {
@@ -1237,7 +1250,7 @@
                 const data = await response.json();
                 if (currentTaskId !== requestedTaskId || modal.hidden) return;
                 if (!data.success || !Array.isArray(data.employees)) {
-                    showAlert(translations.complete_error_generic, 'danger');
+                    showAlert(translations.employees_failed, 'danger');
                     return;
                 }
                 renderEligibleEmployees(data.employees);
@@ -1245,7 +1258,7 @@
                     showAlert(translations.complete_error_no_eligible, 'warning');
                 }
             } catch (err) {
-                showAlert(translations.complete_error_generic, 'danger');
+                showAlert(translations.employees_failed, 'danger');
             }
             return;
         }
@@ -1295,7 +1308,7 @@
         };
         const showTask = card => {
             const button = card?.querySelector('.btn-complete-task');
-            if (!button) { displayedTask=null; modal.hidden=true; wizardConfirm.hidden=true; stopCamera(); return; }
+            if (!button) { displayedTask=null; modal.hidden=true; wizardConfirm.hidden=true; hideAlert(); stopCamera(); return; }
             if (displayedTask === card) return;
             displayedTask = card;
             card.append(modal);

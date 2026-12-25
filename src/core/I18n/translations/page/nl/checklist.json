@@ -35,13 +35,13 @@
     "complete_success": "Taak is gemarkeerd als voltooid.",
     "complete_error_invalid_pin": "Ongeldige PIN.",
     "complete_error_employee_not_found": "Medewerker niet gevonden.",
-    "complete_error_generic": "Fout bij markeren taak. Probeer opnieuw.",
+    "complete_error_generic": "Nog niet opgeslagen. Probeer opnieuw.",
     "complete_error_employee_required": "Selecteer een medewerker.",
     "complete_error_pin_required": "Voer PIN in.",
     "photo_required": "Foto vereist",
     "modal_photo_label": "Foto",
     "modal_photo_hint": "Fotografeer wat u zojuist hebt vastgesteld.",
-    "complete_error_photo_required": "Deze taak vereist een foto. Voeg een foto toe voor de bevestiging.",
+    "complete_error_photo_required": "Neem eerst de foto.",
     "shift_signing": "tekent de taken van deze checklist",
     "shift_change": "Wijzigen",
     "no_employees": "Geen actieve medewerker.",
@@ -83,5 +83,6 @@
     "modal_photo_taken": "Foto genomen",
     "modal_photo_retake": "Foto opnieuw maken",
     "modal_photo_optional_label": "Foto (optioneel)",
-    "wizard_task_list": "Alle taken"
+    "wizard_task_list": "Alle taken",
+    "employees_failed": "De medewerkers kunnen niet worden getoond. Laad de pagina opnieuw."
 }

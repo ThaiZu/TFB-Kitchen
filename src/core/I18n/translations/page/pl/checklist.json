@@ -35,13 +35,13 @@
     "complete_success": "Zadanie zostało oznaczone jako wykonane.",
     "complete_error_invalid_pin": "Nieprawidłowy PIN.",
     "complete_error_employee_not_found": "Nie znaleziono pracownika.",
-    "complete_error_generic": "Błąd podczas oznaczania zadania. Spróbuj ponownie.",
+    "complete_error_generic": "Jeszcze nie zapisano. Spróbuj ponownie.",
     "complete_error_employee_required": "Wybierz pracownika.",
     "complete_error_pin_required": "Wprowadź PIN.",
     "photo_required": "Wymagane zdjęcie",
     "modal_photo_label": "Zdjęcie",
     "modal_photo_hint": "Sfotografuj to, co właśnie stwierdzono.",
-    "complete_error_photo_required": "To zadanie wymaga zdjęcia. Dodaj zdjęcie przed zatwierdzeniem.",
+    "complete_error_photo_required": "Najpierw zrób zdjęcie.",
     "shift_signing": "podpisuje zadania tej checklisty",
     "shift_change": "Zmień",
     "no_employees": "Brak aktywnych pracowników.",
@@ -83,5 +83,6 @@
     "modal_photo_taken": "Zdjęcie zrobione",
     "modal_photo_retake": "Zrób zdjęcie ponownie",
     "modal_photo_optional_label": "Zdjęcie (opcjonalnie)",
-    "wizard_task_list": "Wszystkie zadania"
+    "wizard_task_list": "Wszystkie zadania",
+    "employees_failed": "Nie można pokazać pracowników. Odśwież stronę."
 }

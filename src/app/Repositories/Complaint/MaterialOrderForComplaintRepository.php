@@ -20,8 +20,9 @@ class MaterialOrderForComplaintRepository
             "/shops/{$shopId}/orders",
             ['status' => 'DELIVERED', 'include' => 'products']
         );
+        // Des livraisons illisibles ne sont pas « aucune livraison » : le formulaire doit le dire.
         if (!($response['success'] ?? false)) {
-            return [];
+            throw new \RuntimeException('delivered_orders_unavailable');
         }
         $data = $response['data'] ?? [];
 

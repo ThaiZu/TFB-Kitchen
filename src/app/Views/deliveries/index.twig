@@ -1,10 +1,12 @@
 {% extends 'layouts/base.twig' %}
+{% import "components/kit.twig" as kit %}
+{% import "components/_icons.twig" as icons %}
 {% block title %}{{ translations.deliveries_title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/deliveries.css') }}">{% endblock %}
 {% block content %}
-<section class="dl-heading"><div><h1>{{ translations.deliveries_title }}</h1></div><a class="dl-button" href="{{ ROOT }}/deliveries">{{ translations.refresh_list }}</a></section>
-{% if not available %}<p class="dl-notice" role="alert">{{ translations.unavailable }}</p>
-{% elseif orders is empty %}<p class="dl-notice">{{ translations.no_orders }}</p>
+{{ kit.head(translations.deliveries_title, {actions: kit.ib('refresh-cw', translations.refresh_list, {href: ROOT ~ '/deliveries'})}) }}
+{% if not available %}{{ kit.message('error', translations.unavailable) }}
+{% elseif orders is empty %}<div class="k-list"><p class="k-empty">{{ translations.no_orders }}</p></div>
 {% else %}
 {% set incoming = orders|filter(item => item.status not in ['DELIVERED', 'ARCHIVED']) %}
 {% set received = orders|filter(item => item.status == 'DELIVERED') %}
@@ -14,17 +16,19 @@
 </nav>
 {% for id,group in {'incoming':incoming,'received':received} %}
 <section id="kux-section-{{ id }}" tabindex="-1">
-<h2 class="kux-subheading visually-hidden">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
-<div class="dl-list">
+<h2 class="visually-hidden">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
+<div class="k-list">
 {% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
 {% set display_status = item.status == 'NEW' and (item.erp_progress ?? '') in ['PREPARING', 'READY'] ? item.erp_progress : item.status %}
-<a class="dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
-    <span><strong>{{ item.supplier_name }}</strong><small>#{{ item.id }} · {{ attribute(translations, 'status_' ~ display_status)|default(display_status) }}</small></span>
-    <span><small>{{ translations.delivery_date }}</small>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}" data-kux-date>{{ item.delivery_date|date('d.m.Y') }}</time>{% else %}<strong>—</strong>{% endif %}</span>
-    <span><strong>{{ item.product_count }} {{ translations.products_count }}</strong><small>{{ item.pack_count|number_format(0, ',', ' ') }} {{ translations.packs }}</small></span>
-    <span class="dl-open">{{ translations.open_delivery }} →</span>
+<a class="k-row dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
+    <span class="dl-order-1"><b>{{ item.supplier_name|default('—', true) }}</b>{# Dans « Réceptionnées », l'état est déjà dit par l'onglet. #}{% if id == 'incoming' %}{{ kit.state({label: attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')), tone: {IN_TRANSIT: 'run', CANCELLED: 'late'}[item.status] ?? 'idle'}) }}{% endif %}</span>
+    <span class="dl-order-2"><span class="dl-order-n">{{ translations.number|replace({'{id}': item.id}) }}</span>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}">{{ item.delivery_date|slice(0,10)|date_short }}</time>{% endif %}<span class="dl-order-q">{{ [
+        item.product_count is defined and item.product_count is not null ? (item.product_count == 1 ? translations.products_one : translations.products_many)|replace({'{n}': item.product_count|nombre(0)}) : '',
+        item.pack_count is defined and item.pack_count is not null ? (item.pack_count == 1 ? translations.packs_one : translations.packs_many)|replace({'{n}': item.pack_count|nombre(0)}) : '',
+    ]|filter(v => v)|join(', ') }}</span></span>
+    {{ icons.svg('chevron-right', 20) }}
 </a>
-{% else %}<p class="text-muted">{{ translations.no_orders }}</p>
+{% else %}<p class="k-empty">{{ translations.no_orders }}</p>
 {% endfor %}
 </div>
 </section>
