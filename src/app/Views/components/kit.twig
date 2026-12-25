@@ -1,0 +1,84 @@
+{#
+  Le kit : les morceaux d'écran communs à Production et Vente. Styles dans kit.css, jumeau en JS dans kit.js.
+    {% import "components/kit.twig" as kit %}
+  Tout texte est échappé. Quand un morceau attend du HTML (« slot »), on le capture d'abord :
+    {% set actions %}…{% endset %}{{ kit.head(titre, {actions: actions}) }}
+  attrs : des attributs en plus, {id: 'x', 'data-y': 1} ; une valeur true écrit l'attribut seul, false ou null l'enlève.
+#}
+{# icon(nom, taille) : une icône de components/_icons.twig ; une macro ne voit pas les imports du haut du fichier #}
+{% macro icon(name, size = 20) %}{% import "components/_icons.twig" as icons %}{{ icons.svg(name, size) }}{% endmacro %}
+
+{% macro attrs(map) %}{% for k, v in map|default({}) %}{% if v is not same as(false) and v is not null %} {{ k }}{% if v is not same as(true) %}="{{ v }}"{% endif %}{% endif %}{% endfor %}{% endmacro %}
+
+{# btn(libellé, {primary, danger, href, icon, short, type, disabled, wide, attrs}) ; short : le libellé du téléphone #}
+{% macro btn(label, o = {}) %}
+{%- set cls = (o.primary|default(false) ? 'k-btn-p' : 'k-btn') ~ (o.danger|default(false) ? ' is-danger') ~ (o.wide|default(false) ? ' k-wide') ~ (o.class|default('') ? ' ' ~ o.class) -%}
+{%- set href = o.href|default('') and not o.disabled|default(false) -%}
+<{{ href ? 'a' : 'button' }} class="{{ cls }}"{% if href %} href="{{ o.href }}"{% else %} type="{{ o.type|default('button') }}"{% if o.disabled|default(false) %} disabled{% endif %}{% endif %}{{ _self.attrs(o.attrs|default({})) }}>
+{%- if o.icon|default('') %}{{ _self.icon(o.icon, 20) }}{% endif %}
+{%- if o.short|default('') %}<span class="k-long">{{ label }}</span><span class="k-short">{{ o.short }}</span>{% else %}<span>{{ label }}</span>{% endif -%}
+</{{ href ? 'a' : 'button' }}>
+{%- endmacro %}
+
+{# ib(icône, nom lu à voix haute, {href, attrs}) : le bouton carré de 44 px #}
+{% macro ib(icon, label, o = {}) %}
+{%- set href = o.href|default('') -%}
+<{{ href ? 'a' : 'button' }} class="k-ib"{% if href %} href="{{ href }}"{% else %} type="button"{% endif %} aria-label="{{ label }}"{{ _self.attrs(o.attrs|default({})) }}>{{ _self.icon(icon, 20) }}</{{ href ? 'a' : 'button' }}>
+{%- endmacro %}
+
+{# head(titre, {back, back_label, sub, state, actions}) : une ligne ; sub et state passent sous le titre #}
+{% macro head(title, o = {}) %}
+<header class="k-head">
+    {% if o.back|default('') %}<a class="k-ib k-back" href="{{ o.back }}" aria-label="{{ o.back_label|default(kit_text('back')) }}">{{ _self.icon('arrow-left', 20) }}</a>{% endif %}
+    <div class="k-head-t">
+        <h1 class="k-title"{{ _self.attrs(o.attrs|default({})) }}>{{ title }}</h1>
+        {% if o.sub|default('') or o.state|default(null) %}<p class="k-sub">{% if o.sub|default('') %}<span>{{ o.sub }}</span>{% endif %}{% if o.state|default(null) %}{{ _self.state(o.state) }}{% endif %}</p>{% endif %}
+    </div>
+    {{ o.actions|default('') }}
+</header>
+{% endmacro %}
+
+{# state(commande.status|order_state) : le mot coloré #}
+{% macro state(s) %}<span class="k-state is-{{ s.tone }}">{{ s.label }}</span>{% endmacro %}
+
+{# message('error'|'ok'|'warn'|'info', texte, {action, attrs}) ; action : un kit.btn #}
+{% macro message(kind, text, o = {}) %}
+<div class="k-msg{{ kind == 'info' ? '' : ' is-' ~ kind }}" role="{{ kind == 'error' ? 'alert' : 'status' }}"{{ _self.attrs(o.attrs|default({})) }}>{{ _self.icon({ok: 'check', info: 'circle-alert'}[kind]|default('alert-triangle'), 20) }}<span>{{ text }}</span>{{ o.action|default('') }}</div>
+{% endmacro %}
+
+{# bar(texte, {sub, actions, attrs}) : le compte à gauche, l'action à droite, collé au-dessus des onglets #}
+{% macro bar(text, o = {}) %}
+<div class="k-bar"{{ _self.attrs(o.attrs|default({})) }}><p class="k-bar-t">{{ text }}{% if o.sub|default('') %}<small>{{ o.sub }}</small>{% endif %}</p>{{ o.actions|default('') }}</div>
+{% endmacro %}
+
+{# search(nom lu à voix haute, {id, name, value, placeholder, attrs}) : loupe, champ, croix qui vide #}
+{% macro search(label, o = {}) %}
+<label class="k-search">{{ _self.icon('search', 20) }}<input type="search" aria-label="{{ label }}" placeholder="{{ o.placeholder|default(label) }}"{{ _self.attrs({id: o.id|default(null), name: o.name|default(null), value: o.value|default(null)}) }} autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"{{ _self.attrs(o.attrs|default({})) }}><button type="button" data-k-clear aria-label="{{ kit_text('clear') }}"{% if not o.value|default('') %} hidden{% endif %}>{{ _self.icon('x', 20) }}</button></label>
+{% endmacro %}
+
+{# field(libellé, id, {type, value, options, control, help, error, attrs})
+   options : [{value, label}] fait une liste ; type 'textarea' une zone ; control : un champ déjà écrit, qui porte l'id #}
+{% macro field(label, id, o = {}) %}
+{%- set about = [o.help|default('') ? id ~ 'Help', o.error|default('') ? id ~ 'Error']|filter(v => v)|join(' ') -%}
+{%- set more = {'aria-describedby': about ?: null, 'aria-invalid': o.error|default('') ? 'true' : null}|merge(o.attrs|default({})) -%}
+<div class="k-field"><label class="k-lab" for="{{ id }}">{{ label }}</label>
+{%- if o.control is defined %}{{ o.control }}
+{%- elseif o.options is defined %}<select class="k-in" id="{{ id }}"{{ _self.attrs(more) }}>{% for c in o.options %}<option value="{{ c.value }}"{% if c.value ~ '' == o.value|default('') ~ '' %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+{%- elseif o.type|default('') == 'textarea' %}<textarea class="k-in" id="{{ id }}"{{ _self.attrs(more) }}>{{ o.value|default('') }}</textarea>
+{%- else %}<input class="k-in" id="{{ id }}" type="{{ o.type|default('text') }}" value="{{ o.value|default('') }}"{{ _self.attrs(more) }}>{% endif %}
+{%- if o.help|default('') %}<small id="{{ id }}Help">{{ o.help }}</small>{% endif %}
+{%- if o.error|default('') %}<p class="k-field-err" id="{{ id }}Error">{{ _self.icon('alert-triangle', 18) }}<span>{{ o.error }}</span></p>{% endif -%}
+</div>
+{% endmacro %}
+
+{# step(nombre, {name, min, max, step, remove, input, disabled, field, attrs}) : − n +
+   name : le produit, lu à voix haute ; remove : au minimum, la poubelle remplace le − et envoie k-remove ;
+   input : le nombre s'écrit au clavier ; field : attributs du nombre (id, name…) #}
+{% macro step(value, o = {}) %}
+{%- set name = o.name|default('') ? ' : ' ~ o.name -%}
+{%- set trash = o.remove|default(false) and value <= o.min|default(0) -%}
+<div class="k-step" data-k-step data-min="{{ o.min|default(0) }}" data-max="{{ o.max|default('') }}" data-step="{{ o.step|default(1) }}" data-name="{{ o.name|default('') }}"{% if o.remove|default(false) %} data-remove{% endif %}{% if o.disabled|default(false) %} data-disabled{% endif %}{{ _self.attrs(o.attrs|default({})) }}><button type="button" data-k-less aria-label="{{ kit_text(trash ? 'remove' : 'less') ~ name }}"{% if o.disabled|default(false) or (value <= o.min|default(0) and not trash) %} disabled{% endif %}>{{ _self.icon(trash ? 'trash' : 'minus', 20) }}</button>
+{%- if o.input|default(false) %}<input type="text" inputmode="decimal" autocomplete="off" value="{{ value|nombre }}"{% if o.name|default('') %} aria-label="{{ o.name }}"{% endif %}{% if o.disabled|default(false) %} disabled{% endif %}{{ _self.attrs(o.field|default({})) }}>
+{%- else %}<output data-value="{{ value }}"{{ _self.attrs(o.field|default({})) }}>{{ value|nombre }}</output>{% endif -%}
+<button type="button" data-k-more aria-label="{{ kit_text('more') ~ name }}"{% if o.disabled|default(false) or (o.max|default('') is not same as('') and value >= o.max) %} disabled{% endif %}>{{ _self.icon('plus', 20) }}</button></div>
+{% endmacro %}

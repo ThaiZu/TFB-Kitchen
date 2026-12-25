@@ -1,0 +1,128 @@
+/* Le kit : les pièces communes aux deux modules (Production et Vente), préfixe k-.
+   Chargé partout par layouts/base.twig, après atelier-theme.css (couleurs, titres, fond, contours, icônes)
+   et kitchen-ux.css, avant les feuilles d'écran : un écran peut donc ajuster une pièce, jamais la redessiner.
+   Les macros prêtes à l'emploi sont dans components/kit.twig, leur jumeau en JS dans kit.js.
+   Rectangles arrondis seulement ; cases égales dans une rangée ; 44 px au moins sous le doigt. */
+
+/* ---- Titres et haut de page : retour, titre, action, sur une ligne ---- */
+.k-title{font:var(--title);letter-spacing:0;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
+.k-h2{font:400 20px/1.15 var(--font-display);letter-spacing:0;margin:0;color:var(--c-ink);overflow-wrap:anywhere}
+html:lang(pl) .k-h2{font-weight:600}
+.k-head{display:flex;align-items:center;gap:12px;min-height:48px;margin:0 0 14px}
+.k-head-t{flex:1 1 auto;min-width:0;display:grid;gap:3px}
+/* Vank est haute dans sa ligne : ce petit air la remet au milieu des boutons. */
+.k-head .k-title{padding-top:.14em}html:lang(pl) .k-head .k-title{padding-top:0}
+.k-sub{display:flex;flex-wrap:wrap;gap:0 14px;margin:0;color:var(--c-muted);font-size:16px;line-height:1.25}
+/* Bouton carré : retour, croix, crayon, actualiser. */
+.k-ib{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--c-line);border-radius:10px;background:#fff;color:var(--c-ink);text-decoration:none;cursor:pointer}
+.k-ib:hover{border-color:var(--c-line-2);color:var(--c-ink)}.k-ib:disabled{color:var(--c-muted);opacity:.5}
+
+/* ---- Boutons : un seul bordeaux par écran ---- */
+.k-btn,.k-btn-p{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 16px;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:var(--c-ink);font:600 16px/1.2 var(--font-ui);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.k-btn:hover{border-color:var(--c-muted);color:var(--c-ink)}
+.k-btn-p{border-color:var(--c-primary);background:var(--c-primary);color:#fff}
+.k-btn-p:hover{border-color:var(--c-primary-hover);background:var(--c-primary-hover);color:#fff}
+.k-btn.is-danger{color:var(--c-primary)}
+:is(.k-btn,.k-btn-p):is(:disabled,[aria-disabled=true]){border-color:var(--c-off);background:var(--c-off);color:var(--c-muted);cursor:not-allowed}
+[aria-busy=true]:is(.k-btn,.k-btn-p){cursor:progress}
+.k-wide{width:100%}
+/* Deux libellés : le long sur tablette, le court au téléphone. */
+.k-short{display:none}@media(max-width:699px){.k-long{display:none}.k-short{display:inline}}
+
+/* ---- Choisir : la case choisie est rose ---- */
+.k-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;border:1px solid var(--c-line);border-radius:10px;background:#fff}
+.k-seg>*{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;margin:0;padding:4px 6px;border:0;border-radius:7px;background:none;color:var(--c-muted);font:400 15px/1.2 var(--font-ui);text-align:center;text-decoration:none;overflow-wrap:break-word;cursor:pointer}
+.k-tiles{display:grid;grid-template-columns:repeat(var(--k-cols,3),minmax(0,1fr));gap:12px}
+.k-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:78px;margin:0;padding:10px 8px;border:1px solid var(--c-line);border-radius:10px;background:#fff;color:var(--c-ink);font:400 15px/1.2 var(--font-ui);text-align:center;text-decoration:none;overflow-wrap:break-word;cursor:pointer}
+.k-tile small{color:var(--c-muted);font-size:14px}
+:is(.k-seg>*,.k-tile):is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false]),.is-on,:has(>input:checked)){background:var(--c-primary-soft);color:var(--c-primary)}
+.k-seg>:is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false]),.is-on,:has(>input:checked)){font-weight:600}
+.k-tile:is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false]),.is-on,:has(>input:checked)){border-color:var(--c-primary)}
+.k-tile:is([aria-pressed=true],[aria-checked=true],.is-on) small{color:inherit}
+:is(.k-seg,.k-tile) input:is([type=radio],[type=checkbox]){position:absolute;width:1px;height:1px;opacity:0}
+:is(.k-seg>label,.k-tile):has(input:focus-visible){outline:2px solid var(--c-primary);outline-offset:2px}
+
+/* ---- Carte, liste, ligne ---- */
+.k-card,.k-list{border:1px solid var(--c-line);border-radius:12px;background:#fff}
+.k-card{padding:14px 16px}.k-list{margin:0;padding:0;list-style:none;overflow:hidden}
+.k-row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0;padding:8px 16px;border:0;border-bottom:1px solid var(--c-line);background:none;color:var(--c-ink);font:400 16px/1.3 var(--font-ui);text-align:start;text-decoration:none}
+.k-list>.k-row:last-child,.k-list>:last-child>.k-row{border-bottom:0}
+:is(a,button).k-row{cursor:pointer}:is(a,button).k-row:hover{background:#FBF8F4;color:var(--c-ink)}
+/* Une ligne qu'on touche va jusqu'au bord : son contour se dessine dedans. */
+.k-list :is(a,button).k-row:focus-visible{outline-offset:-3px;border-radius:12px}
+.k-row b,.k-row strong{font-weight:600}.k-row small{color:var(--c-muted);font-size:14px}
+.k-grow{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.k-grow small{display:block}
+.k-num{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.k-grey{color:var(--c-muted)}
+.k-empty{margin:0;padding:20px 16px;color:var(--c-muted);font-size:16px}
+
+/* ---- État : un mot, une couleur, ni fond ni icône ---- */
+.k-state{color:var(--c-idle);font-weight:600;white-space:nowrap}
+.k-state.is-run{color:var(--c-run)}.k-state.is-ok{color:var(--c-ok)}.k-state.is-late{color:var(--c-late)}.k-state.is-warn{color:var(--c-warn)}
+
+/* ---- Champs ---- */
+.k-lab{display:block;margin:0 0 6px;color:var(--c-ink);font:400 15px/1.3 var(--font-ui)}
+.k-in{display:block;width:100%;min-height:48px;margin:0;padding:10px 14px;border:1px solid var(--c-line-2);border-radius:10px;background-color:#fff;color:var(--c-ink);font:400 16px/1.2 var(--font-ui)}
+.k-in::placeholder,.k-search input::placeholder{color:var(--c-muted);opacity:1}
+.k-in:focus{border-color:var(--c-primary);outline:0;box-shadow:0 0 0 1px var(--c-primary)}
+.k-in:disabled{background-color:var(--c-tile);color:var(--c-muted)}
+.k-in[aria-invalid=true]{border-color:var(--c-primary)}
+textarea.k-in{min-height:88px;line-height:1.35}
+select.k-in{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23675B51' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
+.k-in::-webkit-calendar-picker-indicator{width:20px;height:20px;margin:0;padding:0;opacity:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23675B51' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4m8-4v4'/%3E%3C/svg%3E") center/20px no-repeat}
+.k-in[type=time]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23675B51' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+.k-field{margin:0 0 14px}.k-field>small{display:block;margin-top:6px;color:var(--c-muted);font-size:14px;line-height:1.3}
+.k-field-err{display:flex;gap:6px;margin:6px 0 0;color:var(--c-primary);font-size:15px;line-height:1.3}.k-field-err[hidden]{display:none}.k-field-err svg{flex:none;width:18px;height:18px}
+.k-search{display:flex;align-items:center;gap:10px;height:48px;margin:0;padding:0 2px 0 14px;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:var(--c-muted);font:400 16px/1 var(--font-ui)}
+.k-search>svg{flex:none}.k-search:focus-within{border-color:var(--c-primary);box-shadow:0 0 0 1px var(--c-primary)}
+.k-search input{flex:1 1 auto;width:auto;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0;outline:0;box-shadow:none;background:none;color:var(--c-ink);font:inherit;text-overflow:ellipsis}
+.k-search input::-webkit-search-cancel-button{display:none}
+.k-search>button{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--c-muted);cursor:pointer}.k-search>button[hidden]{visibility:hidden}
+
+/* ---- Compteur : − n +. Le nombre est encadré quand on peut l'écrire (input), nu sinon (output, b). ---- */
+.k-step{display:grid;flex:none;width:fit-content;grid-template-columns:44px minmax(52px,auto) 44px;align-items:center;gap:4px;text-align:center}
+.k-step>button{display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:10px;background:var(--c-tile);color:var(--c-primary);cursor:pointer;touch-action:manipulation}
+.k-step>button:disabled{opacity:.45;cursor:not-allowed}
+.k-step>input{width:100%;min-width:56px;height:44px;min-height:0;margin:0;padding:0;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:var(--c-ink);font:600 17px/1 var(--font-ui);text-align:center;appearance:textfield;-moz-appearance:textfield}
+.k-step>input:focus{border-color:var(--c-primary);outline:0;box-shadow:0 0 0 1px var(--c-primary)}
+.k-step>input::-webkit-inner-spin-button,.k-step>input::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+.k-step>:is(b,output){font:600 17px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+
+/* ---- La barre d'action, collée au-dessus des onglets : le compte à gauche, l'action à droite ---- */
+/* L'ombre pleine, couleur du fond, cache la liste entre la barre et les onglets. */
+.k-bar{position:sticky;bottom:calc(var(--app-tabbar-h,72px) + 8px);z-index:15;display:flex;align-items:center;gap:10px;min-height:68px;margin:12px 0 0;padding:9px 9px 9px 15px;border:1px solid var(--c-line);border-radius:12px;background:#fff;box-shadow:0 14px 0 var(--c-bg)}
+.k-bar[hidden]{display:none}
+.k-bar-t{flex:1 1 auto;min-width:0;margin:0;color:var(--c-ink);font:600 16px/1.25 var(--font-ui)}.k-bar-t small{display:block;color:var(--c-muted);font-size:14px;font-weight:400}
+.k-bar>:is(.k-btn,.k-btn-p,.k-ib){flex:none}.k-bar>.k-ib{width:48px;height:48px;border-color:var(--c-line-2)}
+
+/* ---- Message : un seul dessin par sens ---- */
+.k-msg{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--c-tile);color:var(--c-ink);font:400 16px/1.35 var(--font-ui)}
+.k-msg[hidden]{display:none}.k-msg>svg{flex:none;align-self:flex-start;width:20px;height:20px;margin-top:1px}
+.k-msg>span{flex:1 1 0;min-width:min(200px,60%);overflow-wrap:anywhere}
+.k-msg.is-error{background:var(--c-primary-soft);color:var(--c-primary)}
+.k-msg.is-ok{background:var(--c-ok-soft);color:var(--c-ok-ink);font-weight:600}
+.k-msg.is-warn{background:var(--c-warn-soft);color:var(--c-warn)}
+
+/* ---- Tiroir : fond blanc, titre Vank 20, croix blanche de 44 px ----
+   <dialog class="k-drawer"> (à droite), .is-bottom (en bas, toute la largeur), .is-center (petite fenêtre).
+   La fenêtre Bootstrap garde son mécanisme : <div class="modal fade k-drawer">. */
+.k-drawer:not(.modal){position:fixed;inset:0 0 0 auto;box-sizing:border-box;width:min(520px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:12px 0 0 12px;background:#fff;color:var(--c-ink);overflow:hidden;box-shadow:var(--sh-3)}
+.k-drawer:not(.modal)[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:k-in .18s ease}
+.k-drawer.is-bottom:not(.modal){inset:auto 0 0;width:100%;height:auto;max-height:92dvh;border-radius:12px 12px 0 0}
+.k-drawer.is-center:not(.modal){inset:0;width:min(520px,calc(100% - 24px));height:fit-content;max-height:calc(100dvh - 24px);margin:auto;border-radius:12px}
+.k-drawer::backdrop{background:rgba(36,31,28,.42)}
+@keyframes k-in{from{opacity:0;transform:translateX(24px)}}
+.k-drawer:is(.is-bottom,.is-center)[open]{animation-name:k-up}@keyframes k-up{from{opacity:0;transform:translateY(24px)}}
+@media(max-width:559px){.k-drawer:not(.modal,.is-bottom,.is-center){border-radius:0}}
+html:has(dialog.k-drawer[open]){overflow:hidden}
+.k-drawer-h{display:flex;align-items:center;gap:12px;padding:14px 16px}.k-drawer-h>div{flex:1 1 auto;min-width:0}
+.k-drawer-h .k-h2{padding-top:.14em}html:lang(pl) .k-drawer-h .k-h2{padding-top:0}.k-drawer-h p{margin:2px 0 0;color:var(--c-muted);font-size:15px;line-height:1.3}
+.k-drawer-b{min-height:0;padding:2px 16px 16px;overflow:auto;overscroll-behavior:contain;font-size:16px;line-height:1.35}
+.k-drawer-f{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c-line)}.k-drawer-f:empty,.k-drawer-f[hidden]{display:none}
+.modal.k-drawer .modal-dialog{width:min(520px,100%);max-width:100%;height:100%;min-height:100dvh;margin:0 0 0 auto;align-items:stretch}
+.modal.k-drawer.fade .modal-dialog{transform:translateX(100%)}.modal.k-drawer.show .modal-dialog{transform:none}
+.modal.k-drawer .modal-content{height:100dvh;max-height:100dvh;border:0;border-radius:12px 0 0 12px;background:#fff}
+.modal.k-drawer .modal-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border:0}
+.modal.k-drawer :is(.modal-title,.modal-header h5){flex:1 1 auto;min-width:0;margin:0;padding-top:.14em;font:400 20px/1.15 var(--font-display);letter-spacing:0;overflow-wrap:anywhere}
+.modal.k-drawer .modal-body{flex:1 1 auto;min-height:0;padding:2px 16px 16px;overflow-y:auto}
+.modal.k-drawer .modal-footer{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c-line)}.modal.k-drawer .modal-footer>*{margin:0}
+.modal.k-drawer .btn-close{box-sizing:border-box;flex:none;width:44px;height:44px;margin:0;padding:0;border:1px solid var(--c-line);border-radius:10px;opacity:1;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23241F1C' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E") center/20px no-repeat}

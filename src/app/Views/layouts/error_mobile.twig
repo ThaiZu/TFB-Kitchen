@@ -11,12 +11,12 @@
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/bootstrap.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/app.css">
-    <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css">
+    <link rel="stylesheet" href="{{ asset('css/atelier-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/kit.css') }}">
     <link rel="shortcut icon" href="{{ ROOT }}/assets/images/favicon.svg" type="image/x-icon">
 
     <style>
         body {
-            background-color: #F4EFE8;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -31,7 +31,7 @@
         }
         .merr-code {
             font-size: 5.5rem;
-            font-weight: 800;
+            font-weight: 400;
             line-height: 1;
             color: #8D1D2C;
             letter-spacing: .04em;
@@ -42,13 +42,12 @@
         .merr-links a { min-height: 44px; display: grid; place-items: center; padding: 5px; border-radius: 8px; background: white; color: #56453e; }
         .merr-actions .btn { min-height: 48px; }
         .merr-title {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #212529;
+            font: var(--title);
+            color: var(--c-ink);
             margin-bottom: 0.5rem;
         }
         .merr-subtitle {
-            color: #6c757d;
+            color: var(--c-muted);
             font-size: 0.95rem;
             margin-bottom: 1.5rem;
         }

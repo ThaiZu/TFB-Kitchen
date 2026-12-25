@@ -67,6 +67,7 @@ $check(str_contains($css, 'grid-template-columns: repeat(6, minmax(0,1fr))') && 
 $keys = ['filters', 'close_filters', 'filter_status', 'filter_categories', 'status_all', 'status_todo', 'status_done', 'show_material', 'show_materials', 'material_count', 'materials_count', 'clear_filters', 'filter_empty', 'search_short'];
 $loader = new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig' => '<html>{% block head %}{% endblock %}{% block content %}{% endblock %}{% block scripts %}{% endblock %}</html>']), new Twig\Loader\FilesystemLoader(__DIR__ . '/../src/app/Views')]);
 $twig = new Twig\Environment($loader, ['autoescape' => 'html']);
+$twig->addExtension(new App\Kitchen\core\Twig\KitExtension('fr', '2026-12-25'));
 $keySets = [];
 foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
     $translations = json_decode(file_get_contents(__DIR__ . '/../src/core/I18n/translations/page/' . $language . '/material_stocktaking.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -75,7 +76,7 @@ foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
     $check(str_contains($translations['show_materials'], '{count}') && str_contains($translations['materials_count'], '{count}'), "Material counts keep their placeholder in $language");
     $html = $twig->render('material_stocktaking/index.twig', array_merge($screen, ['ROOT' => '/kitchen', 'translations' => $translations]));
     $check(str_contains($html, 'id="msCode"') && str_contains($html, 'type="search"') && str_contains($html, 'id="msManualLines"'), "Tablet scanner and complete manual count render in $language");
-    $check((bool) preg_match('#/kitchen/assets/css/material-stocktaking\.css\?v=\d+#', $html) && (bool) preg_match('#/kitchen/assets/js/material-stocktaking\.js\?v=\d+#', $html), "Page assets are versioned in $language");
+    $check((bool) preg_match('#/kitchen/assets/css/material-stocktaking\.css\?v=[0-9a-f]{16}\b#', $html) && (bool) preg_match('#/kitchen/assets/js/material-stocktaking\.js\?v=[0-9a-f]{16}\b#', $html), "Page assets are versioned in $language");
     $check(preg_match('#<script type="application/json" id="msData">(.*?)</script>#s', $html, $data) === 1 && count(json_decode($data[1], true, 512, JSON_THROW_ON_ERROR)['screen']['lines']) === 2, "Screen data ships as JSON in $language");
     $check(str_contains($html, 'id="msFilterOpen"') && str_contains($html, 'aria-haspopup="dialog"') && str_contains($html, '<dialog id="msFilterDrawer"') && str_contains($html, 'id="msStatusTiles"') && str_contains($html, 'id="msCategoryTiles"') && str_contains($html, 'id="msFilterResult"'), "Search, « Filtres » button, drawer and active-filter line render in $language");
     $check(!str_contains($html, '<select'), "No native category dropdown in $language");

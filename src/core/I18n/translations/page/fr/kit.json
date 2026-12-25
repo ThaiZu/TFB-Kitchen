@@ -1,0 +1,31 @@
+{
+  "days": ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+  "days_short": ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."],
+  "months": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  "months_short": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  "first": "1er",
+  "date_title": "{day} {d} {month}",
+  "decimal": ",",
+  "group": " ",
+  "order_states": {
+    "new": "Nouvelle",
+    "in_production": "En préparation",
+    "completed": "Prête",
+    "picked_up": "Retirée",
+    "unpicked": "Non retirée"
+  },
+  "claim_states": {
+    "new": "Nouvelle",
+    "in_review": "En cours",
+    "accepted": "Acceptée",
+    "rejected": "Refusée"
+  },
+  "state_unknown": "Inconnu",
+  "close": "Fermer",
+  "back": "Retour",
+  "clear": "Effacer la recherche",
+  "less": "Diminuer",
+  "more": "Augmenter",
+  "remove": "Retirer",
+  "retry": "Réessayer"
+}

@@ -1,0 +1,31 @@
+{
+  "days": ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"],
+  "days_short": ["zo", "ma", "di", "wo", "do", "vr", "za"],
+  "months": ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"],
+  "months_short": ["jan.", "feb.", "mrt.", "apr.", "mei", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."],
+  "first": "1",
+  "date_title": "{day} {d} {month}",
+  "decimal": ",",
+  "group": ".",
+  "order_states": {
+    "new": "Nieuw",
+    "in_production": "In voorbereiding",
+    "completed": "Klaar",
+    "picked_up": "Afgehaald",
+    "unpicked": "Niet afgehaald"
+  },
+  "claim_states": {
+    "new": "Nieuw",
+    "in_review": "In behandeling",
+    "accepted": "Aanvaard",
+    "rejected": "Geweigerd"
+  },
+  "state_unknown": "Onbekend",
+  "close": "Sluiten",
+  "back": "Terug",
+  "clear": "Zoekopdracht wissen",
+  "less": "Verminderen",
+  "more": "Vermeerderen",
+  "remove": "Verwijderen",
+  "retry": "Opnieuw proberen"
+}

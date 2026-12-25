@@ -9,6 +9,7 @@ use App\Kitchen\core\Support\DeviceMode;
 use App\Kitchen\core\Support\GlobalRegistry;
 use App\Kitchen\core\Support\ShiftSession;
 use App\Kitchen\core\Twig\AppExtension;
+use App\Kitchen\core\Twig\KitExtension;
 use Exception;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -210,6 +211,7 @@ class Controller
 
         $twig->addExtension(new DebugExtension());
         $twig->addExtension(new AppExtension($_POST));
+        $twig->addExtension(new KitExtension((string)GlobalRegistry::get('lang_code'), \App\Kitchen\core\Support\ShopClock::today((int)(GlobalRegistry::get('user')['shop_id'] ?? 0))));
         echo $twig->render($twigTemplate, $data);
     }
 
