@@ -75,6 +75,8 @@
   "or_no_time": "—",
   "or_n_orders_one": "{n} bestelling",
   "or_n_orders_other": "{n} bestellingen",
+  "or_n_cancelled_one": "{n} geannuleerd",
+  "or_n_cancelled_other": "{n} geannuleerd",
   "or_n_pieces_one": "{n} stuk",
   "or_n_pieces_other": "{n} stuks",
   "or_n_kg_other": "{n} kg",

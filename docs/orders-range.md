@@ -50,7 +50,11 @@ validée : `docs/maquettes/commandes-periode.html`.
   rouvre le même écran.
 
 Tous les statuts sont affichés, y compris les commandes retirées : on vérifie
-ce qui a été commandé, pas seulement ce qui reste à faire.
+ce qui a été commandé, pas seulement ce qui reste à faire. Une commande annulée
+reste dans « Par commande », avec son mot, mais n'est plus à préparer : elle ne
+compte ni dans les commandes, ni dans les pièces, ni dans les filtres, ni dans
+« Par produit » et « Par heure ». La ligne de compte la dit à part
+(« 3 commandes · 65 pièces · 1 annulée »).
 
 ## D'où viennent les données
 

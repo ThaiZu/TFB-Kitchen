@@ -203,6 +203,29 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
 
    assert.deepEqual(errors,[]);checks++;
    // En panne : le message porte son bouton, le seul bordeaux, et recharge la même adresse.
+   // Une commande annulée reste dans la liste, avec son mot, mais ses pièces ne sont plus à préparer.
+   fixture='cancelled';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');await page.locator('.or-ord').first().waitFor();
+   assert.equal(await cards(),5,'Cancelled orders stay in the list');checks++;
+   assert.deepEqual(await page.locator('.or-ord .k-state').allTextContents(),['Retirée','Prête','Annulée','En préparation','Annulée']);checks++;
+   assert.equal(await page.locator('#orSum').textContent(),'3 commandes · 65 pièces · 1,5 kg · 2 annulées');checks++;
+   assert.equal(await page.locator('#or-d-2026-12-24 .or-meta').textContent(),'1 commande · 8 pièces · 1 annulée');checks++;
+   assert.equal(await page.locator('#or-d-2026-12-23 .or-meta').textContent(),'1 annulée','Nothing left to prepare that day');checks++;
+   assert.deepEqual(await page.locator('#orDaybar .or-dt').evaluateAll(els=>['2026-12-23','2026-12-24'].map(d=>els.find(e=>e.dataset.d===d).lastElementChild.textContent)),['—','1 cmd']);checks++;
+   assert.equal(await page.locator('#orWithoutLines').isVisible(),false,'No warning for an order nobody prepares');checks++;
+   await page.locator('#orLbCat .or-lb-btn').click();
+   assert.equal(await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('.or-c').textContent(),'6 pièces','The filters do not count them either');checks++;
+   await page.locator('#orLbCat .or-opt',{hasText:'Bûches de Noël'}).locator('input').check();
+   assert.equal(await page.locator('#orLbCat .or-lb-ok').textContent(),'Voir 2 commandes','As many as the list shows');checks++;
+   await page.locator('#orLbCat .or-lb-ok').click();await page.locator('#orReset').click();
+   await page.locator('#orViews [data-view="products"]').click();
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Baguette tradition'}).locator('td.or-tot').textContent(),'27');checks++;
+   assert.equal(await page.locator('#orMatrix tbody tr',{hasText:'Bûche chocolat'}).count(),0,'A product only in a cancelled order is not to be made');checks++;
+   assert.equal(await page.locator('#orMatrix tfoot .or-tot').textContent(),'65');checks++;
+   await page.locator('#orViews [data-view="hours"]').click();
+   assert.deepEqual(await page.locator('#or-hd-2026-12-24 .or-hour-h').allTextContents(),['08 h'],'No hour for a cancelled order');checks++;
+   assert.equal(await page.locator('.or-hmiss').count(),0);assert.equal(await page.locator('#or-hd-2026-12-23 .or-none').count(),1);checks+=2;
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
+
    fixture='unavailable';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25&cat=c9&view=hours');
    const down=page.locator('.k-msg.is-error');
    assert.match(await down.textContent(),/Impossible d'afficher les commandes\.\s*Réessayer/);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;

@@ -51,6 +51,7 @@ class OrderService
             }
         }
         $withoutLines = [];
+        $uncounted = 0;
         if ($missing) {
             $details = $this->orderRepository->getManyByIds(array_values($missing));
             foreach ($missing as $i => $id) {
@@ -58,6 +59,8 @@ class OrderService
                     $orders[$i] = $details[$id]->withOriginOf($orders[$i]);
                 } else {
                     $withoutLines[] = $id;
+                    // Annulée : rien à préparer, donc rien à signaler comme non compté.
+                    $uncounted += $orders[$i]->getState() !== 'cancelled' ? 1 : 0;
                 }
             }
         }
@@ -73,7 +76,7 @@ class OrderService
         return [
             'available'     => true,
             'catalog'       => $catalogOk,
-            'without_lines' => count($withoutLines),
+            'without_lines' => $uncounted,
             'book'          => $this->rangeBook->build($orders, $catalog, $from, $to, $withoutLines),
         ];
     }

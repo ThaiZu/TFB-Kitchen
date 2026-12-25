@@ -75,7 +75,7 @@ $expect($byId[4812]['lines']===[['p'=>'p1','q'=>25.0],['p'=>'p5','q'=>30.0]],'Tw
 $expect($byId[4812]['b2b']===true&&$byId[4812]['client']==='Hôtel du Parc'&&$byId[4812]['time']==='09:30','Client, type and time kept');
 $expect($byId[4814]['status']==='in_production'&&$byId[4815]['status']==='unknown','Status normalised; unknown status kept as unknown');
 foreach(['cancelled','Canceled',' CANCELLED '] as $raw)$expect((new OrderModel(['order_status'=>$raw]))->getState()==='cancelled'&&(new OrderModel(['order_status'=>$raw]))->isClosed(),'Cancelled, however the API spells it: '.$raw);
-// Une commande annulée garde sa place, ses pièces et son jour : seul son mot change.
+// Une commande annulée garde sa place, ses lignes et son jour dans le paquet ; c'est l'écran qui ne la compte plus.
 $cancel=fn(array $rows)=>array_map(fn($o)=>new OrderModel($o['id']===4813?['order_status'=>'cancelled']+$o:$o),$rows);
 $cancelled=(new OrderRangeBook())->build($cancel($orders),OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
 $expect(array_column($cancelled['orders'],'status','id')[4813]==='cancelled','A cancelled order says so in the list');
@@ -144,6 +144,9 @@ $expect($repository->asked===[4814,4815],'Only orders without lines are fetched 
 $expect($result['without_lines']===1,'Unreadable detail counted');
 $byId=array_column($result['book']['orders'],null,'id');
 $expect(array_column($byId[4814]['lines'],'p')===['p12','p1'],'Detail lines replace the empty list entry');
+$repository->orders[3]['order_status']='cancelled';
+$expect($service->getRangeBook('2026-12-18','2026-12-25')['without_lines']===0,'A cancelled order without lines raises no warning: nothing to prepare');
+$repository->orders[3]['order_status']='surprise';
 $expect($byId[4814]['origin']==='counter','Origin given by the list kept when the detail does not repeat it');
 $repository->details[4814]['fulfilment_mode']='delivery';
 $expect(array_column($service->getRangeBook('2026-12-18','2026-12-25')['book']['orders'],'origin','id')[4814]==='delivery','Origin given by the detail used too');
@@ -220,7 +223,7 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $kit=json_decode($xpath->query('//script[@id="kitData"]')->item(0)->textContent,true);
     foreach(OrderModel::STATES as $k)$expect(trim($kit['text']['order_states'][$k]??'')!=='','Status text '.$k.' ('.$lang.')');
     foreach(['web','counter','delivery'] as $k)$expect(trim($i18n['or_origin_'.$k]??'')!=='','Origin text '.$k.' ('.$lang.')');
-    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
+    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_n_cancelled'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
     $pressed = date('Y-m-d') === '2026-12-18' ? 'true' : 'false';
     $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="'. $pressed .'"]')->length===1,'7-day preset selected only if it matches today ('.$lang.')');
@@ -239,6 +242,10 @@ GlobalRegistry::set('lang_code','fr');
 $repository->orders[]=['id'=>4818,'pick_up_datetime'=>'2026-12-24','order_status'=>'new','client'=>$client('Sans horaire'),'products'=>[$line(5,'Croissant',3)]];
 file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-24','view'=>'hours']));
 array_pop($repository->orders);
+// Deux commandes annulées, dont une aux articles non lus.
+foreach([1,3] as $i)$repository->orders[$i]['order_status']='cancelled';
+file_put_contents($dir.'/cancelled.html',$render(['from'=>'2026-12-18','to'=>'2026-12-25']));
+foreach([1=>'new',3=>'surprise'] as $i=>$was)$repository->orders[$i]['order_status']=$was;
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
 // L'ancienne adresse ?date= ouvre ce jour-là, sauf si la page donne déjà ses dates.

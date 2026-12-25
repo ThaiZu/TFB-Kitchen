@@ -35,8 +35,10 @@
     const P = Object.fromEntries(B.products.map(p => [p.id, p]));
     const CAT = Object.fromEntries(B.categories.map(c => [c.id, c]));
     const catName = id => (CAT[id] && CAT[id].name) || t('or_without_category');
-    const qtyOf = {};   // quantité commandée sur la période, par produit
-    for (const o of B.orders) for (const l of o.lines) qtyOf[l.p] = (qtyOf[l.p] || 0) + l.q;
+    // Une commande annulée reste dans la liste, avec son mot, mais n'est plus à préparer : elle ne compte nulle part.
+    const live = o => o.status !== 'cancelled', active = L => L.filter(x => live(x.o));
+    const qtyOf = {};   // quantité à préparer sur la période, par produit
+    for (const o of B.orders.filter(live)) for (const l of o.lines) qtyOf[l.p] = (qtyOf[l.p] || 0) + l.q;
     const amount = (pcs, kg) => [pcs ? plural('or_n_pieces', pcs) : '', kg ? plural('or_n_kg', kg) : ''].filter(Boolean).join(' · ') || '—';
 
     /* ── État : null (rien de coché) = tout ; dans l'URL pour qu'un lien rouvre le même écran ── */
@@ -205,15 +207,16 @@ ${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('
         const byDay = {};
         F.forEach(x => (byDay[x.o.date] ??= []).push(x));
         renderOrders(byDay);
-        renderMatrix(F);
+        renderMatrix(active(F));
         renderHours(byDay);
         syncUrl();
     }
 
     function summary(L) {
+        const A = active(L), off = L.length - A.length;
         let pcs = 0, kg = 0;
-        L.forEach(x => x.hit.forEach(l => (P[l.p].piece ? (pcs += l.q) : (kg += l.q))));
-        return plural('or_n_orders', L.length) + (pcs || kg ? ' · ' + amount(pcs, kg) : '');
+        A.forEach(x => x.hit.forEach(l => (P[l.p].piece ? (pcs += l.q) : (kg += l.q))));
+        return [A.length || !off ? plural('or_n_orders', A.length) : '', pcs || kg ? amount(pcs, kg) : '', off ? plural('or_n_cancelled', off) : ''].filter(Boolean).join(' · ');
     }
 
     function dayTitle(d, id) {
@@ -225,7 +228,7 @@ ${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('
         const D = B.days;
         $('orDaybar').parentElement.hidden = D.length < 2;
         $('orDaybar').innerHTML = D.map(d => {
-            const n = (byDay[d] || []).length;
+            const n = active(byDay[d] || []).length;
             return `<a href="#or-d-${d}" class="or-dt${n ? '' : ' is-empty'}" data-d="${d}"><small>${esc(shortDow(d))}${d === TODAY ? ' · ' + esc(t('or_today_short')) : ''}</small><strong>${esc(dayNum(d))}</strong><small>${n ? esc(plural('or_n_cmd', n)) : '—'}</small></a>`;
         }).join('');
         $('orDays').innerHTML = D.map(d => {
@@ -331,7 +334,7 @@ ${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.com
         nav.hidden = true;
         // Un seul jour : la barre donne les heures. Plusieurs : les jours, comme « Par commande ».
         const one = B.days.length === 1;
-        const hours = Object.fromEntries(B.days.map(d => [d, hoursOf(byDay[d] || [])]));
+        const hours = Object.fromEntries(B.days.map(d => [d, hoursOf(active(byDay[d] || []))]));
         const tile = (id, attrs, top, name, H) => {
             const pcs = H.reduce((s, x) => s + x.pcs, 0), kg = H.reduce((s, x) => s + x.kg, 0);
             return `<a href="#${id}" class="or-dt${H.length ? '' : ' is-empty'}"${attrs}>${top ? `<small>${esc(top)}</small>` : ''}<strong>${esc(name)}</strong><small>${esc(amount(pcs, pcs ? 0 : kg))}</small></a>`;
