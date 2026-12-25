@@ -295,7 +295,7 @@ class VenteService
         return ['items' => $items ?? [], 'sure' => $items !== null];
     }
 
-    /** @return array|null les bundles et promotions du jour pour un produit */
+    /** @return array|null les assortiments et promotions du jour pour un produit */
     public function offers(int $id, \DateTimeImmutable $now): ?array
     {
         $catalog = array_column($this->catalog() ?? [], null, 'id');
@@ -313,26 +313,31 @@ class VenteService
         return $out;
     }
 
-    /** @return array{promos:object,bundles:object,sure:bool}|null pour la liste : numéro du produit => nom de l'offre */
+    /** @return array{offers:object,sure:bool}|null pour la liste : numéro du produit => ses promotions, leur nom et leur gain */
     public function offerIds(\DateTimeImmutable $now): ?array
     {
         $catalog = $this->catalog();
         if ($catalog === null) return null;
         $shop = $this->shop();
-        $out = ['promos' => [], 'bundles' => []];
+        $out = $sets = [];
         $web = ($anchor = self::anchor($catalog)) ? $this->quote($shop, $anchor) : null;
-        foreach ($web ?? [] as $s) {
-            $kind = $s['bundle'] ? 'bundles' : 'promos';
-            foreach ($s['products'] as $id) $out[$kind][$id] ??= $s['name'];
+        foreach ($web ?? [] as $n => $s) {
+            foreach ($s['products'] as $id) {
+                $row = VenteOffers::brief(VenteOffers::deal($s, $id));
+                if ($s['bundle']) $sets[$id][] = $row; else $out[$id][$s['id'] ?: "x$n"] = $row;
+            }
         }
         $till = $this->discounts($shop);
         $sure = $web !== null && $till['sure'];
         foreach ($till['items'] ? $catalog : [] as $p) {
             $found = VenteOffers::forProduct($till, $p['id'], $p['id_cat'], $shop, $now);
             $sure = $sure && $found['sure'];
-            if ($found['rows']) $out['promos'][$p['id']] ??= $found['rows'][0]['name'];
+            // Déjà donnée par le webshop : elle n'est pas dite deux fois.
+            foreach ($found['rows'] as $n => $row) $out[$p['id']][$row['id'] ?: "t$n"] ??= VenteOffers::brief($row);
         }
-        return array_map(static fn($names) => (object)$names, $out) + ['sure' => $sure];
+        // Les assortiments après les promotions, comme sur la fiche.
+        foreach ($sets as $id => $rows) $out[$id] = [...array_values($out[$id] ?? []), ...$rows];
+        return ['offers' => (object)array_map('array_values', $out), 'sure' => $sure];
     }
 
     /**

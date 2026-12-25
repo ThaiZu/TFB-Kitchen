@@ -159,6 +159,15 @@ function pickup() {
 }
 
 // Pas de photo : le dessin du rayon, comme sur le webshop. Il apparaît aussi quand une photo ne charge pas.
+const partWord = (type, n = 1) => t(`part_${type}${n > 1 ? 's' : ''}`);
+/* Une promotion a un seul nom, dans la liste, sur la fiche et dans la commande : « 5 pour le prix de 4 », ou celui du magasin. */
+const lotName = (n, paid, part) => two('o_t_free', part ? `${num(n)} ${partWord(part, n)}` : num(n), num(paid));
+const offerName = x => x.lot ? lotName(...x.lot) : x.name || t('o_promo');
+/* Ce que le client gagne : « −20 % », « −0,60 € ». Rien si on ne le sait pas. */
+const winOf = (off, price) => { if (!off || off[1] === null && off[0] !== 'FREE') return ''; const [type, v] = off;
+    if (type === 'FREE' || type === 'PERCENTAGE_DISCOUNT' && v === 100) return t('o_free');
+    if (type === 'PERCENTAGE_DISCOUNT') return `−${num(v)}\u00a0%`;
+    const win = type === 'FIXED_PRICE' ? price == null ? 0 : price - v : v; return win > .004 ? `−${money(win)}` : ''; };
 const drawn = file => file ? ` style="--d:url('${ROOT}/assets/images/vente/${file}')"` : '';
 
 /* ---------- allergènes ---------- */
@@ -226,7 +235,7 @@ function order() {
     const locked = () => N.sending;
     /* Une ligne est « produit » ou « produit:portion » : un quart et une tarte entière sont deux lignes. */
     const cents = n => Math.round(n * 100) / 100;
-    const partName = (part, n = 1) => t(`part_${part.type}${n > 1 ? 's' : ''}`);
+    const partName = (part, n) => partWord(part.type, n);
     const item = k => { const p = byId.get(parseInt(k, 10)), part = N.parts[k]; if (!p || (String(k).includes(':') && !part)) return null; const word = part ? partName(part) : '';
         return {...p, key: k, price: part ? part.price : p.price, name: part ? `${word[0].toUpperCase() + word.slice(1)} ${/^(tarte|taart)/i.test(p.cat) ? t('o_of_tart') : ''}${p.name}` : p.name}; };
     const lines = () => [...N.q].map(([k, q]) => ({id: parseInt(k, 10), q, ...(N.parts[k] ? {part: N.parts[k].part} : {})}));
@@ -291,8 +300,8 @@ function order() {
     const kind = L => { const K = kindsIn(L); return !K.length || N.kind === 'whole' ? 'whole' : K.includes(N.kind) ? N.kind : K[0]; };
     let view = 'whole', cuts = new Set();
     const keyOf = p => view !== 'whole' && partsOf(p).find(k => N.parts[k].type === view) || String(p.id);
-    // « 4+1 » n'est écrit sur la case que si la jauge ne le dit pas déjà pour tout le rayon.
-    const label = r => `${mark(r)}${N.parts[r.get[0]] ? ` ${partName(N.parts[r.get[0]], 2)}` : ''}`;
+    // Écrit sur la case seulement si la jauge ne le dit pas déjà pour tout le rayon.
+    const label = r => r.same && r.type === 'FREE' ? lotName(r.x + r.y, r.x, N.parts[r.get[0]]?.type) : r.name || mark(r);
     let told = false;
     const tile = p => { const k = keyOf(p), whole = view !== 'whole' && !N.parts[k] && cuts.has(p.cat); p = {...item(k), title: p.name};
         const q = N.q.get(k) || 0, sold = p.price !== null, r = sold ? dueOf(k) : null, all = sold && !(told && onShow) ? ruleOf(k) : null, dear = r && extra(r, k) > .004;
@@ -302,7 +311,7 @@ function order() {
         return R.map(r => ({r, s: state(r)})).sort((a, b) => b.s.due - a.s.due || (b.s.a + b.s.b) / (b.r.x + b.r.y) - (a.s.a + a.s.b) / (a.r.x + a.r.y))[0]?.r; };
     const gauge = r => { const {a, b, due, get: open} = state(r), lot = r.x + r.y, n = r.y - b, get = open.filter(k => item(k)?.price != null), one = get.length === 1, part = N.parts[r.get[0]], free = r.type === 'FREE';
         const word = q => part ? `${num(q)} ${partName(part, q)}` : num(q), ask = t(one ? n > 1 ? 'g_take_all' : 'g_take' : part ? 'g_taste' : free ? 'g_which' : 'g_tempt');
-        const title = due ? quote(`${r.y > 1 ? two(r.x > 1 ? 'g_many' : 'g_many_1', word(r.x), num(r.y)) : !r.same ? free ? t('g_with_free') : t('g_with_price', money(r.value)) : free ? two(part ? 'g_say_part' : 'g_say_free', lot, part ? partName(part) : '') : two('g_say_price', lot, money(r.value))} ${ask}`) : r.same && free ? two('o_t_free', word(lot), num(r.x)) : free ? `${t(r.x > 1 ? 'g_bought' : 'g_bought_1', word(r.x))}, ${t(r.y > 1 ? 'g_free' : 'g_free_1', num(r.y))}` : mark(r);
+        const title = due ? quote(`${r.y > 1 ? two(r.x > 1 ? 'g_many' : 'g_many_1', word(r.x), num(r.y)) : !r.same ? free ? t('g_with_free') : t('g_with_price', money(r.value)) : free ? two(part ? 'g_say_part' : 'g_say_free', lot, part ? partName(part) : '') : two('g_say_price', lot, money(r.value))} ${ask}`) : r.same && free ? label(r) : free ? `${t(r.x > 1 ? 'g_bought' : 'g_bought_1', word(r.x))}, ${t(r.y > 1 ? 'g_free' : 'g_free_1', num(r.y))}` : mark(r);
         // Le prix du lot n'est dit que s'il est le même pour tous les goûts en jeu.
         const mine = [...r.buy, ...r.get].filter(k => N.q.get(k)), prices = [...new Set((mine.length ? mine : [...r.buy, ...r.get]).map(item).filter(Boolean).map(p => p.price))], P = r.same && prices.length === 1 ? prices[0] : null, was = P === null ? 0 : cents(P * lot), pay = P === null ? 0 : cents(P * r.x + (free ? 0 : Math.min(P, r.value)) * r.y);
         return `<section class="or-card vt-gauge" data-rule="${r.id}"><h3>${esc(title)}</h3>${P === null ? '<p aria-hidden="true" class="vt-hold"><b>0</b></p>' : `<p><s>${esc(money(was))}</s><b>${esc(money(pay))}</b></p>`}<div class="vt-jauge" style="grid-template-columns:repeat(${lot},minmax(0,1fr))" role="img" aria-label="${esc(two('g_of', num(a + b), num(lot)))}">${Array.from({length: lot}, (_, k) => `<i class="${k >= r.x ? 'g ' : ''}${k < r.x ? k < a ? 'f' : '' : k - r.x < b ? 'f' : ''}"></i>`).join('')}</div>${r.to && r.to <= NEXT[6] ? `<small class="vt-low">${esc(t('g_until', monthDay(r.to.slice(5))))}</small>` : ''}${due && one && r.y > 1 ? `<button type="button" class="vt-fill" data-fill="${get[0]}" data-n="${n}">${esc(t(n > 1 ? 'g_add_all' : 'g_add_1', num(n)))}</button>` : ''}</section>`; };
@@ -310,7 +319,7 @@ function order() {
     // Ce qui ne se vend pas en ce moment passe après, mais reste possible pour une autre date.
     const late = p => p.price === null ? 2 : p.on === false ? 1 : 0;
     const isPromo = p => N.rules.some(r => [...r.get, ...r.buy].some(k => parseInt(k, 10) === p.id));
-    // Les rayons en promotion d'abord, avec leur « 4+1 ».
+    // Les rayons en promotion d'abord, avec le nom de l'offre.
     const shelves = () => { const M = new Map(); S.products.forEach(p => { if (!M.has(p.cat)) M.set(p.cat, []); M.get(p.cat).push(p); });
         const best = L => [...new Set(N.rules.filter(r => valid(r) && L.some(p => r.buy.some(k => parseInt(k, 10) === p.id))).map(label))].join(', ');
         return [...M].map(([name, L]) => ({name, best: best(L), promo: L.some(p => !late(p) && isPromo(p)), late: Math.min(...L.map(late)), image: (L.find(p => p.image && !late(p)) || L.find(p => p.image))?.image, draw: L[0].draw})).sort((a, b) => b.promo - a.promo || a.late - b.late || !a.image - !b.image || a.name.localeCompare(b.name, lang)); };
@@ -333,7 +342,7 @@ function order() {
     const waiting = () => { const r = N.client && N.rules.find(r => { if (!valid(r)) return false; const s = state(r); return s.x > 0 && s.due && !(N.step === 1 && r === onShow && s.get.some(k => onList.includes(k))); }); if (!r) return ''; const n = r.y - state(r).b;
         return `<button type="button" class="vt-gift" data-gift="${r.id}"><b>${num(n)}</b><span>${esc(r.type !== 'FREE' ? t('g_gift_price', money(r.value)) : t(n > 1 ? 'g_gifts' : 'g_gift'))}</span><em>${esc(t('g_choose'))}</em></button>`; };
     // Le jour choisi est après la fin d'une promotion que la commande aurait eue.
-    const ended = () => N.rules.filter(r => r.to && N.date > r.to && r.buy.reduce((a, k) => a + (N.q.get(k) || 0), 0) >= r.x).map(r => `<p class="vt-low">${esc(two('g_ended', r.name, monthDay(r.to.slice(5))))}</p>`).join('');
+    const ended = () => N.rules.filter(r => r.to && N.date > r.to && r.buy.reduce((a, k) => a + (N.q.get(k) || 0), 0) >= r.x).map(r => `<p class="vt-low">${esc(two('g_ended', label(r), monthDay(r.to.slice(5))))}</p>`).join('');
     const form = () => {
         const who = N.who.trim(), number = /^[\d\s+()./-]+$/.test(who), words = number ? [] : who.split(/\s+/), last = words.pop() || '', f = N.fields || {phone: number ? who : '', first: words.join(' '), last};
         return `<form class="or-card vt-box" id="nNew" novalidate><h2>${esc(t('new_client'))}</h2><label class="vt-lab">${esc(t('phone'))}<input class="vt-in" name="phone" inputmode="tel" autocomplete="off" maxlength="25" value="${esc(f.phone)}"></label><div class="vt-g2"><label class="vt-lab">${esc(t('first'))}<input class="vt-in" name="first" autocomplete="off" maxlength="70" value="${esc(f.first)}"></label><label class="vt-lab">${esc(t('last'))}<input class="vt-in" name="last" autocomplete="off" maxlength="70" value="${esc(f.last)}"></label></div><p class="vt-err" id="nErr" role="alert" hidden></p><button type="submit" class="or-btn or-btn-p vt-wide">${esc(t('add_client'))}</button></form>`;
@@ -568,20 +577,21 @@ const monthDay = md => new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'lo
 function products() {
     if (S.products === null) { body.innerHTML = failure(t('catalog_error')); return; }
     // La recherche est dans l'adresse : elle est encore là en revenant d'une fiche.
-    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', promo: U.get('promo') || ''}, seen = `kitchen-vente-offers:${S.shop}:${S.today}:${lang}`, offers = {promos: {}, bundles: {}, state: ''};
+    const U = new URLSearchParams(location.search), V = {q: U.get('q') || '', cat: U.get('cat') || '', promo: U.get('promo') || ''}, seen = `kitchen-vente-offers:${S.shop}:${S.today}:${lang}`, offers = {by: {}, state: ''};
     // Gardées pour retrouver sa place dans la liste. « En promotion » dit qu'elle cherche encore, et une panne les enlève.
-    try { const x = JSON.parse(sessionStorage.getItem(seen)); if (x) { offers.promos = x.promos; offers.bundles = x.bundles; } } catch (_) { /* rien de gardé */ }
+    try { const x = JSON.parse(sessionStorage.getItem(seen)); if (x?.by) offers.by = x.by; } catch (_) { /* rien de gardé */ }
     const cats = [...new Set(S.products.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang));
     if (!cats.includes(V.cat)) V.cat = '';
     const letters = p => p.name.replace(/^[^\p{L}\d]+/u, ''), all = [...S.products].sort((a, b) => letters(a).localeCompare(letters(b), lang, {numeric: true}));
     body.innerHTML = `<div class="vt-top">${search('lFind', t('l_search'), V.q)}${seg('lPromo', {all: t('all'), promo: t('l_promo')}, V.promo ? 'promo' : 'all')}<select class="vt-in" id="lCat" aria-label="${esc(t('l_shelf'))}"><option value="">${esc(t('l_all'))}</option>${cats.map(c => `<option ${c === V.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="lList"></div>`;
     // La période n'est écrite que si elle est limitée.
     const when = p => { const L = (p.periods || []).filter(x => x.on); return L.some(x => !x.from) ? '' : L.map(x => x.from ? t('o_until', monthDay(x.to)) : x.name).join(', '); };
-    const under = p => [esc(p.cat), esc(when(p)), p.menu && !p.bundle ? esc(t('o_menu').toLowerCase()) : '', p.id in offers.promos ? `<em class="vt-out">${esc(offers.promos[p.id] || t('o_promo'))}</em>` : '', p.id in offers.bundles ? `<em class="vt-out">${esc(offers.bundles[p.id] || t('o_bundle'))}</em>` : p.bundle ? esc(t('o_bundle').toLowerCase()) : ''].filter(Boolean).join(' · ');
+    const under = p => [esc(p.cat), esc(when(p)), p.bundle ? flat(p.cat).includes('assortiment') ? '' : esc(t('o_bundle').toLowerCase()) : p.menu ? esc(t('o_menu').toLowerCase()) : ''].filter(Boolean).join(' · ');
+    const gains = p => p.id in offers.by ? `<span class="vt-offs">${offers.by[p.id].map(x => `<span>${esc(offerName(x))}<em class="vt-win">${esc(winOf(x.off, p.price))}</em></span>`).join('')}</span>` : '';
     function draw() {
-        const rows = all.filter(p => (!V.cat || p.cat === V.cat) && (!V.promo || p.id in offers.promos || p.id in offers.bundles) && finds(p.name + ' ' + p.base, V.q));
+        const rows = all.filter(p => (!V.cat || p.cat === V.cat) && (!V.promo || p.id in offers.by) && finds(p.name + ' ' + p.base, V.q));
         const note = V.promo && (offers.state === '' ? 'o_wait' : offers.state === 'part' ? 'l_promo_error' : '');
-        $('lList').innerHTML = (note ? `<p class="${offers.state ? 'vt-warn' : 'vt-lead'}">${esc(t(note))}</p>` : '') + (rows.length ? `<div class="or-card vt-two">${rows.map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb"${drawn(p.draw)}>${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${under(p)}</small></span><b class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</b></a>`).join('')}</div>` : note ? '' : `<div class="or-card">${emptyRow(t('none'))}</div>`);
+        $('lList').innerHTML = (note ? `<p class="${offers.state ? 'vt-warn' : 'vt-lead'}">${esc(t(note))}</p>` : '') + (rows.length ? `<div class="or-card vt-two">${rows.map(p => `<a class="vt-row vt-prow" href="${ROOT}/vente/products/${p.id}"><span class="vt-thumb"${drawn(p.draw)}>${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}</span><span><strong>${esc(p.name)}</strong><small>${under(p)}</small></span><b class="r">${esc(p.price == null ? t('no_price') : money(p.price))}</b>${gains(p)}</a>`).join('')}</div>` : note ? '' : `<div class="or-card">${emptyRow(t('none'))}</div>`);
         const u = new URLSearchParams(Object.entries(V).filter(([, v]) => v));
         history.replaceState(history.state, '', location.pathname + (u.size ? '?' + u : ''));
     }
@@ -590,7 +600,7 @@ function products() {
     $('lPromo').onclick = e => { const b = e.target.closest('button'); if (b) { V.promo = b.dataset.k === 'promo' ? '1' : ''; press($('lPromo'), b); draw(); } };
     $('lList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
     draw();
-    call('/ajax/vente/offers').then(r => { offers.promos = r.ok ? r.promos : {}; offers.bundles = r.ok ? r.bundles : {}; offers.state = r.ok && r.sure ? 'all' : 'part'; try { if (r.ok) sessionStorage.setItem(seen, JSON.stringify(offers)); } catch (_) { /* tablette sans mémoire */ } draw(); });
+    call('/ajax/vente/offers').then(r => { offers.by = r.ok ? r.offers : {}; offers.state = r.ok && r.sure ? 'all' : 'part'; try { if (r.ok) sessionStorage.setItem(seen, JSON.stringify(offers)); } catch (_) { /* tablette sans mémoire */ } draw(); });
 }
 
 function product() {
@@ -604,34 +614,31 @@ function product() {
         const L = p.periods || [], on = L.filter(x => x.on), next = L.map(x => x.next).filter(Boolean).sort()[0], limited = on.length && on.every(x => x.from);
         const period = on.length ? limited ? t('o_until', monthDay(on[0].to)) : '' : next ? t('o_back', monthDay(next.slice(5))) : t(L.length ? 'o_off' : 'l_none');
         // Une vente en quatre temps : une question ouverte, l'avantage, une chose de plus, une question qui conclut.
-        const menu = p.menu && !p.bundle, sweet = p.family === 'morning' ? 'sweet' : 'meal';
+        const menu = p.menu && !p.bundle;
         const steps = (deals = [], own) => [['s_ask', [t('s_ask_' + p.family)]],
             ['s_good', [p.info || (limited ? t('s_season', monthDay(on[0].to).replace(' ', '\u00a0')) : '')].filter(Boolean)],
             ['o_promo', deals],
-            [menu ? 'o_menu' : 's_more', menu ? [1, 2, 3].map(n => t(`o_${sweet}_${n}`)) : deals.length ? [] : [t('s_more_' + p.family)]],
+            [menu ? 'o_menu' : 's_more', menu ? [t('o_say_menu')] : deals.length ? [] : [t('s_more_' + p.family)]],
             ['s_close', [own ? t('s_close_deal', num(own)) : t('s_close_' + p.family)]]].filter(([, says]) => says.length)
             .map(([k, says]) => `<div><small>${esc(t(k))}</small><div>${says.map(s => `<p>${esc(quote(s))}</p>`).join('')}</div></div>`).join('');
-        const off = ([type, v]) => type === 'FREE' || type === 'PERCENTAGE_DISCOUNT' && v === 100 ? t('o_free') : v === null ? '' : type === 'PERCENTAGE_DISCOUNT' ? t('o_win_less', `${num(v)} %`) : type === 'FIXED_PRICE' ? t('o_price_at', money(v)) : type === 'FIXED_AMOUNT_DISCOUNT' ? t('o_win_less', money(v)) : '';
-        // Pour quelqu'un qui remplace un jour : la promotion en une phrase, le prix, puis ce qu'on dit.
-        const count = (i, n = i.q) => i.part ? `${num(n)} ${t(`part_${i.part}${n > 1 ? 's' : ''}`)}` : num(n);
-        const read = d => { const i = d.items[0], full = money(d.full), pay = money(d.pay);
-            if (d.items.length > 1) return {title: t('o_t_set', pay), say: two('o_say_set', pay, full)};
-            // « 5 pour le prix de 4 » seulement si le prix demandé est bien celui de 4.
-            const paid = i.q - i.extra, free = i.extra > 0 && paid > 0 && d.gift && off(d.gift) === t('o_free') && Math.abs(d.full * paid / i.q - d.pay) < .005;
-            return free ? {free, title: two('o_t_free', count(i), num(paid)), say: two(i.part ? 'o_say_free_part' : 'o_say_free', num(i.q), num(paid)).replace('{c}', count(i))}
-                : {title: two('o_t_price', count(i), pay), say: t('o_say_price', count(i)).replace('{a}', pay).replace('{b}', full)}; };
-        const deal = (x, kind) => { const d = x.deal, r = d && read(d), i = d?.items[0], only = [...x.hours.map(h => two('o_hours', ...h)), x.min ? t('o_min', money(x.min)) : ''].filter(Boolean);
-            const title = d ? r.title : x.off ? off(x.off) : x.name || t(kind), whole = i && Number.isInteger(i.q) && i.q <= 24;
-            // Le nom de l'offre, ce qu'elle contient et quand elle vaut : seulement si le titre ne le dit pas déjà.
-            const small = [r?.free || title === x.name ? '' : x.name, d && d.items.length > 1 ? d.items.map(i => `${count(i)} ${i.part ? '' : '× '}${i.name}`).join(' + ') : '', only.join(', ')].filter(Boolean).join(' · ');
-            return `<section class="or-card vt-gauge vt-deal ${kind}"><h2>${esc(title)}</h2>${d ? `<p><s>${esc(money(d.full))}</s><b>${esc(money(d.pay))}</b></p>` : ''}${r?.free && whole ? `<div class="vt-jauge" style="grid-template-columns:repeat(${i.q},minmax(0,1fr))" aria-hidden="true">${Array.from({length: i.q}, (_, k) => `<i class="${k >= i.q - i.extra ? 'g' : ''}"></i>`).join('')}</div>` : ''}${small ? `<small>${esc(small)}</small>` : ''}</section>`; };
+        // Pour quelqu'un qui remplace un jour : le nom de la promotion, le prix, la condition, puis ce qu'on dit.
+        const count = i => i.part ? `${num(i.q)} ${partWord(i.part, i.q)}` : num(i.q);
+        const least = x => x.min ? t('o_min', new Intl.NumberFormat(lang === 'nl' ? 'nl-BE' : 'fr-BE', {style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(x.min) ? 0 : 2}).format(x.min)) : '';
+        const read = x => { const d = x.deal, i = d.items[0], only = x.min ? `, ${least(x)}` : '';
+            if (x.lot) return two(i.part ? 'o_say_free_part' : 'o_say_free', num(i.q), num(x.lot[1])).replace('{c}', count(i)).replace('{m}', only);
+            const what = d.items.length > 1 ? d.items.map(i => `${i.q > 1 || i.part ? `${count(i)} ` : ''}${i.name}`).join(` ${t('and')} `) : count(i);
+            return t('o_say_price', what).replace('{a}', money(d.pay)).replace('{b}', money(d.full)).replace('{m}', only); };
+        const deal = (x, kind) => { const d = x.deal, i = d?.items[0], fixed = x.off?.[0] === 'FIXED_PRICE', win = winOf(x.off), was = d ? d.full : fixed ? p.price : null, pay = d ? d.pay : fixed ? x.off[1] : null;
+            // Ce que l'offre contient et quand elle vaut : seulement si le nom ne le dit pas déjà.
+            const small = [d && !x.lot ? d.items.map(i => `${i.part ? `${count(i)} ` : i.q > 1 ? `${num(i.q)} × ` : ''}${i.name}`).join(' + ') : '', x.hours.map(h => two('o_hours', ...h)).join(', '), least(x)].filter(Boolean).join(', ');
+            return `<section class="or-card vt-gauge vt-deal ${kind}"><h2>${esc(offerName(x))}</h2>${pay !== null ? `<p>${was > pay ? `<s>${esc(money(was))}</s>` : ''}<b>${esc(money(pay))}</b></p>` : win ? `<p><b class="vt-win">${esc(win)}</b></p>` : ''}${d && x.lot && Number.isInteger(i.q) && i.q <= 24 ? `<div class="vt-jauge" style="grid-template-columns:repeat(${i.q},minmax(0,1fr))" aria-hidden="true">${Array.from({length: i.q}, (_, k) => `<i class="${k >= x.lot[1] ? 'g' : ''}"></i>`).join('')}</div>` : ''}${small ? `<small>${esc(small)}</small>` : ''}</section>`; };
         call(`/ajax/vente/products/${p.id}/offers`).then(r => {
             const check = [!(r.ok && r.promos.sure) && !r.promos?.rows.length && 'o_promo', !p.bundle && !(r.ok && r.bundles.sure) && !r.bundles?.rows.length && 'o_bundle'].filter(Boolean);
             const promos = r.ok ? r.promos.rows : [], sets = r.ok ? r.bundles.rows : [];
             $('oDeals').innerHTML = promos.map(x => deal(x, 'o_promo')).join('') + sets.map(x => deal(x, 'o_bundle')).join('') + (check.length ? `<p class="vt-lead">${esc(check.map(k => `${t(k)}${colon}${t('o_check').toLowerCase()}`).join(', '))}</p>` : '');
             // La question qui conclut reprend l'offre : « Je vous en mets 5 ? ».
             const own = promos.find(x => x.deal?.items.length === 1 && !x.deal.items[0].part);
-            $('pSteps').innerHTML = steps([...promos, ...sets].filter(x => x.deal).map(x => read(x.deal).say), own?.deal.items[0].q);
+            $('pSteps').innerHTML = steps([...promos, ...sets].filter(x => x.deal).map(read), own?.deal.items[0].q);
             // Une promotion en quarts : le prix du haut est celui de la pièce entière, on le dit.
             if (promos.some(x => x.deal?.items.some(i => i.part)) && p.price != null) body.querySelector('.vt-price').insertAdjacentHTML('beforeend', `<small>${esc(t('o_whole'))}</small>`);
         });
