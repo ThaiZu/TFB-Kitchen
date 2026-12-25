@@ -1,0 +1,53 @@
+{% set position = line.position ?? loop.index0 %}
+{% set quantity = line.quantity %}
+{% if editable and is_pallet %}
+    {% set quantity = line.declared ?? line.ordered %}
+{% elseif editable and (order.shipment_revision ?? 0) == 0 %}
+    {% set quantity = line.ordered %}
+{% endif %}
+{% set diff = quantity - line.ordered %}
+{% set diff_class = diff != 0 ? 'dl-difference is-different' : 'dl-difference' %}
+{% set diff_text = (diff > 0 ? '+' : '') ~ diff|number_format(0, ',', ' ') %}
+<section class="dl-line" data-key="{{ line.key }}" data-index="{{ position }}" data-pallet="{{ line.pallet_id ?? '' }}" data-ordered="{{ line.ordered }}">
+    <div class="dl-product">
+        <strong>{{ line.name }}</strong>
+        <small>{{ line.sku }}</small>
+        {% if not is_pallet %}
+            <small data-pallet-label>{{ (line.pallet_id ?? null) is not null ? translations.pallet ~ ' ' ~ line.pallet_id : translations.unassigned_pallet }}</small>
+        {% endif %}
+        {% if editable and not line.mapped %}<small class="dl-warning">{{ translations.unmapped_line }}</small>{% endif %}
+    </div>
+    <div class="dl-ordered">
+        <span class="dl-quantity-label">{{ is_pallet ? document_label : translations.ordered }}</span>
+        <strong>{{ line.ordered|number_format(0, ',', ' ') }}</strong>
+    </div>
+    <div class="dl-count">
+    {% if editable %}
+        <label class="dl-quantity-label" for="qty-{{ position + 1 }}">{{ translations.received }}<span class="visually-hidden"> {{ line.name }}</span></label>
+        <div class="dl-stepper">
+            <button type="button" data-step="-1" aria-label="{{ translations.decrease }} {{ line.name }}">−</button>
+            <input id="qty-{{ position + 1 }}" name="{{ line.key }}" aria-label="{{ translations.received }} {{ line.name }}" type="number" inputmode="numeric" min="0" max="99999999" step="1" value="{{ quantity|number_format(0, '.', '') }}" required>
+            <button type="button" data-step="1" aria-label="{{ translations.increase }} {{ line.name }}">+</button>
+        </div>
+    {% else %}
+        {% set received = is_pallet ? pallet.status == 'RECEIVED' : (order.delivered_on or order.status == 'DELIVERED') %}
+        <span class="dl-quantity-label">{{ received ? translations.received : translations.declared }}</span>
+        <strong class="dl-received">{{ is_pallet and not received ? '—' : line.quantity|number_format(0, ',', ' ') }}</strong>
+    {% endif %}
+    </div>
+    <div class="dl-diff-cell">
+        <span class="dl-quantity-label">{{ translations.difference }}</span>
+        {% if editable %}
+            <output class="{{ diff_class }}" for="qty-{{ position + 1 }}" aria-live="polite">{{ diff_text }}</output>
+        {% else %}
+            <span class="{{ diff_class }}">{{ is_pallet and not received ? '—' : diff_text }}</span>
+        {% endif %}
+    </div>
+    {% if is_pallet and editable %}
+        <label class="dl-damage">{{ translations.damaged }}
+            <input type="number" inputmode="numeric" min="0" max="{{ quantity }}" step="1" value="0" aria-label="{{ translations.damaged }} {{ line.name }}">
+        </label>
+    {% elseif is_pallet and line.damaged %}
+        <strong class="dl-damage">{{ translations.damaged }} {{ line.damaged }}</strong>
+    {% endif %}
+</section>

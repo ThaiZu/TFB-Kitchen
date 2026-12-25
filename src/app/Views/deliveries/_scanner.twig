@@ -1,0 +1,11 @@
+    <form class="dl-pallet-scan" id="dlPalletScan">
+        <label for="dlPalletCode">{{ translations.pallet_code }}</label>
+        <input id="dlPalletCode" class="form-control" inputmode="numeric" autocomplete="off" required>
+        <button type="submit" class="dl-button">{{ translations.view_pallet }}</button>
+        <button type="button" class="dl-button" id="dlCameraStart"><i class="bi bi-camera" aria-hidden="true"></i> {{ translations.scan_pallet }}</button>
+    </form>
+    <dialog id="dlCamera" aria-label="{{ translations.scan_pallet }}">
+        <video playsinline muted data-zxing="{{ ROOT }}/assets/vendors/zxing/zxing-library.min.js?v=0.23.0"></video>
+        <button type="button" class="dl-button">{{ translations.stop_scan }}</button>
+    </dialog>
+    <p id="dlPalletError" class="dl-notice" role="alert" hidden></p>
