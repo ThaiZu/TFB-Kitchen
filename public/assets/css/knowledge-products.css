@@ -1,5 +1,4 @@
 /* Produits : une rangée pour chercher et filtrer, puis des cartes égales avec leur photo carrée. */
-.kp-title { margin-bottom: 14px; }
 #knowledgeProducts [hidden] { display: none !important; }
 .kp-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* La rangée reste sous la barre du haut pendant qu'on défile. */

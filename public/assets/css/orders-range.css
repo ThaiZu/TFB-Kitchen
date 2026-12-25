@@ -7,8 +7,10 @@
   --or-top:68px;color:var(--or-ink)}
 .or *{box-sizing:border-box;min-width:0}
 .or-grow{flex:1}
-.or-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
-.or-head p{margin:4px 0 0;min-height:20px;color:var(--or-muted);font-size:15px;line-height:20px}
+/* Le titre à la même place que dans .k-head : à la hauteur des boutons, le compte dessous. */
+.or-head{display:flex;align-items:flex-start;gap:12px 16px;margin-bottom:14px}
+.or-head h1{display:flex;align-items:center;min-height:48px;padding-top:.14em}html:lang(pl) .or-head h1{padding-top:0}
+.or-head p{margin:-6px 0 0;min-height:20px;color:var(--or-muted);font-size:15px;line-height:20px}
 .or-card{background:#fff;border:1px solid var(--or-line);border-radius:12px}
 .or-btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:8px;border:1px solid var(--or-line2);background:#fff;font-size:16px;font-weight:600;color:var(--or-ink);text-decoration:none;text-align:center;line-height:1.2}
 .or-btn:hover{color:var(--or-ink);border-color:#b9ab9d}
@@ -171,7 +173,7 @@
 
 @media (max-width:699px){
   .or>.k-msg>.k-btn-p{width:100%}
-  .or-head{flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
+  .or-head{flex-wrap:wrap}
   .or-acts{width:100%}
   .or-acts .or-btn{padding:0 8px;font-size:15px}
   .or-find{position:fixed;z-index:1050;inset:56px 0 0;width:auto;max-height:none;border-width:0;border-radius:12px 12px 0 0}
