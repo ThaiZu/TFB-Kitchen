@@ -20,8 +20,6 @@
     .tk-status.is-skipped { color: #8A5A12; }
     .tk-status.is-failed  { color: #8D1D2C; }
 
-    .checklist-section { margin-bottom: 2rem; }
-
     /* ── Les filtres, repliés ── */
     .cl-filters { border: 0; }
     .cl-filters-sum {
@@ -47,62 +45,6 @@
     }
     .cl-filters-chev { flex: 0 0 auto; color: var(--c-muted, #7a7168); transition: transform .15s ease; }
     .cl-filters[open] .cl-filters-chev { transform: rotate(180deg); }
-
-    /* ── Choix de la checklist : tuiles, deux par ligne ── */
-    .cl-pick-set { border: 0; padding: 0; margin: 1rem 0 0; min-width: 0; }
-    .cl-pick-set > legend { float: none; width: auto; font-size: .82rem; margin-bottom: .5rem; }
-    .cl-pick {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-    .cl-pick-tile {
-        position: relative;
-        display: flex; flex-direction: column; gap: 4px;
-        padding: 12px 14px;
-        border: 1px solid var(--c-line, rgba(36,26,22,.09));
-        border-radius: var(--r-md, 13px);
-        background: #fff;
-        cursor: pointer;
-        transition: border-color .15s ease, background .15s ease, transform .1s ease;
-        -webkit-tap-highlight-color: transparent;
-        min-width: 0;
-    }
-    .cl-pick-tile:active { transform: scale(.99); }
-    /* Le radio pilote l'état mais reste invisible : la tuile entière est la
-       cible tactile, pas une pastille de 16 px. */
-    .cl-pick-tile input { position: absolute; opacity: 0; pointer-events: none; }
-    .cl-pick-tile:has(input:checked),
-    .cl-pick-tile.is-active {
-        border-color: var(--c-primary, #8D1D2C);
-        background: var(--c-primary-soft, #f4dfe2);
-    }
-    .cl-pick-tile:has(input:focus-visible) {
-        outline: 2px solid var(--c-secondary, #F2C9A0);
-        outline-offset: 2px;
-    }
-    .cl-pick-name {
-        font-size: .88rem; font-weight: 700; color: var(--c-ink, #241f1c);
-        line-height: 1.25; overflow-wrap: anywhere;
-    }
-    .cl-pick-time { font-size: .72rem; color: var(--c-muted, #7a7168); }
-    .cl-pick-bar {
-        display: block; height: 5px; border-radius: 3px;
-        background: #e6ded3; overflow: hidden; margin-top: 2px;
-    }
-    .cl-pick-bar > span {
-        display: block; height: 100%; border-radius: 3px;
-        background: var(--c-primary, #8D1D2C);
-    }
-    .cl-pick-count { font-size: .7rem; color: var(--c-muted, #7a7168); }
-
-    /* « Toutes » : pleine largeur, hauteur réduite au strict nécessaire. */
-    .cl-pick-all {
-        grid-column: 1 / -1;
-        flex-direction: row; align-items: center; justify-content: center;
-        padding: 9px 14px; min-height: 44px;
-    }
-    .cl-pick-all .cl-pick-name { font-size: .84rem; text-align: center; }
 
     /* ── Tuiles de tâches ── */
     .tk-list { display: flex; flex-direction: column; gap: 10px; }
@@ -229,32 +171,6 @@
     /* ── PIN : quatre cases ── */
     #modalNoteInput { resize: vertical; min-height: 62px; }
 
-    /* ── Bandeau de poste ──
-       Vert et permanent : on ne tape plus son code, il faut donc voir en
-       continu sous quel nom on signe. */
-    .shift-bar {
-        display: flex; align-items: center; gap: 13px;
-        background: var(--c-surface, #fff);
-        border: 2px solid var(--c-vert, #2D7A3E);
-        border-radius: var(--r-lg, 18px);
-        padding: 11px 16px; margin-bottom: 14px;
-    }
-    .shift-av {
-        width: 38px; height: 38px; flex: none; border-radius: 8px;
-        background: var(--c-vert, #2D7A3E); color: #fff;
-        display: flex; align-items: center; justify-content: center;
-        font-size: .84rem; font-weight: 800;
-    }
-    .shift-txt { flex: 1; min-width: 0; }
-    .shift-txt b { display: block; font-size: .95rem; font-weight: 800; line-height: 1.2; }
-    .shift-txt small { display: block; font-size: .76rem; color: var(--c-muted, #7a7168); }
-    .shift-x {
-        flex: none; min-height: 44px; padding: 0 17px;
-        border: 1px solid var(--c-line, rgba(36,26,22,.15)); border-radius: 10px;
-        background: #fff; color: var(--c-primary, #8D1D2C);
-        font-size: .82rem; font-weight: 700;
-    }
-
     /* Centré : quatre cases alignées à gauche laissaient un vide à droite qui
        tirait l'œil vers rien. Au milieu, elles tombent sous le pouce quelle que
        soit la main qui tient la tablette. */
@@ -275,27 +191,6 @@
     .pin-box.is-filled { border-color: var(--c-primary, #8D1D2C); }
 
     .task-mandatory-icon { color: #e0a000; font-size: .75rem; }
-
-    .summary-stat {
-        text-align: center;
-        padding: .75rem 1rem;
-    }
-    .summary-stat .stat-value {
-        font-size: 1.5rem;
-        font-weight: 800;
-        line-height: 1.1;
-    }
-    .summary-stat .stat-label {
-        font-size: .75rem;
-        color: #6c757d;
-        text-transform: uppercase;
-        letter-spacing: .04em;
-    }
-    .stat-total  { color: var(--c-encre, #1F4F6B); }
-    .stat-done   { color: var(--c-vert, #2D7A3E); }
-    .stat-missed { color: var(--c-primary, #8D1D2C); }
-
-    .progress-bar-thin { height: 6px; border-radius: 3px; }
 </style>
 {% endblock %}
 
@@ -534,27 +429,6 @@
 
 {% block scripts %}
 <script src="{{ asset('js/checklist-wizard.js') }}"></script>
-
-{# ── Modal potwierdzenia wykonania zadania ── #}
-{# ── La prise de poste ──
-   On se déclare une fois, et toute la checklist s'enchaîne. Le bandeau reste
-   visible en permanence : c'est la contrepartie de ne plus taper son code à
-   chaque tâche — on doit voir d'un coup d'œil sous quel nom on est en train de
-   signer, et pouvoir passer la main sans chercher. #}
-{#
-{% if shift %}
-    <div class="shift-bar" id="shiftBar">
-        <span class="shift-av">{{ shift.initials }}</span>
-        <span class="shift-txt">
-            <b>{{ shift.name }}</b>
-            <small>{{ translations.shift_signing }}</small>
-        </span>
-        <button type="button" class="shift-x" id="shiftClose">
-            {{ translations.shift_change }}
-        </button>
-    </div>
-{% endif %}
-#}
 
 <div class="modal fade" id="completeTaskModal" tabindex="-1" aria-labelledby="completeTaskModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1404,19 +1278,6 @@
     }
 
     if (!confirmBtn) return;
-
-    // Passer la main : on referme le poste et on recharge. La tâche suivante
-    // redemandera un nom et un code — c'est exactement ce qu'on veut quand
-    // quelqu'un d'autre prend le relais.
-    const shiftCloseBtn = document.getElementById('shiftClose');
-    if (shiftCloseBtn) {
-        shiftCloseBtn.addEventListener('click', function () {
-            shiftCloseBtn.disabled = true;
-            fetch(ROOT + '/ajax/checklists/shift/close', { method: 'POST', credentials: 'same-origin' })
-                .then(function () { window.location.reload(); })
-                .catch(function () { shiftCloseBtn.disabled = false; });
-        });
-    }
 
     confirmBtn.addEventListener('click', async function () {
         if (taskSaving || taskNavigating) return;

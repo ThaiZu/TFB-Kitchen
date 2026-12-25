@@ -84,7 +84,6 @@
 .or>.k-msg:has(>.k-btn-p)>svg{align-self:center;margin-top:0}
 .or-notice{display:flex;align-items:flex-start;gap:8px;padding:12px 16px;margin:0 0 16px;border-radius:12px;background:#FBEBD3;color:#6B4113;font-size:15px}
 .or-notice[hidden]{display:none}
-.or-notice-err{background:var(--or-ruby-soft);color:var(--or-ruby)}
 
 .or-views{margin:20px 0 16px}
 

@@ -13,13 +13,6 @@
         const parsed = new Date(date.dateTime.slice(0, 10) + 'T12:00:00Z');
         if (!Number.isNaN(parsed.getTime())) date.textContent = dateFormatter.format(parsed);
     }
-    // Day and month; the year only when it is not the current one.
-    for (const date of document.querySelectorAll('time[data-kux-day]')) {
-        const parsed = new Date(date.dateTime.slice(0, 10) + 'T12:00:00Z');
-        if (Number.isNaN(parsed.getTime())) continue;
-        date.textContent = new Intl.DateTimeFormat(locale, {day:'numeric', month:'long', timeZone:'UTC',
-            ...(parsed.getUTCFullYear() === new Date().getFullYear() ? {} : {year:'numeric'})}).format(parsed);
-    }
     // A toggle bar (data-kux-tabs) shows one page per choice: only the
     // selected panel is on screen, the others stay hidden until chosen.
     for (const nav of document.querySelectorAll('.kux-section-nav[data-kux-tabs]')) {

@@ -21,9 +21,6 @@
 .kux-section-nav a[aria-current="location"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [id^="fiche"], [id^="kux-section-"] { scroll-margin-block-start: 142px; }
 
-.kux-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.kux-heading .btn { min-height: 44px; }
-
 .kux-subheading { font-family: var(--font-display,inherit); font-size: 1.25rem; margin: 18px 0 8px; }
 .kux-panel { border: 1px solid #ded4ca; border-radius: 10px; padding: 12px; background: #fff; }
 .kux-plan-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 8px; margin-bottom: 12px; }
@@ -47,12 +44,11 @@
 .kux-overdue { background: #f5e6e8; color: #8d1d2c; }
 .kux-check-state { background: #f4efe9; color: #5e5147; }
 
-.filter-badge { border: 0; border-radius: 6px; min-height: 44px; padding: 5px 10px; }
 #productSection, #reasonSection, #attachmentSection { scroll-margin-block-start: 155px; }
 
 #checklist-wizard #cw-navigation { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-top: 8px; }
 #checklist-wizard #cw-navigation button { margin: 0; white-space: normal; }
-#checklist-wizard .tk-done, #checklist-wizard .tk-fail { min-height: 48px; }
+#checklist-wizard .tk-fail { min-height: 48px; }
 #checklist-wizard .tk-item.is-pending { border-left-width: 1px; }
 @media(max-width:600px) {
   #checklist-wizard #cw-navigation { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -81,8 +77,7 @@
 .kux-section-nav[data-kux-tabs] a[aria-selected="true"] { color: #8d1d2c; background: var(--c-primary-soft); font-weight: 600; }
 [role="tabpanel"][hidden] { display: none !important; }
 
-/* Réclamations, nouvelle commande, détail d'une commande, profil (décembre 2026) :
-   un statut est un mot de couleur, un choix est une tuile, un bouton prend la largeur. */
+/* Réclamations, nouvelle commande : un choix est une tuile. */
 .kux-tiles { gap: 8px; padding: 6px 0; background: var(--c-bg,#EAE4DC); border: 0; border-radius: 0; }
 .kux-tiles a, .kux-section-nav.kux-tiles[data-kux-tabs] a { min-height: 48px; background: #fff; border: 1px solid #cfc5ba; border-radius: 8px; color: var(--c-ink,#241f1c); font-weight: 400 !important; line-height: 1.15; text-decoration: none; overflow-wrap: normal; }
 .kux-tiles a[aria-current="location"], .kux-section-nav.kux-tiles[data-kux-tabs] a[aria-selected="true"] { background: var(--c-primary-soft); border-color: #8d1d2c; color: #8d1d2c; font-weight: 600 !important; }
@@ -90,22 +85,10 @@
 /* Quatre mots trop longs pour une ligne : deux par deux, toujours de même taille. */
 @media (max-width: 480px) { .kux-section-nav.kux-tiles:lang(pl):has(a:nth-of-type(4)) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 380px) { .kux-section-nav.kux-tiles:has(a:nth-of-type(4)) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } }
-.kux-wide { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; margin-top: 12px; font-weight: 600; }
-.kux-wide[hidden] { display: none; }
-.kux-wide.btn-outline-secondary { background: #fff; border-color: #cfc5ba; color: var(--c-ink,#241f1c); }
-.kux-wide.btn-outline-secondary:hover { background: #f4efe9; }
-.kux-wide.kux-danger, .kux-wide.kux-danger:hover { color: #8d1d2c; }
-/* Mêmes couleurs que .k-state : gris pas commencé ou fini, bleu en cours, vert bon, bordeaux refusé. */
-.kux-status { font-weight: 600; color: var(--c-idle); }
-.kux-status:is([data-status="IN_REVIEW"],[data-status="in_production"]) { color: var(--c-run); }
-.kux-status:is([data-status="ACCEPTED"],[data-status="completed"]) { color: var(--c-ok); }
-.kux-status:is([data-status="REJECTED"],[data-status="unpicked"]) { color: var(--c-late); }
 
 .kux-claims { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,330px),1fr)); gap: 12px; }
 .kux-claim { display: grid; align-content: start; gap: 5px; padding: 14px; border: 1px solid #ded4ca; border-radius: 10px; background: #fff; color: var(--c-ink,#241f1c); font: inherit; text-align: start; overflow-wrap: anywhere; }
 .kux-claim[hidden] { display: none; }
 .kux-claim-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .kux-claim small { font-size: .9rem; color: #6b645c; }
-
-.kux-label { display: block; color: #6b645c; }
 

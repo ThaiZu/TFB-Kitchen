@@ -133,11 +133,18 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/src
 $themed = [];
 foreach ($files as $file) {
     $source = file_get_contents($file);
-    if (str_ends_with($file, '/navbar.twig')) continue; // aucune page ne l'inclut
     preg_match_all('/\bbi-[a-z0-9]+(?:-[a-z0-9]+)*\b(?!-)/', $source, $used);
     foreach (array_unique($used[0]) as $icon) if (!str_contains($font, ".$icon::before")) $themed[] = basename($file) . " $icon";
 }
 $is($themed, [], 'aucune icône absente de la police');
+
+/* Une page, une feuille ou le service worker ne demande que des fichiers présents ; et chaque feuille, chaque script sert encore. */
+$cited = '';
+foreach (array_merge($files, ["$root/public/sw.js"], glob("$root/public/assets/{css,js,js/modules}/*.{css,js}", GLOB_BRACE)) as $file) $cited .= file_get_contents($file) . "\n";
+preg_match_all("~(?:assets/|asset\\(')((?:css|js|vendors|images|brand|fonts)/[\\w./-]+\\.\\w+)~", $cited, $m);
+$is(count($m[1]) > 60, true, 'fichiers cités lus');
+$is(array_values(array_filter(array_unique($m[1]), fn($f) => !is_file("$root/public/assets/$f"))), [], 'aucun fichier cité ne manque');
+$is(array_values(array_filter(array_map('basename', glob("$root/public/assets/{css,js,js/modules}/*.{css,js}", GLOB_BRACE)), fn($f) => !str_contains($cited, "/$f"))), [], 'aucune feuille ni script oublié');
 
 /* Une seule taille de titre, dans le thème et le kit : ni dans une feuille d'écran, ni dans le <style> d'un gabarit */
 $styles = [];

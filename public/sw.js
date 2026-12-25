@@ -37,7 +37,6 @@ const SHELL = [
     'assets/vendors/bootstrap-icons/bootstrap-icons.css',
     'assets/css/app.css',
     'assets/css/snackbarStyle.css',
-    'assets/css/custom.css',
     'assets/css/app-shell.css',
     'assets/js/bootstrap.bundle.min.js',
     'assets/brand/logo.png',

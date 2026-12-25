@@ -2,11 +2,9 @@
    L'Atelier By — Kitchen PWA theme
    Design system porté depuis pwa_consultant (assets/css/atelier-theme.css) :
    mêmes tokens (palette, typographie, rayons, ombres), mêmes boutons, mêmes
-   cartes. Seule la couche « chrome » diffère : le kitchen est un back-office
-   Mazer (sidebar + navbar + page-heading), pas une PWA mobile à tabbar, donc
-   les blocs propres aux écrans consultant ne sont pas repris.
+   cartes.
 
-   Chargé APRÈS bootstrap.css / app.css (Mazer) / custom.css.
+   Chargé APRÈS bootstrap.css et app.css.
 
    Note de compatibilité : ce projet embarque Bootstrap 5.0.0-alpha2, qui ne
    connaît pas les variables `--bs-btn-*` (arrivées en 5.3). Les boutons sont
@@ -48,7 +46,7 @@ body {
   font-family:var(--font-ui); color:var(--c-ink); -webkit-font-smoothing:antialiased;
   background:var(--c-bg) !important;
 }
-h1,h2,h3,h4,h5,.card-title,.page-heading h3 {
+h1,h2,h3,h4,h5,.page-heading h3 {
   font-family:var(--font-display); font-weight:400; letter-spacing:.01em; font-variant-ligatures:none; color:var(--c-ink);
 }
 /* Pas de liaisons en Vank : « tt », « fi » et « ct » se soudent en un signe barré. « font: » les remet, il faut le redire après lui. */
@@ -59,10 +57,8 @@ h6 { font-family:var(--font-ui); color:var(--c-ink); }
 /* Vank n'a pas les lettres polonaises (ą, ę, ł, ś…) : en polonais, les titres passent en Gotham
    pour qu'un même mot ne mélange jamais deux polices (« kategorię », « produkcję »). */
 html:lang(pl) { --font-display:var(--font-ui); --title:600 24px/1.15 var(--font-ui); }
-html:lang(pl) :where(h2,h3,h4,h5,.card-title) { font-weight:600; letter-spacing:0; }
-.text-muted,.text-secondary,.text-subtitle { color:var(--c-muted) !important; }
-.text-gray-600,.text-gray-500 { color:var(--c-muted) !important; }
-.text-dark { color:var(--c-ink) !important; }
+html:lang(pl) :where(h2,h3,h4,h5) { font-weight:600; letter-spacing:0; }
+.text-muted,.text-subtitle { color:var(--c-muted) !important; }
 /* Le contour ne se voit qu'au clavier : après un appui au doigt, il ne reste aucun cadre. */
 :focus:not(:focus-visible) { outline:0; }
 /* Poids voulu (0,2,0) : assez contre Bootstrap, et une feuille d'écran peut encore décaler le contour (outline-offset). */
@@ -76,15 +72,12 @@ html:lang(pl) :where(h2,h3,h4,h5,.card-title) { font-weight:600; letter-spacing:
 .lc-icon { flex:none; vertical-align:-.125em; }
 a { color:var(--c-primary); text-decoration:none; }
 a:hover { color:var(--c-primary-hover); }
-.min-w-0 { min-width:0 !important; }
 
 /* ---- Buttons ------------------------------------------------------------ */
 /* Plancher tactile : 44 px.
    Cette application se manipule debout, au doigt, souvent ganté ou fariné.
    Les boutons Bootstrap tombaient à 31 px en .btn-sm et 38 px en taille
-   normale. On ne renonce pas au bouton discret — .btn-sm reste plus étroit et
-   plus léger typographiquement — mais on cesse de le rendre plus dur à viser :
-   la hiérarchie se tient par la largeur et la couleur, pas par la hauteur. */
+   normale. La hiérarchie se tient par la largeur et la couleur, pas par la hauteur. */
 .btn {
   min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:.4em;
   border-radius:var(--r-sm); font-weight:600; letter-spacing:.01em; padding-inline:16px;
@@ -93,15 +86,12 @@ a:hover { color:var(--c-primary-hover); }
 }
 .btn:active { transform:translateY(1px); }
 .btn:focus { box-shadow:none; }
-.btn-sm { min-height:44px; padding-inline:12px; }
 
 .btn.btn-primary {
   background-color:var(--c-primary); border-color:var(--c-primary); color:#fff;
 }
 .btn.btn-primary:hover,
-.btn.btn-primary:active,.btn.btn-primary.active,
-.btn-check:checked+.btn.btn-primary,
-.show>.btn.btn-primary.dropdown-toggle {
+.btn.btn-primary:active,.btn.btn-primary.active {
   background-color:var(--c-primary-hover); border-color:var(--c-primary-hover); color:#fff;
 }
 .btn.btn-primary:disabled,.btn.btn-primary.disabled {
@@ -112,8 +102,7 @@ a:hover { color:var(--c-primary-hover); }
   background-color:var(--c-secondary); border-color:var(--c-secondary); color:var(--c-on-abricot);
 }
 .btn.btn-secondary:hover,
-.btn.btn-secondary:active,.btn.btn-secondary.active,
-.show>.btn.btn-secondary.dropdown-toggle {
+.btn.btn-secondary:active,.btn.btn-secondary.active {
   background-color:#ecbc8c; border-color:#ecbc8c; color:var(--c-on-abricot);
 }
 
@@ -126,22 +115,15 @@ a:hover { color:var(--c-primary-hover); }
 
 .btn-outline-primary { color:var(--c-primary); border-color:var(--c-primary); }
 .btn-outline-primary:hover,
-.btn-outline-primary:active,.btn-outline-primary.active,
-.show>.btn-outline-primary.dropdown-toggle {
+.btn-outline-primary:active,.btn-outline-primary.active {
   background-color:var(--c-primary); border-color:var(--c-primary); color:#fff;
 }
 
 .btn-outline-secondary { color:var(--c-muted); border-color:var(--c-line-2); }
 .btn-outline-secondary:hover,
-.btn-outline-secondary:active,.btn-outline-secondary.active,
-.show>.btn-outline-secondary.dropdown-toggle {
+.btn-outline-secondary:active,.btn-outline-secondary.active {
   background-color:var(--c-bg-2); border-color:var(--c-line-2); color:var(--c-ink);
 }
-
-.btn-light { background-color:var(--c-bg-2); border-color:var(--c-line); color:var(--c-ink); }
-.btn-light:hover { background-color:#ece5db; border-color:var(--c-line-2); color:var(--c-ink); }
-.btn-link { color:var(--c-primary); }
-.btn-link:hover { color:var(--c-primary-hover); }
 
 /* ---- Forms -------------------------------------------------------------- */
 /* Même plancher pour les champs : un sélecteur de date à 38 px se manque, et
@@ -159,25 +141,12 @@ textarea.form-control { min-height:88px; }
 .form-label { color:var(--c-muted); font-weight:600; font-size:.82rem; letter-spacing:.01em; }
 .form-check-input:checked { background-color:var(--c-primary); border-color:var(--c-primary); }
 .form-check-input:focus { border-color:var(--c-primary); box-shadow:none; }
-.input-group-text { background-color:var(--c-bg-2); border-color:var(--c-line-2); color:var(--c-muted); border-radius:var(--r-sm); }
 
 /* ---- Utilities ---------------------------------------------------------- */
-.text-primary { color:var(--c-primary) !important; }
-.bg-primary { background-color:var(--c-primary) !important; }
-.link-primary { color:var(--c-primary) !important; }
-.border-primary { border-color:var(--c-primary) !important; }
-.bg-light { background-color:var(--c-bg-2) !important; }
 .border { border-color:var(--c-line) !important; }
-.shadow-sm { box-shadow:none !important; }
 .rounded-pill { border-radius:var(--r-pill) !important; }
 
 .badge { font-weight:600; letter-spacing:.01em; border-radius:var(--r-sm); }
-.badge.bg-primary { background:var(--c-primary) !important; color:#fff !important; }
-.badge.bg-secondary { background:var(--c-secondary) !important; color:var(--c-on-abricot) !important; }
-.badge.bg-success { background:var(--c-vert) !important; }
-.badge.bg-info { background:var(--c-encre) !important; color:#fff !important; }
-.badge.bg-warning { background:var(--c-ambre) !important; color:#fff !important; }
-.badge.bg-light { background:var(--c-bg-2) !important; color:var(--c-muted) !important; }
 .app-shift-status {
   display:inline-flex;
   align-items:center;
@@ -201,28 +170,17 @@ textarea.form-control { min-height:88px; }
 .app-shift-status-chevron { font-size:.75em; }
 
 .alert { border-radius:var(--r-md); border:1px solid transparent; }
-.alert-primary { background-color:var(--c-primary-soft) !important; color:#5c131d !important; border-color:#dda9b0 !important; }
-.alert-primary a { color:#5c131d; }
 /* Erreur, réussite, avertissement : texte sombre sur fond clair (app.css écrivait en blanc sur rose vif). */
 .alert-danger { background-color:var(--c-primary-soft); color:var(--c-primary); }
 .alert-success { background-color:var(--c-ok-soft); color:var(--c-ok-ink); }
 .alert-warning { background-color:var(--c-warn-soft); color:var(--c-warn); }
 .alert-info { background-color:var(--c-tile); color:var(--c-ink); }
 .alert:is(.alert-danger,.alert-success,.alert-warning,.alert-info) a { color:inherit; }
-
-.nav-pills .nav-link.active { background-color:var(--c-primary-soft); color:var(--c-primary); box-shadow:none; }
-.nav-tabs .nav-link.active { color:var(--c-primary); border-bottom-color:var(--c-primary); }
-.page-item.active .page-link { background-color:var(--c-primary); border-color:var(--c-primary); }
-.page-link { color:var(--c-primary); }
 .progress { background-color:#e6ded3; border-radius:var(--r-pill); }
-.progress-bar { background-color:var(--c-primary); }
-.spinner-border.text-primary,.spinner-grow.text-primary { color:var(--c-primary) !important; }
 .dropdown-menu { border:1px solid var(--c-line); border-radius:var(--r-md); box-shadow:var(--sh-3); }
 .dropdown-item:active,.dropdown-item.active { background-color:var(--c-primary-soft); color:var(--c-primary); }
 .dropdown-item:hover { background-color:var(--c-bg-2); color:var(--c-ink); }
 .modal-content { border:1px solid var(--c-line); border-radius:var(--r-lg); box-shadow:var(--sh-3); }
-.list-group-item { border-color:var(--c-line); color:var(--c-ink); }
-.list-group-item.active { background-color:var(--c-primary-soft); border-color:var(--c-primary); color:var(--c-primary); }
 
 /* ---- Cards -------------------------------------------------------------- */
 /* À plat : un fond blanc, un bord fin, pas d'ombre. L'ombre reste à ce qui flotte (menu, fenêtre, tiroir). */
@@ -232,33 +190,18 @@ textarea.form-control { min-height:88px; }
   margin-bottom:1.5rem;
 }
 .card .card-body { padding:16px 18px; }
-.card .card-header {
-  background:transparent; border-bottom:1px solid var(--c-line) !important;
-  padding:15px 18px 12px; border-radius:var(--r-lg) var(--r-lg) 0 0;
-}
-.card .card-header h4,.card .card-header h5,.card .card-title {
-  font-family:var(--font-display); font-weight:400; color:var(--c-ink); margin-bottom:0;
-}
-.card .card-footer { background:transparent; border-top:1px solid var(--c-line); padding:12px 18px; }
-/* Mazer pose « .card .card-header~.card-body { padding-top:0 } », dont la
-   spécificité (0,3,0) bat la règle de padding ci-dessus (0,2,0). Résultat :
-   dans TOUTE carte à en-tête, le premier élément du corps collait au filet
-   de séparation — « NOM DU CLIENT » ou « ACCEPTÉ PAR » sans un pixel d'air
-   au-dessus. On rétablit le padding avec la même spécificité. */
-.card .card-header ~ .card-body { padding-top:16px; }
-a .card:active,.card.is-tappable:active { transform:scale(.985); }
-@media (hover:hover) { a .card:hover,.hover-lift:hover { border-color:var(--c-line-2) !important; } }
+a .card:active { transform:scale(.985); }
+@media (hover:hover) { a .card:hover { border-color:var(--c-line-2) !important; } }
 
 /* ---- Tables ------------------------------------------------------------- */
 .table { color:var(--c-ink); --bs-table-striped-color:var(--c-ink); }
-.table thead th,.dataTable-table thead th {
+.table thead th {
   font-family:var(--font-ui); font-size:.78rem; font-weight:700;
   text-transform:uppercase; letter-spacing:.06em; color:var(--c-muted);
   border-bottom:1px solid var(--c-line-2);
 }
-.table td,.dataTable-table td { border-color:var(--c-line); }
+.table td { border-color:var(--c-line); }
 .table-hover tbody tr:hover { background-color:var(--c-bg-2); }
-.table-striped tbody tr:nth-of-type(odd) { background-color:rgba(244,239,232,.55); }
 
 /* =========================================================================
    Coque applicative — habillage de la topbar et de la barre d'onglets.
@@ -282,8 +225,6 @@ a .card:active,.card.is-tappable:active { transform:scale(.985); }
   padding-left: 9px; border-left: 1px solid var(--c-line-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.app-title { font-family: var(--font-display); font-weight: 400; font-size: 1.28rem; line-height: 1.05; color: var(--c-ink); }
-.app-subtitle { color: var(--c-muted); font-size: .8rem; margin-top: 2px; }
 .app-hamburger { color: var(--c-primary); border-radius: 12px; font-size: 1.55rem; }
 .app-hamburger:active { background: rgba(141,29,44,.10); }
 
@@ -296,75 +237,11 @@ a .card:active,.card.is-tappable:active { transform:scale(.985); }
   background: rgba(255,255,255,.94); backdrop-filter: blur(14px);
   border-top: 1px solid var(--c-line);
 }
-/* =========================================================================
-   Reliquat Mazer — sidebar et navbar ne sont plus incluses par le layout,
-   mais les règles restent si un écran les réutilise.
-   ========================================================================= */
-.sidebar-wrapper { background:var(--c-surface); border-right:1px solid var(--c-line); }
-.sidebar-wrapper .menu .sidebar-title {
-  color:var(--c-primary); font-weight:600; letter-spacing:.15em; text-transform:uppercase; font-size:.72rem;
-}
-.sidebar-wrapper .menu .sidebar-link {
-  color:var(--c-ink); border-radius:var(--r-md); font-size:.95rem; font-weight:500;
-  transition:background-color .15s var(--ease), color .15s var(--ease);
-}
-.sidebar-wrapper .menu .sidebar-link:hover { background-color:var(--c-bg-2); color:var(--c-primary); }
-.sidebar-wrapper .menu .sidebar-item.active .sidebar-link { background-color:var(--c-primary) !important; color:#fff; }
-.sidebar-wrapper .menu .sidebar-item.active .sidebar-link span,
-.sidebar-wrapper .menu .sidebar-item.active .sidebar-link i,
-.sidebar-wrapper .menu .sidebar-item.active .sidebar-link svg { color:#fff; }
-
-.navbar {
-  background:rgba(246,241,234,.82) !important; backdrop-filter:saturate(1.4) blur(14px);
-  border-bottom:1px solid var(--c-line);
-}
-.navbar .burger-btn { color:var(--c-primary); }
-.navbar .user-menu .user-name h6 { color:var(--c-ink) !important; font-weight:600; }
-.navbar .user-menu .user-name p { color:var(--c-muted) !important; }
-.navbar .nav-link i { color:var(--c-muted); }
-.navbar .nav-link:hover i { color:var(--c-primary); }
 
 .page-heading .text-subtitle { color:var(--c-muted); }
-.breadcrumb { background:transparent; }
-.breadcrumb-item a { color:var(--c-muted); }
-.breadcrumb-item a:hover { color:var(--c-primary); }
-.breadcrumb-item.active { color:var(--c-ink); }
-
-/* =========================================================================
-   Classes maison des écrans kitchen — re-teintées, structure inchangée
-   ========================================================================= */
-.section-card { border-radius:var(--r-lg) !important; }
-.section-card .card-header { border-radius:var(--r-lg) var(--r-lg) 0 0 !important; }
-.detail-label { color:var(--c-muted) !important; letter-spacing:.06em; font-weight:600; }
-.detail-value { color:var(--c-ink) !important; }
-.filter-badge { border-radius:var(--r-pill) !important; }
-.stickyHeader { background-color:var(--c-bg-2) !important; border-bottom-color:var(--c-line-2) !important; }
-.mark-table-row { background-color:rgba(45,122,62,.14) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition:none !important; animation:none !important; }
-}
-
-/* ---- « API à créer » ----------------------------------------------------
-   Pas de repli, pas de valeur inventée : quand une donnee vient d'un endpoint
-   qui n'existe pas encore, l'ecran nomme l'endpoint. Le bandeau est ambre et
-   non rouge — ce n'est pas une panne, c'est un chantier — mais il occupe la
-   largeur et reste tant que la route ne repond pas. Il doit gener. */
-.api-todo {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-bottom: 14px; padding: 11px 14px;
-  border: 1px solid var(--c-ambre); border-left: 4px solid var(--c-ambre);
-  border-radius: var(--r-md); background: #fdf6ec;
-  font-size: .86rem; color: var(--c-ink);
-}
-.api-todo-tag {
-  flex: 0 0 auto; padding: 3px 9px; border-radius: 999px;
-  background: var(--c-ambre); color: #fff;
-  font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
-}
-.api-todo code {
-  font-size: .84rem; font-weight: 700; color: var(--c-ink);
-  background: rgba(193,122,42,.12); padding: 2px 8px; border-radius: 6px;
 }
 
 /* Shared tablet controls use the same compact corners on every Kitchen page. */
