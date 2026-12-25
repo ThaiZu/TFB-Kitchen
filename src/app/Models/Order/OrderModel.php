@@ -256,7 +256,7 @@ class OrderModel
         if (!$this->clientData) {
             return null;
         }
-        if ($this->clientData['is_b2b']) {
+        if (!empty($this->clientData['is_b2b'])) {
             return $this->clientData['company_name'] ?? null;
         }
         $name = trim(($this->clientData['name'] ?? '') . ' ' . ($this->clientData['surname'] ?? ''));
