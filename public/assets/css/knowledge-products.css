@@ -18,8 +18,8 @@
 .kp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #f2e9df; }
 .kp-info { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 12px; }
 .kp-name { margin: 0; font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
-/* La catégorie, puis la durée dessous : côte à côte, les longs noms étaient coupés. */
-.kp-meta { display: flex; flex-direction: column; gap: 2px; margin: auto 0 0; color: var(--c-muted); font-size: 13px; line-height: 18px; }
+/* Côte à côte ; la durée passe dessous quand le nom de la catégorie est trop long. */
+.kp-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 4px; margin: auto 0 0; color: var(--c-muted); font-size: 13px; line-height: 18px; }
 .kp-cat { overflow-wrap: anywhere; }
 .kp-life { display: flex; flex: none; align-items: center; gap: 3px; }
 
@@ -41,9 +41,11 @@
 }
 @media (max-width: 700px) {
   .kp-filters { grid-template-columns: minmax(0, 1fr) 48px; gap: 10px; padding-bottom: 12px; }
-  .kp-filters .k-seg > * { flex-direction: column; gap: 0; font-size: 14px; }
+  .kp-filters .k-seg > * { flex-wrap: wrap; align-content: center; gap: 0 4px; font-size: 14px; }
   .kp-filters .k-seg small { font-size: 13px; }
   #kpFilter { min-width: 0; padding: 0; }
   #kpFilter > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+/* Très étroit : le nombre sous le mot, dans les quatre cases. */
+@media (max-width: 380px) { .kp-filters .k-seg > * { flex-direction: column; flex-wrap: nowrap; align-content: normal; justify-content: center; gap: 0; } }
