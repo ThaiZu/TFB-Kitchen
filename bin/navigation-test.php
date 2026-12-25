@@ -144,6 +144,10 @@ foreach(['dashboard/dashboard'=>['items'=>[]], 'me/about'=>['supplier'=>null], '
  }elseif($view==='me/about'){
   $expect($xp->query('//input[@name="mode" or @name="webshop_url" or @name="webshop_token"]')->length===0,'Retired device inputs removed');
   $expect($xp->query('//*[@id="soundOrderToggle"]')->length===1,'Audio settings remain available');
+  $expect($xp->query('//*[@id="soundOrderToggle"]/button[@data-sound]')->length===2,'Sound is a choice between two words');
+  $expect($xp->query('//div[@class="app-set"]//a[contains(@href,"/checklists")]')->length===0&&$xp->query('//nav[contains(@class,"kux-section-nav")]')->length===0,'Settings hold the person, the tablet and the shop, nothing else');
+  $expect($xp->query('//div[@class="app-shop"]//*[@role="alert"]//a')->length===1,'A shop that did not load can be asked for again');
+  $expect($xp->query('//button[@data-shift-start or @data-shift-action="login"]')->length>=1&&$xp->query('//div[@class="app-set"]//button[@data-shift-action="login"]')->length===1,'Without a worker the card starts a shift');
  }else{
   $expect($xp->query('//div[contains(@class,"page-heading")]')->length===0,'Checklist has no heading');
   $expect(!str_contains($html,'Summary sentinel'),'Selected checklist summary removed');

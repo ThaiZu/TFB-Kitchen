@@ -193,7 +193,3 @@
 .kux-data dd { margin: 0; padding: 9px 0; text-align: end; overflow-wrap: anywhere; }
 .kux-data small { display: block; color: #6b645c; }
 @media (min-width: 900px) { .kux-order-sheet { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); } }
-
-.kux-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.kux-setting .btn { flex: none; min-width: 104px; min-height: 48px; font-weight: 600; }
-#soundOrderToggle[aria-checked="true"] { color: #256633; }

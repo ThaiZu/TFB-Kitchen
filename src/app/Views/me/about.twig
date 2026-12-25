@@ -1,266 +1,77 @@
 {% extends "layouts/base.twig" %}
-
-{% block title %}{{ translations.settings_title }}{% endblock %}
-
-{% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.my_profile }}</h3>
-    </div>
-{% endblock %}
-
+{% import "components/kit.twig" as kit %}
+{# Réglages : la personne, la tablette, le magasin. #}
+{% block title %}{{ translations.nav_settings }}{% endblock %}
 {% block content %}
-
-    <nav class="kux-section-nav kux-tiles" aria-label="{{ translations.kux_sections }}">
-        <a href="#kux-section-today">{{ translations.kux_date_today }}</a>
-        <a href="#kux-section-security">{{ translations.kux_security }}</a>
-        <a href="#kux-section-tablet">{{ translations.kux_tablet }}</a>
-        <a href="#kux-section-store">{{ translations.kux_store }}</a>
-    </nav>
-    <section class="kux-panel mt-3" id="kux-section-today" tabindex="-1">
-        <h2 class="kux-subheading">{{ checklist_identity.name|default(translations.tablet_worker_start) }}</h2>
-        {% if production_sector_name %}<p>{{ production_sector_name }}</p>{% endif %}
-        {% if not checklist_identity %}
-            <button type="button" class="btn btn-primary kux-wide" data-shift-action="login">{{ translations.tablet_worker_start }}</button>
-        {% endif %}
-        {% if checklist_identity.opened_at|default(0) %}
-            <p>{{ translations.kux_signed_in_since }} <strong><time datetime="{{ checklist_identity.opened_at|date('c') }}" data-kux-time>{{ checklist_identity.opened_at|date('H:i') }}</time></strong>, {{ translations.kux_shift_latest|lower }} <time datetime="{{ checklist_identity.max_end_at|date('c') }}" data-kux-time>{{ checklist_identity.max_end_at|date('H:i') }}</time></p>
-        {% endif %}
-        <a class="btn btn-outline-secondary kux-wide" href="{{ ROOT }}/checklists">{{ translations.nav_checklists }}</a>
-    </section>
-    <section class="kux-panel mt-3 mb-3" id="kux-section-security" tabindex="-1">
-        <h2 class="kux-subheading">{{ translations.kux_security }}</h2>
+{{ kit.head(translations.nav_settings) }}
+<div class="app-set">
+    <section class="k-card">
+        <div class="app-set-top"><div class="k-grow">
         {% if checklist_identity %}
-            <button type="button" class="btn btn-outline-secondary kux-wide" data-shift-action="logout">{{ translations.shift_logout }}</button>
+            <h2>{{ checklist_identity.name }}</h2>
+            {% if checklist_identity.opened_at|default(0) %}<p>{{ translations.kux_signed_in_since }} <time datetime="{{ checklist_identity.opened_at|date('c') }}" data-kux-time>{{ checklist_identity.opened_at|date('H:i') }}</time></p>{% endif %}
+        {% else %}
+            <h2>{{ translations.me_nobody }}</h2>
         {% endif %}
-        <a class="btn btn-outline-secondary kux-wide kux-danger" href="{{ ROOT }}/logout">{{ translations.logout_tablet }}</a>
+        </div></div>
+        {{ checklist_identity ? kit.btn(translations.shift_logout, {wide: true, attrs: {'data-shift-action': 'logout'}}) : kit.btn(translations.tablet_worker_start, {wide: true, attrs: {'data-shift-action': 'login'}}) }}
     </section>
-
-    {# ── Réglages de l'appareil ──
-       Le son des nouvelles commandes se règle par tablette, pas par compte :
-       c'est la tablette du passe qui doit sonner, pas celle du bureau, et
-       elles partagent souvent le même identifiant. Le choix vit donc dans le
-       stockage local du navigateur — sans aller-retour serveur, il s'applique
-       instantanément et survit au rechargement. #}
-    <section class="kux-panel mt-3 mb-3" id="kux-section-tablet" tabindex="-1">
-        <h2 class="kux-subheading">{{ translations.kux_tablet }}</h2>
-        <div class="kux-setting">
-            <span>{{ translations.sound_order_label }}</span>
-            <button type="button" class="btn btn-outline-secondary" id="soundOrderToggle" role="switch" aria-checked="true"
-                    aria-label="{{ translations.sound_order_label }}" data-on="{{ translations.sound_on }}" data-off="{{ translations.sound_off }}">{{ translations.sound_on }}</button>
+    {# Le son se règle par tablette, pas par compte : c'est celle du passe qui doit sonner. Le choix reste dans le navigateur. #}
+    <section class="k-card">
+        <div class="app-set-top">
+            <span class="k-grow" id="soundOrderLabel">{{ translations.sound_order_label }}</span>
+            <button type="button" class="app-set-try" id="soundOrderTest">{{ translations.sound_order_test }}</button>
+            <div class="k-seg" id="soundOrderToggle" role="group" aria-labelledby="soundOrderLabel">
+                <button type="button" data-sound="1" aria-pressed="true">{{ translations.sound_on }}</button><button type="button" data-sound="0" aria-pressed="false">{{ translations.sound_off }}</button>
+            </div>
         </div>
-        <button type="button" class="btn btn-outline-secondary kux-wide" id="soundOrderTest">{{ translations.sound_order_test }}</button>
+        {{ kit.btn(translations.logout_tablet, {wide: true, danger: true, href: ROOT ~ '/logout'}) }}
     </section>
-
-{# Les données de l'appareil viennent de l'ERP (/devices/me). Quand il ne
-   répond pas, on le dit et on s'arrête là : les réglages ci-dessus restent
-   utilisables, ce qui est le point — une tablette hors ligne doit encore
-   utiliser les réglages audio. #}
-<section id="kux-section-store" tabindex="-1">
-{% if not supplier %}
-    <div class="card">
-        <div class="card-body text-center" style="padding:26px 20px;">
-            <p style="margin:0;color:var(--c-muted, #7a7168);font-size:.9rem;">
-                {{ translations.device_unreachable }}
-            </p>
-        </div>
-    </div>
-{% else %}
-    <div class="row">
-        <div class="col-12">
-
-            {# QUICK HELP #}
-            <div class="alert alert-info d-flex align-items-start gap-2">
-                <i class="bi bi-person-badge mt-1"></i>
-                <div>
-                    <div class="fw-bold">{{ translations.supplier_about_help_title }}</div>
-                    <div class="small">
-                        {{ translations.supplier_about_help_body }}
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-3">
-
-                {# SUMMARY CARD #}
-                <div class="col-12 col-lg-4">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <div class="d-flex align-items-center gap-3">
-                                <i class="bi bi-building fs-4 text-primary"></i>
-                                <div class="flex-grow-1">
-                                    <div class="fw-bold fs-5">
-                                        {{ supplier.getName() ?? supplier.name ?? translations.not_provided }}
-                                    </div>
-
-                                </div>
-                            </div>
-
-                            <hr class="my-3">
-
-                            <div class="d-flex flex-column gap-2">
-                                <div class="d-flex justify-content-between gap-3">
-                                    <div class="text-muted small">{{ translations.supplier_tax_number_label }}</div>
-                                    <div class="fw-semibold text-end">
-                                        {{ supplier.getTaxNumber() ?? supplier.tax_number ?? translations.not_provided }}
-                                    </div>
-                                </div>
-
-                                <div class="d-flex justify-content-between gap-3">
-                                    <div class="text-muted small">{{ translations.supplier_country_code_label }}</div>
-                                    <div class="fw-semibold text-end">
-                                        {{ supplier.getCountryCode() ?? supplier.country_code ?? translations.not_provided }}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="mt-3 small text-muted">
-                                <i class="bi bi-lock me-1"></i>{{ translations.read_only_hint }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {# DETAILS #}
-                <div class="col-12 col-lg-8">
-                    <div class="card h-100">
-                        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div>
-                                <h4 class="card-title mb-0">{{ translations.supplier_about_details_title }}</h4>
-                                <div class="text-muted small">{{ translations.supplier_about_details_hint }}</div>
-                            </div>
-                        </div>
-
-                        <div class="card-body">
-                            <div class="row g-3">
-
-                                {# Address #}
-                                <div class="col-12">
-                                    <div class="p-3 border rounded-3">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <i class="bi bi-geo-alt text-muted"></i>
-                                            <div class="fw-bold">{{ translations.supplier_address_section }}</div>
-                                        </div>
-
-                                        <div class="row g-2">
-                                            <div class="col-12 col-md-6">
-                                                <div class="text-muted small">{{ translations.supplier_street_label }}</div>
-                                                <div class="fw-semibold">
-                                                    {% set street = supplier.getStreet() ?? supplier.street ?? '' %}
-                                                    {% set streetNo = supplier.getStreetNumber() ?? supplier.street_number ?? '' %}
-                                                    {% if street or streetNo %}
-                                                        {{ street }} {{ streetNo }}
-                                                    {% else %}
-                                                        {{ translations.not_provided }}
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-
-                                            <div class="col-12 col-md-6">
-                                                <div class="text-muted small">{{ translations.supplier_city_zip_label }}</div>
-                                                <div class="fw-semibold">
-                                                    {% set city = supplier.getCity() ?? supplier.city ?? '' %}
-                                                    {% set zip = supplier.getZip() ?? supplier.zip ?? '' %}
-                                                    {% if city or zip %}
-                                                        {{ zip }} {{ city }}
-                                                    {% else %}
-                                                        {{ translations.not_provided }}
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {# Contact #}
-                                <div class="col-12">
-                                    <div class="p-3 border rounded-3">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <i class="bi bi-envelope text-muted"></i>
-                                            <div class="fw-bold">{{ translations.supplier_contact_section }}</div>
-                                        </div>
-
-                                        <div class="row g-2">
-                                            <div class="col-12 col-md-6">
-                                                <div class="text-muted small">{{ translations.supplier_phone_label }}</div>
-                                                <div class="fw-semibold">
-                                                    {% set phone = supplier.getPhone() ?? supplier.phone ?? '' %}
-                                                    {% if phone %}
-                                                        <a href="tel:{{ phone }}" class="text-decoration-none">{{ phone }}</a>
-                                                    {% else %}
-                                                        {{ translations.not_provided }}
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-
-                                            <div class="col-12 col-md-6">
-                                                <div class="text-muted small">{{ translations.supplier_email_label }}</div>
-                                                <div class="fw-semibold">
-                                                    {% set email = supplier.getEmail() ?? supplier.email ?? '' %}
-                                                    {% if email %}
-                                                        <a href="mailto:{{ email }}" class="text-decoration-none">{{ email }}</a>
-                                                    {% else %}
-                                                        {{ translations.not_provided }}
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="mt-2 small text-muted">
-                                            {{ translations.contact_hint }}
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
-    </div>
-{% endif %}
-
-</section>
+    {% if supplier %}
+    {% set address = [[supplier.getStreet(), supplier.getStreetNumber()]|filter(v => v)|join(' '), [supplier.getZip(), supplier.getCity()]|filter(v => v)|join(' ')]|filter(v => v) %}
+    {% set phone = supplier.getPhone() %}{% set email = supplier.getEmail() %}
+    <section class="k-card app-shop">
+        <h2>{{ supplier.getName() }}</h2>
+        {# Une donnée que le siège n'a pas remplie n'a pas de ligne. #}
+        <dl>
+            {% if address %}<dt>{{ translations.supplier_address_section }}</dt><dd>{% for part in address %}<span>{{ part }}</span>{% if not loop.last %}<i>, </i>{% endif %}{% endfor %}</dd>{% endif %}
+            {% if phone %}<dt>{{ translations.supplier_phone_label }}</dt><dd><a href="tel:{{ phone|replace({' ': ''}) }}">{{ phone }}</a></dd>{% endif %}
+            {% if email %}<dt>{{ translations.supplier_email_label }}</dt><dd><a href="mailto:{{ email }}">{{ email }}</a></dd>{% endif %}
+            {% if supplier.getTaxNumber() %}<dt>{{ translations.supplier_tax_number_label }}</dt><dd>{{ supplier.getTaxNumber() }}</dd>{% endif %}
+            {% if supplier.getCountryCode() %}<dt>{{ translations.me_country }}</dt><dd data-country="{{ supplier.getCountryCode()|upper }}">{{ supplier.getCountryCode() }}</dd>{% endif %}
+        </dl>
+    </section>
+    {% else %}
+    <div class="app-shop">{{ kit.message('error', translations.me_shop_down, {action: kit.btn(kit_text('retry'), {href: ROOT ~ '/me'})}) }}</div>
+    {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-(function () {
-    var KEY = 'kitchen.orderSound';           // même clé que le sondage du layout
-    var sw  = document.getElementById('soundOrderToggle');
-    var test = document.getElementById('soundOrderTest');
-    if (!sw) return;
-
-    // Activé par défaut : en cuisine, on veut être prévenu sans avoir à le
-    // demander. C'est le silence qui doit être un choix explicite.
-    function on() { return localStorage.getItem(KEY) !== '0'; }
-    function paint() { sw.setAttribute('aria-checked', on() ? 'true' : 'false'); sw.textContent = on() ? sw.dataset.on : sw.dataset.off; }
-
-    sw.addEventListener('click', function () {
-        localStorage.setItem(KEY, on() ? '0' : '1');
-        paint();
-        if (on()) beep();   // confirmer à l'oreille ce qu'on vient d'activer
-    });
-
+(() => {
+    const KEY = 'kitchen.orderSound', choices = document.querySelectorAll('[data-sound]');   // même clé que le sondage du layout
+    // Allumé par défaut : en cuisine, c'est le silence qui se choisit.
+    const on = () => localStorage.getItem(KEY) !== '0';
+    const paint = () => { for (const b of choices) b.setAttribute('aria-pressed', String((b.dataset.sound === '1') === on())); };
     function beep() {
         try {
-            var ctx = new (window.AudioContext || window.webkitAudioContext)();
-            [0, 0.18].forEach(function (d) {
-                var o = ctx.createOscillator(), g = ctx.createGain();
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            for (const d of [0, 0.18]) {
+                const o = ctx.createOscillator(), g = ctx.createGain();
                 o.type = 'sine'; o.frequency.value = 880;
                 g.gain.setValueAtTime(0.0001, ctx.currentTime + d);
                 g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
                 g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.14);
                 o.connect(g); g.connect(ctx.destination);
                 o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.16);
-            });
+            }
         } catch (e) { /* pas d'audio disponible */ }
     }
-
-    if (test) test.addEventListener('click', beep);
+    for (const b of choices) b.addEventListener('click', () => { localStorage.setItem(KEY, b.dataset.sound); paint(); if (on()) beep(); });
+    document.getElementById('soundOrderTest').addEventListener('click', beep);
+    const country = document.querySelector('[data-country]');
+    if (country) try { country.textContent = new Intl.DisplayNames(document.documentElement.lang || 'fr', {type: 'region'}).of(country.dataset.country); } catch (e) { /* un code inconnu reste tel quel */ }
     paint();
 })();
 </script>
