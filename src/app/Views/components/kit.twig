@@ -29,7 +29,7 @@
 {# head(titre, {back, back_label, sub, state, actions}) : une ligne ; sub et state passent sous le titre #}
 {% macro head(title, o = {}) %}
 <header class="k-head">
-    {% if o.back|default('') %}<a class="k-ib k-back" href="{{ o.back }}" aria-label="{{ o.back_label|default(kit_text('back')) }}">{{ _self.icon('arrow-left', 20) }}</a>{% endif %}
+    {% if o.back|default('') %}<a class="k-ib k-back" href="{{ o.back }}" aria-label="{{ o.back_label|default(kit_text('back')) }}">{{ _self.icon('chevron-left', 20) }}</a>{% endif %}
     <div class="k-head-t">
         <h1 class="k-title"{{ _self.attrs(o.attrs|default({})) }}>{{ title }}</h1>
         {% if o.sub|default('') or o.state|default(null) %}<p class="k-sub">{% if o.sub|default('') %}<span>{{ o.sub }}</span>{% endif %}{% if o.state|default(null) %}{{ _self.state(o.state) }}{% endif %}</p>{% endif %}

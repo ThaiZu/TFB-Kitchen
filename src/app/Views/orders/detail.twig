@@ -27,7 +27,7 @@
 
 <div class="od" id="od" data-id="{{ order.getId() }}" data-list="{{ list }}">
     <header class="k-head">
-        <a class="k-ib k-back" href="{{ list }}" data-orders-back="{{ order.getId() }}" aria-label="{{ translations.back_to_orders }}">{{ kit.icon('arrow-left') }}</a>
+        <a class="k-ib k-back" href="{{ list }}" data-orders-back="{{ order.getId() }}" aria-label="{{ translations.back_to_orders }}">{{ kit.icon('chevron-left') }}</a>
         <div class="k-head-t">
             <h1 class="k-title">{{ client }}</h1>
             <p class="k-sub"><span>{{ number }}</span>{{ kit.state(order.getState()|order_state) }}</p>

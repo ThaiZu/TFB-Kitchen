@@ -159,7 +159,7 @@
             return box.replaceChildren(hits.length ? grid(hits.map(p => tile(p.id))) : el('p', 'k-empty', T.noProduct));
         }
         if (S.shelf !== null) {
-            const back = button('k-ib', Kit.icon('arrow-left')); back.setAttribute('aria-label', T.back); back.addEventListener('click', () => go(null));
+            const back = button('k-ib', Kit.icon('chevron-left')); back.setAttribute('aria-label', T.back); back.addEventListener('click', () => go(null));
             return box.replaceChildren(el('div', 'of-shelfbar', back, title(S.shelf)), grid(products.filter(p => shelfOf(p) === S.shelf).map(p => tile(p.id))));
         }
         const all = !products.length ? [Kit.message('error', T.noProducts, { action: { onClick: () => location.reload() } })] : [grid(shelves.length > 1 ? shelves.map(shelfTile) : products.map(p => tile(p.id)))];
