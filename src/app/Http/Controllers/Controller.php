@@ -115,6 +115,10 @@ class Controller
             $data['translations'] = array_merge($data['translations'], loadTranslations('page', $langCode, 'vente_shell'));
         }
         $data['app_module'] = \App\Kitchen\core\Support\AppModule::forPath($data['current_path']);
+        // Production dit « vous », Vente dit « tu » : ici, les phrases des pages communes redites en « tu ». Les autres langues n'en ont pas besoin.
+        if ($data['app_module'] === \App\Kitchen\core\Support\AppModule::VENTE && in_array($langCode, ['fr', 'nl'], true)) {
+            $data['translations'] = array_merge($data['translations'], loadTranslations('page', $langCode, 'vente_tu'));
+        }
         $data['sections'] = \App\Kitchen\core\Support\Sections::for($data['app_module'], $data['current_path'], $data['translations']);
         if ($data['vente_available']) {
             foreach (['css' => 'css/vente.css', 'orders' => 'css/orders-range.css', 'js' => 'js/vente.js', 'shell' => 'js/vente-shell.js'] as $key => $file) {

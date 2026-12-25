@@ -29,7 +29,7 @@ final class Sections
         'products'  => ['/vente/products', 'vt_products', 'package'],
         'allergens' => ['/vente/allergens', 'vt_allergens', 'wheat'],
         'waste'     => ['/vente/waste', 'vt_waste', 'trash'],
-        'new_order' => ['/vente/order', 'vt_new_order', 'plus'],
+        'new_order' => ['/vente/order', 'vt_order_new', 'plus'],
     ];
     private const TABS = [
         'production' => ['dashboard', 'production_day', 'production_cards', 'checklists', 'orders', 'deliveries'],

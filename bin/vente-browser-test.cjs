@@ -50,6 +50,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await p.keyboard.press('Escape');
     assert(await p.locator('#ventePop').isHidden() && await p.locator('#appNavSheet.is-open').count(), 'Échap ferme la liste, pas le menu');
     await go('/dashboard'); await pick('vente');
+    /* la coque : six pages qui marchent, cinq onglets, l'équipe tutoyée */
+    { await p.waitForFunction(() => getComputedStyle(document.getElementById('appNavSheet')).visibility === 'hidden'); const names = async q => (await p.locator(q).allTextContents()).map(s => s.replace(/\s*\d*\s*$/, '').trim());
+      await click('#appHamburger'); await p.waitForTimeout(300); assert.deepEqual(await names('.app-menu a'), ['Commandes', 'À retirer', 'Produits', 'Allergènes', 'Poubelle', 'Commande']); assert.equal(await text('.app-nav-foot > a'), 'Terminer le service'); await click('#appNavClose');
+      assert.deepEqual(await names('.app-tabbar-bar .app-tab'), ['Commandes', 'À retirer', 'Produits', 'Allergènes', 'Poubelle']); assert.equal(await p.locator('a[href*="/vente/day"],a[href*="/vente/sales"],a[href*="/vente/team"],a[href*="/vente/goals"]').count(), 0, 'une page vide n’a pas de lien');
+      await p.evaluate(() => dispatchEvent(new CustomEvent('kitchen:worker-session-expired'))); await p.waitForSelector('#tabletWorkerModal.show [data-tablet-worker-id]'); assert.equal(await text('#tabletWorkerError'), 'Ta session est terminée.');
+      assert(!/ez\b|\bvous\b/i.test(await p.evaluate(() => document.getElementById('tabletWorkerModal').dataset.texts)), 'le tiroir dit « tu »'); await shot('session'); await fits('session'); await click('#tabletWorkerModal .btn-close'); await p.waitForSelector('#tabletWorkerModal', {state: 'hidden'}); }
     assert(p.url().endsWith('/vente/pickup')); assert.equal(await text('.app-brand-module'), 'Vente');
     await go('/dashboard'); assert(p.url().endsWith('/vente/pickup'), 'la tablette retient Vente');
 
@@ -79,7 +85,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     // une recherche montre chaque produit avec son état, où qu'il soit rangé
     for (const [q, say] of [['fraises', /Pas rempli, demande au responsable/], ['granola', /Pas signalé, demande au responsable/], ['croissant', /Contient\s+Lait/]]) { await p.fill('#aFind', q); const x = await text('#aList'); assert(say.test(x) && !/Aucun résultat|sans /i.test(x), x); assert.equal(await p.locator('#aList [data-p]').count(), 1); }
     await shot('allergenes-recherche'); await p.fill('#aFind', 'zzz'); assert(/Aucun résultat/.test(await text('#aList'))); await p.fill('#aFind', '');
-    assert.equal(await p.locator('#aPick button svg').count(), await p.locator('#aPick button').count(), 'un dessin par allergène'); assert(await p.locator('.vt-tab--allergens svg').count() === 1);
+    assert.equal(await p.locator('#aPick button svg').count(), await p.locator('#aPick button').count(), 'un dessin par allergène'); assert(await p.locator('.app-tab--allergens svg').count() === 1);
     assert(!(await p.content()).includes('SECRET-COST'), 'aucun coût dans la page');
     fail('catalog'); await go('/vente/allergens'); assert(/Ne rien affirmer/.test(await text('#venteBody'))); fail('');
 

@@ -24,7 +24,7 @@
 .app-nav-sheet .vt-lang--menu{flex:none;margin:0 16px 14px}
 .app-nav-foot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:14px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
 .app-nav-foot .k-btn{width:100%;height:100%;padding:4px 8px;font-size:15px}.vt-pick .k-btn svg:last-child{color:var(--c-muted)}
-@media(max-width:600px){.app-menu .k-tile{font-size:15px}.app-nav-foot .k-btn{gap:5px;padding:4px 2px;font-size:13.5px}.app-nav-foot svg:first-child{width:18px;height:18px}}
+@media(max-width:600px){.app-menu .k-tile{font-size:15px}.app-nav-foot .k-btn{gap:6px;padding:4px;font-size:14px}/* « Terminer le service » tient sur une ligne sans son dessin */.app-nav-foot [href$="/vente/end"] svg{display:none}}
 
 /* ---- La barre du bas : des cases égales, un nom court sur une ligne ---- */
 .app-tabbar-bar{overflow:visible}
