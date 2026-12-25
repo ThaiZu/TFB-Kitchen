@@ -107,6 +107,12 @@ class OrderModel
     public function getIdPaymentType(): ?int { return $this->idPaymentType; }
     public function getPoHash(): ?string { return $this->poHash; }
 
+    /** Retirée, non retirée ou annulée : on ne la modifie plus et on ne l'annule plus. */
+    public function isClosed(): bool
+    {
+        return in_array(strtolower(trim((string)$this->orderStatus)), ['picked_up', 'unpicked', 'cancelled', 'canceled'], true);
+    }
+
     // ── Mode de remise et canal ───────────────────────────────────────────────
 
     /**
@@ -250,7 +256,7 @@ class OrderModel
         if (!$this->clientData) {
             return null;
         }
-        if ($this->clientData['is_b2b']) {
+        if (!empty($this->clientData['is_b2b'])) {
             return $this->clientData['company_name'] ?? null;
         }
         $name = trim(($this->clientData['name'] ?? '') . ' ' . ($this->clientData['surname'] ?? ''));

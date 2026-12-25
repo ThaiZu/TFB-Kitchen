@@ -16,21 +16,19 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fill = (s, vars) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
     const t = (key, vars = {}) => fill(T[key] ?? key, vars);
+    const icon = name => Kit.icon(name).outerHTML;
     const rules = new Intl.PluralRules(lang);
-    const numFmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
-    const num = n => numFmt.format(n);
-    const pick = (base, n) => T[base + '_' + rules.select(n)] ?? T[base + '_other'] ?? T[base + '_one'] ?? base;
-    const plural = (base, n) => fill(pick(base, n), { n: num(n) });
-    const word = (base, n) => pick(base, n);
+    const num = n => Kit.number(n);
+    const plural = (base, n) => fill(T[base + '_' + rules.select(n)] ?? T[base + '_other'] ?? base, { n: num(n) });
+    const number = o => t('order_number', { id: o.id });
 
     /* ── Dates (ISO AAAA-MM-JJ, à midi UTC pour ignorer les changements d'heure) ── */
     const dt = s => new Date(s + 'T12:00:00Z');
     const add = (s, n) => { const d = dt(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-    const fmt = opts => { const f = new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...opts }); return s => f.format(dt(s)); };
-    const longDay = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
-    const shortDow = fmt({ weekday: 'short' });
-    const dayNum = fmt({ day: 'numeric' });
-    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const shortDow = d => Kit.dateShort(d).split(' ')[0];
+    const dayNum = d => +d.slice(8);
+    // Au milieu d'une phrase, seul l'anglais garde la majuscule du jour.
+    const longDay = d => { const s = Kit.dateTitle(d); return lang === 'en' ? s : s[0].toLowerCase() + s.slice(1); };
     const TODAY = B.today, TOMORROW = add(B.today, 1);
 
     /* ── Données ── */
@@ -41,12 +39,12 @@
     for (const o of B.orders) for (const l of o.lines) qtyOf[l.p] = (qtyOf[l.p] || 0) + l.q;
     const amount = (pcs, kg) => [pcs ? plural('or_n_pieces', pcs) : '', kg ? plural('or_n_kg', kg) : ''].filter(Boolean).join(' · ') || '—';
 
-    /* ── État : null = tout ; dans l'URL pour qu'un lien rouvre le même écran ── */
+    /* ── État : null (rien de coché) = tout ; dans l'URL pour qu'un lien rouvre le même écran ── */
     const url = new URL(location.href);
     const fromUrl = k => { const v = url.searchParams.get(k); return v === null ? null : new Set(v.split(',').filter(Boolean)); };
     const S = { cats: fromUrl('cat'), prods: fromUrl('prod'), view: ['products', 'hours'].includes(url.searchParams.get('view')) ? url.searchParams.get('view') : 'orders' };
     // Des catégories absentes de cette période (lien ancien, autres dates) ne vident pas l'écran.
-    if (S.cats) { S.cats = new Set([...S.cats].filter(id => CAT[id])); if (!S.cats.size || S.cats.size === B.categories.length) S.cats = null; }
+    if (S.cats) { S.cats = new Set([...S.cats].filter(id => CAT[id])); if (!S.cats.size) S.cats = null; }
 
     const catOk = id => !S.cats || S.cats.has(P[id].cat);
     const lineOk = l => catOk(l.p) && (!S.prods || S.prods.has(l.p));
@@ -71,7 +69,7 @@
         if (!S.prods) return;
         const ok = new Set(prodOptions().map(o => o.id));
         S.prods = new Set([...S.prods].filter(id => ok.has(id)));
-        if (!S.prods.size || S.prods.size === ok.size) S.prods = null;
+        if (!S.prods.size) S.prods = null;
     }
     prune();
 
@@ -97,39 +95,42 @@
     function Listbox(host, cfg) {
         const id = host.id;
         host.innerHTML = `<span class="or-lbl" id="${id}-l">${esc(cfg.label)}</span>
-<button type="button" class="or-lb-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-p" aria-labelledby="${id}-l ${id}-v"><span class="or-v" id="${id}-v"></span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+<button type="button" class="or-lb-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-p" aria-labelledby="${id}-l ${id}-v"><span class="or-v" id="${id}-v"></span>${icon('chevron-down')}</button>
 <div class="or-lb-pop" id="${id}-p" role="dialog" aria-modal="false" aria-label="${esc(cfg.label)}" hidden>
- <div class="or-lb-head"><strong>${esc(cfg.label)}</strong><button type="button" class="or-lb-x" aria-label="${esc(t('or_close'))}"><i class="bi bi-x" aria-hidden="true"></i></button></div>
- <div class="or-lb-tools">
-  <label class="or-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" placeholder="${esc(cfg.placeholder)}" aria-label="${esc(cfg.placeholder)}" autocomplete="off"></label>
-  <div class="or-lb-acts"><button type="button" data-all="1">${esc(t('or_check_all'))}</button><button type="button" data-all="0">${esc(t('or_uncheck_all'))}</button></div>
- </div>
+ <div class="or-lb-head"><strong>${esc(cfg.label)}</strong><button type="button" class="or-lb-x" aria-label="${esc(t('or_close'))}">${icon('x')}</button></div>
+${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('search')}<input type="search" placeholder="${esc(cfg.placeholder)}" aria-label="${esc(cfg.placeholder)}" autocomplete="off"></label></div>` : ''}
  <div class="or-lb-list" role="group" aria-label="${esc(cfg.label)}"></div>
  <div class="or-lb-foot"><button type="button" class="or-btn or-btn-p or-lb-ok"></button></div>
 </div>`;
         const btn = host.querySelector('.or-lb-btn'), pop = host.querySelector('.or-lb-pop'), list = host.querySelector('.or-lb-list');
         const search = host.querySelector('input[type=search]'), val = host.querySelector('.or-v'), ok = host.querySelector('.or-lb-ok');
         const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const visible = () => { const q = norm(search.value.trim()); return cfg.options().filter(o => !q || norm(o.label).includes(q)); };
-        const current = () => (cfg.get() ? new Set(cfg.get()) : new Set(cfg.options().map(o => o.id)));
-        const set = s => { const all = cfg.options().map(o => o.id); cfg.set(s.size === all.length && all.every(x => s.has(x)) ? null : s); };
-
+        const typed = () => search?.value.trim() ?? '';
+        const visible = () => { const q = norm(typed()); return cfg.options().filter(o => !q || norm(o.label).includes(q)); };
         function draw() {
             const sel = cfg.get(), opts = visible();
             let h = '', g = null;
             for (const o of opts) {
                 if (o.group && o.group !== g) { g = o.group; h += `<div class="or-opt-g">${esc(g)}</div>`; }
-                h += `<label class="or-opt"><input type="checkbox" value="${esc(o.id)}"${!sel || sel.has(o.id) ? ' checked' : ''}><span>${esc(o.label)}</span><span class="or-c">${esc(o.count)}</span></label>`;
+                h += `<label class="or-opt"><input type="checkbox" value="${esc(o.id)}"${sel?.has(o.id) ? ' checked' : ''}><span>${esc(o.label)}</span><span class="or-c">${esc(o.count)}</span></label>`;
             }
-            list.innerHTML = h || `<p class="or-lb-empty">${esc(search.value.trim() ? t('or_no_result', { q: search.value.trim() }) : cfg.empty)}</p>`;
+            list.innerHTML = h || `<p class="or-lb-empty">${esc(typed() ? t('or_no_result', { q: typed() }) : t('or_no_option'))}</p>`;
         }
         function open() {
             boxes.forEach(b => b !== api && b.close(false));
-            search.value = ''; draw(); pop.hidden = false;
+            if (search) search.value = '';
+            draw(); pop.hidden = false;
+            // « Voir » reste au-dessus des onglets : la liste défile dans la place qui reste.
+            if (!mobile()) {
+                const tabs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-tabbar-h')) || 0;
+                const room = () => innerHeight - pop.getBoundingClientRect().top - tabs - 12;
+                if (room() < 320) scrollBy({ top: 320 - room(), behavior: 'instant' });
+                pop.style.maxHeight = Math.max(200, Math.min(480, room())) + 'px';
+            } else pop.style.maxHeight = '';
             btn.setAttribute('aria-expanded', 'true');
             document.body.classList.add('or-lb-open');
             // Sur mobile, le clavier masquerait la liste : le focus va à la première case.
-            (mobile() ? list.querySelector('input') || search : search).focus({ preventScroll: true });
+            (mobile() || !search ? list.querySelector('input') || btn : search).focus({ preventScroll: true });
         }
         function close(focusBtn = true) {
             if (pop.hidden) return;
@@ -140,28 +141,22 @@
         btn.addEventListener('click', () => (pop.hidden ? open() : close()));
         host.querySelector('.or-lb-x').addEventListener('click', () => close());
         ok.addEventListener('click', () => close());
-        search.addEventListener('input', draw);
-        search.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        search?.addEventListener('input', draw);
+        search?.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
         list.addEventListener('change', e => {
-            const s = current();
+            const s = new Set(cfg.get());
             e.target.checked ? s.add(e.target.value) : s.delete(e.target.value);
-            set(s); render(api);
+            cfg.set(s.size ? s : null); render(api);
         });
-        host.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
-            const s = current();
-            visible().forEach(o => (b.dataset.all === '1' ? s.add(o.id) : s.delete(o.id)));
-            set(s); draw(); render(api);
-        }));
         pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
         function refresh() {
             const sel = cfg.get(), opts = cfg.options(), n = opts.length;
-            const chosen = sel ? opts.filter(o => sel.has(o.id)) : opts;
+            const chosen = opts.filter(o => sel?.has(o.id));
             val.classList.toggle('is-all', !sel);
             val.textContent = !sel ? `${cfg.all} (${num(n)})`
-                : !chosen.length ? cfg.none
                 : chosen.length <= 2 ? chosen.map(o => o.label).join(', ')
                 : t('or_selected_of', { n: num(chosen.length), total: num(n) });
-            const c = blocked() ? 0 : filtered().length;
+            const c = filtered().length;
             ok.textContent = c ? t('or_show', { n: plural('or_n_orders', c) }) : t('or_show_none');
         }
         const api = { host, close, draw, refresh, isOpen: () => !pop.hidden };
@@ -170,11 +165,11 @@
     }
 
     const lbCat = Listbox($('orLbCat'), {
-        label: t('or_categories'), placeholder: t('or_search_category'), all: t('or_all_categories'), none: t('or_no_category'), empty: t('or_no_category'),
+        label: t('or_categories'), all: t('or_all_categories'),
         options: catOptions, get: () => S.cats, set: v => { S.cats = v; prune(); },
     });
     const lbProd = Listbox($('orLbProd'), {
-        label: t('or_products'), placeholder: t('or_search_product'), all: t('or_all_products'), none: t('or_no_product'), empty: t('or_no_option'),
+        label: t('or_products'), placeholder: t('or_search_product'), all: t('or_all_products'),
         options: prodOptions, get: () => S.prods, set: v => { S.prods = v; },
     });
     $('orLists').hidden = false;
@@ -182,39 +177,25 @@
     $('orScrim').addEventListener('click', () => boxes.forEach(b => b.close()));
 
     /* ── Rendu ── */
-    const blocked = () => (S.cats && !S.cats.size) || (S.prods && !S.prods.size);
     function render(from) {
         pinned = null;
         boxes.forEach(b => b.refresh());
         if (from === lbCat && lbProd.isOpen()) lbProd.draw();
-        const F = blocked() ? [] : filtered();
+        const F = filtered();
 
         // Filtres actifs, en texte.
         const parts = [];
-        if (S.cats) parts.push(`<b>${esc(S.cats.size > 2 ? plural('or_n_categories', S.cats.size) : S.cats.size ? [...S.cats].map(catName).join(', ') : t('or_no_category'))}</b>`);
-        if (S.prods) parts.push(`<b>${esc(S.prods.size > 2 ? plural('or_n_products', S.prods.size) : S.prods.size ? [...S.prods].map(id => P[id].name).join(', ') : t('or_no_product'))}</b>`);
+        if (S.cats) parts.push(`<b>${esc(S.cats.size > 2 ? plural('or_n_categories', S.cats.size) : [...S.cats].map(catName).join(', '))}</b>`);
+        if (S.prods) parts.push(`<b>${esc(S.prods.size > 2 ? plural('or_n_products', S.prods.size) : [...S.prods].map(id => P[id]?.name ?? '').join(', '))}</b>`);
         $('orActive').hidden = !parts.length;
         $('orActiveTxt').innerHTML = esc(t('or_only')) + ' ' + parts.join(' · ');
 
         const wl = $('orWithoutLines');
         const missing = +wl.dataset.count || 0;
-        wl.hidden = !missing;
-        if (missing) wl.innerHTML = '<i class="bi bi-info-circle" aria-hidden="true"></i> ' + esc(plural('or_without_lines', missing));
+        if (missing) Kit.message('warn', plural('or_without_lines', missing), { into: wl });
 
-        // Période et chiffres clés.
-        $('orCaption').innerHTML = B.days.length === 1
-            ? `<b>${esc(cap(longDay(B.from)))}</b>`
-            : esc(t('or_range', { from: '\u0001', to: '\u0002', n: plural('or_n_days', B.days.length) }))
-                .replace('\u0001', `<b>${esc(longDay(B.from))}</b>`).replace('\u0002', `<b>${esc(longDay(B.to))}</b>`);
-        let pcs = 0, kg = 0;
-        const products = new Set(), clients = new Set();
-        F.forEach(({ o, hit }) => {
-            clients.add(o.client || '#' + o.id);
-            hit.forEach(l => { P[l.p].piece ? (pcs += l.q) : (kg += l.q); products.add(l.p); });
-        });
-        const kpi = (n, base, extra = '') => `<div class="or-card or-kpi"><strong>${esc(num(n))}</strong><span>${esc(word(base, n))}${extra}</span></div>`;
-        $('orKpis').innerHTML = kpi(F.length, 'or_w_orders') + kpi(pcs, 'or_w_pieces', kg ? ' · ' + esc(plural('or_n_kg', kg)) : '')
-            + kpi(products.size, 'or_w_products') + kpi(clients.size, 'or_w_clients');
+        // Le compte suit les filtres : « 9 commandes · 163 pièces ».
+        $('orSum').textContent = summary(F);
 
         for (const b of $('orViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
         $('orVOrders').hidden = S.view !== 'orders';
@@ -229,14 +210,15 @@
         syncUrl();
     }
 
-    function blockedNotice() {
-        const msg = S.cats && !S.cats.size ? t('or_none_checked') : t('or_none_products_checked');
-        return `<div class="or-card or-empty"><p>${esc(msg)}</p><button type="button" class="or-btn or-btn-s" data-or-reset>${esc(t('or_show_all'))}</button></div>`;
+    function summary(L) {
+        let pcs = 0, kg = 0;
+        L.forEach(x => x.hit.forEach(l => (P[l.p].piece ? (pcs += l.q) : (kg += l.q))));
+        return plural('or_n_orders', L.length) + (pcs || kg ? ' · ' + amount(pcs, kg) : '');
     }
 
     function dayTitle(d, id) {
         const rel = d === TODAY ? t('or_today') : d === TOMORROW ? t('or_tomorrow') : '';
-        return `<h2 id="${id}" tabindex="-1">${esc(cap(longDay(d)))}${rel ? ` <span class="or-when">${esc(rel)}</span>` : ''}</h2>`;
+        return `<h2 id="${id}" tabindex="-1">${esc(rel ? rel + ', ' + longDay(d) : Kit.dateTitle(d))}</h2>`;
     }
 
     function renderOrders(byDay) {
@@ -246,45 +228,43 @@
             const n = (byDay[d] || []).length;
             return `<a href="#or-d-${d}" class="or-dt${n ? '' : ' is-empty'}" data-d="${d}"><small>${esc(shortDow(d))}${d === TODAY ? ' · ' + esc(t('or_today_short')) : ''}</small><strong>${esc(dayNum(d))}</strong><small>${n ? esc(plural('or_n_cmd', n)) : '—'}</small></a>`;
         }).join('');
-        if (blocked()) { $('orDays').innerHTML = blockedNotice(); return; }
         $('orDays').innerHTML = D.map(d => {
             const L = byDay[d] || [];
-            let pcs = 0, kg = 0;
-            L.forEach(x => x.hit.forEach(l => (P[l.p].piece ? (pcs += l.q) : (kg += l.q))));
             return `<section class="or-day" id="or-d-${d}" aria-labelledby="or-h-${d}">
 ${dayTitle(d, 'or-h-' + d)}
-<p class="or-meta">${L.length ? esc(plural('or_n_orders', L.length)) + (pcs || kg ? ' · ' + esc(amount(pcs, kg)) : '') : '&nbsp;'}</p>
+<p class="or-meta">${L.length ? esc(summary(L)) : '&nbsp;'}</p>
 ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="or-none">${esc(filtering() ? t('or_none_day_filtered') : t('or_none_day'))}</p>`}
 </section>`;
         }).join('');
         spy();
     }
 
-    const STATUS_ICON = { new: 'bi-clock', in_production: 'bi-hourglass-split', completed: 'bi-check2-circle', picked_up: 'bi-bag-check', unpicked: 'bi-exclamation-triangle', unknown: 'bi-question-circle' };
+    // La remarque de la commande : une bulle, à ne pas confondre avec la note d'un produit.
+    const BUBBLE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
     function card({ o, hit }) {
         const rest = o.lines.length - hit.length;
         const client = o.client || t('or_unknown_client');
         const time = o.time || t('or_no_time');
-        const who = [o.b2b ? t('or_professional') : t('or_individual'), o.phone].filter(Boolean).join(' · ');
+        const who = [o.b2b ? t('or_professional') : '', o.phone].filter(Boolean).join(' · ');
+        const state = Kit.orderState(o.status);
         const origin = T['or_origin_' + o.origin]; // absent si l'API ne dit pas d'où vient la commande
         let lines;
         if (!o.known) lines = `<li class="or-more">${esc(t('or_lines_unknown'))}</li>`;
         else if (!o.lines.length) lines = '<li class="or-more">—</li>';
-        else lines = hit.map(l => `<li><b>${esc(num(l.q))}${P[l.p].piece ? '' : ' kg'}</b> ${esc(P[l.p].name)}${l.note ? ' <em class="text-break">(' + esc(l.note) + ')</em>' : ''}</li>`).join('')
+        else lines = hit.map(l => `<li><b>${esc(num(l.q))}${P[l.p].piece ? '' : ' kg'}</b> <span>${esc(P[l.p].name)}${l.note ? ' <small>' + esc(l.note) + '</small>' : ''}</span></li>`).join('')
             + (rest ? `<li class="or-more">${esc(plural('or_more', rest))}</li>` : '');
         return `<a class="or-card or-ord${origin ? ' or-ord-from' : ''}" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}" aria-label="${esc(t('or_order_label', { id: o.id, client, time }) + (origin ? ', ' + origin : ''))}">
-<div class="or-t"><strong>${esc(time)}</strong><small>#${esc(o.id)}</small></div>
+<div class="or-t"><strong>${esc(time)}</strong><small>${esc(number(o))}</small></div>
 <div class="or-who"><strong>${esc(client)}</strong><small>${esc(who)}</small></div>
-<ul>${lines}${o.comment ? '<li class="text-break"><i class="bi bi-chat-left-text" aria-hidden="true"></i> ' + esc(o.comment) + '</li>' : ''}</ul>
-<div class="or-side"><div class="or-st or-st-${esc(o.status)}"><i class="bi ${STATUS_ICON[o.status] || STATUS_ICON.unknown}" aria-hidden="true"></i>${esc(T['status_' + o.status] ?? o.status)}</div>${origin ? `<span class="or-from or-from-${esc(o.origin)}">${esc(origin)}</span>` : ''}</div>
+<ul>${lines}${o.comment ? `<li class="or-remark">${BUBBLE} <span>${esc(o.comment)}</span></li>` : ''}</ul>
+<div class="or-side"><span class="k-state is-${state.tone}">${esc(state.label)}</span>${origin ? `<span class="or-from or-from-${esc(o.origin)}">${esc(origin)}</span>` : ''}</div>
 </a>`;
     }
 
     function renderMatrix(F) {
         const D = B.days, table = $('orMatrix');
-        if (blocked() || !F.some(x => x.hit.length)) {
-            table.innerHTML = `<tbody><tr><td class="or-z" style="position:static;text-align:center;height:96px">${blocked() ? '' : esc(t('or_none_period'))}</td></tr></tbody>`;
-            if (blocked()) table.querySelector('td').innerHTML = blockedNotice();
+        if (!F.some(x => x.hit.length)) {
+            table.innerHTML = `<tbody><tr><td class="or-z" style="position:static;text-align:center;height:96px">${esc(t('or_none_period'))}</td></tr></tbody>`;
             return;
         }
         const q = {};
@@ -340,7 +320,7 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         return `<section class="or-card or-hour" id="or-hh-${d}-${x.h}" aria-labelledby="or-ht-${d}-${x.h}">
 <div class="or-hour-t"><h${level} class="or-hour-h" id="or-ht-${d}-${x.h}" tabindex="-1">${esc(hourName(x.h))}</h${level}><small>${esc(plural('or_n_orders', x.orders))}</small></div>
 <div class="or-hour-c">${groups.map(({ c, ps }) => `<div class="or-hcat"><h${level + 1} class="or-hcat-h">${esc(catName(c.id))}<small>${esc(amount(sum(ps, true), sum(ps, false)))}</small></h${level + 1}><ul>${ps.map(product).join('')}</ul></div>`).join('')
-            + x.empty.map(o => `<a class="or-hmiss" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}">#${esc(o.id)} · ${esc(o.known ? '—' : t('or_lines_unknown'))}</a>`).join('')}</div>
+            + x.empty.map(o => `<a class="or-hmiss" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}">${esc(number(o))} · ${esc(o.known ? '—' : t('or_lines_unknown'))}</a>`).join('')}</div>
 </section>`;
     }
     function renderHours(byDay) {
@@ -348,7 +328,6 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         bar.innerHTML = box.innerHTML = '';
         if (S.view !== 'hours') return;
         nav.hidden = true;
-        if (blocked()) { box.innerHTML = blockedNotice(); return; }
         // Un seul jour : la barre donne les heures. Plusieurs : les jours, comme « Par commande ».
         const one = B.days.length === 1;
         const hours = Object.fromEntries(B.days.map(d => [d, hoursOf(byDay[d] || [])]));
@@ -444,9 +423,7 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         if (!b || S.view === b.dataset.view) return;
         S.view = b.dataset.view; render();
     });
-    const reset = () => { S.cats = null; S.prods = null; render(); };
-    $('orReset').addEventListener('click', reset);
-    root.addEventListener('click', e => { if (e.target.closest('[data-or-reset]')) reset(); });
+    $('orReset').addEventListener('click', () => { S.cats = null; S.prods = null; render(); });
     // Une quantité (par produit ou par heure) ouvre les commandes de ce produit ce jour-là.
     const openProduct = e => {
         const b = e.target.closest('.or-q, .or-hp');
@@ -464,4 +441,5 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
     measureTop();
     render();
     if (/^#or-(d|hd|hh)-/.test(location.hash)) requestAnimationFrame(() => goTo(location.hash.slice(1)));
+    else window.OrdersBack.restore();
 })();

@@ -291,10 +291,10 @@ class ApiClient
         $decoded_data = json_decode($response, true);
 
         if($response_code == 200 || $response_code == 201 || $response_code == 204)
-            return ['success' => true, 'message' => ""];
+            return ['success' => true, 'message' => "", 'code' => $response_code];
 
-
-        return ['success' => false, 'description' => $decoded_data['description']];
+        // Une panne ne répond pas en JSON : pas de texte, mais un échec quand même.
+        return ['success' => false, 'code' => $response_code, 'description' => $decoded_data['description'] ?? null];
     }
 
     public function patch($endpoint, $data) {

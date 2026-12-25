@@ -157,8 +157,8 @@ $rows=OrderRangeBook::searchRows(array_merge($models,[
     new OrderModel(['id'=>4901,'pick_up_datetime'=>'2026-12-30','order_status'=>'NEW']),
 ]));
 $expect(array_column($rows,'id')===[4901,4817,4816,4815,4814,4813,4812],'Search list: last placed first, whatever the pickup day; an order without pickup date is left out');
-$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
-$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up','origin'=>'web'],'Search row: company name, and nothing more than the panel shows');
+$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'phone'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
+$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','phone'=>'01 00 00 00 00','status'=>'picked_up','origin'=>'web'],'Search row: company name and phone, and nothing more than the panel shows');
 $found=$service->getSearchList('2026-12-18');
 $expect($repository->listRange===[7,'2026-11-18','2027-03-18'],'Search covers the last 30 days and the next 90');
 $expect(count($found??[])===6&&$found[0]['id']===4817,'Search list served');
@@ -207,9 +207,12 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     $base=array_values(array_filter($own,fn($k)=>!preg_match('/_(few|many)$/',$k)));sort($base);
     $keys??=$base;
     $expect($base===$keys,'Same screen texts in every language ('.$lang.')');
-    foreach(['status_new','status_in_production','status_completed','status_picked_up','status_unpicked','status_unknown'] as $k)$expect(isset($i18n[$k]),'Status text '.$k.' ('.$lang.')');
+    $expect(str_contains($i18n['order_number']??'','{id}')&&!str_contains($i18n['order_number'],'#'),'Order number written in words ('.$lang.')');
+    // Les mots d'état viennent du kit, les mêmes sur tous les écrans.
+    $kit=json_decode($xpath->query('//script[@id="kitData"]')->item(0)->textContent,true);
+    foreach(['new','in_production','completed','picked_up','unpicked'] as $k)$expect(trim($kit['text']['order_states'][$k]??'')!=='','Status text '.$k.' ('.$lang.')');
     foreach(['web','counter','delivery'] as $k)$expect(trim($i18n['or_origin_'.$k]??'')!=='','Origin text '.$k.' ('.$lang.')');
-    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more','or_w_orders'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
+    if($lang==='pl')foreach(['or_n_orders','or_n_pieces','or_more'] as $k)$expect(isset($i18n[$k.'_few'],$i18n[$k.'_many']),'Polish plural forms for '.$k);
     $expect($xpath->query('//input[@id="orFrom" and @value="2026-12-18"] | //input[@id="orTo" and @value="2026-12-25"]')->length===2,'Dates in the form ('.$lang.')');
     $pressed = date('Y-m-d') === '2026-12-18' ? 'true' : 'false';
     $expect($xpath->query('//button[@name="preset" and @value="week" and @aria-pressed="'. $pressed .'"]')->length===1,'7-day preset selected only if it matches today ('.$lang.')');
@@ -230,12 +233,18 @@ file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-
 array_pop($repository->orders);
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
+// L'ancienne adresse ?date= ouvre ce jour-là, sauf si la page donne déjà ses dates.
+foreach([[['date'=>'2026-12-24'],'2026-12-24','2026-12-24'],[['date'=>'2026-12-24','from'=>'2026-12-18','to'=>'2026-12-20'],'2026-12-18','2026-12-20'],[['date'=>'nope'],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)],[['date'=>['x']],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)]] as [$get,$from,$to]){
+    $html=$render($get);
+    $expect(str_contains($html,'id="orFrom" value="'.$from.'"')&&str_contains($html,'id="orTo" value="'.$to.'"'),'Old address '.json_encode($get));
+}
 $html=$render([]);
 $expect(str_contains($html,'value="week" aria-pressed="true"'),'Default dates select the week preset');
 $expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contains($html,'id="orTo" value="'.OrderRangeBook::addDays(date('Y-m-d'),7).'"'),'Default screen: today to J+7');
 $repository->fail=true;
 $html=$render(['from'=>'2026-12-18','to'=>'2026-12-25']);
-$expect(str_contains($html,'or-notice-err')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a notice, no empty screen');
+$expect(str_contains($html,'class="k-msg is-error" role="alert"')&&!str_contains($html,'id="orData"')&&!str_contains($html,'orders-range.js'),'Unavailable list: a message, no empty screen');
+$expect(preg_match('/<a class="k-btn-p" href="">/',$html)===1&&str_contains($html,'<a class="or-btn" href='),'Unavailable list: try the same address again, the only red button');
 $expect(str_contains($html,'id="orFind"')&&str_contains($html,'orders-search.js')&&str_contains($html,'id="orI18n"'),'Search still offered when the period could not be loaded');
 file_put_contents($dir.'/unavailable.html',$html);
 $search=function()use($container){ob_start();$container->get(OrderController::class)->search();return json_decode(ob_get_clean(),true);};

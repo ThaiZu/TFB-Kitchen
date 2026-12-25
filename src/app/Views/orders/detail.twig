@@ -1,161 +1,109 @@
 {% extends "layouts/base.twig" %}
+{% import "components/kit.twig" as kit %}
 
-{% block title %}
-    {{ translations.order_details }}
-    {% if order.getPoHash() %} – #{{ order.getPoHash() }}{% endif %}
-{% endblock %}
+{% set number = translations.order_number|replace({'{id}': order.getId()}) %}
+{# Une espace insécable tient « TVA 6 % » sur une ligne. #}
+{% macro tax(name, rate) %}{{ name }} {{ rate|nombre }} %{% endmacro %}
+{% set client = order.getClientName() ?? translations.or_unknown_client %}
+{% block title %}{{ client }}, {{ number }}{% endblock %}
 
-{# window.api (modules.js) porte le changement de statut d'une commande, et
-   s'appuie sur SweetAlert pour annoncer un échec. Voir layouts/base.twig. #}
-{% block vendor_scripts %}
-    <script src="{{ ROOT }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
-    <script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>
-{% endblock %}
-
-{% block page_heading %}
-    {% set statusKey = order.getOrderStatus()|lower|default('unknown') %}
-    <div class="page-heading">
-        <a class="kux-back" href="{{ ROOT }}/orders{% if order.getPickUpDatetime() %}?date={{ order.getPickUpDatetime()|date('Y-m-d') }}{% endif %}">‹ {{ translations.nav_orders }}</a>
-        <div class="kux-title-line">
-            <h1>{{ order.getClientName() ?? translations.not_available }}</h1>
-            <span class="kux-status" data-status="{{ statusKey }}">{{ translations['status_' ~ statusKey]|default(order.getOrderStatus()|capitalize|default('?')) }}</span>
-        </div>
-        <p class="text-muted mb-0">{{ translations.order_number|replace({'{id}': order.getId()}) }}</p>
-    </div>
-{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/order.css') }}">{% endblock %}
+{% block vendor_scripts %}<script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>{% endblock %}
 
 {% macro money(value) %}{{ value|number_format(2, ',', ' ') }} {{ constant('APP_CURRENCY_SYMBOL') }}{% endmacro %}
 
 {% block content %}
+{% import "components/kit.twig" as kit %}
 {% import _self as f %}
-{% set pieces = 0 %}
-{% for product in order.getProducts() %}{% if product.isPieceBased() %}{% set pieces = pieces + product.getQuantity() %}{% endif %}{% endfor %}
+{# Sans la mémoire de la liste (arrivé d'ailleurs), le retour ouvre le jour du retrait. #}
+{% set day = order.getPickUpDatetime() ? order.getPickUpDatetime()|slice(0, 10) %}
+{% set list = ROOT ~ '/orders' ~ (day ? '?from=' ~ day ~ '&to=' ~ day) %}
+{% set lines = order.getProducts() %}
+{% set status = order.getOrderStatus()|default('')|trim|lower %}
+{% set pieces = 0 %}{% set taxes = [] %}
+{% for line in lines %}
+    {% if line.isPieceBased() is not same as(false) %}{% set pieces = pieces + line.getQuantity() %}{% endif %}
+    {% if line.getItemTaxPerc() is not null and line.getItemTaxPerc() not in taxes %}{% set taxes = taxes|merge([line.getItemTaxPerc()]) %}{% endif %}
+{% endfor %}
 
-<div class="kux-order-sheet">
-<div>
-    <div class="kux-facts">
-        <div class="kux-panel">
-            <span>{{ translations.order_pickup }}</span>
-            {% if order.getPickUpDatetime() %}
-                <strong>{{ order.getPickUpDatetime()|date('H:i') }}</strong>
-                <time data-kux-day datetime="{{ order.getPickUpDatetime()|date('Y-m-d') }}">{{ order.getPickUpDatetime()|date('d.m.Y') }}</time>
-            {% else %}<strong>{{ translations.not_available }}</strong>{% endif %}
+<div class="od" id="od" data-id="{{ order.getId() }}" data-list="{{ list }}">
+    <header class="k-head">
+        <a class="k-ib k-back" href="{{ list }}" data-orders-back="{{ order.getId() }}" aria-label="{{ translations.back_to_orders }}">{{ kit.icon('arrow-left') }}</a>
+        <div class="k-head-t">
+            <h1 class="k-title">{{ client }}</h1>
+            <p class="k-sub"><span>{{ number }}</span>{{ kit.state(status in ['cancelled', 'canceled'] ? {tone: 'idle', label: translations.order_cancelled} : status|order_state) }}</p>
         </div>
-        <div class="kux-panel">
+        {% if not order.isClosed() %}{{ kit.btn(translations.edit_order, {primary: true, short: translations.edit_short, href: ROOT ~ '/orders/' ~ order.getId() ~ '/edit'}) }}{% endif %}
+    </header>
+
+    <div class="od-sub">
+        {% set by = order.getAcceptingEmployeeDisplayName() %}{% set at = order.getAcceptingTimestamp()|date_short(true) %}
+        {% if by or at %}<p>{{ (by and at ? translations.order_taken : by ? translations.order_taken_by : translations.order_taken_at)|replace({'{name}': by, '{date}': at}) }}</p>{% endif %}
+        <p class="od-reach">
+            {% if order.getClientPhone() %}<a class="od-tel" href="tel:{{ order.getClientPhone()|replace({' ': '', '.': '', '/': ''}) }}">{{ kit.icon('phone', 18) }}{{ order.getClientPhone() }}</a>{% endif %}
+            {% if order.getClientEmail() %}<a href="mailto:{{ order.getClientEmail() }}">{{ order.getClientEmail() }}</a>{% endif %}
+            {% if order.getClientCity() %}<span>{{ order.getClientCity() }}</span>{% endif %}
+        </p>
+    </div>
+
+    <div data-order-saved="{{ order.getId() }}" data-text="{{ translations.order_saved }}" hidden></div>
+    <div class="od-tiles{{ order.getComment() ? ' has-comment' }}">
+        <div class="k-card">
+            <span>{{ translations.order_pickup }}</span>
+            <strong>{{ order.getPickUpDatetime() ? order.getPickUpDatetime()|slice(11, 5) : translations.not_available }}</strong>
+            <span>{{ day|date_short }}</span>
+        </div>
+        <div class="k-card">
             <span>{{ translations.order_total }}</span>
             <strong>{{ f.money(order.getTotalValue()) }}</strong>
             {# Le polonais a trois formes (sztuka, sztuki, sztuk) ; les autres langues, deux. #}
             {% set form = pieces == 1 ? 'one' : (pieces % 10 in 2..4 and pieces % 100 not in 12..14 ? 'few' : 'many') %}
-            {% if pieces %}<span>{{ pieces }} {{ translations['or_w_pieces_' ~ form] ?? translations.or_w_pieces_other }}</span>{% endif %}
+            {% set count = pieces ? (translations['or_n_pieces_' ~ form] ?? translations.or_n_pieces_other)|replace({'{n}': pieces|nombre}) %}
+            <span>{{ [count, taxes|length == 1 ? f.tax(translations.product_tax, taxes[0])]|filter(v => v)|join(' · ') }}</span>
         </div>
+        {% if order.getComment() %}<div class="k-card"><span>{{ translations.order_comment }}</span><p>{{ order.getComment() }}</p></div>{% endif %}
     </div>
 
     {% if order.getNonCollectionIdReason() or order.getNonCollectionComment() %}
-    <div class="kux-panel">
-        <span class="kux-status" data-status="unpicked">{{ translations.non_collection_reason }}</span>
-        {% if order.getNonCollectionComment() %}<p class="mb-0">{{ order.getNonCollectionComment() }}</p>{% endif %}
-    </div>
+        <div class="k-card od-late"><strong>{{ translations.non_collection_reason }}</strong>{% if order.getNonCollectionComment() %}<p>{{ order.getNonCollectionComment() }}</p>{% endif %}</div>
     {% endif %}
 
-    {% if order.getComment() %}
-    <div class="kux-panel"><span class="kux-label">{{ translations.order_comment }}</span><strong class="kux-comment">{{ order.getComment()|e }}</strong></div>
-    {% endif %}
-
-    <ul class="kux-panel kux-lines">
-        {% for product in order.getProducts() %}
-        <li>
-            <span><strong>{{ product.getQuantity() }}{% if not product.isPieceBased() %} {{ translations.unit_kg }}{% endif %} ×</strong> {{ product.getName() ?? translations.not_available }}
-                {% if product.getNote() is not empty %}<small class="d-block text-break">{{ product.getNote()|e }}</small>{% endif %}
-            </span>
-            <span>{% if product.getTotalGrossValueAfterDiscount() is not null %}{{ f.money(product.getTotalGrossValueAfterDiscount()) }}{% else %}{{ translations.not_available }}{% endif %}</span>
+    <ul class="k-list od-lines">
+        {% for line in lines %}
+        {# Une seule TVA se lit dans la tuile du total ; plusieurs, sous chaque produit. #}
+        {% set small = [line.getNote(),
+            taxes|length > 1 and line.getItemTaxPerc() is not null ? f.tax(translations.product_tax, line.getItemTaxPerc()),
+            line.getItemDiscountValue() > 0 ? translations.product_discount ~ ' ' ~ f.money(line.getItemDiscountValue())]|filter(v => v) %}
+        {% set priced = line.getTotalGrossValueAfterDiscount() > 0 or line.getUnitGrossPrice() > 0 %}
+        <li class="k-row">
+            <span class="k-grow"><b>{{ line.getQuantity()|nombre }}{% if line.isPieceBased() is same as(false) %} {{ translations.unit_kg }}{% endif %} ×</b> {{ line.getName() ?? translations.not_available }}{% for text in small %}<small>{{ text }}</small>{% endfor %}</span>
+            <span class="k-num k-grey">{% if priced and line.getQuantity() != 1 and line.getUnitGrossPrice() > 0 %}{{ f.money(line.getUnitGrossPrice()) }}{% endif %}</span>
+            <span class="k-num">{% if priced %}{{ f.money(line.getTotalGrossValueAfterDiscount()) }}{% else %}{{ kit.state({tone: 'warn', label: translations.order_no_price}) }}{% endif %}</span>
         </li>
         {% else %}
-        <li>{{ translations.no_products }}</li>
+        <li class="k-empty">{{ translations.no_products }}</li>
         {% endfor %}
     </ul>
 
-    <a href="{{ ROOT }}/orders/{{ order.getId() }}/edit" class="btn btn-primary kux-wide">{{ translations.edit_order }}</a>
-    <button type="button" class="btn btn-outline-secondary kux-wide kux-danger" id="cancelOrderBtn" data-order-id="{{ order.getId() }}">{{ translations.cancel_order }}</button>
-</div>
+    {# Ce qui ne concerne que certaines commandes : client professionnel, commande remise. #}
+    {% set more = {
+        (translations.client_tax_number): order.getClientTaxNumber(),
+        (translations.client_payment_terms): order.getClientPaymentTerms(),
+        (translations.client_discount): order.getClientPersonalDiscountPercent() > 0 ? order.getClientPersonalDiscountPercent()|nombre ~ ' %',
+        (translations.client_comment): order.getClientComment(),
+        (translations.issuing_employee): order.getIdIssuingEmployee() ? [order.getIssuingEmployeeDisplayName(), order.getIssuingTimestamp()|date_short(true)]|filter(v => v)|join(', '),
+        (translations.completion_timestamp): order.getIssuingTimestamp() ? null : order.getCompletionTimestamp()|date_short(true),
+    }|filter(v => v) %}
+    {% if more %}<dl class="k-list od-more">{% for name, value in more %}<div class="k-row"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
 
-<div>
-    <section class="kux-panel">
-        <h2 class="kux-subheading">{{ translations.section_client }}</h2>
-        <dl class="kux-data">
-            <dt>{{ translations.client_type }}</dt><dd>{{ order.isB2B() ? translations.type_b2b : translations.type_individual }}</dd>
-            {% if order.getClientPhone() %}<dt>{{ translations.client_phone }}</dt><dd><a href="tel:{{ order.getClientPhone() }}">{{ order.getClientPhone() }}</a></dd>{% endif %}
-            {% if order.getClientEmail() %}<dt>{{ translations.client_email }}</dt><dd><a href="mailto:{{ order.getClientEmail() }}">{{ order.getClientEmail()|split('@')|map(part => part|e)|join('@<wbr>')|raw }}</a></dd>{% endif %}
-            {% if order.getClientTaxNumber() %}<dt>{{ translations.client_tax_number }}</dt><dd>{{ order.getClientTaxNumber() }}</dd>{% endif %}
-            {% if order.getClientCity() %}<dt>{{ translations.client_city }}</dt><dd>{{ order.getClientCity() }}</dd>{% endif %}
-            {% if order.getClientPaymentTerms() %}<dt>{{ translations.client_payment_terms }}</dt><dd>{{ order.getClientPaymentTerms() }}</dd>{% endif %}
-            {% if order.getClientPersonalDiscountPercent() > 0 %}<dt>{{ translations.client_discount }}</dt><dd>{{ order.getClientPersonalDiscountPercent() }}%</dd>{% endif %}
-            {% if order.getClientComment() %}<dt>{{ translations.client_comment }}</dt><dd>{{ order.getClientComment() }}</dd>{% endif %}
-        </dl>
-    </section>
-
-    {% if order.getProducts() is not empty %}
-    <section class="kux-panel">
-        <h2 class="kux-subheading">{{ translations.order_price_details }}</h2>
-        <dl class="kux-data kux-data--prices">
-        {% for product in order.getProducts() %}
-            <dt>{{ product.getName() ?? translations.not_available }}{% if product.getQuantityPerLabel() %}<small>{{ product.getQuantityPerLabel() }} {{ translations.unit_pcs_per_label }}</small>{% endif %}</dt>
-            <dd>{% if product.getUnitGrossPrice() is not null %}{{ f.money(product.getUnitGrossPrice()) }}{% else %}{{ translations.not_available }}{% endif %}
-                {% if product.getItemTaxPerc() is not null %}<small>{{ translations.product_tax }} {{ product.getItemTaxPerc() }}%</small>{% endif %}
-                {% if product.getItemDiscountValue() > 0 %}<small>{{ translations.product_discount }} −{{ f.money(product.getItemDiscountValue()) }}</small>{% endif %}</dd>
-        {% endfor %}
-        </dl>
-    </section>
+    {% if not order.isClosed() %}
+        {{ kit.btn(translations.cancel_order, {danger: true, wide: true, attrs: {id: 'odCancel', 'data-ask': translations.cancel_order_confirm, 'data-failed': translations.cancel_order_failed}}) }}
+        <div id="odMessage" hidden></div>
     {% endif %}
-
-    <section class="kux-panel">
-        <h2 class="kux-subheading">{{ translations.section_employee }}</h2>
-        <dl class="kux-data">
-            <dt>{{ translations.accepting_employee }}</dt>
-            <dd>{{ order.getAcceptingEmployeeDisplayName() ?? translations.not_available }}{% if order.getAcceptingTimestamp() %}<small>{{ order.getAcceptingTimestamp()|date('d.m.Y H:i') }}</small>{% endif %}</dd>
-            {% if order.getIdIssuingEmployee() %}
-            <dt>{{ translations.issuing_employee }}</dt>
-            <dd>{{ order.getIssuingEmployeeDisplayName() ?? translations.not_available }}{% if order.getIssuingTimestamp() %}<small>{{ order.getIssuingTimestamp()|date('d.m.Y H:i') }}</small>{% endif %}</dd>
-            {% endif %}
-            {% if order.getCompletionTimestamp() %}<dt>{{ translations.completion_timestamp }}</dt><dd>{{ order.getCompletionTimestamp()|date('d.m.Y H:i') }}</dd>{% endif %}
-            {% if order.getPoHash() %}<dt>{{ translations.order_id }}</dt><dd>{{ order.getPoHash() }}</dd>{% endif %}
-        </dl>
-    </section>
-</div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const cancelButton = document.getElementById('cancelOrderBtn');
-
-    if (!cancelButton) {
-        return;
-    }
-
-    cancelButton.addEventListener('click', async function () {
-        const orderId = this.getAttribute('data-order-id');
-        if (!orderId) {
-            return;
-        }
-
-        const confirmed = window.confirm('{{ translations.cancel_order_confirm }}');
-        if (!confirmed) {
-            return;
-        }
-
-        const response = await api(`/ajax/client-orders/${orderId}`, {
-            method: 'DELETE'
-        });
-
-        if (!response.ok || response.status !== 'success') {
-            window.alert(response.description || response.message || '{{ translations.cancel_order_failed }}');
-            return;
-        }
-
-        window.location.href = '{{ ROOT }}/orders';
-    });
-});
-</script>
+<script src="{{ asset('js/orders-back.js') }}" defer></script>
+<script src="{{ asset('js/order-detail.js') }}" defer></script>
 {% endblock %}
-
