@@ -70,6 +70,8 @@
   "orders_failed": "De leveringen worden niet getoond. Laad de pagina opnieuw.",
   "reasons_failed": "De redenen kunnen niet worden getoond. Laad de pagina opnieuw.",
   "send_failed": "De klacht is niet verzonden. Probeer opnieuw.",
+  "send_unknown": "We weten niet of de klacht is verzonden. Bekijk de lijst voordat u opnieuw begint.",
+  "see_complaints": "Lijst bekijken",
   "photos_failed": "De klacht is verzonden, maar de foto’s niet.",
   "reason_missing": "Kies een reden om te verzenden."
 }

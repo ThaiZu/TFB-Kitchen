@@ -70,6 +70,8 @@
   "orders_failed": "The deliveries cannot be shown. Reload the page.",
   "reasons_failed": "The reasons cannot be shown. Reload the page.",
   "send_failed": "The complaint was not sent. Try again.",
+  "send_unknown": "We do not know whether the complaint was sent. Look at the list before trying again.",
+  "see_complaints": "See the list",
   "photos_failed": "The complaint was sent, but not the photos.",
   "reason_missing": "Choose a reason to send."
 }

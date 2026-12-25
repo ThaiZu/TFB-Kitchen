@@ -70,6 +70,8 @@
   "orders_failed": "Le consegne non vengono visualizzate. Ricarica la pagina.",
   "reasons_failed": "I motivi non sono visibili. Ricarica la pagina.",
   "send_failed": "Il reclamo non è stato inviato. Riprova.",
+  "send_unknown": "Non sappiamo se il reclamo è stato inviato. Guarda l’elenco prima di riprovare.",
+  "see_complaints": "Vedi l’elenco",
   "photos_failed": "Il reclamo è stato inviato, ma le foto no.",
   "reason_missing": "Scegli un motivo per inviare."
 }

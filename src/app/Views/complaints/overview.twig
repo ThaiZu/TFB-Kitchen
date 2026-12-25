@@ -32,7 +32,7 @@
     {% if suppliers|length > 1 %}
     <select class="k-in" id="clSupplier" aria-label="{{ translations.supplier }}">
         <option value="">{{ translations.all_suppliers }}</option>
-        {% for supplier in suppliers|sort %}<option>{{ supplier }}</option>{% endfor %}
+        {% for supplier in suppliers|sort %}<option value="{{ supplier }}">{{ supplier }}</option>{% endfor %}
     </select>
     {% endif %}
 </div>

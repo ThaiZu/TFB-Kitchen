@@ -525,6 +525,7 @@ const deliveredOrders = {{ delivered_orders|json_encode(constant('JSON_HEX_TAG')
                                la largeur et la même hauteur que les autres
                                gestes de la page. #}
                             <div id="submitSection" style="display:none;">
+                                <div id="complaintNotice" class="mb-3" hidden></div>
                                 <div class="cp-actions">
                                     <button type="submit" class="cp-submit" id="submit_complaint">
                                         {{ icons.svg('send', 20) }}{{ translations.submit_complaint }}
@@ -998,17 +999,19 @@ document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEve
         reason.addEventListener('change', () => { reason.removeAttribute('aria-invalid'); reasonMissing.hidden = true; });
     }
     if (form && submitBtn) {
-        form.addEventListener('submit', function (e) {
+        const notice = (text, action) => { Kit.message('error', text, { into: '#complaintNotice', action }); document.getElementById('complaintNotice').scrollIntoView({ block: 'center' }); };
+        // Envoyé sans quitter la page : sans réseau, ou si l'envoi est refusé, la saisie et les photos restent là.
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (submitBtn.disabled) return;
             // Walidacja wymaganego zamówienia
             if (!idOrderInput.value) {
-                e.preventDefault();
                 alert('{{ translations.select_order|escape("js") }}');
                 orderSelect.focus();
                 return;
             }
             // Walidacja wymaganego produktu
             if (!idMaterialInput.value) {
-                e.preventDefault();
                 alert('{{ translations.select_material|escape("js") }}');
                 materialSelect.focus();
                 return;
@@ -1017,21 +1020,29 @@ document.querySelectorAll('[data-complaint-step]').forEach(button=>button.addEve
             const maxQty    = parseFloat(qtyInput.max);
             const enteredQty = parseFloat(qtyInput.value);
             if (isNaN(enteredQty) || enteredQty < 0.01 || (maxQty > 0 && enteredQty > maxQty)) {
-                e.preventDefault();
                 alert('{{ translations.invalid_quantity_message|escape("js") }}');
                 qtyInput.focus();
                 return;
             }
+            const failed = {{ translations.send_failed|json_encode|raw }};
+            if (!navigator.onLine) { notice(failed); return; }
             // Spinner
             submitBtn.disabled = true;
-            if (!document.getElementById('submit-spinner')) {
-                const spinner = document.createElement('span');
-                spinner.className = 'spinner-border spinner-border-sm ms-2';
-                spinner.setAttribute('role', 'status');
-                spinner.setAttribute('aria-hidden', 'true');
-                spinner.id = 'submit-spinner';
-                submitBtn.appendChild(spinner);
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner-border spinner-border-sm ms-2';
+            spinner.setAttribute('aria-hidden', 'true');
+            submitBtn.appendChild(spinner);
+            try {
+                const response = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) });
+                const answer = await response.json();
+                if (answer.ok) { location.assign(answer.url); return; }
+                notice(failed);
+            } catch {
+                // La réponse s'est perdue : elle est peut-être partie. On regarde la liste avant de recommencer.
+                notice({{ translations.send_unknown|json_encode|raw }}, { label: {{ translations.see_complaints|json_encode|raw }}, onClick: () => window.open({{ (ROOT ~ '/complaints')|json_encode|raw }}, '_blank') });
             }
+            submitBtn.disabled = false;
+            spinner.remove();
         });
     }
 })();

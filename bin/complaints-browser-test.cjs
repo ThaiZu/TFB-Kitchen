@@ -7,14 +7,14 @@ const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromiu
 (async()=>{const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox']});let checks=0;const ok=(value,label)=>{assert.ok(value,label);checks++;};
 try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'}),page=await context.newPage(),errors=[],posts=[],asked=[];
- let answer=null;
+ let answer=null,sending='ok';
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('browser prompt: '+d.message());d.dismiss();});
  await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());
   if(url.hostname==='files.test')return route.fulfill({contentType:'text/plain',body:'photo'});
   if(url.pathname.startsWith('/kitchen/assets/')){const file=path.join(root,'public',url.pathname.slice('/kitchen/'.length));return route.fulfill({contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'application/octet-stream',body:fs.existsSync(file)?fs.readFileSync(file):''});}
   if(url.pathname.includes('/complaints/attachment/')){asked.push(url.pathname);return answer?route.fulfill({json:answer}):route.fulfill({status:400,json:{ok:false}});}
   if(url.pathname.includes('/ajax/'))return route.fulfill({json:{success:true,count:0,total:0}});
-  if(req.method()==='POST'){posts.push(url.pathname);return route.fulfill({contentType:'text/html',body:'<p>ok</p>'});}
+  if(req.method()==='POST'){posts.push({path:url.pathname,body:req.postData()||''});if(sending==='cut')return route.abort();return sending==='ok'?route.fulfill({json:{ok:true,url:'/kitchen/complaints'}}):route.fulfill({status:502,json:{ok:false}});}
   return pages[url.pathname]?route.fulfill({contentType:'text/html',body:pages[url.pathname]}):route.fulfill({status:404,body:''});});
  const at=`[${width}px]`,fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),visible=()=>page.locator('.kux-claim:visible strong').allTextContents();
 
@@ -72,7 +72,18 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  await reason.selectOption('MISSING');
  ok(await page.locator('#reasonMissing').isHidden()&&await reason.evaluate(n=>getComputedStyle(n).color)!==grey,`${at} choosing clears the message and darkens the text`);
  ok(await fits()&&await page.locator('#lotSection').count()===0,`${at} the form fits, without the block to be developed`);
- await page.click('#submit_complaint');await page.waitForLoadState();ok(posts.length===1&&posts[0]==='/kitchen/complaints/new',`${at} sent once`);
+ // Sans réseau, refusée, ou réponse perdue : le formulaire reste rempli, photo comprise, et la page dit quoi faire.
+ await page.fill('#product_quantity','3');await page.fill('#description','Boîtes ouvertes');await page.setInputFiles('#attachments_1',{name:'a.jpg',mimeType:'image/jpeg',buffer:Buffer.from('photo')});
+ const kept=()=>page.evaluate(()=>[document.getElementById('product_quantity').value,document.getElementById('description').value,document.getElementById('attachments_1').files.length,document.getElementById('complaint_reason_code').value].join('|')),said=()=>page.locator('#complaintNotice').textContent();
+ await context.setOffline(true);await page.click('#submit_complaint');await page.locator('#complaintNotice .k-msg').waitFor();
+ ok(posts.length===0&&/n’est pas envoyée/.test(await said())&&await kept()==='3|Boîtes ouvertes|1|MISSING'&&await page.locator('#submit_complaint').isEnabled(),`${at} offline: nothing leaves, nothing is lost`);
+ await context.setOffline(false);sending='refused';await page.click('#submit_complaint');await page.waitForFunction(()=>!document.getElementById('submit_complaint').disabled);
+ ok(posts.length===1&&/n’est pas envoyée/.test(await said())&&await kept()==='3|Boîtes ouvertes|1|MISSING',`${at} refused: the page stays as it was`);
+ sending='cut';await page.click('#submit_complaint');await page.waitForFunction(()=>!document.getElementById('submit_complaint').disabled);
+ ok(posts.length===2&&/Nous ne savons pas/.test(await said())&&await page.locator('#complaintNotice button').textContent()==='Voir la liste'&&await kept()==='3|Boîtes ouvertes|1|MISSING',`${at} answer lost: look at the list first`);
+ ok(await fits(),`${at} the message fits`);
+ sending='ok';await page.click('#submit_complaint');await page.waitForURL('http://localhost/kitchen/complaints');
+ ok(posts.length===3&&posts.every(p=>p.path==='/kitchen/complaints/new'&&p.body.includes('name="id_material"')&&p.body.includes('a.jpg')),`${at} sent, with its photo, then the list`);
  ok(errors.length===0,`${at} no page errors: ${errors}`);await context.close();
 }}finally{await browser.close();}
 console.log(`Complaints browser: ${checks} checks passed`);

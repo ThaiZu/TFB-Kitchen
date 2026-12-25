@@ -70,6 +70,8 @@
   "orders_failed": "Nie można pokazać dostaw. Odśwież stronę.",
   "reasons_failed": "Nie można pokazać powodów. Odśwież stronę.",
   "send_failed": "Reklamacja nie została wysłana. Spróbuj ponownie.",
+  "send_unknown": "Nie wiemy, czy reklamacja została wysłana. Sprawdź listę, zanim spróbujesz ponownie.",
+  "see_complaints": "Zobacz listę",
   "photos_failed": "Reklamacja została wysłana, ale bez zdjęć.",
   "reason_missing": "Wybierz powód, aby wysłać."
 }

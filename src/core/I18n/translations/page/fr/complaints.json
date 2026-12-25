@@ -70,6 +70,8 @@
   "orders_failed": "Les livraisons ne s’affichent pas. Rechargez la page.",
   "reasons_failed": "Les motifs ne s’affichent pas. Rechargez la page.",
   "send_failed": "La réclamation n’est pas envoyée. Réessayez.",
+  "send_unknown": "Nous ne savons pas si la réclamation est envoyée. Regardez la liste avant de recommencer.",
+  "see_complaints": "Voir la liste",
   "photos_failed": "La réclamation est envoyée, mais pas les photos.",
   "reason_missing": "Choisissez un motif pour envoyer."
 }

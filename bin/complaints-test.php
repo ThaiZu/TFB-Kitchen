@@ -58,6 +58,15 @@ $render = static function (string $page, string $lang) use ($api): string {
     ob_start(); (new ComplaintController($service, new MaterialOrderForComplaintRepository($api)))->$page();
     return ob_get_clean();
 };
+// L'envoi depuis la page répond en JSON puis s'arrête (exit) : il se joue dans un processus à part.
+if (($argv[1] ?? '') === '--send') {
+    $_SERVER['REQUEST_METHOD'] = 'POST'; $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest'; $_POST = ['id_order' => 7];
+    if ($argv[2] !== 'refused') $api->answer = ['success' => true, 'inserted_id' => 9];
+    $api->files = ['success' => $argv[2] === 'sent'];
+    $_FILES = ['attachments' => ['name' => ['a.jpg'], 'type' => ['image/jpeg'], 'tmp_name' => ['/x'], 'error' => [UPLOAD_ERR_OK], 'size' => [1]]];
+    register_shutdown_function(static function (): void { echo ' ' . http_response_code(); });
+    $render('create', 'fr');
+}
 $dir = getenv('KITCHEN_COMPLAINTS_FIXTURE_DIR') ?: sys_get_temp_dir() . '/kitchen-complaints';
 if (!is_dir($dir)) mkdir($dir, 0777, true);
 $words = static fn (string $html): string => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(preg_replace(['#<(script|style)\b.*?</\1>#s', '#</(small|dt|dd|p|strong|span|h1|button)>#'], ['', ' '], $html)))));
@@ -136,6 +145,11 @@ $check(preg_match('#^Location: \S*/complaints\?photos=lost$#', $send('lost')) ==
 $_GET['photos'] = 'lost'; $html = $render('overview', 'fr'); unset($_GET['photos']);
 $check(str_contains($words($html), 'La réclamation est envoyée, mais pas les photos.') && str_contains($html, 'id="clDrawer"'), 'The list then says that the photos are missing');
 $check(!str_contains($words($render('overview', 'fr')), 'pas les photos'), 'And only then');
+// Depuis la page : la même réponse en JSON, pour que la saisie reste là quand l'envoi est refusé.
+foreach (['sent' => '#^{"ok":true,"url":"[^"?]*\\\\/complaints"} 200$#', 'lost' => '#^{"ok":true,"url":"[^"]*complaints\?photos=lost"} 200$#', 'refused' => '#^{"ok":false} 502$#'] as $case => $want) {
+    $got = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . " --send $case 2>/dev/null");
+    $check(preg_match($want, $got) === 1, "Sent from the page ($case): $got");
+}
 // Des livraisons illisibles ne sont pas « aucune commande livrée ».
 $api->noOrders = true; $html = @$render('create', 'fr'); $api->noOrders = false;
 $check(str_contains($words($html), 'Les livraisons ne s’affichent pas.') && !str_contains($words($html), 'Aucune commande livrée') && !str_contains($html, 'delivered_orders_unavailable'), 'Unreadable deliveries are not « no delivery »');

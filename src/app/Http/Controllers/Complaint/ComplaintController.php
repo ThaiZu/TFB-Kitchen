@@ -81,8 +81,15 @@ class ComplaintController extends Controller
                 $attachmentsOk = !is_array($res['attachments']) || ($res['attachments']['success'] ?? false);
                 // Envoyée, même sans ses photos : on quitte toujours le formulaire. Y rester,
                 // c'était renvoyer la même réclamation en rechargeant la page.
-                header('Location: ' . ROOT . '/complaints' . ($attachmentsOk ? '' : '?photos=lost'));
+                $list = ROOT . '/complaints' . ($attachmentsOk ? '' : '?photos=lost');
+                if ($this->fromScript()) {
+                    $this->answer(['ok' => true, 'url' => $list]);
+                }
+                header('Location: ' . $list);
                 exit;
+            }
+            if ($this->fromScript()) {
+                $this->answer(['ok' => false], 502);
             }
             $refused = true;
         }
@@ -93,6 +100,18 @@ class ComplaintController extends Controller
             'orders_failed'     => $orderFailures !== [],
             'refused'           => $refused,
         ]);
+    }
+    /** Le formulaire s'envoie sans quitter la page : il garde ainsi la saisie et les photos si l'envoi échoue. */
+    private function fromScript(): bool
+    {
+        return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
+    }
+    private function answer(array $data, int $code = 200): never
+    {
+        http_response_code($code);
+        header('Content-Type: application/json');
+        echo json_encode($data);
+        exit;
     }
     /**
      * Presigned URL dla załącznika (AJAX).
