@@ -62,7 +62,7 @@
   "v_order_price": "Een product heeft geen prijs. Verwijder het om verder te gaan.",
   "v_order_price_changed": "Een prijs is gewijzigd. Herlaad de pagina voor het juiste totaal.",
   "v_order_refused": "De bestelling is niet doorgegaan. Kijk klant, producten en uur na en probeer opnieuw.",
-  "v_order_unknown": "We weten niet of de bestelling is opgeslagen. Kijk het na voor je opnieuw begint.",
+  "v_order_unknown": "We weten niet of de bestelling is opgeslagen. Probeer opnieuw of kijk in de lijst.",
   "v_al_title": "Wat mag de klant niet eten?",
   "v_al_warn": "Niet vermeld betekent niet zonder risico: vraag het aan de verantwoordelijke.",
   "v_al_with": "Bevat",

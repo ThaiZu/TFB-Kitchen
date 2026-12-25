@@ -106,7 +106,7 @@ class VenteService
         if ($shift === null) return ['success' => false, 'code' => 403, 'reason' => 'shift'];
         $before = $this->orders->getById($id);
         if ($before === null || $before->getIdShop() !== $shop) return ['success' => false, 'code' => 404, 'reason' => 'order'];
-        if (in_array($before->getOrderStatus(), ['picked_up', 'unpicked'], true)) return ['success' => false, 'code' => 409, 'reason' => 'done', 'order' => self::orderRow($before)];
+        if ($before->isClosed()) return ['success' => false, 'code' => 409, 'reason' => 'done', 'order' => self::orderRow($before)];
         if (!self::canHandOver($before)) return ['success' => false, 'code' => 409, 'reason' => 'not_ready'];
 
         $answer = $this->orders->update($id, ['id_order_status' => self::PICKED_UP, 'id_issuing_employee' => (int)$shift['id']]);
@@ -612,6 +612,8 @@ class VenteService
         if ($clients === null) return ['success' => false, 'code' => 502, 'reason' => 'clients'];
         if (!isset($clients[$input['client']])) return ['success' => false, 'code' => 422, 'reason' => 'client'];
         $known = $this->sameOrders($order['data']);
+        // Un nouvel essai après une réponse perdue : sans la liste, impossible de savoir si la commande est déjà là.
+        if ($known === null && ($input['retry'] ?? false) === true) return ['success' => false, 'code' => 502, 'reason' => 'order_unknown'];
         if ($known && ($input['again'] ?? false) !== true) return ['success' => false, 'code' => 409, 'reason' => 'twice'];
         $answer = $this->orderService->insert($order['data']);
         if ($answer['success'] ?? false) return ['success' => true, 'code' => 200, 'id' => (int)($answer['inserted_id'] ?? 0)];

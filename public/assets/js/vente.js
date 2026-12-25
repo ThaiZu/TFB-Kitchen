@@ -96,13 +96,15 @@ function pickup() {
     // Une commande qu'on vient de prendre : la liste s'ouvre sur son jour, avec sa ligne en rose.
     const V = {view: !S.show || S.show.date === S.today ? 'today' : S.show.date === tomorrow ? 'tomorrow' : 'week', q: '', show: S.show};
     let fresh = Date.now(), total = null, asking = false;
-    const isDone = o => o.status === 'picked_up' || o.status === 'unpicked';
+    const isDone = o => ['picked_up', 'unpicked', 'cancelled'].includes(o.status);
+    // Une commande annulée n'a plus de paiement à vérifier.
+    const isDue = o => !o.sale && o.status !== 'cancelled';
     // L'heure est passée et la commande attend toujours.
     const isLate = o => o.date === S.today && !!o.time && !isDone(o) && new Date(`${o.date}T${o.time}`) < new Date();
     const state = o => { const {label, tone} = Kit.orderState(o.status); return `<em class="k-state is-${tone}">${esc(label)}</em>`; };
     body.innerHTML = `<div class="vt-top">${search('pFind', t('search_order'))}${seg('pView', {today: t('today'), tomorrow: t('tomorrow'), week: t('week'), done: t('given')}, V.view)}</div><div id="pStale"></div><div id="pList"></div>`;
     const qty = l => num(l.q) + (l.part ? ' × ' + l.part : '');
-    const row = o => `<button type="button" class="vt-row vt-orow ${V.show?.order === o.id ? 'on' : ''}" data-order="${o.id}"><b class="${isLate(o) ? 'vt-low' : ''}">${esc(o.time || '–')}${isLate(o) ? `<small class="vt-low">${esc(t('past'))}</small>` : ''}</b><span><strong>${esc(o.client || t('no_client'))}</strong><small>${esc(o.lines.map(l => `${qty(l)} ${l.name}`).join(', '))}</small></span><span class="vt-state">${o.sale ? '' : `<em class="vt-low">${esc(t('sale_no'))}</em>`}${state(o)}</span><b class="r">${esc(money(o.total))}</b></button>`;
+    const row = o => `<button type="button" class="vt-row vt-orow ${V.show?.order === o.id ? 'on' : ''}" data-order="${o.id}"><b class="${isLate(o) ? 'vt-low' : ''}">${esc(o.time || '–')}${isLate(o) ? `<small class="vt-low">${esc(t('past'))}</small>` : ''}</b><span><strong>${esc(o.client || t('no_client'))}</strong><small>${esc(o.lines.map(l => `${qty(l)} ${l.name}`).join(', '))}</small></span><span class="vt-state">${isDue(o) ? `<em class="vt-low">${esc(t('sale_no'))}</em>` : ''}${state(o)}</span><b class="r">${esc(money(o.total))}</b></button>`;
     function draw() {
         const q = flat(V.q.trim()), digits = V.q.replace(/\D/g, '');
         // Une recherche regarde partout : une commande de demain ou déjà remise se retrouve aussi.
@@ -119,7 +121,7 @@ function pickup() {
         const lines = o.lines.map(l => `<div class="vt-item"><b>${esc(qty(l))}</b><span><strong>${esc(l.name)}</strong>${l.note ? `<small>${esc(l.note)}</small>` : ''}</span></div>`).join('') || notice(t('no_lines'), 'error');
         drawer(o.client || t('no_client'), `<div class="vt-facts"><span>${esc(dayName(o.date, o.time))}</span>${state(o)}${o.phone ? `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${kit('phone', 18)}${esc(o.phone)}</a>` : `<span class="vt-mute">${esc(t('no_phone'))}</span>`}<span class="vt-mute">${esc(t('number', o.id))}</span></div>`,
             `<div class="vt-items">${lines}</div>${o.comment ? said(o.comment) : ''}`,
-            `<div class="vt-line"><span class="${o.sale ? '' : 'vt-low'}">${esc(t(o.sale ? 'sale_yes' : 'sale_no'))}</span><strong>${esc(money(o.total))}</strong></div>${!isDone(o) && o.give ? `<div id="pMsg" hidden></div><button type="button" class="or-btn or-btn-p" id="pGive" ${o.lines.length ? '' : 'disabled'}>${esc(t('give'))}</button>` : ''}`, opener);
+            `<div class="vt-line"><span class="${isDue(o) ? 'vt-low' : ''}">${esc(o.sale ? t('sale_yes') : isDue(o) ? t('sale_no') : '')}</span><strong>${esc(money(o.total))}</strong></div>${!isDone(o) && o.give ? `<div id="pMsg" hidden></div><button type="button" class="or-btn or-btn-p" id="pGive" ${o.lines.length ? '' : 'disabled'}>${esc(t('give'))}</button>` : ''}`, opener);
         const b = $('pGive');
         if (!b) return;
         // Deux touches, pas un double appui : il n'y a pas de retour en arrière.
@@ -290,7 +292,7 @@ function order() {
         if (from?.price != null && N.sending) N.next = from.id;
         else if (from?.price != null) { const k = String(from.id); N.q.set(k, Math.min(999, (N.q.get(k) || 0) + 1)); N.cat = from.cat; N.kind = 'whole'; N.step = N.client ? 1 : 0; } }
     // « sent » : la commande est partie sans réponse claire. Après un retour, elle ne repart pas toute seule.
-    const stash = () => keepDraft('order', !N.done && (N.client || N.q.size || N.fields) ? {step: N.step, client: N.client, who: N.who, fields: N.fields, q: [...N.q], parts: Object.fromEntries(Object.entries(N.parts).filter(([k]) => N.q.has(k))), date: N.date, time: N.time, note: N.note, cat: N.cat, sent: N.sending} : null);
+    const stash = () => keepDraft('order', !N.done && (N.client || N.q.size || N.fields) ? {step: N.step, client: N.client, who: N.who, fields: N.fields, q: [...N.q], parts: Object.fromEntries(Object.entries(N.parts).filter(([k]) => N.q.has(k))), date: N.date, time: N.time, note: N.note, cat: N.cat, sent: N.sending, retry: N.retry} : null);
     addEventListener('pagehide', stash);
     document.addEventListener('visibilitychange', stash);
     addEventListener('beforeunload', e => { if (N.sending && !N.unknown && !N.done) e.preventDefault(); });
@@ -420,7 +422,7 @@ function order() {
         const a = document.activeElement, box = a?.closest?.('[data-p],[data-l]'), where = a?.id ? `#${a.id}` : box ? `[data-${box.dataset.p ? 'p' : 'l'}="${box.dataset.p || box.dataset.l}"] ${a.classList.contains('vt-add') ? '.vt-add' : a.dataset.open !== undefined ? '[data-open]' : `.vt-step [data-d="${a.dataset.d}"]`}` : '';
         f(); if (where && !a.isConnected) body.querySelector(where)?.focus({preventScroll: true}); };
     // Le prix avec promotions, demandé au serveur dès que la commande ne change plus.
-    let wait, asked = '';
+    let wait, asked = '', resend = false;
     async function ask(again) {
         clearTimeout(wait);
         if (!N.q.size || N.sending || (known() && !again)) return;
@@ -430,6 +432,7 @@ function order() {
             N.paid = {sign: mine, less: r.ok ? r.less : {}, sure: r.ok && r.sure};
             N.unsure = !N.paid.sure;
             calmly(() => { paint(); refresh(); });
+            if (resend) { resend = false; save(); }
         }, again ? 0 : 300);
     }
     const change = (k, q) => { q > 0 ? N.q.set(k, Math.min(999, q)) : N.q.delete(k); changed(); if (!N.q.size) { N.unsure = false; if (N.step === 2) { N.step = 1; return draw(true); } } paint(); refresh(); ask(); };
@@ -447,10 +450,13 @@ function order() {
         on = on || !!N.fields;
         $('nForm').innerHTML = on ? form() : `<button type="button" class="vt-text vt-wide" id="nAdd">${PLUS}${esc(t('new_client'))}</button>`;
     }
-    const warn = () => { tell(t('order_unknown')); $('nMsg').insertAdjacentHTML('beforeend', `<a class="or-btn or-btn-p vt-wide" href="${ROOT}/orders?from=${N.date}&to=${N.date}">${esc(t('order_check'))}</a><button type="button" class="or-btn vt-wide" id="nAgain">${esc(t('order_again'))}</button>`); };
+    const ways = () => `<a class="or-btn vt-wide" href="${ROOT}/orders?from=${N.date}&to=${N.date}">${esc(t('order_check'))}</a><button type="button" class="or-btn vt-wide" id="nAgain">${esc(t('order_again'))}</button>`;
+    const warn = () => { N.since = Date.now(); tell(t('order_unknown')); $('nMsg').insertAdjacentHTML('beforeend', `<button type="button" class="or-btn or-btn-p vt-wide" id="nRetry">${esc(t('retry'))}</button>${ways()}`); };
+    // Réessayer sans doublon : le serveur regarde d'abord si la commande est arrivée. Après un retour sur la page, le prix se redemande avant l'envoi.
+    const retry = () => { N.sending = N.unknown = false; N.retry = true; N.step = 2; resend = !known(); draw(true); if (!resend) save(); };
     // Une commande identique existe : la deuxième a son propre bouton, loin de « Enregistrer ».
-    const twice = () => { tell(t('order_twice')); $('nMsg').insertAdjacentHTML('beforeend', `<button type="button" class="or-btn vt-wide" id="nTwice">${esc(t('order_second'))}</button>`); N.since = Date.now(); };
-    const changed = () => { if ($('nTwice')) { $('nTwice').remove(); $('nMsg').hidden = true; } };
+    const twice = () => { tell(t('order_twice')); $('nMsg').insertAdjacentHTML('beforeend', `${N.retry ? ways() : ''}<button type="button" class="or-btn vt-wide" id="nTwice">${esc(t('order_second'))}</button>`); N.since = Date.now(); };
+    const changed = () => { resend = false; if ($('nTwice')) { $('nTwice').remove(); $('nMsg').hidden = true; } };
     const tell = text => { const m = $('nMsg'); Kit.message('error', text, {into: m}); m.scrollIntoView({block: 'center'}); };
     // La page reste parfois ouverte toute la nuit : « Demain » doit rester demain.
     const born = new Date().toDateString(), stale = () => { if (N.sending || new Date().toDateString() === born) return false; N.done = true; stash(); location.reload(); return true; };
@@ -502,7 +508,7 @@ function order() {
     });
     body.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b || N.saving) return;
-        if (locked() && !b.closest('#nSteps') && b.id !== 'nAgain' && b.id !== 'nNext') return;
+        if (locked() && !b.closest('#nSteps') && !['nAgain', 'nRetry', 'nNext'].includes(b.id)) return;
         if (b.dataset.client) { choose(JSON.parse(b.dataset.client)); draw(true); }
         else if (b.id === 'nAdd') { clearTimeout(timer); turn++; open(true); $('nNew').querySelector('input[value=""]')?.focus(); }
         else if (b.dataset.cat !== undefined || b.id === 'nShelves') { N.cat = b.dataset.cat ?? null; N.kind = null; N.find = $('nFind').value = ''; if (!N.asked) promos(); fill(); scrollTo(0, 0); $('nRows').querySelector('h2').focus({preventScroll: true}); }
@@ -523,6 +529,7 @@ function order() {
         else if (b.closest('#nSteps')) { const to = +b.dataset.k; if (to === N.step || (N.sending && !N.unknown)) return; if (to > 0 && !N.client) return tell(t(N.fields ? 'c_not_added' : 'order_client')); if (to > 1 && !count()) return tell(t('order_lines')); N.step = to; draw(true); }
         else if (b.id === 'nNext') { if (N.sending && !N.unknown) return; if (N.step < 2) { N.step++; N.since = Date.now(); draw(true); } else if (calm()) save(); }
         else if (b.id === 'nTwice') { if (calm(1200)) save(true); }
+        else if (b.id === 'nRetry') { if (calm()) retry(); }
         else if (b.id === 'nAgain') { N.done = true; stash(); N.next ? location.replace(`${location.pathname}?product=${N.next}`) : location.reload(); }
     });
     // « Autre jour », « Autre heure » : partout où l'on touche la case, le calendrier s'ouvre.
@@ -539,7 +546,7 @@ function order() {
         if (!N.client) return tell(t('order_client'));
         if (!N.time || N.date < S.today || (N.date === S.today && at < new Date())) return tell(t('order_when'));
         N.sending = true; $('nMsg').hidden = true; stash(); refresh();
-        const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again, lines: lines()});
+        const r = await call('/ajax/vente/orders', {client: N.client.id, date: N.date, time: N.time, comment: N.note, total: sum(), again, retry: !!N.retry, lines: lines()});
         if (r.ok) {
             N.done = true; stash();
             // Tout reste à l'écran, pour relire la commande au client.
@@ -551,7 +558,7 @@ function order() {
             return;
         }
         if (r.reason === 'shift') { N.sending = false; stash(); refresh(); tell(t('order_shift')); shiftNeeded(); return; }
-        // Résultat inconnu : pas de second envoi sans regarder la liste.
+        // Résultat inconnu : rien ne repart tout seul, « Réessayer » laisse le serveur regarder la liste.
         const why = {twice: 'order_twice', when: 'order_when', lines: 'order_lines', client: 'order_client', price: 'order_price', price_changed: 'order_price_changed', catalog: 'catalog_error', clients: 'clients_error', order_refused: 'order_refused'}[r.reason];
         N.sending = N.unknown = !why; stash(); refresh();
         r.reason === 'twice' ? twice() : why ? tell(t(why)) : warn();

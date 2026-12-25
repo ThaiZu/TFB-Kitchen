@@ -5,7 +5,8 @@ require __DIR__ . '/../vendor/autoload.php';
 use App\Kitchen\app\Models\Order\OrderModel;
 use App\Kitchen\app\Services\Vente\VenteService as V;
 use App\Kitchen\app\Services\Vente\VenteOffers as O;
-use App\Kitchen\core\Support\{AppModule, Language, VenteGate as G};
+use App\Kitchen\app\Repositories\Order\OrderRepository;
+use App\Kitchen\core\Support\{AppModule, GlobalRegistry, Language, ShiftSession, VenteGate as G};
 
 $n = 0;
 $ok = static function (bool $c, string $m) use (&$n): void { ++$n; if (!$c) throw new RuntimeException($m); };
@@ -73,6 +74,25 @@ $ok($print(['order_status' => 'picked_up']) === $print([]) && $print(['products'
 $half = V::orderRow(new OrderModel(['products' => [['id_product' => 1, 'quantity' => 1, 'product_portion_type' => 'ONE_HALF', 'id_product_portion' => 4]]] + $order));
 $ok($half['lines'][0]['part'] === '1/2' && $half['give'] === false, 'demi, et remise fermée');
 $ok(V::canHandOver(new OrderModel(['comment' => 'TEST tablette'] + $order)) && !V::canHandOver(new OrderModel(['comment' => 'attester'] + $order)), 'commande TEST');
+// Une commande finie ne se remet pas : retirée, non retirée ou annulée, rien ne part vers TF Buddy.
+defined('JWT_SECRET_KEY') || define('JWT_SECRET_KEY', 'secret-de-test');
+GlobalRegistry::set('user', ['shop_id' => 2]);
+$_COOKIE[ShiftSession::COOKIE] = ShiftSession::rules()->sign(41, 'Nora', time(), time(), JWT_SECRET_KEY, 2, '2026-05-01');
+$repo = new class extends OrderRepository {
+    public string $state = ''; public array $sent = []; public array $order = [];
+    public function __construct() {}
+    public function getById(int $id): ?OrderModel { return new OrderModel(['order_status' => $this->state, 'comment' => 'TEST'] + $this->order); }
+    public function update(int $id, array $data): array { $this->sent[] = $data; return ['success' => false]; }
+};
+$repo->order = $order;
+$desk = (new ReflectionClass(V::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(V::class, 'orders'))->setValue($desk, $repo);
+foreach (['picked_up', 'unpicked', 'cancelled', 'CANCELED'] as $repo->state) {
+    $r = $desk->handover(1, '2026-05-01');
+    $ok($r['code'] === 409 && $r['reason'] === 'done' && $repo->sent === [], "remise refusée : {$repo->state}");
+}
+$repo->state = 'completed';
+$ok($desk->handover(1, '2026-05-01')['code'] === 502 && count($repo->sent) === 1, 'une commande prête part bien');
 $names = static fn(array $rows) => array_column($rows, 'name');
 $ok(V::composition('') === [] && V::composition('Ingrédients: .') === [], 'composition vide');
 $c = V::composition('Ingrediënten: Framboises, Crème Chibouste (Crème fraiche 40%, Sucre (Blanc), Crème pâtissière (Poche)), Crème sucrée (15%) (Crème, Sucre (Blanc)), Cookie (cru).');

@@ -62,7 +62,7 @@
   "v_order_price": "Un produit n’a pas de prix. Enlève-le pour continuer.",
   "v_order_price_changed": "Un prix a changé. Recharge la page pour voir le bon total.",
   "v_order_refused": "La commande n’est pas passée. Vérifie le client, les produits et l’heure, puis réessaie.",
-  "v_order_unknown": "On ne sait pas si la commande est enregistrée. Vérifie avant de recommencer.",
+  "v_order_unknown": "On ne sait pas si la commande est enregistrée. Réessaie ou vérifie dans la liste.",
   "v_al_title": "Que ne peut pas manger le client ?",
   "v_al_warn": "Pas affiché ne veut pas dire sans risque : demande au responsable.",
   "v_al_with": "Contient",
