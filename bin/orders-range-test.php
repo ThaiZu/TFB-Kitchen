@@ -157,8 +157,8 @@ $rows=OrderRangeBook::searchRows(array_merge($models,[
     new OrderModel(['id'=>4901,'pick_up_datetime'=>'2026-12-30','order_status'=>'NEW']),
 ]));
 $expect(array_column($rows,'id')===[4901,4817,4816,4815,4814,4813,4812],'Search list: last placed first, whatever the pickup day; an order without pickup date is left out');
-$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
-$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','status'=>'picked_up','origin'=>'web'],'Search row: company name, and nothing more than the panel shows');
+$expect($rows[0]===['id'=>4901,'date'=>'2026-12-30','time'=>null,'client'=>null,'phone'=>null,'status'=>'new','origin'=>null],'Search row without time or client');
+$expect($rows[6]===['id'=>4812,'date'=>'2026-12-18','time'=>'09:30','client'=>'Hôtel du Parc','phone'=>'01 00 00 00 00','status'=>'picked_up','origin'=>'web'],'Search row: company name and phone, and nothing more than the panel shows');
 $found=$service->getSearchList('2026-12-18');
 $expect($repository->listRange===[7,'2026-11-18','2027-03-18'],'Search covers the last 30 days and the next 90');
 $expect(count($found??[])===6&&$found[0]['id']===4817,'Search list served');
@@ -230,6 +230,11 @@ file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-
 array_pop($repository->orders);
 $html=$render(['preset'=>'today','from'=>'2026-01-01','to'=>'2026-01-05']);
 $expect(str_contains($html,'value="'.date('Y-m-d').'"'),'Preset wins over typed dates');
+// L'ancienne adresse ?date= ouvre ce jour-là, sauf si la page donne déjà ses dates.
+foreach([[['date'=>'2026-12-24'],'2026-12-24','2026-12-24'],[['date'=>'2026-12-24','from'=>'2026-12-18','to'=>'2026-12-20'],'2026-12-18','2026-12-20'],[['date'=>'nope'],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)],[['date'=>['x']],date('Y-m-d'),OrderRangeBook::addDays(date('Y-m-d'),7)]] as [$get,$from,$to]){
+    $html=$render($get);
+    $expect(str_contains($html,'id="orFrom" value="'.$from.'"')&&str_contains($html,'id="orTo" value="'.$to.'"'),'Old address '.json_encode($get));
+}
 $html=$render([]);
 $expect(str_contains($html,'value="week" aria-pressed="true"'),'Default dates select the week preset');
 $expect(str_contains($html,'id="orFrom" value="'.date('Y-m-d').'"')&&str_contains($html,'id="orTo" value="'.OrderRangeBook::addDays(date('Y-m-d'),7).'"'),'Default screen: today to J+7');

@@ -24,7 +24,7 @@ class OrderController extends Controller
      * Commandes à venir : toutes les commandes d'une période, à vérifier par
      * catégorie et par produit.
      *
-     * GET /orders[?from=Y-m-d&to=Y-m-d|preset=today|tomorrow|week]
+     * GET /orders[?from=Y-m-d&to=Y-m-d|date=Y-m-d|preset=today|tomorrow|week]
      *
      * Par défaut, aujourd'hui → J+7. Seule la période passe par le serveur :
      * les filtres de catégorie et de produit, la vue et le jour affiché
@@ -45,11 +45,11 @@ class OrderController extends Controller
         if (isset($presets[$preset])) {
             [$from, $to] = $presets[$preset];
         } else {
-            [$from, $to] = OrderRangeBook::range(
-                is_string($_GET['from'] ?? null) ? $_GET['from'] : null,
-                is_string($_GET['to'] ?? null) ? $_GET['to'] : null,
-                $today
-            );
+            // ?date= est l'ancienne adresse d'un seul jour : elle circule encore dans des liens gardés.
+            $day = isset($_GET['from']) || isset($_GET['to']) ? null : ($_GET['date'] ?? null);
+            $from = $_GET['from'] ?? $day;
+            $to = $_GET['to'] ?? $day;
+            [$from, $to] = OrderRangeBook::range(is_string($from) ? $from : null, is_string($to) ? $to : null, $today);
         }
 
         $result = $this->orderService->getRangeBook($from, $to);
@@ -171,6 +171,11 @@ class OrderController extends Controller
             return;
         }
 
+        if ($order->isClosed()) {
+            header('Location: ' . ROOT . '/orders/' . $id, true, 302);
+            return;
+        }
+
         $b2bClients = $this->safeFetch(
             fn() => $this->clientService->getB2BClients(),
             $this->warnings,
@@ -238,12 +243,7 @@ class OrderController extends Controller
             exit;
         }
 
-        $response = $this->orderService->insert($data);
-        $status = (int)($response['code'] ?? 400);
-
-        $json = $this->json($response, $status);
-        $json->send();
-        exit;
+        $this->answer($this->orderService->insert($data));
     }
 
     #[Route('PATCH', '/ajax/client-orders/{id:\d+}')]
@@ -258,21 +258,21 @@ class OrderController extends Controller
             exit;
         }
 
-        $response = $this->orderService->update($id, $data);
-        $status = (int)($response['code'] ?? 400);
-
-        $json = $this->json($response, $status);
-        $json->send();
-        exit;
+        $this->answer($this->orderService->update($id, $data));
     }
 
     #[Route('DELETE', '/ajax/client-orders/{id:\d+}')]
     public function ajaxDelete(int $id): void
     {
-        $response = $this->orderService->delete($id);
-        $status = (int)($response['code'] ?? 200);
+        $this->answer($this->orderService->delete($id));
+    }
 
-        $json = $this->json($response, $status);
+    /** Un échec garde un code d'échec, même si l'API n'a pas répondu (0) ou a répondu à moitié. */
+    private function answer(array $response): void
+    {
+        $code = (int)($response['code'] ?? 0);
+        $done = ($response['success'] ?? false) === true;
+        $json = $this->json($response, $done ? 200 : ($code >= 400 && $code < 600 ? $code : 502));
         $json->send();
         exit;
     }

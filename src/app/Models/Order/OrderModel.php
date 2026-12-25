@@ -107,6 +107,12 @@ class OrderModel
     public function getIdPaymentType(): ?int { return $this->idPaymentType; }
     public function getPoHash(): ?string { return $this->poHash; }
 
+    /** Retirée, non retirée ou annulée : on ne la modifie plus et on ne l'annule plus. */
+    public function isClosed(): bool
+    {
+        return in_array(strtolower(trim((string)$this->orderStatus)), ['picked_up', 'unpicked', 'cancelled', 'canceled'], true);
+    }
+
     // ── Mode de remise et canal ───────────────────────────────────────────────
 
     /**

@@ -192,12 +192,23 @@ class OrderService
 
     public function update(int $id, array $data): array
     {
-        return $this->orderRepository->update($id, $data);
+        return $this->refusal($id) ?? $this->orderRepository->update($id, $data);
     }
 
     public function delete(int $id): array
     {
-        return $this->orderRepository->delete($id);
+        return $this->refusal($id) ?? $this->orderRepository->delete($id);
+    }
+
+    /** Une page restée ouverte peut encore proposer « Enregistrer » : la règle se vérifie ici aussi. */
+    private function refusal(int $id): ?array
+    {
+        $order = $this->orderRepository->getById($id);
+        if ($order === null) {
+            return ['success' => false, 'code' => 502];
+        }
+
+        return $order->isClosed() ? ['success' => false, 'code' => 409, 'closed' => true] : null;
     }
 }
 
