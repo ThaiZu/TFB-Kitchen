@@ -7,8 +7,10 @@
     <script>
         /* Affichée à la place de n'importe quelle page : l'adresse de l'application vient du service worker qui la sert. */
         try { const at = navigator.serviceWorker.controller.scriptURL; document.write('<base href="' + new URL('./', at).pathname + '">'); } catch (_) { /* ouverte telle quelle : les adresses courtes suffisent */ }
-        // Le réseau revient : la page demandée s'ouvre toute seule.
+        // Le réseau revient : la page demandée s'ouvre toute seule. Le signal de la tablette peut partir trop tôt, ou manquer :
+        // toutes les 3 secondes, on regarde aussi si le serveur répond.
         addEventListener('online', () => location.reload());
+        setInterval(() => fetch('assets/brand/logo.png', {method: 'HEAD', cache: 'no-store'}).then(r => { if (r.ok) location.reload(); }, () => {}), 3000);
     </script>
     <style>
         /* Le dessin de « Page introuvable ». Le logo et les polices sortent du cache de la tablette ; s'ils n'y sont pas,

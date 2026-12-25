@@ -300,7 +300,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     { const c = await browser.newContext({viewport: {width: 390, height: 844}, storageState: await ctx.storageState()}), q = await c.newPage(); q.setDefaultTimeout(8000);
       await q.goto(B + '/vente/products', {waitUntil: 'load'}); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(async () => { for (const n of await caches.keys()) { const r = await (await caches.open(n)).match(new URL('/kitchen/offline.html', location.origin)); if (r && /Geen netwerk/.test(await r.text())) return true; } });
       await q.goto(B + '/vente/products', {waitUntil: 'load'}); await c.setOffline(true); await q.goto(B + '/vente/allergens', {waitUntil: 'load'}); assert(/Pas de réseau[^]*Geen netwerk[^]*Réessayer/.test(await q.innerText('main'))); assert(await q.evaluate(() => document.querySelector('img').naturalWidth > 0 && document.querySelector('svg') && document.documentElement.scrollWidth <= innerWidth), 'le logo vient du cache');
-      await c.setOffline(false); await q.waitForSelector('#aPick'); await c.close(); }
+      await c.setOffline(false); await q.waitForSelector('#aPick');
+      // le signal « en ligne » manqué : la page regarde elle-même si le serveur répond
+      await q.addInitScript(() => addEventListener('online', e => e.stopImmediatePropagation())); await c.setOffline(true); await q.goto(B + '/vente/products', {waitUntil: 'load'}); assert(/Geen netwerk/.test(await q.innerText('main'))); await c.setOffline(false); await q.waitForSelector('#aPick', {state: 'detached'}); await q.waitForSelector('#vente[data-page=products]'); await c.close(); }
     }
     assert.deepEqual(errors, []); await browser.close(); console.log(`Vente : parcours complet, partie ${PART} sur 2 OK`);
 })().then(() => 0, async e => { console.error(e, global.page && await page.evaluate(() => document.querySelector('#vente')?.innerText.slice(0, 600))); return 1; }).then(finish);
