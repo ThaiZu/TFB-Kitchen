@@ -3,13 +3,15 @@
    le retour garde l'adresse écrite par le serveur : le jour du retrait. */
 (function () {
     'use strict';
-    const KEY = 'kitchen_orders_back';
-    const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } };
-    const write = v => { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch { /* sans mémoire, l'adresse du serveur suffit */ } };
+    const KEY = 'kitchen_orders_back', SAVED = 'kitchen_order_saved';
+    const read = (key = KEY) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
+    const write = (v, key = KEY) => { try { sessionStorage.setItem(key, JSON.stringify(v)); } catch { /* sans mémoire, l'adresse du serveur suffit */ } };
 
     window.OrdersBack = {
         /* La commande qu'on vient de créer revient au même endroit que le bouton qui l'a commencée. */
         created(id) { const v = read(); if (v?.id === 'new') write({ ...v, id: String(id) }); },
+        /* « Commande enregistrée » s'affiche une fois, sur la page de cette commande (ou sur la liste, sans numéro). */
+        saved(id) { write(String(id || 'list'), SAVED); },
         /* À appeler par la liste une fois dessinée. */
         restore() {
             const v = read(), again = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
@@ -25,6 +27,9 @@
             return v.url;
         },
     };
+
+    const spot = document.querySelector('[data-order-saved]');
+    if (spot && read(SAVED) === spot.dataset.orderSaved) { Kit.message('ok', spot.dataset.text, { into: spot }); write(null, SAVED); }
 
     if (document.getElementById('or')) document.addEventListener('click', e => {
         const id = /\/orders\/(new|\d+)$/.exec(e.target.closest?.('a[href]')?.pathname ?? '')?.[1];
