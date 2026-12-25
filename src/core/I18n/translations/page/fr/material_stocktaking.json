@@ -6,7 +6,7 @@
 "shift_required": "Démarrez votre poste pour effectuer l’inventaire.",
 "barcode": "Code de l’emballage",
 "add_code": "Ajouter le code",
-"scanner_warning": "Remplace le stock par ce scan. Les matières non scannées passent à 0.",
+"scanner_warning": "Remplace le stock par ce scan.",
 "manual_warning": "Remplace le stock de toutes les matières. Une matière à 0 est remise à zéro.",
 "search": "Chercher une matière",
 "all_categories": "Toutes les catégories",
@@ -30,6 +30,7 @@
 "materials_count": "{count} matières",
 "clear_filters": "Effacer les filtres",
 "filter_empty": "Aucune matière ne correspond à ces filtres.",
+"no_materials": "Aucune matière à compter.",
 "search_short": "Chercher",
 "add_short": "Ajouter",
 "save_short": "Enregistrer",
@@ -42,5 +43,5 @@
 "zero_one": "{n} matière passera à 0",
 "zero_many": "{n} matières passeront à 0",
 "unknown_code": "Emballage pas reconnu. Vérifiez le code, puis recommencez.",
-"check_failed": "Impossible de vérifier ce scan. Réessayez."
+"check_failed": "Impossible de vérifier ce scan."
 }

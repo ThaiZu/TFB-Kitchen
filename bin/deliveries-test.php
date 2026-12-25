@@ -15,9 +15,10 @@ $order=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery
     ['key'=>str_repeat('b',64),'name'=>'Gift','sku'=>'CR','pallet_id'=>'456','ordered'=>0,'declared'=>1,'quantity'=>1,'pack_size'=>12,'unit'=>'pcs','mapped'=>true],
 ]];
 $repository=new class($order) extends DeliveryRepository {
-    public array $writes=[];public bool $fail=false;public bool $networkFailure=false;
+    public array $writes=[];public bool $fail=false;public bool $networkFailure=false;public bool $bare=false;
     public function __construct(public array $order){}
     public function recent(int $shop):array{
+        if($this->bare)return ['success'=>true,'data'=>[['id'=>43,'supplier_name'=>null,'status'=>'PARTLY_LOST']]];
         $delivery=['id'=>40,'supplier_name'=>'Supplier <script>alert(1)</script>','delivery_date'=>'2026-11-05','status'=>'IN_TRANSIT','product_count'=>1,'pack_count'=>3];
         return ['success'=>!$this->fail,'data'=>[$delivery,array_replace($delivery,['id'=>41,'status'=>'ARCHIVED']),array_replace($delivery,['id'=>42,'status'=>'DELIVERED','product_count'=>5,'pack_count'=>1250])]];
     }
@@ -109,6 +110,15 @@ $legacy['shipment_revision'] = 0;
 foreach (array_keys($legacy['lines']) as $index) unset($legacy['lines'][$index]['pallet_id']);
 $mixed = $order;
 $mixed['lines'][1]['pallet_id'] = null;
+// Ce que l'API ne dit pas n'est pas inventé : ni 0 produit, ni code technique, ni nom vide.
+$repository->bare=true;$_GET['url']='deliveries';
+foreach(['fr','nl','en','it','pl'] as $lang){
+    GlobalRegistry::set('lang_code',$lang);ob_start();$container->get(Controller::class)->view('deliveries/index',$base+$service->screen(null));$html=ob_get_clean();
+    $dom=new DOMDocument();@$dom->loadHTML($html);$xpath=new DOMXPath($dom);$row=$xpath->query('//a[contains(@class,"dl-order") and contains(@href,"/43")]')->item(0);
+    $expect($row!==null&&trim($xpath->query('.//*[contains(@class,"dl-order-q")]',$row)->item(0)->textContent)===''&&str_contains($xpath->query('.//b',$row)->item(0)->textContent,"\u{2014}"),'Missing counts and name are not made up in '.$lang);
+    $expect(!str_contains($html,'PARTLY_LOST'),'No raw status code in '.$lang);
+}
+$repository->bare=false;
 foreach(['legacy'=>['available'=>true,'order'=>$legacy,'has_shift'=>false], 'mixed'=>['available'=>true,'order'=>$mixed,'has_shift'=>false], 'empty'=>['available'=>true,'orders'=>[],'has_shift'=>true], 'unavailable'=>['available'=>false,'orders'=>[],'has_shift'=>true], 'closed'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'DELIVERED','delivered_on'=>'2026-11-03 09:45:00']),'has_shift'=>true], 'archived'=>['available'=>true,'order'=>array_replace($order,['can_receive'=>false,'status'=>'ARCHIVED','delivered_on'=>null]),'has_shift'=>true], 'anonymous'=>['available'=>true,'order'=>$order,'has_shift'=>false]] as $name=>$data){
     ob_start();$container->get(Controller::class)->view('deliveries/'.(isset($data['order'])?'receive':'index'),$base+$data);$html=ob_get_clean();
     file_put_contents($dir.'/'.$name.'.html',$html);

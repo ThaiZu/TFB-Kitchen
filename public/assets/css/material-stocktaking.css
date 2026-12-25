@@ -2,6 +2,8 @@
    La bascule, la recherche, la liste, le compteur, la barre et le tiroir viennent de kit.css. */
 [hidden] { display: none !important; }
 .ms-tabs { margin-bottom: 12px; }
+/* Le message montré par le script s'arrête sous la barre du haut, jamais dessous. */
+#msNotice { scroll-margin-top: calc(var(--app-topbar-height, 68px) + 12px); }
 .ms-tab { font-size: 16px; }
 .ms-tab:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -36,9 +38,12 @@
 .ms-name { display: flex; flex-wrap: wrap; gap: 3px 14px; min-width: 0; }
 .ms-name strong { flex: 1 0 100%; min-width: 0; max-width: 100%; font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .ms-meta, .ms-state { color: var(--c-muted); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ms-meta, .ms-state { min-width: 0; overflow-wrap: anywhere; }
+.ms-meta span { display: inline-block; max-width: 100%; }
 .ms-state { color: var(--c-warn); font-weight: 600; }
 .ms-state:empty { display: none; }
 .ms-quantity { display: flex; align-items: center; gap: 12px; }
+.ms-quantity input[aria-invalid="true"] { border-color: var(--c-primary); color: var(--c-primary); }
 .ms-quantity .k-step { grid-template-columns: 44px 60px 44px; }
 /* « Comme prévu » : un bouton tant que le compte n'est pas celui prévu, un mot vert ensuite. */
 .ms-expected { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 158px; height: 44px; padding: 0 12px; border: 1px solid var(--c-line-2); border-radius: 8px; background: #fff; color: var(--c-ink); font: 400 15px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; touch-action: manipulation; }

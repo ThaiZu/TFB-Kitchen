@@ -6,7 +6,7 @@
 "shift_required": "Avvia il turno per effettuare l’inventario.",
 "barcode": "Codice confezione",
 "add_code": "Aggiungi codice",
-"scanner_warning": "Sostituisce le scorte con questa scansione. Le materie non scansionate vanno a 0.",
+"scanner_warning": "Sostituisce la giacenza con questa scansione.",
 "manual_warning": "Sostituisce le scorte di tutte le materie. Una materia a 0 viene azzerata.",
 "search": "Cerca materia prima",
 "all_categories": "Tutte le categorie",
@@ -30,6 +30,7 @@
 "materials_count": "{count} materie prime",
 "clear_filters": "Azzera i filtri",
 "filter_empty": "Nessuna materia prima corrisponde a questi filtri.",
+"no_materials": "Nessuna materia da contare.",
 "search_short": "Cerca",
 "add_short": "Aggiungi",
 "save_short": "Salva",
@@ -42,5 +43,5 @@
 "zero_one": "{n} materia passerà a 0",
 "zero_many": "{n} materie passeranno a 0",
 "unknown_code": "Confezione non riconosciuta. Verifica il codice e riprova.",
-"check_failed": "Impossibile verificare questa scansione. Riprova."
+"check_failed": "Impossibile verificare questa scansione."
 }

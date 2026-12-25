@@ -4,6 +4,9 @@
 #dlForm fieldset{border:0;padding:0;margin:0;min-width:0}
 #dlForm fieldset:disabled .k-step{opacity:.65}
 #dlCheck{margin-bottom:14px}
+/* Un message ou un champ montré par le script s'arrête sous la barre du haut et au-dessus de celle du bas. */
+#dlNotice{scroll-margin-top:calc(var(--app-topbar-height,68px) + 12px)}
+.dl-line input{scroll-margin-block:calc(var(--app-topbar-height,68px) + 70px) 190px}
 
 /* ---- La liste : une ligne par livraison ---- */
 .dl-order{display:grid;grid-template-columns:minmax(0,1fr) 84px 136px 136px 168px 20px;gap:16px;min-height:64px}
@@ -11,7 +14,7 @@
 .dl-order b{overflow-wrap:anywhere}
 .dl-order-2>*{color:var(--c-muted);white-space:nowrap}
 .dl-order-n{grid-column:2;grid-row:1}.dl-order .k-state{grid-column:3;white-space:normal}.dl-order time{grid-column:4;color:var(--c-ink)}
-.dl-order-q{grid-column:5;text-align:right}.dl-order>svg{grid-column:6;color:var(--c-muted)}
+.dl-order .dl-order-q{grid-column:5;text-align:right;white-space:normal}.dl-order>svg{grid-column:6;color:var(--c-muted)}
 .dl-order>svg,.dl-order :is(.k-state,time,.dl-order-q){grid-row:1}
 @media(max-width:900px){
   .dl-order{grid-template-columns:minmax(0,1fr) 20px;gap:6px 10px;min-height:80px;padding:12px 12px 12px 14px}

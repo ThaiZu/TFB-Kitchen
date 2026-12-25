@@ -123,20 +123,24 @@
     const value = manualQuantities[String(line.id_material)];
     const delta = value === '' ? null : Number(value) - Number(line.current_quantity), different = delta !== null && Math.abs(delta) > .00001;
     row.dataset.counted = String(value !== ''); row.dataset.difference = String(different);
-    state.textContent = different ? format(delta, true) + '\u00a0' + line.unit : '';
+    state.textContent = different ? format(delta, true) + ' ' + line.unit : '';
     expected.setAttribute('aria-pressed', String(delta !== null && !different));
   }
   function buildRow(line) {
-    const row = node('div', 'ms-row'), name = node('div', 'ms-name'), group = node('div', 'ms-quantity'), stepper = node('div', 'k-step'), state = node('span', 'ms-state');
+    const row = node('div', 'ms-row'), name = node('div', 'ms-name'), group = node('div', 'ms-quantity'), stepper = node('div', 'k-step'), state = node('span', 'ms-state'), meta = node('span', 'ms-meta', messages.kux_expected + ' ');
     row.dataset.row = line.id_material;
-    name.append(node('strong', '', line.name), node('span', 'ms-meta', messages.kux_expected + ' ' + format(line.current_quantity) + '\u00a0' + line.unit), state);
+    name.append(node('strong', '', line.name), meta, state);
+    // The number and its unit stay together, and only break when they do not fit.
+    meta.append(node('span', '', format(line.current_quantity) + ' ' + line.unit));
     const input = document.createElement('input');
     input.type = 'number'; input.min = '0'; input.step = '0.0001'; input.inputMode = 'decimal';
     input.value = manualQuantities[String(line.id_material)]; input.dataset.materialId = line.id_material;
     input.setAttribute('aria-label', line.name); input.disabled = !screen.has_shift;
     // An emptied field stays « not counted »: it never becomes a 0.
     const keep = () => {
-      manualQuantities[String(line.id_material)] = input.validity.badInput || !input.checkValidity() ? '' : input.value;
+      const wrong = !input.checkValidity();
+      manualQuantities[String(line.id_material)] = wrong ? '' : input.value;
+      if (wrong) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       setState(row, line, state, expected); updateManualProgress();
     };
     input.addEventListener('input', keep);
@@ -285,7 +289,7 @@
   }));
   // The window says what saving replaces; only its bordeaux button writes.
   const confirmBox = $('msConfirm'), confirmSave = $('msConfirmSave'), confirmZero = $('msConfirmZero');
-  let sending = null;
+  let sending = null, saved = false;
   function ask(payload, button, warning, zeroCount = 0) {
     sending = { payload, button };
     $('msConfirmText').textContent = warning;
@@ -296,13 +300,15 @@
     if (!sending) return;
     const { payload, button } = sending; sending = null;
     Kit.close(confirmBox, true); button.disabled = true;
-    try { await request('/ajax/material-stocktaking/save', payload); show(messages.saved, 'ok'); setTimeout(() => window.location.reload(), 600); }
+    try { await request('/ajax/material-stocktaking/save', payload); saved = true; show(messages.saved, 'ok'); setTimeout(() => window.location.reload(), 600); }
     catch (result) { if (result.reason !== 'shift_required') show(result.reason === 'no_recognised_codes' ? messages.unknown_code : messages[result.reason] || messages.failed); button.disabled = false; }
   });
   saveScanner.onclick = () => ask({ type: 'scanner', codes: scanned.map(entry => entry.code) }, saveScanner, messages.scanner_warning, uncountedByScan().length);
   nextManual.onclick = focusMissing;
   // Every material must be counted: saving first shows the next one still to count.
   saveManual.onclick = () => { if (!screen.lines.some(line => !isCounted(line))) ask({ type: 'manual', quantities: manualQuantities }, saveManual, messages.manual_warning); else focusMissing(); };
+  // A count under way is not lost by a tap elsewhere: the browser asks first.
+  window.addEventListener('beforeunload', event => { if (!saved && (scanned.length || screen.lines.some(isCounted))) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('kitchen:worker-session-restored', () => {
     screen.has_shift = true;
     [code, $('msAddCode'), saveManual].forEach(element => { element.disabled = false; });

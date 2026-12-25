@@ -9,7 +9,7 @@
 {{ kit.message('error', translations.unavailable) }}{{ kit.btn(translations.check_status, {href: ROOT ~ current_path|default('/deliveries')}) }}
 {% else %}
 {% set display_status = order.status == 'NEW' and (order.erp_progress ?? '') in ['PREPARING', 'READY'] ? order.erp_progress : order.status %}
-{% set status_text = attribute(translations, 'status_' ~ display_status)|default(display_status) %}
+{% set status_text = attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')) %}
 {% set number = translations.number|replace({'{id}': order.id}) %}
 {# Deux écrans : la réception en cours (.dl-entry, une ligne par produit) et la livraison déjà reçue, qui garde ses trois cases. #}
 {% set entry = order.can_receive %}

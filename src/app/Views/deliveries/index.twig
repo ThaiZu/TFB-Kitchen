@@ -21,8 +21,11 @@
 {% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
 {% set display_status = item.status == 'NEW' and (item.erp_progress ?? '') in ['PREPARING', 'READY'] ? item.erp_progress : item.status %}
 <a class="k-row dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
-    <span class="dl-order-1"><b>{{ item.supplier_name }}</b>{# Dans « Réceptionnées », l'état est déjà dit par l'onglet. #}{% if id == 'incoming' %}{{ kit.state({label: attribute(translations, 'status_' ~ display_status)|default(display_status), tone: {IN_TRANSIT: 'run', CANCELLED: 'late'}[item.status] ?? 'idle'}) }}{% endif %}</span>
-    <span class="dl-order-2"><span class="dl-order-n">{{ translations.number|replace({'{id}': item.id}) }}</span>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}">{{ item.delivery_date|slice(0,10)|date_short }}</time>{% endif %}<span class="dl-order-q">{{ (item.product_count == 1 ? translations.products_one : translations.products_many)|replace({'{n}': item.product_count|nombre(0)}) }}, {{ (item.pack_count == 1 ? translations.packs_one : translations.packs_many)|replace({'{n}': item.pack_count|nombre(0)}) }}</span></span>
+    <span class="dl-order-1"><b>{{ item.supplier_name|default('—', true) }}</b>{# Dans « Réceptionnées », l'état est déjà dit par l'onglet. #}{% if id == 'incoming' %}{{ kit.state({label: attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')), tone: {IN_TRANSIT: 'run', CANCELLED: 'late'}[item.status] ?? 'idle'}) }}{% endif %}</span>
+    <span class="dl-order-2"><span class="dl-order-n">{{ translations.number|replace({'{id}': item.id}) }}</span>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}">{{ item.delivery_date|slice(0,10)|date_short }}</time>{% endif %}<span class="dl-order-q">{{ [
+        item.product_count is defined and item.product_count is not null ? (item.product_count == 1 ? translations.products_one : translations.products_many)|replace({'{n}': item.product_count|nombre(0)}) : '',
+        item.pack_count is defined and item.pack_count is not null ? (item.pack_count == 1 ? translations.packs_one : translations.packs_many)|replace({'{n}': item.pack_count|nombre(0)}) : '',
+    ]|filter(v => v)|join(', ') }}</span></span>
     {{ icons.svg('chevron-right', 20) }}
 </a>
 {% else %}<p class="k-empty">{{ translations.no_orders }}</p>

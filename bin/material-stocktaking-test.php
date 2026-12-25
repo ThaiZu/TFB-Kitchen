@@ -105,6 +105,10 @@ ob_start(); $container->get(Controller::class)->view('material_stocktaking/index
 $check(str_contains($page, 'app-tabbar-bar') && str_contains($page, 'id="msFilterDrawer"') && substr_count($page, '"id_material"') === 54, 'Full page renders with the tab bar and the long list');
 file_put_contents($dir . '/material-stocktaking.html', $page);
 
+// Aucune matière : une phrase, pas des filtres ni un bouton « Enregistrer » qui ne feraient rien.
+ob_start(); $container->get(Controller::class)->view('material_stocktaking/index', ['lines' => []] + $service->screen()); $empty = ob_get_clean();
+$check(str_contains($empty, 'Aucune matière à compter.') && !str_contains($empty, 'msFilterOpen') && !str_contains($empty, 'msSaveManual') && !str_contains($empty, 'material-stocktaking.js'), 'An empty list says so and offers nothing to save');
+
 $dispatcher = FastRoute\simpleDispatcher(require __DIR__ . '/../src/core/Bootstrap/routes.php');
 foreach ([['GET', '/material-stocktaking'], ['POST', '/ajax/material-stocktaking/preview'], ['POST', '/ajax/material-stocktaking/save']] as [$method, $path]) $check($dispatcher->dispatch($method, $path)[0] === FastRoute\Dispatcher::FOUND, "Route resolves: $method $path");
 

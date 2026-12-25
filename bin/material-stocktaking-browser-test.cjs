@@ -38,9 +38,18 @@ try{for(const [width,height,touch] of [[800,1340,true],[390,844,true],[1180,820,
  ok(await first.locator('.ms-expected').getAttribute('aria-pressed')==='true'&&await first.locator('input').inputValue()==='1'&&await first.locator('.ms-state').isHidden(),`${at} « Comme prévu » takes the expected quantity`);
  ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#msManualLines .ms-row')).backgroundColor)==='rgba(0, 0, 0, 0)',`${at} a counted row keeps a plain background`);
  await first.locator('.k-step button').last().click();
- ok(await first.locator('.ms-state').textContent()==='+1\u00a0pcs'&&await first.locator('.ms-expected').getAttribute('aria-pressed')==='false',`${at} the gap is written next to what was expected`);
+ ok(await first.locator('.ms-state').textContent()==='+1 pcs'&&await first.locator('.ms-expected').getAttribute('aria-pressed')==='false',`${at} the gap is written next to what was expected`);
  await first.locator('input').fill('');await first.locator('input').blur();
  ok(await first.locator('input').inputValue()===''&&await page.locator('#msManualProgress').textContent()==='54 matières pas comptées',`${at} an emptied field is not counted, never 0`);
+ // A quantity that cannot be saved is said on the field itself, and is not counted.
+ await first.locator('input').fill('-2');
+ ok(await first.locator('input').getAttribute('aria-invalid')==='true'&&await page.locator('#msManualProgress').textContent()==='54 matières pas comptées',`${at} a negative quantity is marked, not counted`);
+ await first.locator('input').fill('');
+ ok(await first.locator('input').getAttribute('aria-invalid')===null,`${at} emptying the field clears the mark`);
+ // Leaving with a count under way asks first; nothing counted, nothing asked.
+ const leaves=()=>page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+ ok(await leaves()===true,`${at} an untouched list is left freely`);await first.locator('.ms-expected').click();
+ ok(await leaves()===false,`${at} a count under way is not lost without a question`);await first.locator('input').fill('');await first.locator('input').blur();
  // « Filtres » opens the drawer in one tap.
  await page.click('#msFilterOpen');ok(await page.locator('#msFilterDrawer[open]').count()===1,`${at} drawer opens in one tap`);
  const status=await page.locator('#msStatusTiles .ms-filter-tile').evaluateAll(ns=>ns.map(n=>[n.dataset.filterValue,n.querySelector('small').textContent,Math.round(n.getBoundingClientRect().width)]));

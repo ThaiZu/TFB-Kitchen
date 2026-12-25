@@ -9,6 +9,8 @@
 {{ kit.head(translations.title) }}
 {% if not available %}
     {{ kit.message('error', translations.unavailable) }}
+{% elseif lines is empty %}
+    <div class="k-list"><p class="k-empty">{{ translations.no_materials }}</p></div>
 {% else %}
     {% if not has_shift %}{{ kit.message('warn', translations.shift_required) }}{% endif %}
     <div id="msNotice" hidden></div>
@@ -53,7 +55,7 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}{% if available %}
+{% block scripts %}{% if available and lines is not empty %}
 <script type="application/json" id="msData">{{ {root: ROOT, messages: translations, screen: {lines: lines, has_shift: has_shift}}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
 <script src="{{ asset('js/material-stocktaking.js') }}"></script>
 {% endif %}{% endblock %}

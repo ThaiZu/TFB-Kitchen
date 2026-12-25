@@ -6,7 +6,7 @@
 "shift_required": "Start your shift to perform stocktaking.",
 "barcode": "Package code",
 "add_code": "Add code",
-"scanner_warning": "Replaces stock with this scan. Unscanned materials go to 0.",
+"scanner_warning": "Replaces stock with this scan.",
 "manual_warning": "Replaces stock for all materials. A material at 0 is set to zero.",
 "search": "Search material",
 "all_categories": "All categories",
@@ -30,6 +30,7 @@
 "materials_count": "{count} materials",
 "clear_filters": "Clear filters",
 "filter_empty": "No material matches these filters.",
+"no_materials": "No materials to count.",
 "search_short": "Search",
 "add_short": "Add",
 "save_short": "Save",
@@ -42,5 +43,5 @@
 "zero_one": "{n} material will go to 0",
 "zero_many": "{n} materials will go to 0",
 "unknown_code": "Package not recognised. Check the code, then try again.",
-"check_failed": "This scan could not be checked. Try again."
+"check_failed": "This scan could not be checked."
 }

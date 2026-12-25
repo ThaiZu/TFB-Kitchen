@@ -298,7 +298,7 @@
         title.textContent = m.confirm_title.replace('{packs}', count(packs, 'packs'));
         issues.replaceChildren(...different.map(row => {
             const quantity = Number(row.querySelector('input').value), ordered = Number(row.dataset.ordered), item = node('li', 'k-row');
-            item.append(node('b', 'k-grow', row.querySelector('.dl-product strong').textContent),
+            item.append(node('b', 'k-grow', row.querySelector('.dl-product strong').textContent.replaceAll(' %', '\u00a0%')),
                 node('span', 'k-num k-grey', m.of_ordered.replace('{n}', number(quantity)).replace('{total}', number(ordered))),
                 node('span', 'k-num dl-gap', number(quantity - ordered, true)));
             return item;

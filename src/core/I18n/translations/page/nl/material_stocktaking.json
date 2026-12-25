@@ -6,7 +6,7 @@
 "shift_required": "Start uw dienst om een inventarisatie uit te voeren.",
 "barcode": "Verpakkingscode",
 "add_code": "Code toevoegen",
-"scanner_warning": "Vervangt de voorraad door deze scan. Niet-gescande grondstoffen worden 0.",
+"scanner_warning": "Vervangt de voorraad door deze scan.",
 "manual_warning": "Vervangt de voorraad van alle grondstoffen. Een grondstof met 0 wordt op nul gezet.",
 "search": "Grondstof zoeken",
 "all_categories": "Alle categorieën",
@@ -30,6 +30,7 @@
 "materials_count": "{count} grondstoffen",
 "clear_filters": "Filters wissen",
 "filter_empty": "Geen grondstof voldoet aan deze filters.",
+"no_materials": "Geen grondstoffen om te tellen.",
 "search_short": "Zoeken",
 "add_short": "Toevoegen",
 "save_short": "Opslaan",
@@ -42,5 +43,5 @@
 "zero_one": "{n} grondstof wordt 0",
 "zero_many": "{n} grondstoffen worden 0",
 "unknown_code": "Verpakking niet herkend. Controleer de code en probeer opnieuw.",
-"check_failed": "Deze scan kon niet worden gecontroleerd. Probeer opnieuw."
+"check_failed": "Deze scan kon niet worden gecontroleerd."
 }
