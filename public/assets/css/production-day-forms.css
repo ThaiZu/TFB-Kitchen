@@ -447,7 +447,7 @@
 #production-day .pd-morning-name small.pd-morning-warning { color: var(--c-warn); }
 #production-day :is(.pd-morning-row > input, .pd-morning-stepper > input) {
   min-width: 0; height: 52px; min-height: 52px; margin: 0; padding: 0 4px; border: 1px solid var(--c-line-2); border-radius: 10px;
-  background: #faf6f1; color: var(--c-ink); font-size: 20px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
+  background: #fff; color: var(--c-ink); font-size: 20px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
 }
 #production-day .pd-morning-row > input { width: 120px; }
 #production-day .pd-morning-row.is-gap > input { border: 2px solid #e08a00; background: #fff; }
@@ -485,9 +485,10 @@
 #production-day .pd-morning-line { margin: 8px 0 0; color: var(--c-muted); font-size: 15px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 #production-day .pd-morning-qty { display: grid; gap: 6px; min-width: 0; }
 #production-day .pd-morning-stepper { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
+/* Les couleurs du compteur commun (.k-step) : − et + beiges à signe bordeaux, le nombre dans sa case blanche. */
 #production-day .pd-morning-stepper > button {
-  width: 100%; min-width: 0; height: 52px; min-height: 52px; margin: 0; padding: 0 !important; border: 1px solid var(--c-line-2); border-radius: 10px;
-  background: #fff; color: var(--c-ink); font-size: 20px; line-height: 1; box-shadow: none;
+  width: 100%; min-width: 0; height: 52px; min-height: 52px; margin: 0; padding: 0 !important; border: 0; border-radius: 10px;
+  background: var(--c-tile); color: var(--c-primary); font-size: 20px; line-height: 1; box-shadow: none;
 }
 #production-day .pd-morning-stepper > input { width: 100%; }
 #production-day .pd-morning-stepper.is-set > input { border: 2px solid var(--c-ok); background: #fff; }
@@ -652,6 +653,7 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
 #production-day .pd-day-drawer header { flex: none; display: flex; align-items: center; gap: 16px; margin: 0; padding: 16px 44px 0; border: 0; background: #fff; }
 #production-day .pd-day-drawer header > div { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; min-width: 0; }
 #production-day #pd-dialog.pd-day-drawer #pd-dialog-title { margin: 0; padding-top: .14em; font: 400 20px/1.15 var(--font-display); font-variant-ligatures: none; letter-spacing: 0; }
+html:lang(pl) #production-day #pd-dialog.pd-day-drawer #pd-dialog-title { padding-top: 0; font-weight: 600; }
 #production-day .pd-day-drawer #pd-dialog-description { margin: 0; color: var(--c-muted); font-size: 15px; }
 #production-day .pd-day-drawer #pd-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 44px 14px; }
 #production-day #pd-dialog-error { margin: 0; }
@@ -685,9 +687,9 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
 #production-day .pd-day-chosen small { color: var(--c-muted); font-size: 15px; }
 #production-day .pd-day-chosen > button { min-height: 64px; margin: 0; }
 #production-day .pd-day-qty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
-#production-day .pd-day-qty > :is(button, .pd-day-qty-value) { min-width: 0; min-height: 74px; margin: 0; border: 1px solid var(--c-line-2); border-radius: 10px; background: #fff; box-shadow: none; }
-#production-day .pd-day-qty > button { padding: 8px; font-size: 17px; }
-#production-day .pd-day-qty > .pd-day-qty-value { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 8px; border: 2px solid var(--c-ok); cursor: text; }
+#production-day .pd-day-qty > :is(button, .pd-day-qty-value) { min-width: 0; min-height: 74px; margin: 0; border-radius: 10px; box-shadow: none; }
+#production-day .pd-day-qty > button { padding: 8px; border: 0; background: var(--c-tile); color: var(--c-primary); font-size: 17px; }
+#production-day .pd-day-qty > .pd-day-qty-value { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 8px; border: 2px solid var(--c-ok); background: #fff; cursor: text; }
 #production-day .pd-day-qty:has([data-day-quantity="waste"]) .pd-day-qty-value { border-color: var(--c-primary); }
 #production-day .pd-day-qty > .pd-day-qty-value.is-invalid { border-color: var(--c-late); }
 #production-day .pd-day-qty-value input {
@@ -716,7 +718,7 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
 /* Photos : trois tuiles égales par ligne (vignette, « Photo 1 », croix), la dernière en prend ou en choisit une autre. */
 #production-day .pd-photos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 #production-day .pd-photos:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#production-day .pd-photo { position: relative; display: flex; flex-direction: row; align-items: center; gap: 12px; min-width: 0; height: 56px; margin: 0; padding: 0 5px; border: 1px solid var(--c-line-2); border-radius: 10px; background: #fff; color: var(--c-ink); font-size: 15px; font-weight: 400; line-height: 1.2; }
+#production-day .pd-photo { position: relative; display: flex; flex-direction: row; align-items: center; gap: 12px; min-width: 0; min-height: 56px; margin: 0; padding: 4px 5px; border: 1px solid var(--c-line-2); border-radius: 10px; background: #fff; color: var(--c-ink); font-size: 15px; font-weight: 400; line-height: 1.2; }
 #production-day .pd-photo > span { flex: 1 1 auto; min-width: 0; }
 #production-day .pd-photo > img { flex: none; width: 60px; height: 44px; border-radius: 6px; background: var(--c-off); object-fit: cover; }
 #production-day .pd-photo > button { flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 8px; border: 0; background: none; color: var(--c-primary); font-weight: 600; box-shadow: none; }
@@ -763,6 +765,9 @@ body:has(#pd-footer:not([hidden]) .pd-start) #tabletWorkerStatus { display: none
   #production-day .pd-day-reasons > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #production-day .pd-photos, #production-day .pd-photos:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #production-day .pd-photos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Une photo non envoyée : « Réessayer » prend la place de la miniature, à côté de la croix. */
+  #production-day .pd-photo.is-error { gap: 4px; }
+  #production-day .pd-photo.is-error > img { display: none; }
   #production-day .pd-day-picker-top { margin: 0 -16px 10px; padding: 12px 16px; }
   #production-day .pd-day-picker-top .k-seg > button { font-size: 15px; }
   #production-day .pd-day-picker-list { grid-template-columns: minmax(0, 1fr); }

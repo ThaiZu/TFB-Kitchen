@@ -52,7 +52,7 @@ function day(extra = {}) {
     };
 }
 
-async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true, lose = null } = {}) {
+async function open(browser, sheet, { width = 1024, height = 900, storage = null, shift = true, lose = null, answer = null, down = () => false } = {}) {
     const context = await browser.newContext({ locale: 'fr-BE', viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
     const page = await context.newPage();
     const errors = [], writes = [];
@@ -68,6 +68,8 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
         if (request.method() === 'POST') {
             const body = request.postDataJSON(), operation = url.pathname.split('/').pop();
             writes.push({ operation, path: url.pathname, body });
+            const planned = answer?.(operation, body, writes);
+            if (planned) return route.fulfill(planned);
             // The server has done it, but its answer never comes back; asked again, it does nothing more.
             const again = writes.filter(write => write.body.request_id && write.body.request_id === body.request_id).length > 1;
             if (again) return route.fulfill({ json: { success: true, data: {} } });
@@ -85,6 +87,7 @@ async function open(browser, sheet, { width = 1024, height = 900, storage = null
             if (operation === lose && writes.filter(write => write.operation === operation).length === 2) return route.abort('connectionreset');
             return route.fulfill({ json: { success: true, data: {} } });
         }
+        if (url.pathname === '/kitchen/production-day/data' && down()) return route.abort('internetdisconnected');
         if (url.pathname === '/kitchen/production-day/data') return route.fulfill({ json: { success: true, data: sheet } });
         if (url.pathname === '/kitchen/production-day/batches') return route.fulfill({ json: { success: true, data: { sizes } } });
         if (url.pathname === '/kitchen/production-day/stock-values') return route.fulfill({ json: { success: true, data: { date: sheet.date, currency: 'EUR', prices: { [ECLAIR]: '2.50', [TARTE]: '3.00', [CROISSANT]: '1.20', [COUQUE]: '1.10' }, sold: {} } } });
@@ -349,6 +352,97 @@ const photo = (page, id) => page.locator(`[data-evening-product="${id}"] [data-w
             assert.equal(await add.count(), 0, 'Ten photos: nothing more to add');
             assert.deepEqual(errors, []);
             checks += 8;
+            await context.close();
+        }
+
+        // 10. A failed photo next to a sent one holds nothing back; alone, it says what to do. The service that ends on « Enregistrer » closes
+        //     the drawer for « Qui utilise la tablette ? », then gives it back as it was: the same request goes out again.
+        for (const width of [1024, 390]) {
+            let photos = 0;
+            const refused = { status: 403, json: { success: false, description: 'KITCHEN_SHIFT_EXPIRED' } };
+            const { page, context, errors, writes } = await open(browser, day(), { width, answer: (operation, body, all) => {
+                if (operation === 'photos') return photos++ === 0 ? { status: 500, json: { success: false } } : null;
+                return all.filter(write => write.operation === operation).length < 3 ? refused : { json: { success: true, data: {} } };
+            } });
+            await page.locator('#pd-day-remove').click();
+            await page.locator('#pd-dialog [data-day-pick]').first().click();
+            await page.locator('#pd-dialog [data-day-reason="damage"]').click();
+            const input = page.locator('#pd-dialog [data-waste-photo-input]'), save = page.locator('#pd-dialog-save'), panel = page.locator('#pd-dialog');
+            const picture = { name: 'p.png', mimeType: 'image/png', buffer: png };
+            await input.setInputFiles(picture);
+            await page.locator('#pd-dialog .pd-photo.is-error').waitFor();
+            assert.equal(await save.isDisabled(), true);
+            assert.ok((await panel.innerText()).includes(french.day_photo_retry_or_remove), 'A failed photo alone says what to do');
+            const room = await page.locator('#pd-dialog .pd-photo.is-error').evaluate(node => { const box = node.getBoundingClientRect(), again = node.querySelector('button:not(.pd-photo-remove)').getBoundingClientRect(), cross = node.querySelector('.pd-photo-remove').getBoundingClientRect(); return [again.right <= cross.left + 1, again.left >= box.left, cross.right <= box.right, cross.width >= 44 && cross.height >= 44, node.querySelector('button:not(.pd-photo-remove)').scrollWidth <= node.querySelector('button:not(.pd-photo-remove)').clientWidth]; });
+            assert.deepEqual(room, [true, true, true, true, true], 'The word « Réessayer » and the cross both fit');
+            await input.setInputFiles(picture);
+            await page.locator('#pd-dialog .pd-photo.is-done').waitFor();
+            assert.equal(await save.isDisabled(), false, 'One photo sent is enough');
+            const before = await panel.locator('.pd-day-qty input').inputValue();
+            const worker = page.locator('#tabletWorkerModal'), leave = () => page.evaluate(() => new Promise(done => { const node = document.getElementById('tabletWorkerModal'); node.addEventListener('hidden.bs.modal', done, { once: true }); bootstrap.Modal.getInstance(node).hide(); }));
+            for (const restored of [false, true]) {
+                await save.click();
+                await worker.filter({ visible: true }).waitFor();
+                await page.waitForTimeout(400);
+                assert.equal(await panel.evaluate(node => node.open), false, 'Nothing stands in front of the code');
+                await leave();
+                if (restored) await page.evaluate(() => dispatchEvent(new CustomEvent('kitchen:worker-session-restored')));
+                await panel.filter({ visible: true }).waitFor();
+                assert.equal(await panel.locator('.pd-day-qty input').inputValue(), before, 'The drawer comes back as it was');
+            }
+            await save.click();
+            await page.waitForFunction(() => !document.getElementById('pd-dialog').open);
+            const sent = writes.filter(write => write.operation !== 'photos');
+            assert.equal(sent.length, 3);
+            assert.equal(new Set(sent.map(write => JSON.stringify(write.body))).size, 1, 'Exactly the same request, with the same number');
+            assert.deepEqual(errors, []);
+            checks += 12;
+            await context.close();
+        }
+
+        // 11. Two quick taps of a finger on « Suivant » make one step; a step later, the button answers again.
+        {
+            const { page, context, errors } = await open(browser, day(), { width: 390, height: 844 });
+            await page.locator('[data-wizard-moment="evening"]').click();
+            const button = page.locator('#pd-wizard-next'), here = () => text(page, '.pd-moment-steps > [aria-current="step"]');
+            await button.waitFor();
+            const box = await button.boundingBox(), tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+            const first = await here();
+            await tap();
+            await tap();
+            await page.waitForTimeout(450);
+            const second = await here();
+            assert.notEqual(second, first);
+            assert.equal(second, 'Poubelle', 'One step, not two');
+            assert.deepEqual(errors, []);
+            checks += 3;
+            await context.close();
+        }
+
+        // 12. The stock cannot be read again while closing: the page says that the day is still open, and « Fermer la journée » reads it, then closes.
+        {
+            const sheet = day();
+            sheet.products = sheet.products.filter(p => p.shelf_life_category !== 'SSL');
+            let cut = true, saved = false;
+            const { page, context, errors, writes } = await open(browser, sheet, { answer: operation => { if (operation === 'close_draft') saved = true; return null; }, down: () => cut && saved });
+            await page.locator('[data-wizard-moment="evening"]').click();
+            for (let step = 0; step < 3; step++) await next(page);
+            await page.locator('.pd-moment-tiles').waitFor();
+            const close = page.locator('#pd-wizard-next');
+            await close.click();
+            await page.locator('#pd-reload').waitFor();
+            assert.equal(sheet.status, 'OPEN');
+            assert.ok((await page.locator('#production-day').innerText()).includes(french.day_evening_not_closed), 'The day is not closed, and the page says so');
+            assert.equal(await close.isEnabled(), true);
+            await close.click();
+            await page.waitForTimeout(300);
+            assert.ok((await page.locator('#production-day').innerText()).includes(french.day_evening_not_closed), 'Still cut: the same words');
+            cut = false;
+            await close.click();
+            await page.waitForFunction(() => document.getElementById('pd-status')?.textContent === 'Journée clôturée');
+            assert.equal(writes.filter(write => write.operation === 'close').length, 1, 'Closed once');
+            assert.deepEqual(errors, []);
+            checks += 6;
             await context.close();
         }
         console.log(`Production-day evening: ${checks} checks PASS`);

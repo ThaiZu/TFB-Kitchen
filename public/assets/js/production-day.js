@@ -77,6 +77,7 @@ async function photoJpeg(file){
 async function photoSend(p,entry){
  try{
   const r=await fetch(root.dataset.root+'/production-day/photos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({id_product:p.id_product,upload_id:entry.id,base64:entry.base64})}),j=await r.json();
+  if(shiftOver(r.status,j.description))askWorker();
   if(!r.ok||j.success!==true||j.data?.id!==entry.id)throw Error();
   entry.status='done';
  }catch(_){entry.status='error';}
@@ -107,7 +108,9 @@ function photoTile(p,draft,onChange){
  show(false);
  return tile;
 }
-function photosReady(draft){const entries=photoEntries.get(draft)||[];return entries.length>0&&entries.every(e=>e.status==='done')&&(draft.photo_ids||[]).length===entries.length;}
+// One photo sent is enough; one that failed stays on screen to try again but holds nothing back. An upload under way does.
+function photosReady(draft){return (draft.photo_ids||[]).length>0&&!(photoEntries.get(draft)||[]).some(e=>e.status==='loading');}
+function photoMissing(draft){return photosReady(draft)?'':tr((photoEntries.get(draft)||[]).some(e=>e.status==='error')?'photo_retry_or_remove':'live_remove_need_photo');}
 function photoBusy(delta){photoTasks+=delta;dialog.querySelectorAll('#pd-dialog-cancel,#pd-dialog-back,.pd-restore').forEach(n=>n.disabled=photoTasks>0||sending||loading||navigating);}
 // Photos of a loss, up to ten: equal tiles, each with its miniature and its cross, then one tile to take or choose another.
 function wastePhotos(container,p,draft,onChange=()=>{}){
@@ -209,14 +212,29 @@ for (const saved of sheet.closing_drafts ?? []) {
 }
 }
 let closingRender=null, stockCountDraft=null;
-function modal(title,build,save){closingRender=null;dialog.classList.remove('pd-closing-dialog','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');delete $('pd-dialog-save').dataset.retry;dialogRetry=null;dialog.querySelector('footer').hidden=false;dialog.querySelector('.pd-day-hint')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').replaceChildren();modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
+function modal(title,build,save){closingRender=null;behindWorker=false;dialog.classList.remove('pd-closing-dialog','pd-action-drawer','pd-batch-dialog','pd-walk-close','pd-shortage-wizard','pd-add-wizard','pd-filter-drawer','pd-day-drawer');dialog.removeAttribute('aria-describedby');document.body.classList.remove('pd-modal-open');$('pd-dialog-kicker').hidden=true;$('pd-dialog-description').hidden=true;$('pd-dialog-progress').hidden=true;$('pd-dialog-back').hidden=true;$('pd-dialog-back').disabled=false;delete $('pd-dialog-back').dataset.baseDisabled;$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!photoTasks)dialog.close();};delete $('pd-dialog-save').dataset.baseDisabled;$('pd-dialog-save').disabled=false;$('pd-dialog-save').hidden=false;$('pd-dialog-save').textContent=tr('confirm');delete $('pd-dialog-save').dataset.retry;dialogRetry=null;dialog.querySelector('footer').hidden=false;dialog.querySelector('.pd-day-hint')?.remove();$('pd-dialog-title').textContent=title;$('pd-dialog-body').replaceChildren();$('pd-dialog-error').replaceChildren();modalSave=save;build($('pd-dialog-body'));dialog.showModal();}
 $('pd-dialog-cancel').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};dialog.addEventListener('cancel',e=>{if(sending||loading||navigating||photoTasks)e.preventDefault();});dialog.addEventListener('close',()=>{if(!dialog.open)document.body.classList.remove('pd-modal-open');});$('pd-dialog-back').onclick=()=>{if(!sending&&!loading&&!navigating&&!photoTasks)dialog.close();};
 $('pd-modal-form').addEventListener('submit',async e=>{e.preventDefault();if(sending||loading||navigating||photoTasks)return;if(dialogRetry){dialogRetry();return;}if(pending)return;try{await modalSave();}catch(error){showDialogWriteError(error.message);}});
-async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();if(!r.ok||j.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();reconcileEvening();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
+async function refresh(){bakeWindows=null;stockValues=null;if(batchData?.status==='unavailable')batchData=null;bakeGeneration++;if(loading)return;loading=true;if(!sending)busyButton=$('pd-reload');lock();busyStatus(tr(sending?'saving':'loading'));try{const r=await fetch(root.dataset.root+'/production-day/data',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}}).catch(()=>null),j=await r?.json().catch(()=>null);if(!r?.ok||j?.success!==true)throw Error(tr('unavailable'));const kept=morningKept();sheet=j.data;sheetReadAt=new Date();needsRefresh=false;defaults();restoreMorning(kept);keepMorning();reconcileEvening();render();}finally{loading=false;lock();if(!sending)busyStatus('');}}
 
 function remember(){try{pending?sessionStorage.setItem(storageKey,JSON.stringify(pending)):sessionStorage.removeItem(storageKey);}catch(_){}}
 function errorText(code,status){const keys={KITCHEN_CLOSING_DRAFT_CHANGED:'draft_changed',KITCHEN_DAY_PILOT_MODE_CHANGED:'state_changed',KITCHEN_WASTE_PHOTO_REQUIRED:'photos_required',KITCHEN_WASTE_PHOTO_INVALID:'photo_failed',KITCHEN_DAY_ABSENCE_REASON_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_REQUIRED:'wizard_absence_required',KITCHEN_DAY_OPENING_DETAILS_INVALID:'invalid',KITCHEN_DAY_WASTE_ALLOCATION_INVALID:'allocation_error',KITCHEN_DAY_WASTE_ALLOCATION_TOTAL:'allocation_error',KITCHEN_DAY_COUNT_CONTEXT_CHANGED:'count_changed',KITCHEN_DAY_EMPTY_STOCK_CHANGED:'empty_stock_changed',KITCHEN_DAY_PREVIOUS_OPEN:'previous_open',KITCHEN_DAY_SCOPE_CONFLICT:'scope_conflict',KITCHEN_DAY_SECTOR_INVALID:'choose_sector',KITCHEN_DAY_MIGRATION_REQUIRED:'migration',KITCHEN_SHIFT_REQUIRED:'shift',KITCHEN_SHIFT_INVALID:'shift',KITCHEN_DAY_SSL_MUST_BE_WASTED:'ssl_hint',INVENTORY_WEIGHTED_UNSUPPORTED:'unsupported',KITCHEN_DAY_WASTE_REASON_REQUIRED:'reason_required',PRODUCTION_RECONCILIATION_REQUIRED:'reconciliation',PRODUCTION_CURRENT_DAY_REQUIRED:'today_only',KITCHEN_DAY_STATE_INVALID:'state_changed'};return keys[code]?tr(keys[code]):status===409?tr('conflict'):tr('failed');}
 const pendingDialogRecovery=new WeakMap();
+// The service ended (30 minutes without a tap): the server recorded nothing. « Qui utilise la tablette ? » opens by itself; an open drawer
+// would hide it, so it steps aside and comes back as it was, code typed or not. The request stays there, to be sent again as it is.
+const shiftOver=(status,code)=>status===403&&String(code||'').startsWith('KITCHEN_SHIFT_');
+const workerDrawer=$('tabletWorkerModal');
+let behindWorker=false;
+function askWorker(){
+ if(!workerDrawer)return;
+ if(dialog.open){dialog.close();behindWorker=true;}
+ window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired'));
+}
+workerDrawer?.addEventListener('hidden.bs.modal',()=>{
+ if(!behindWorker||dialog.open)return;
+ behindWorker=false;dialog.showModal();
+ if(dialogRetry)$('pd-dialog-save').focus({preventScroll:true});
+});
 let writeAcknowledged=false;
 async function write(operation,lines,extra={},recover=null){
  if(sending||loading||navigating||needsRefresh)return;
@@ -253,12 +271,13 @@ async function sendPending(){
  if(!pending||sending)return;
  const command=pending,recover=dialog.open?pendingDialogRecovery.get(command):null;
  writeAcknowledged=false;sending=true;busyButton=dialog.open?$('pd-dialog-save'):document.activeElement?.closest('button');lock();busyStatus(tr('saving'));
- let acknowledged=false;
+ let acknowledged=false,expired=false;
  try{
   const r=await fetch(root.dataset.root+'/production-day/'+command.operation,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(command.payload)});
   const j=await r.json();
   if(!r.ok||j.success!==true){
-   if([400,403,409,422].includes(r.status)){
+   expired=shiftOver(r.status,j.description);
+   if(!expired&&[400,403,409,422].includes(r.status)){
     pending=null;remember();
     if(r.status===409){
      if(recover){await reloadAfterAddConflict(recover,j.description);return;}
@@ -289,9 +308,9 @@ async function sendPending(){
    if(acknowledged){needsRefresh=true;dialog.close();}else if(pending)dialog.close();
    // The request was refused: « Réessayer » leaves the footer.
    if(!pending&&footer.querySelector('[data-retry]'))render();
-   message(acknowledged?tr('saved_refresh'):e.message||tr('network'),true);
+   message(!acknowledged?e.message||tr('network'):tr(closingGoes(command)?'evening_not_closed':'saved_refresh'),true);
    if(dialog.open)showDialogWriteError(notice.textContent);
-   if(needsRefresh)readRetry();
+   if(needsRefresh)readRetry(closingGoes(command)?eveningClose:null);
   }
  }finally{
   sending=false;lock();busyStatus('');
@@ -299,17 +318,20 @@ async function sendPending(){
   if(pending)retryNotice();
   if(dialogRetry&&dialog.open)$('pd-dialog-save').focus({preventScroll:true});
   else if(command.operation==='count')(footer.querySelector('[data-retry]')||notice.querySelector('button'))?.focus();
+  if(expired)askWorker();
  }
 }
+// One of the saves on the way to « Fermer la journée »: the day itself is not closed yet.
+const closingGoes=command=>page==='evening'&&eveningStep===3&&command?.returnPage==='evening'&&['prepare','close_draft'].includes(command.operation);
 // « Réessayer »: the same request again. When it stopped the evening closing on its way, the closing goes on: it was already asked for.
 async function retryPending(){
  const command=pending;await sendPending();
- if(writeAcknowledged&&!pending&&page==='evening'&&eveningStep===3&&command?.returnPage==='evening'&&['prepare','close_draft'].includes(command.operation))await eveningClose();
+ if(writeAcknowledged&&!pending&&closingGoes(command))await eveningClose();
 }
 function busyStatus(text){let status=$('pd-busy-status');if(!status){status=el('div',undefined,'pd-busy-status');status.id='pd-busy-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);}status.textContent=text;status.hidden=!text;root.setAttribute('aria-busy',String(!!text));}
 function lock(){const busy=sending||loading||navigating;root.querySelectorAll('button,input,select,textarea').forEach(n=>{if(!n.dataset.baseDisabled)n.dataset.baseDisabled=n.disabled?'1':'0';n.disabled=busy||(needsRefresh&&n.dataset.refreshRetry!=='1')||(!n.dataset.retry&&!!pending&&!(dialog.open&&n.id==='pd-dialog-cancel'&&pendingDialogRecovery.has(pending)))||n.dataset.baseDisabled==='1';if(n.tagName==='BUTTON'){const spin=busy&&(n===busyButton||(dialog.open&&n.id==='pd-dialog-save'));n.classList.toggle('pd-button-loading',spin);if(spin)n.setAttribute('aria-busy','true');else n.removeAttribute('aria-busy');}});}
 
-function readRetry(){const retry=btn(tr('retry'),async()=>{try{await refresh();message('');}catch(e){message(e.message,true);readRetry();lock();}});retry.id='pd-reload';retry.dataset.refreshRetry='1';retry.className='k-btn';notice.append(retry);}
+function readRetry(then=null){const said=notice.textContent,retry=btn(tr('retry'),async()=>{try{await refresh();}catch(e){message(then?said:e.message,true);readRetry(then);lock();return;}message('');await then?.();});retry.id='pd-reload';retry.dataset.refreshRetry='1';retry.className='k-btn';notice.append(retry);}
 // The same thing out of the drawers: one line over the big button, at the bottom of the page.
 function retryNotice(){
  const retry=btn('',retryPending),actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
@@ -554,7 +576,10 @@ function wizardOpeningLine(id,d){const line={...pre(product(id)),quantity:String
 function wizardOpeningValid(){return [...opening].every(([id,d])=>{const p=product(id);return d.stock_checked&&[d.quantity,d.carried_quantity,d.overnight_quantity,d.production_quantity].every(v=>valid(v,p))&&Number(d.carried_quantity)<=stock(p)&&(!p.is_mandatory_assortment||!Number(p.is_active)||!Number(p.sale_enabled)||Number(d.quantity)>0||((sheet.absence_reasons||[]).includes(d.absence_reason)&&(d.absence_reason!=='other'||(d.absence_comment||'').trim().length>0)));});}
 // Un nouvel écran repart d'en haut, son titre lu en premier.
 function pageTop(){window.scrollTo({top:0,behavior:'instant'});}
-function wizardFocus(){const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});pageTop();}
+// The second tap of a double tap lands on the « Suivant » of the step that has just come: it is not for that step. A mouse counts its own clicks, a finger does not always.
+let stepShownAt=-Infinity;
+footer.addEventListener('click',event=>{if(event.isTrusted&&(event.detail>1||(event.pointerType!=='mouse'&&performance.now()-stepShownAt<400))&&event.target.closest('#pd-wizard-next')){event.preventDefault();event.stopImmediatePropagation();}},true);
+function wizardFocus(){stepShownAt=performance.now();const title=body.querySelector('.pd-night-card h2')||body.querySelector('h2')||body;title.tabIndex=-1;title.focus({preventScroll:true});pageTop();}
 function finishCarryReview(){for(const d of opening.values())d.stock_checked=true;openingStep=1;openingFilters={life:'',group:'',category:'',search:''};openingReached=Math.max(openingReached,1);render();wizardFocus();}
 function wizardNavigationLegacy(){const nav=root.querySelector('.pd-tabs');nav.classList.add('pd-wizard-nav');nav.replaceChildren();const active=sheet.status==='NOT_OPEN'?openingStep:page==='prepare'?4:page==='closing'?5:3;for(let i=0;i<6;i++){const label=['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][i],b=btn('',()=>{if(i<3){openingStep=i;page='opening';}else page=i===3?'stock':i===4?'prepare':(closingReached||sheet.late_closing||page==='closing')?'closing':'prepare';render();pageTop();});const badge=el('span',i<active?'✓':String(i+1),'pd-wizard-number');b.append(badge,el('span',tr(label),'pd-wizard-label'));b.dataset.wizardStep=String(i);b.disabled=overdue()?i!==5:sheet.status==='NOT_OPEN'?i>openingReached:(i<3||(sheet.status==='CLOSED'&&i!==5)||(sheet.late_closing&&i!==5));if(i===active)b.setAttribute('aria-current','step');nav.append(b);}wizardCaption(nav,active+1,['wizard_carry','wizard_night','wizard_production','stock','wizard_prepare','closing'][active]);}
 // The day in three moments, as on the approved tablet mockups: Matin (restes, plaques, production, ouverture), Journée (stock en direct),
@@ -2046,7 +2071,7 @@ function dayRemove(chosen=null){
   container.append(pickStep,qtyStep,reasonStep,photoStep);
   wastePhotos(photoStep,p,evidence,()=>{updateForm?.();const ready=photosReady(evidence);if(ready&&!photosWereReady){if(!reason)focusStep(reasonStep,reasons.querySelector('button'));else focusSave();}photosWereReady=ready;});
   updateForm=()=>{
-   const value=dayAmount(p,qty),missing=value===null?tr('invalid'):!reason?tr('live_remove_need_reason'):!photosReady(evidence)?tr('live_remove_need_photo'):'';
+   const value=dayAmount(p,qty),missing=value===null?tr('invalid'):!reason?tr('live_remove_need_reason'):photoMissing(evidence);
    // Une dégustation n'est pas jetée.
    daySave(value===null||reason==='tasting'?tr(value===null?'live_remove_action':'confirm'):format('live_remove_save',{quantity:amountText(value/10000,p)}),!missing&&writable(),missing);
   };
@@ -2405,7 +2430,8 @@ function eveningFooter(){
  const back=step>0?btn(tr('morning_previous'),()=>eveningGo(step===3&&overdue()?1:step-1),!!eveningClosing):null;if(back)back.id='pd-evening-back';
  const name=()=>step===3?labelButton(next,overdue()?capital(format('evening_close_day',{day:shortDay(sheet.date)})):tr('close')):labelButton(next,tr(['evening_to_waste',overdue()?'evening_to_close':'evening_to_trays','evening_to_close'][step]),tr('next'));
  const next=btn('',async()=>{
-  if(step===3){await eveningClose();return;}
+  // The stock could not be read again on the way: the button reads it, then goes on closing, as « Réessayer » does.
+  if(step===3){if(needsRefresh)$('pd-reload')?.click();else await eveningClose();return;}
   const left=eveningLeft(step);
   if(left){eveningRowShow(left[0],left[2]);return;}
   if(step===2&&prepWritable()&&traysChanged()){
@@ -2414,6 +2440,7 @@ function eveningFooter(){
   }
   eveningGo(step===1&&overdue()?3:step+1);
  },!!eveningClosing||(step===3||step===2&&traysChanged())&&!writable());
+ if(step===3)next.dataset.refreshRetry='1';
  const show=momentFooter(back,next);name();
  eveningRefresh=()=>{
   const left=eveningLeft(step);
@@ -2758,7 +2785,7 @@ function startFooter(){
  const actions=el('div',undefined,'pd-footer-actions pd-morning-actions'),start=btn(t.tablet_worker_start,()=>{});
  start.dataset.shiftAction='login';start.className='pd-primary pd-start';actions.append(start);footer.replaceChildren(actions);
 }
-function render(){if(eveningOpen()&&(page==='prepare'||page==='closing')){eveningStep=page==='prepare'?2:Math.min(eveningReached,3);page='evening';}if(overdue())page=eveningOpen()?'evening':'closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.classList.toggle('pd-moments-mode',wizard()&&sheet.preparation_revision!==undefined);root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production','review'][openingStep]:page==='evening'?['evening-rest','evening-waste','evening-trays','evening-close'][eveningStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();if(root.dataset.shift!=='1')startFooter();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();startFooter();footer.hidden=false;sizeFooter();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView,evening:eveningView}[page]||openingView)();if(momentStepRow&&!momentStepRow.isConnected)root.querySelector('.pd-moment-nav')?.append(momentStepRow);if(nobody())startFooter();else footerActions();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();}
+function render(){if(eveningOpen()&&(page==='prepare'||page==='closing')){eveningStep=page==='prepare'?2:Math.min(eveningReached,3);page='evening';}if(overdue())page=eveningOpen()?'evening':'closing';const activeDate=$('pd-business-date');if(activeDate){activeDate.textContent=businessDateLabel(sheet.date);activeDate.dateTime=sheet.date;}resetHelp();const checkGate=sheet.stock_check?.required&&sheet.stock_check.can_count&&!sheet.can_confirm_empty_close;if(!checkGate)stockCountDraft=null;root.classList.toggle('pd-inline-count',page!=='prepare'&&!!checkGate&&sheet.opening_blocker?.reason!=='previous_open');root.classList.toggle('pd-entry-blocked',page!=='prepare'&&(!!sheet.opening_blocker||!!checkGate));root.classList.toggle('pd-independent-preparation',sheet.preparation_revision!==undefined);root.classList.toggle('pd-wizard',wizard());root.classList.toggle('pd-moments-mode',wizard()&&sheet.preparation_revision!==undefined);root.dataset.wizardView=wizard()?(page==='prepare'?'prepare':sheet.status==='NOT_OPEN'?['carry','night','production','review'][openingStep]:page==='evening'?['evening-rest','evening-waste','evening-trays','evening-close'][eveningStep]:page):'';if(wizard())wizardNavigation();addProductAction=null;body.before(notice);body.replaceChildren();footer.replaceChildren();$('pd-status').textContent=tr(sheet.status==='OPEN'?'status_open':sheet.status==='CLOSED'?'status_closed':'status_not_open');root.querySelectorAll('[data-page]').forEach(b=>{b.disabled=sheet.late_closing?b.dataset.page!=='closing':sheet.status==='NOT_OPEN'&&b.dataset.page!=='opening';if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');delete b.dataset.baseDisabled;});if(page!=='prepare'&&checkGate&&sheet.opening_blocker?.reason!=='previous_open'){stockCheckGate();if(root.dataset.shift!=='1')startFooter();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page!=='prepare'&&sheet.opening_blocker){openingBlockerView();footer.hidden=false;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending)lock();return;}if(page==='opening'&&sheet.status==='NOT_OPEN'&&root.dataset.shift!=='1'&&wizard()){openingPreview();startFooter();footer.hidden=false;sizeFooter();return;}if(sheet.production_issue&&sheet.status!=='CLOSED'&&page!=='closing'&&page!=='prepare'){const issue=el('section',undefined,'pd-recovery-notice');issue.setAttribute('role','status');issue.append(el('p',tr(sheet.can_confirm_empty_close?'empty_close_hint':'closing_issue')));if(sheet.can_confirm_empty_close)issue.append(btn(tr('empty_close'),()=>{page='closing';render();},!writable()));body.append(issue);}if(sheet.scope_conflict)body.append(el('p',tr('scope_conflict'),'pd-warning'));({opening:openingView,stock:stockView,prepare:preparationView,closing:closingView,evening:eveningView}[page]||openingView)();if(momentStepRow&&!momentStepRow.isConnected)root.querySelector('.pd-moment-nav')?.append(momentStepRow);if(nobody())startFooter();else footerActions();footer.hidden=!footer.childElementCount;sizeFooter();if(pending)retryNotice();if(sending||loading||navigating||pending||needsRefresh)lock();}
 const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!help.contains(e.target))help.open=false;});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help?.open&&!dialog.open){help.open=false;help.querySelector('summary').focus();e.preventDefault();}});
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
