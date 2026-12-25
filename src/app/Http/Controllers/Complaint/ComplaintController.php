@@ -25,8 +25,7 @@ class ComplaintController extends Controller
             []
         );
         $this->view('complaints/overview', [
-            'complaints'   => $complaints,
-            'filterStatus' => $_GET['status'] ?? 'all',
+            'complaints' => $complaints,
         ]);
     }
     /**
@@ -51,6 +50,7 @@ class ComplaintController extends Controller
             null,
             []
         );
+        $sent = null; // null : rien envoyé, false : refusé, 'photos' : envoyée sans ses photos
         // Retour du scanner caméra : /complaints/new?code=… Le code est
         // reconnu côté serveur, la vue présélectionne commande et produit.
         $scan = null;
@@ -80,18 +80,16 @@ class ComplaintController extends Controller
                     header('Location: ' . ROOT . '/complaints');
                     exit;
                 }
-                if (!$complaintOk) {
-                    $this->errors[] = $res['complaint']['description'] ?? 'Błąd zapisu reklamacji.';
-                }
-                if (is_array($res['attachments']) && !($res['attachments']['success'] ?? false)) {
-                    $this->warnings[] = $res['attachments']['description'] ?? 'Błąd wysyłania załączników.';
-                }
+                $sent = $complaintOk ? 'photos' : false;
+            } else {
+                $sent = false;
             }
         }
         $this->view('complaints/create', [
             'complaint_reasons' => $reasons,
             'delivered_orders'  => $deliveredOrders,
             'scan'              => $scan,
+            'sent'              => $sent,
         ]);
     }
     /**

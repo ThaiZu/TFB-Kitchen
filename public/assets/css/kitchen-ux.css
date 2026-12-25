@@ -144,11 +144,6 @@
 }
 
 .filter-badge { border: 0; border-radius: 6px; min-height: 44px; padding: 5px 10px; }
-#complaintDetailsModal .modal-dialog { margin: 0 0 0 auto; width: min(520px,96vw); max-width: 100%; min-height: 100dvh; }
-#complaintDetailsModal .modal-content { min-height: 100dvh; max-height: 100dvh; border-radius: 12px 0 0 12px; }
-#complaintDetailsModal .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
-#complaintDetailsModal.fade .modal-dialog { transform: translateX(100%); }
-#complaintDetailsModal.show .modal-dialog { transform: translateX(0); }
 #productSection, #reasonSection, #attachmentSection { scroll-margin-block-start: 155px; }
 
 .kux-recent-products { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
@@ -236,16 +231,10 @@
 .kux-status:is([data-status="ACCEPTED"],[data-status="completed"]) { color: var(--c-ok); }
 .kux-status:is([data-status="REJECTED"],[data-status="unpicked"]) { color: var(--c-late); }
 
-.kux-claim-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 14px 0; }
-.kux-claim-filters label { font-weight: 600; min-width: 0; }
-.kux-claim-filters select { margin-top: 4px; min-height: 48px; }
-.kux-claim-group { margin-bottom: 18px; }
-.kux-claim-group h2 { margin: 0 0 10px; font: inherit; font-weight: 700; }
 .kux-claims { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,330px),1fr)); gap: 12px; }
 .kux-claim { display: grid; align-content: start; gap: 5px; padding: 14px; border: 1px solid #ded4ca; border-radius: 10px; background: #fff; color: var(--c-ink,#241f1c); font: inherit; text-align: start; overflow-wrap: anywhere; }
 .kux-claim[hidden] { display: none; }
 .kux-claim-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.kux-claim-head .kux-status { flex: none; }
 .kux-claim small { font-size: .9rem; color: #6b645c; }
 
 .kux-question { display: block; margin-bottom: 10px; font-weight: 700; }
