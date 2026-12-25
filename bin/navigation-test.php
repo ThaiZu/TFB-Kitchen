@@ -222,6 +222,8 @@ ob_start();$container->get(Controller::class)->view('knowledge/product/overview'
 $expect(str_contains($unavailable,'role="alert"')&&!str_contains($unavailable,'id="productsGrid"'),'Catalogue API failure is shown explicitly, not as an empty product grid');
 file_put_contents($fixtureDir.'/kitchen-product-cards-unavailable.html',$unavailable);
 $dispatcher=\FastRoute\simpleDispatcher(require __DIR__.'/../src/core/Bootstrap/routes.php');
+$old=$dispatcher->dispatch('GET','/knowledge');$sent=$container->get($old[1]['controller'])->{$old[1]['method']}();
+$expect($sent instanceof \Symfony\Component\HttpFoundation\RedirectResponse&&$sent->getTargetUrl()===ROOT.'/knowledge/products','An old /knowledge bookmark opens the product list');
 foreach(['/knowledge/products/101','/knowledge/product/101'] as $url)$expect($dispatcher->dispatch('GET',$url)[0]===\FastRoute\Dispatcher::FOUND,'Product detail plural and singular routes resolve');
 $catalogPhoto=$cardProducts[0]->getMainPhotoUrl();
 $detail=new \App\Kitchen\app\Models\Knowledge\Product\ProductDetailModel(['object'=>['id'=>101,'name'=>'Bread SSL','category_name'=>'Bread','webshop_image'=>['url'=>$catalogPhoto]],'photos'=>['main_photo_path'=>'https://images.example/recipe-main.jpg']]);
