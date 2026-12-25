@@ -8,6 +8,10 @@
 > avant, et **aucun hôte externe contacté**.
 >
 > Une erreur de ce rapport a été corrigée : voir §4d, `/baking`.
+>
+> **Décembre 2026.** Les bibliothèques citées au §2, la page `/knowledge`, les
+> sous-recettes et les anciens écrans de Production et de Cuisson ont été
+> retirés du dépôt.
 
 Relevé du 5 août 2026, sur la version déployée (`db6a5f2`), mesuré au navigateur
 sur les 22 écrans atteignables, plus lecture des 54 routes déclarées.
@@ -73,12 +77,11 @@ Une minute de travail, treize secondes gagnées par page.
 ## 2. Bloquant — 934 Ko et 31 requêtes pour afficher une liste
 
 Chaque page charge 13 feuilles de style et 7 scripts, quel qu'en soit le
-contenu : `filepond` et `filepond-plugin-image-preview` (téléversement),
-`cropper` (recadrage d'image), `choices.js` (sélecteurs riches), `sweetalert2`,
-`perfect-scrollbar`, `dripicons`, `bootstrap-icons`, `bootstrap.css` complet.
+contenu : téléversement, recadrage d'image, sélecteurs riches, fenêtres d'alerte,
+barres de défilement, deux jeux d'icônes, `bootstrap.css` complet.
 
-Le tableau de bord, qui affiche quatre chiffres, paie les 37 Ko de `cropper` et
-les 73 Ko de `choices`. Sur une tablette de comptoir en wifi de magasin, c'est
+Le tableau de bord, qui affiche quatre chiffres, paie les 37 Ko du recadrage et
+les 73 Ko des sélecteurs. Sur une tablette de comptoir en wifi de magasin, c'est
 le prix de chaque navigation, puisqu'il n'y a pas de cache applicatif (§4).
 
 **Correction : charger ces vendors par page qui les utilise**, via le bloc
@@ -120,12 +123,9 @@ bouton « retour » vers `ROOT ~ '/Dashboard'`, avec une majuscule, alors que la
 route est `/dashboard`. Le bouton de secours mène donc à l'écran blanc. Et le
 `errors/404.twig` existe, mais le routeur ne l'appelle jamais.
 
-**b. `/knowledge/recipes` n'a aucune route.**
-`knowledge/overview.twig` ligne 31 présente une carte « Sous-recettes »,
-cliquable, bordée en couleur primaire. Elle mène à l'écran blanc du point (a).
-`RecipeController` et `Knowledge/Recipe/TechnicalSheetController` existent, sont
-injectables, et ne sont jamais atteints : `KnowledgeRoutes.php` ne déclare que
-`/knowledge`, `/knowledge/products` et `/knowledge/products/{id}`.
+**b. `/knowledge/recipes` n'a aucune route.** — réglé.
+Une carte « Sous-recettes » menait à l'écran blanc du point (a). La carte, sa
+page et leur code sont partis ; `/knowledge` ouvre la liste des fiches.
 
 **c. 15 des 54 routes pointent vers un contrôleur qui n'existe pas.**
 Les dossiers `Controllers/Catalog`, `Controllers/Ingredient` et
@@ -149,9 +149,8 @@ Une erreur 500 nue, en polonais, sans coque ni bouton de retour.
 **d. ~~`/baking` n'est au menu d'aucun mode.~~ — constat erroné, retiré.**
 J'avais conclu à un écran orphelin en lisant les routes, le service et les huit
 gabarits, sans lire le corps de `BakingController::index()`. Il ne rend rien :
-il redirige en 302 vers `/production?view=planning`. Le planning a été fondu
-dans Production — un module, quatre questions — et `/baking` ne survit que comme
-ancienne adresse, pour les liens qui circulent déjà. Il n'a donc rien à faire au
+il redirige. `/baking` ne survit que comme ancienne adresse, qui ouvre la Journée
+de production, pour les liens qui circulent déjà. Il n'a donc rien à faire au
 menu : l'y mettre doublerait l'entrée Production. Rien à corriger.
 
 ## 5. L'écran Checklists est en polonais, dans les cinq langues
@@ -256,9 +255,6 @@ et le fil horizontal de production tient sur une ligne comme prévu.
   parallèle à la main. Ajouter un attribut sans toucher au fichier de routes
   donne un 404 — et un développeur qui lit le contrôleur n'a aucun moyen de le
   deviner. Soit on les scanne, soit on les supprime.
-- **`ProductionController` fait 900 lignes**, contre 278 pour le suivant. Cinq
-  vues y cohabitent (besoins, planning, stock, minimums, MEP). Le découpage
-  suivrait naturellement ces cinq lignes.
 - **Deux troncs, `main` et `master`**, et c'est `master` que le workflow de
   déploiement écoute. Ma branche est 76 commits devant `main` et 3 derrière
   (trois commits de fiche vitrine, sans code applicatif). Il faudra trancher
@@ -348,7 +344,5 @@ le `background-clip` des commutateurs agrandis.
 
 | # | Correction | Gain | Effort |
 |---|---|---|---|
-| 12 | Écran des sous-recettes (le contrôleur et le service attendent, le gabarit est vide) | la carte peut revenir | 0,5 j |
 | 13 | Servir le site en HTTPS | l'application devient installable, le worker s'active | hébergement |
-| 14 | Découper `ProductionController` (900 lignes, cinq vues) | lisibilité | 0,5 j |
 | 15 | Scanner les attributs `#[Route]` ou les supprimer | plus de double tenue de livres | 2 h |

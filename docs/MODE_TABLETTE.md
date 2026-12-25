@@ -271,7 +271,6 @@ n'est plus utilisé — le comptoir a ses trois écrans natifs.
 | Exposition à toutes les vues | `app/Http/Controllers/Controller.php` (`view()`) |
 | Écran de réglage | `app/Views/me/about.twig`, `POST /me/settings` |
 | Vue WebShop | `app/Http/Controllers/WebShop/`, `app/Views/webshop/index.twig` |
-| Vérification du jeton | `app/Repositories/WebShop/DeviceTokenRepository.php` |
 | Menu | `app/Views/components/app_nav.twig` |
 | Barre du bas | `app/Views/layouts/base.twig` |
 | Tests | `php bin/mode-test.php` |
