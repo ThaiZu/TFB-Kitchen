@@ -18,6 +18,7 @@
   "back_to_deliveries": "Retour aux livraisons",
   "check_status": "Vérifier la livraison",
   "shift_required": "Choisissez un employé et commencez votre service, puis actualisez cet écran.",
+  "shift_over": "Le service est terminé. Tapez votre code pour continuer.",
   "actual_delivery_date": "Date et heure réelles de livraison",
   "ordered": "Commandé",
   "received": "Reçu",

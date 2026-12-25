@@ -18,6 +18,7 @@
   "back_to_deliveries": "Back to deliveries",
   "check_status": "Check delivery status",
   "shift_required": "Select a worker and start a shift to receive a delivery. Then refresh this screen.",
+  "shift_over": "Your shift has ended. Enter your code to continue.",
   "actual_delivery_date": "Actual delivery date and time",
   "ordered": "Ordered",
   "received": "Received",

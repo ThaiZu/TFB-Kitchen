@@ -289,6 +289,8 @@
   }));
   // The window says what saving replaces; only its bordeaux button writes.
   const confirmBox = $('msConfirm'), confirmSave = $('msConfirmSave'), confirmZero = $('msConfirmZero');
+  // La page se recharge juste après l'enregistrement : une note le redit sur la page neuve, une seule fois.
+  const savedNote = 'kitchen:stocktaking-saved';
   let sending = null, saved = false;
   function ask(payload, button, warning, zeroCount = 0) {
     sending = { payload, button };
@@ -300,7 +302,7 @@
     if (!sending) return;
     const { payload, button } = sending; sending = null;
     Kit.close(confirmBox, true); button.disabled = true;
-    try { await request('/ajax/material-stocktaking/save', payload); saved = true; show(messages.saved, 'ok'); setTimeout(() => window.location.reload(), 600); }
+    try { await request('/ajax/material-stocktaking/save', payload); saved = true; show(messages.saved, 'ok'); sessionStorage.setItem(savedNote, '1'); setTimeout(() => window.location.reload(), 600); }
     catch (result) { if (result.reason !== 'shift_required') show(result.reason === 'no_recognised_codes' ? messages.unknown_code : messages[result.reason] || messages.failed); button.disabled = false; }
   });
   saveScanner.onclick = () => ask({ type: 'scanner', codes: scanned.map(entry => entry.code) }, saveScanner, messages.scanner_warning, uncountedByScan().length);
@@ -315,4 +317,5 @@
     tabs.forEach(tab => tab.disabled = false); renderManual(); renderScanned();
   });
   renderManual(); renderScanned();
+  if (sessionStorage.getItem(savedNote)) { sessionStorage.removeItem(savedNote); show(messages.saved, 'ok'); }
 })();

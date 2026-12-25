@@ -18,6 +18,7 @@
   "back_to_deliveries": "Wróć do dostaw",
   "check_status": "Sprawdź stan dostawy",
   "shift_required": "Wybierz pracownika i rozpocznij zmianę, aby przyjąć dostawę. Następnie odśwież ekran.",
+  "shift_over": "Obsługa zakończona. Wpisz swój kod, aby kontynuować.",
   "actual_delivery_date": "Rzeczywista data i godzina dostawy",
   "ordered": "Ile zamówiono",
   "received": "Ile przyjęto",

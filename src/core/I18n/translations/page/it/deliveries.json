@@ -18,6 +18,7 @@
   "back_to_deliveries": "Torna alle consegne",
   "check_status": "Verifica stato consegna",
   "shift_required": "Seleziona un dipendente e avvia il turno, poi aggiorna questa schermata.",
+  "shift_over": "Il turno è terminato. Inserisci il tuo codice per continuare.",
   "actual_delivery_date": "Data e ora effettive di consegna",
   "ordered": "Ordinato",
   "received": "Ricevuto",

@@ -128,6 +128,10 @@ try{for(const [width,height,touch] of [[800,1340,true],[390,844,true],[1180,820,
  await page.click('#msSaveScanner');ok(/53 matières passeront à 0/.test(await page.locator('#msConfirm').textContent())&&posts.length===0,`${at} the window repeats what goes to 0`);
  await page.click('#msConfirmSave');await page.waitForTimeout(80);
  ok(posts.length===1&&posts[0][0].endsWith('/save')&&JSON.stringify(posts[0][1])==='{"type":"scanner","codes":["B1","B1"]}',`${at} saved once, with the remaining codes`);
+ // La page neuve redit que c'est enregistré, une seule fois.
+ await page.waitForEvent('load');await page.locator('#msNotice .k-msg.is-ok').waitFor();
+ ok(/enregistré/.test(await page.locator('#msNotice').textContent()),`${at} the fresh page still says it is saved`);
+ await page.reload();ok(await page.locator('#msNotice').isHidden(),`${at} and only once`);
  ok(errors.length===0,`${at} no page errors: ${errors.join(' | ')}`);
  await context.close();
 }}finally{await browser.close();}

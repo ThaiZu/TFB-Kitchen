@@ -18,6 +18,7 @@
   "back_to_deliveries": "Terug naar leveringen",
   "check_status": "Leveringsstatus controleren",
   "shift_required": "Selecteer een medewerker en start een dienst. Vernieuw daarna dit scherm.",
+  "shift_over": "Uw dienst is beëindigd. Voer uw code in om verder te gaan.",
   "actual_delivery_date": "Werkelijke leverdatum en tijd",
   "ordered": "Besteld",
   "received": "Ontvangen",

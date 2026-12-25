@@ -267,6 +267,11 @@
     const show = (text, kind = 'error') => { Kit.message(kind, text, {into: '#dlNotice'}); byId('dlNotice').scrollIntoView({block: 'nearest'}); };
     // The date and time stand in the page head, outside the fieldset.
     const lock = locked => { fieldset.disabled = locked; date.disabled = locked; time.disabled = locked; };
+    // Ce qui part est gardé tant que la réponse n'est pas sûre : « Vérifier la livraison » recharge la page, et
+    // si la livraison attend toujours, tout est encore là. Une autre version de l'envoi a d'autres quantités.
+    const draftKey = `kitchen:delivery:${order.id}:${order.shipment_revision}`;
+    const draft = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+    let shiftOver = false;
 
     function summary() {
         let packs = 0;
@@ -289,6 +294,12 @@
             input.value = String(Math.round(Math.max(0, Math.min(99999999, Number(input.value || 0) + Number(button.dataset.step)))));
             input.dispatchEvent(new Event('input', {bubbles: true}));
         });
+    }
+    if (draft) {
+        [date.value, time.value] = draft.delivered_on.split('T');
+        for (const row of rows) row.querySelector('input').value = draft.quantities[row.dataset.key] ?? row.querySelector('input').value;
+        dirty = true;
+        renderOverview();
     }
     summary();
     for (const field of [date, time]) field.addEventListener('input', () => { dirty = true; });
@@ -348,6 +359,7 @@
         confirmSave.disabled = true;
         Kit.close(dialog, true);
         lock(true);
+        sessionStorage.setItem(draftKey, JSON.stringify(pending));
         show(m.saving, 'info');
         const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 45000);
         try {
@@ -383,17 +395,26 @@
             }
             if (['ORDER_ALREADY_DELIVERED', 'DELIVERY_ORDER_CLOSED'].includes(reason)) { uncertain = true; dirty = false; window.location.replace(`${root}/deliveries/${order.id}`); return; }
             if (reason === 'DELIVERY_SHIPMENT_UPDATED') { lockForCheck(m.shipment_updated); return; }
-            if (reason.startsWith('KITCHEN_SHIFT_')) { lock(true); show(m.shift_required, 'warn'); check.hidden = false; window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired')); return; }
+            if (reason.startsWith('KITCHEN_SHIFT_')) { shiftOver = true; show(m.shift_over, 'warn'); check.hidden = false; window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired')); return; }
             lock(false);
             show(reason === 'INVALID_DELIVERY_DATE' ? m.invalid_date : reason === 'DELIVERY_NO_MAPPED_ITEMS' ? m.no_mapped_items : m.save_failed);
         } catch (error) {
             lockForCheck(m.unknown_result);
         } finally {
             clearTimeout(timer);
+            if (!uncertain && !shiftOver) sessionStorage.removeItem(draftKey);
             busy = false;
             confirmSave.disabled = false;
         }
     }
     confirmSave.addEventListener('click', receive);
+    // Quelqu'un s'est identifié : la saisie reprend où elle était, sans recharger.
+    window.addEventListener('kitchen:worker-session-restored', () => {
+        if (!shiftOver) return;
+        shiftOver = false;
+        lock(false);
+        show('');
+        check.hidden = true;
+    });
     window.addEventListener('beforeunload', event => { if (busy || (dirty && !uncertain)) { event.preventDefault(); event.returnValue = ''; } });
 })();
