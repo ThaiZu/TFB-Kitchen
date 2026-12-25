@@ -1,43 +1,54 @@
 {% extends 'layouts/base.twig' %}
+{% import "components/kit.twig" as kit %}
+{% import "components/_icons.twig" as icons %}
 
 {% block title %}{{ translations.title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/material-stocktaking.css') }}">{% endblock %}
 
 {% block content %}
-<section class="ms-head"><div><h1>{{ translations.title }}</h1><p>{{ translations.subtitle }}</p></div></section>
+{{ kit.head(translations.title) }}
 {% if not available %}
-    <p class="ms-notice">{{ translations.unavailable }}</p>
+    {{ kit.message('error', translations.unavailable) }}
 {% else %}
-    {% if not has_shift %}<p class="ms-notice">{{ translations.shift_required }}</p>{% endif %}
-    <p id="msNotice" class="ms-notice" role="status" aria-live="polite" hidden></p>
-    <section class="ms-card">
-        <div class="ms-tabs" role="tablist"><button class="ms-tab" type="button" role="tab" aria-selected="false" aria-controls="msScanner" data-pane="scanner" {% if not has_shift %}disabled{% endif %}>{{ translations.scanner }}</button><button class="ms-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="msManual" data-pane="manual" {% if not has_shift %}disabled{% endif %}>{{ translations.manual }}</button></div>
-        <section id="msScanner" class="ms-pane" role="tabpanel" hidden><div class="ms-stack"><p class="ms-help">{{ translations.scanner_help }}</p><label><span class="visually-hidden">{{ translations.barcode }}</span><input id="msCode" class="ms-field" type="search" inputmode="none" autocomplete="off" placeholder="{{ translations.barcode }}" {% if not has_shift %}disabled{% endif %}></label><button id="msAddCode" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.add_code }}</button><div id="msCodes" class="ms-code-list"></div><button id="msPreview" class="ms-button" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.verify_codes }}</button></div><div id="msPreviewResult" class="ms-summary" hidden></div><div id="msScannerActions" class="ms-actions" hidden><p class="ms-help">{{ translations.scanner_warning }}</p><button id="msSaveScanner" class="ms-button ms-button--primary" type="button">{{ translations.save_stocktaking }}</button></div></section>
-        <section id="msManual" class="ms-pane" role="tabpanel">
-            <p class="ms-help">{{ translations.manual_help }}</p>
-            <p id="msManualProgress" class="ms-progress" role="status" aria-live="polite"></p>
-            {# Option B, as on the production day: one search field and one « Filtres » button; the choices open in a drawer. #}
-            <div id="msFilterBar" class="ms-filter-bar">
-                <div class="ms-filter-row">
-                    <label class="ms-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M16 16l4.5 4.5"/></svg><span class="visually-hidden">{{ translations.search }}</span><input id="msSearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="{{ translations.search }}"></label>
-                    <button id="msFilterOpen" class="ms-filter-open" type="button" aria-haspopup="dialog" aria-controls="msFilterDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8M13 4.5h4v5h-4zM7 14.5h4v5H7z"/></svg><span id="msFilterLabel">{{ translations.filters }}</span></button>
-                </div>
-                <div id="msFilterResult" class="ms-filter-result" hidden><p id="msFilterSummary" role="status" aria-live="polite"></p><button id="msFilterClear" class="ms-filter-clear" type="button">{{ translations.clear_filters }}</button></div>
+    {% if not has_shift %}{{ kit.message('warn', translations.shift_required) }}{% endif %}
+    <div id="msNotice" hidden></div>
+    {% set off = has_shift ? '' : ' disabled' %}
+    <div class="k-seg ms-tabs" role="tablist"><button class="ms-tab" type="button" role="tab" aria-selected="false" aria-controls="msScanner" data-pane="scanner"{{ off }}>{{ translations.scanner }}</button><button class="ms-tab" type="button" role="tab" aria-selected="true" aria-controls="msManual" data-pane="manual"{{ off }}>{{ translations.manual }}</button></div>
+    <section id="msScanner" class="ms-pane" role="tabpanel" hidden>
+        <div class="k-search ms-scan">{{ icons.svg('scan', 22) }}<input id="msCode" type="search" inputmode="none" autocomplete="off" aria-label="{{ translations.barcode }}" placeholder="{{ translations.barcode }}"{{ off }}><button id="msAddCode" type="button" aria-label="{{ translations.add_code }}"{{ off }}>{{ translations.add_short }}</button></div>
+        <div id="msScanned" class="k-list" hidden>
+            <div id="msScannedRows"></div>
+            {# Ce que l'enregistrement met à 0 : le nombre d'abord, les noms au toucher. #}
+            <details id="msZero" class="ms-zero"><summary>{{ icons.svg('circle-alert', 22) }}<span id="msZeroCount"></span>{{ icons.svg('chevron-down', 20) }}</summary><p id="msZeroNames"></p></details>
+        </div>
+        <div id="msScannerActions" class="k-bar" hidden><p id="msScannerProgress" class="k-bar-t" role="status" aria-live="polite"></p>{{ kit.btn(translations.save_stocktaking, {primary: true, short: translations.save_short, attrs: {id: 'msSaveScanner'}}) }}</div>
+    </section>
+    <section id="msManual" class="ms-pane" role="tabpanel">
+        {# Option B, as on the production day: one search field and one « Filtres » button; the choices open in a drawer. #}
+        <div id="msFilterBar" class="ms-filter-bar">
+            <div class="ms-filter-row">
+                {{ kit.search(translations.search, {id: 'msSearch'}) }}
+                <button id="msFilterOpen" class="k-btn ms-filter-open" type="button" aria-haspopup="dialog" aria-controls="msFilterDrawer">{{ icons.svg('sliders', 20) }}<span id="msFilterLabel">{{ translations.filters }}</span></button>
             </div>
-            <div id="msManualLines"></div>
-            <div id="msManualActions" class="ms-actions"><p class="ms-help">{{ translations.manual_warning }}</p><div class="ms-action-buttons"><button type="button" class="ms-button" id="msNextManual" {% if not has_shift %}disabled{% endif %}>{{ translations.kux_inventory_next }}</button><button id="msSaveManual" class="ms-button ms-button--primary" type="button" {% if not has_shift %}disabled{% endif %}>{{ translations.save_stocktaking }}</button></div></div>
-        </section>
+            <div id="msFilterResult" class="ms-filter-result" hidden><p id="msFilterSummary" role="status" aria-live="polite"></p><button id="msFilterClear" class="k-btn" type="button">{{ translations.clear_filters }}</button></div>
+        </div>
+        <div id="msManualLines" class="k-list"></div>
+        <div id="msManualActions" class="k-bar"><p id="msManualProgress" class="k-bar-t" role="status" aria-live="polite"></p><button type="button" class="k-btn" id="msNextManual" aria-label="{{ translations.kux_inventory_next }}"{{ off }}><span class="k-long">{{ translations.kux_inventory_next }}</span><span class="k-short">{{ icons.svg('arrow-down', 20) }}</span></button>{{ kit.btn(translations.save_stocktaking, {primary: true, short: translations.save_short, disabled: not has_shift, attrs: {id: 'msSaveManual'}}) }}</div>
     </section>
     {# Filter drawer: count status, then category. Each tap filters the list at once and moves focus to the next step. #}
-    <dialog id="msFilterDrawer" class="ms-drawer" aria-labelledby="msFilterTitle">
-        <div class="ms-drawer-frame">
-            <header class="ms-drawer-head"><h2 id="msFilterTitle">{{ translations.filters }}</h2><button id="msFilterClose" class="ms-drawer-close" type="button" aria-label="{{ translations.close_filters }}">×</button></header>
-            <div id="msFilterBody" class="ms-drawer-body">
-                <section class="ms-filter-section" data-filter-section="status"><h3 id="msFilterStatusTitle">{{ translations.filter_status }}</h3><div id="msStatusTiles" class="ms-filter-grid ms-filter-grid--status" role="group" aria-labelledby="msFilterStatusTitle"></div></section>
-                <section class="ms-filter-section" data-filter-section="category"><h3 id="msFilterCategoryTitle">{{ translations.filter_categories }}</h3><div id="msCategoryTiles" class="ms-filter-grid ms-filter-grid--categories" role="group" aria-labelledby="msFilterCategoryTitle"></div></section>
-            </div>
-            <footer class="ms-drawer-foot"><button id="msFilterReset" class="ms-button" type="button">{{ translations.clear_filters }}</button><button id="msFilterApply" class="ms-button ms-button--primary" type="button"></button></footer>
-        </div>
+    {% embed "components/kit_drawer.twig" with {id: 'msFilterDrawer', title: translations.filters} %}
+        {% block body %}<div id="msFilterBody" class="ms-drawer-body">
+            <section class="ms-filter-section" data-filter-section="status"><h3 id="msFilterStatusTitle">{{ translations.filter_status }}</h3><div id="msStatusTiles" class="ms-filter-grid ms-filter-grid--status" role="group" aria-labelledby="msFilterStatusTitle"></div></section>
+            <section class="ms-filter-section" data-filter-section="category"><h3 id="msFilterCategoryTitle">{{ translations.filter_categories }}</h3><div id="msCategoryTiles" class="ms-filter-grid ms-filter-grid--categories" role="group" aria-labelledby="msFilterCategoryTitle"></div></section>
+        </div>{% endblock %}
+        {% block foot %}<button id="msFilterReset" class="k-btn" type="button">{{ translations.clear_filters }}</button><button id="msFilterApply" class="k-btn-p" type="button"></button>{% endblock %}
+    {% endembed %}
+    {# What saving replaces is said here, once, instead of under the list. #}
+    <dialog class="k-drawer is-center" id="msConfirm" aria-labelledby="msConfirmTitle">
+        <h2 class="k-h2" id="msConfirmTitle">{{ translations.save_stocktaking }}</h2>
+        <p id="msConfirmZero" class="ms-confirm-zero" hidden></p>
+        <p id="msConfirmText"></p>
+        <div class="ms-confirm-actions">{{ kit.btn(translations.go_back, {attrs: {'data-k-close': true}}) }}{{ kit.btn(translations.save_short, {primary: true, attrs: {id: 'msConfirmSave'}}) }}</div>
     </dialog>
 {% endif %}
 {% endblock %}

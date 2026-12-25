@@ -5,8 +5,8 @@
   const data = JSON.parse(document.getElementById('msData').textContent);
   const root = data.root, messages = data.messages, screen = data.screen;
   const $ = id => document.getElementById(id);
-  const tabs = [...document.querySelectorAll('.ms-tab')], scanner = $('msScanner'), manual = $('msManual'), notice = $('msNotice');
-  const code = $('msCode'), codes = $('msCodes'), preview = $('msPreview'), previewResult = $('msPreviewResult'), scannerActions = $('msScannerActions');
+  const tabs = [...document.querySelectorAll('.ms-tab')], scanner = $('msScanner'), manual = $('msManual');
+  const code = $('msCode'), scannedList = $('msScanned'), scannedRows = $('msScannedRows'), zero = $('msZero'), scannerActions = $('msScannerActions'), saveScanner = $('msSaveScanner');
   const manualLines = $('msManualLines'), manualProgress = $('msManualProgress'), nextManual = $('msNextManual'), saveManual = $('msSaveManual'), actions = $('msManualActions');
   const search = $('msSearch'), filterBar = $('msFilterBar'), filterOpen = $('msFilterOpen'), filterLabel = $('msFilterLabel'), filterResult = $('msFilterResult'), filterSummary = $('msFilterSummary'), filterClear = $('msFilterClear');
   const drawer = $('msFilterDrawer'), drawerBody = $('msFilterBody'), statusTiles = $('msStatusTiles'), categoryTiles = $('msCategoryTiles'), filterApply = $('msFilterApply'), filterReset = $('msFilterReset');
@@ -15,65 +15,78 @@
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const quantityForInput = value => { const number = Number(value); return Number.isFinite(number) && number >= 0 ? String(number) : '0'; };
-  const format = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
-  const show = (text, type = '') => { notice.hidden = false; notice.className = `ms-notice ${type ? 'ms-notice--' + type : ''}`; notice.textContent = text; };
+  const format = (value, signed = false) => Kit.number(value, { decimals: 4, signed });
+  const phrase = (name, n) => messages[name + (n === 1 ? '_one' : '_many')].replace('{n}', format(n));
+  const node = (tag, className = '', text = '') => { const made = document.createElement(tag); if (className) made.className = className; made.textContent = text; return made; };
+  const show = (text, kind = 'error', action = null) => { Kit.message(kind, text, { into: '#msNotice', action }); if (text) $('msNotice').scrollIntoView({ block: 'nearest' }); };
   const request = async (path, payload) => {
     const response = await fetch(root + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(payload) });
     const result = await response.json();
-    if (!response.ok || result.success !== true) { if (result.reason === 'shift_required') window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired')); throw result; }
+    if (!response.ok || result.success !== true) { if (result.reason === 'shift_required') window.dispatchEvent(new CustomEvent('kitchen:worker-session-expired')); throw { ...result, status: response.status }; }
     return result;
   };
-  const icons = {
-    search: 'M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M16 16l4.5 4.5',
-    todo: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
-    ok: 'M5 12l4 4L19 6',
-    diff: 'M12 4L2.5 20h19zM12 10v4M12 17v.01',
-  };
-  function icon(name) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', icons[name]); svg.append(path); return svg;
-  }
 
   // ── Scanner ───────────────────────────────────────────────────────────
+  // One row per material: the digits of the codes are never shown. `item` is what the API answered for a code; null until then.
   let scanRevision = 0, scanned = [];
-  function renderCodes() {
-    codes.replaceChildren();
-    scanned.forEach((value, index) => {
-      const tag = document.createElement('span'), remove = document.createElement('button');
-      tag.className = 'ms-code'; tag.textContent = value;
-      remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', messages.remove);
-      remove.onclick = () => { scanned.splice(index, 1); scanRevision++; previewResult.hidden = true; scannerActions.hidden = true; renderCodes(); if (scanned.length) preview.onclick(); };
-      tag.append(remove); codes.append(tag);
-    });
+  const scannedMaterials = () => {
+    const groups = new Map();
+    for (const { item } of scanned) if (item) {
+      const group = groups.get(item.id_material) || { id: item.id_material, name: item.name, unit: item.unit_name, packs: 0, quantity: 0 };
+      group.packs += 1; group.quantity += Number(item.package_size_in_base_unit);
+      groups.set(item.id_material, group);
+    }
+    return [...groups.values()];
+  };
+  const uncountedByScan = () => { const ids = new Set(scannedMaterials().map(group => String(group.id))); return screen.lines.filter(line => !ids.has(String(line.id_material))); };
+  function renderScanned() {
+    const groups = scannedMaterials(), left = uncountedByScan();
+    scannedRows.replaceChildren(...groups.map(group => {
+      const row = node('div', 'k-row ms-scanned'), remove = node('button');
+      remove.type = 'button'; remove.setAttribute('aria-label', messages.remove + ' ' + group.name); remove.append(Kit.icon('trash', 20));
+      remove.onclick = () => { scanned = scanned.filter(entry => entry.item?.id_material !== group.id); renderScanned(); code.focus(); };
+      row.append(node('b', '', group.name), node('span', 'ms-scanned-packs', phrase('pack', group.packs)), node('span', 'ms-scanned-quantity', format(group.quantity) + ' ' + group.unit), remove);
+      return row;
+    }));
+    zero.hidden = !left.length;
+    $('msZeroCount').textContent = phrase('zero', left.length);
+    $('msZeroNames').replaceChildren(...left.map(line => line.name).sort((a, b) => collator.compare(a, b)).flatMap((name, index) => index ? [document.createElement('br'), name] : [name]));
+    $('msScannerProgress').textContent = messages.count_of.replace('{done}', format(groups.length)).replace('{total}', format(screen.lines.length));
+    scannedList.hidden = scannerActions.hidden = !groups.length;
+    saveScanner.disabled = !screen.has_shift || scanned.some(entry => !entry.item);
+  }
+  // Every scan is checked at once. A code nobody knows is said and dropped; a failed check keeps the scan and offers to try again.
+  async function checkCodes() {
+    const revision = ++scanRevision, sent = [...scanned];
+    saveScanner.disabled = true;
+    try {
+      const result = await request('/ajax/material-stocktaking/preview', { codes: sent.map(entry => entry.code) });
+      if (revision !== scanRevision) return;
+      const pool = [...result.items];
+      sent.forEach((entry, index) => {
+        const at = pool.findIndex(item => item.code === entry.code);
+        entry.item = at >= 0 ? pool.splice(at, 1)[0] : result.items.length === sent.length ? result.items[index] : null;
+      });
+      const known = scanned.filter(entry => entry.item || !sent.includes(entry));
+      show(known.length < scanned.length ? messages.unknown_code : '');
+      scanned = known;
+    } catch (result) {
+      if (revision !== scanRevision) return;
+      if (['no_recognised_codes', 'invalid_codes'].includes(result.reason) || [400, 404, 422].includes(result.status)) {
+        scanned = scanned.filter(entry => entry.item); show(messages.unknown_code);
+      } else if (result.reason !== 'shift_required') show(messages.check_failed, 'error', { onClick: () => { code.focus({ preventScroll: true }); checkCodes(); } });
+    }
+    renderScanned();
   }
   function addCode() {
-    const value = code.value.trim(); if (!value) return;
-    if (value.length > 160) { show(messages.invalid_codes, 'error'); return; }
-    scanned.push(value); code.value = ''; code.focus(); previewResult.hidden = true; scannerActions.hidden = true; renderCodes(); preview.onclick();
+    const value = code.value.trim();
+    code.focus(); if (!value) return;
+    if (value.length > 160) { show(messages.invalid_codes); return; }
+    scanned.push({ code: value, item: null }); code.value = ''; checkCodes();
   }
-  preview.onclick = async () => {
-    if (!scanned.length) { show(messages.invalid_codes, 'error'); return; }
-    const revision = ++scanRevision; preview.disabled = true;
-    try {
-      const result = await request('/ajax/material-stocktaking/preview', { codes: [...scanned] });
-      if (revision !== scanRevision) return;
-      const grouped = {};
-      result.items.forEach(item => { const key = `${item.id_material}:${item.package_size_in_base_unit}:${item.id_unit}`; if (!grouped[key]) grouped[key] = { ...item, quantity: 0 }; grouped[key].quantity += 1; });
-      const table = document.createElement('table'); table.innerHTML = '<thead><tr><th></th><th></th><th></th></tr></thead><tbody></tbody>';
-      [...table.querySelectorAll('th')].forEach((cell, index) => cell.textContent = [messages.material, messages.packs, messages.quantity][index]);
-      Object.values(grouped).forEach(item => {
-        const row = document.createElement('tr');
-        [item.name, format(item.quantity), `${format(item.quantity * item.package_size_in_base_unit)} ${item.unit_name}`].forEach(value => { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); });
-        table.querySelector('tbody').append(row);
-      });
-      const uncounted = screen.lines.filter(line => !result.items.some(item => String(item.id_material) === String(line.id_material)));
-      const remaining = document.createElement('p'); remaining.textContent = messages.kux_to_count + ' · ' + uncounted.map(line => line.name).join(', ');
-      previewResult.replaceChildren(...(uncounted.length ? [table, remaining] : [table])); previewResult.hidden = false; scannerActions.hidden = false;
-    } catch (result) {
-      if (revision === scanRevision && result.reason !== 'shift_required') show(messages[result.reason] || messages.failed, 'error');
-    } finally { if (revision === scanRevision || !scanned.length) preview.disabled = false; }
-  };
   $('msAddCode').onclick = addCode;
+  // A tap elsewhere gives the field back, so the next scan is never typed into the void.
+  zero.querySelector('summary').addEventListener('click', event => { if (event.detail) code.focus({ preventScroll: true }); });
   code.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addCode(); } });
 
   // ── Manual count ──────────────────────────────────────────────────────
@@ -100,43 +113,46 @@
   const activeFilters = () => (filters.status !== 'all') + (filters.category !== '');
 
   function updateManualProgress() {
-    const done = screen.lines.filter(isCounted).length;
-    manualProgress.textContent = messages.kux_counted.replace('{done}', String(done)).replace('{total}', String(screen.lines.length));
-    nextManual.disabled = !screen.has_shift || done === screen.lines.length;
+    const total = screen.lines.length, left = total - screen.lines.filter(isCounted).length;
+    manualProgress.textContent = left ? phrase('left', left) : messages.count_of.replace('{done}', format(total)).replace('{total}', format(total));
+    manualProgress.classList.toggle('is-left', left > 0);
+    nextManual.disabled = !screen.has_shift || !left;
   }
-  function setState(row, line, state) {
+  // As expected: the button turns green. Different: the gap is written next to what was expected. Not counted: nothing.
+  function setState(row, line, state, expected) {
     const value = manualQuantities[String(line.id_material)];
     const delta = value === '' ? null : Number(value) - Number(line.current_quantity), different = delta !== null && Math.abs(delta) > .00001;
     row.dataset.counted = String(value !== ''); row.dataset.difference = String(different);
-    const kind = delta === null ? 'todo' : different ? 'diff' : 'ok';
-    const text = kind === 'todo' ? messages.kux_to_count : kind === 'ok' ? messages.kux_count_ok : messages.kux_variance + ' · ' + (delta > 0 ? '+' : '') + format(delta) + ' ' + line.unit;
-    state.dataset.state = kind; state.replaceChildren(icon(kind), document.createTextNode(text));
+    state.textContent = different ? format(delta, true) + '\u00a0' + line.unit : '';
+    expected.setAttribute('aria-pressed', String(delta !== null && !different));
   }
   function buildRow(line) {
-    const row = document.createElement('div'), name = document.createElement('div'), group = document.createElement('div');
-    row.className = 'ms-row'; row.dataset.row = line.id_material; name.className = 'ms-name'; group.className = 'ms-quantity';
-    const title = document.createElement('strong'), meta = document.createElement('small'), state = document.createElement('small');
-    title.textContent = line.name; meta.className = 'ms-meta'; state.className = 'ms-state';
-    meta.textContent = messages.kux_expected + ' · ' + format(line.current_quantity) + ' ' + line.unit;
-    name.append(title, meta, state);
+    const row = node('div', 'ms-row'), name = node('div', 'ms-name'), group = node('div', 'ms-quantity'), stepper = node('div', 'k-step'), state = node('span', 'ms-state');
+    row.dataset.row = line.id_material;
+    name.append(node('strong', '', line.name), node('span', 'ms-meta', messages.kux_expected + ' ' + format(line.current_quantity) + '\u00a0' + line.unit), state);
     const input = document.createElement('input');
     input.type = 'number'; input.min = '0'; input.step = '0.0001'; input.inputMode = 'decimal';
     input.value = manualQuantities[String(line.id_material)]; input.dataset.materialId = line.id_material;
     input.setAttribute('aria-label', line.name); input.disabled = !screen.has_shift;
+    // An emptied field stays « not counted »: it never becomes a 0.
     const keep = () => {
       manualQuantities[String(line.id_material)] = input.validity.badInput || !input.checkValidity() ? '' : input.value;
-      setState(row, line, state); updateManualProgress();
+      setState(row, line, state, expected); updateManualProgress();
     };
     input.addEventListener('input', keep);
-    const control = (text, change, label = text) => {
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = text; button.disabled = !screen.has_shift;
+    const control = (iconName, change, label) => {
+      const button = document.createElement('button'); button.type = 'button'; button.append(Kit.icon(iconName, 20)); button.disabled = !screen.has_shift;
       button.setAttribute('aria-label', label + ' ' + line.name);
       button.onclick = () => { input.value = change(); keep(); };
       return button;
     };
-    const expected = control(messages.kux_as_expected, () => quantityForInput(line.current_quantity)); expected.className = 'ms-expected';
-    group.append(control('−', () => Math.max(0, Number(input.value || 0) - 1)), input, control('+', () => Number(input.value || 0) + 1), expected);
-    row.append(name, group); setState(row, line, state);
+    // Adding 0.1 to 2.2 must give 2.3, not 2.3000000000000003.
+    const add = step => String(Math.max(0, Math.round((Number(input.value || 0) + step) * 1e4) / 1e4));
+    const expected = control('check', () => quantityForInput(line.current_quantity), messages.kux_as_expected);
+    expected.className = 'ms-expected'; expected.append(node('span', '', messages.kux_as_expected));
+    stepper.append(control('minus', () => add(-1), '\u2212 1'), input, control('plus', () => add(1), '+ 1'));
+    group.append(expected, stepper);
+    row.append(name, group); setState(row, line, state, expected);
     return row;
   }
   function renderManual() {
@@ -147,12 +163,12 @@
       const key = categoryKey(line);
       if (key !== current) {
         current = key; section = document.createElement('section'); section.className = 'ms-group';
-        const heading = document.createElement('h2'); heading.className = 'kux-subheading ms-group-title'; heading.tabIndex = -1; heading.textContent = categoryName(key);
+        const heading = document.createElement('h2'); heading.className = 'ms-group-title'; heading.tabIndex = -1; heading.textContent = categoryName(key);
         section.append(heading); fragment.append(section);
       }
       section.append(buildRow(line));
     }
-    if (!shownLines.length) { const empty = document.createElement('p'); empty.className = 'ms-empty'; empty.tabIndex = -1; empty.setAttribute('role', 'status'); empty.textContent = messages.filter_empty; fragment.append(empty); }
+    if (!shownLines.length) { const empty = document.createElement('p'); empty.className = 'k-empty ms-empty'; empty.tabIndex = -1; empty.setAttribute('role', 'status'); empty.textContent = messages.filter_empty; fragment.append(empty); }
     manualLines.replaceChildren(fragment);
     renderFilterState(); updateManualProgress();
   }
@@ -170,11 +186,11 @@
     filterSummary.replaceChildren(...(names.length ? [names.join(' · ') + ' · '] : []), count);
   }
 
-  // Free band between the sticky top bar and the sticky footer (which sits on the tab bar).
+  // Free band between the sticky top bar and the action bar (8 px above the tab bar).
   function band() {
     const top = document.querySelector('.app-topbar')?.getBoundingClientRect().bottom || 0;
     const tabbar = document.querySelector('.app-tabbar-bar'), fixed = tabbar && getComputedStyle(tabbar).position === 'fixed';
-    const bottom = innerHeight - (fixed ? tabbar.getBoundingClientRect().height : 0) - actions.getBoundingClientRect().height;
+    const bottom = innerHeight - (fixed ? tabbar.getBoundingClientRect().height + 8 : 0) - actions.getBoundingClientRect().height;
     return { top: Math.max(0, top), bottom };
   }
   function measureBars() {
@@ -208,17 +224,17 @@
   manualLines.addEventListener('focusin', event => { const row = event.target.closest('.ms-row'); if (row) lastLineId = Number(row.dataset.row); });
 
   // ── Filter drawer ─────────────────────────────────────────────────────
-  function tile(key, value, label, count, iconName) {
+  function tile(key, value, label, count) {
     const button = document.createElement('button'), text = document.createElement('span'), amount = document.createElement('small');
-    button.type = 'button'; button.className = 'ms-filter-tile'; button.dataset.filterKey = key; button.dataset.filterValue = value;
+    button.type = 'button'; button.className = 'k-tile ms-filter-tile'; button.dataset.filterKey = key; button.dataset.filterValue = value;
     button.setAttribute('aria-pressed', String(filters[key] === value)); button.setAttribute('aria-label', label + ', ' + materialsText(count));
-    text.className = 'ms-filter-tile-label'; if (iconName) text.append(icon(iconName)); const words = document.createElement('span'); words.textContent = label; text.append(words);
+    text.className = 'ms-filter-tile-label'; text.textContent = label;
     amount.textContent = String(count); button.append(text, amount);
     button.addEventListener('click', () => choose(key, value));
     return button;
   }
   function drawDrawer() {
-    statusTiles.replaceChildren(...['all', 'todo', 'done'].map(value => tile('status', value, statusLabel(value), countWith({ status: value }), value === 'done' ? 'ok' : value === 'todo' ? 'todo' : '')));
+    statusTiles.replaceChildren(...['all', 'todo', 'done'].map(value => tile('status', value, statusLabel(value), countWith({ status: value }))));
     categoryTiles.replaceChildren(tile('category', '', messages.all_categories, countWith({ category: '' })), ...categories.map(key => tile('category', key, categoryName(key), countWith({ category: key }))));
     const shown = countWith({});
     filterApply.textContent = messages[plural.select(shown) === 'one' ? 'show_material' : 'show_materials'].replace('{count}', String(shown));
@@ -242,7 +258,7 @@
     else filterApply.focus({ preventScroll: true });
   }
   function openDrawer() {
-    drawDrawer(); drawer.showModal(); drawerBody.scrollTop = 0;
+    drawDrawer(); Kit.open(drawer); drawerBody.parentElement.scrollTop = 0;
     stepFocus(drawerBody.querySelector('[data-filter-section="status"]'));
   }
   // « Voir N matières »: close, then the filtered list starts right under the top bar; its first heading takes focus.
@@ -253,8 +269,6 @@
   }
   filterOpen.addEventListener('click', openDrawer);
   filterApply.addEventListener('click', showList);
-  $('msFilterClose').addEventListener('click', () => drawer.close());
-  drawer.addEventListener('click', event => { if (event.target === drawer) drawer.close(); });
   drawer.addEventListener('close', () => { if (drawer.returnValue !== 'apply') filterOpen.focus({ preventScroll: true }); drawer.returnValue = ''; });
   filterReset.addEventListener('click', () => { filters.status = 'all'; filters.category = ''; renderManual(); drawDrawer(); stepFocus(drawerBody.querySelector('[data-filter-section="status"]')); });
   filterClear.addEventListener('click', () => { filters.status = 'all'; filters.category = ''; search.value = ''; renderManual(); search.focus({ preventScroll: true }); });
@@ -265,23 +279,34 @@
 
   // ── Tabs, save, session ───────────────────────────────────────────────
   tabs.forEach(tab => tab.addEventListener('click', () => {
-    tabs.forEach(item => { item.classList.toggle('is-active', item === tab); item.setAttribute('aria-selected', String(item === tab)); });
+    tabs.forEach(item => item.setAttribute('aria-selected', String(item === tab)));
     scanner.hidden = tab.dataset.pane !== 'scanner'; manual.hidden = tab.dataset.pane !== 'manual'; measureBars();
+    if (!scanner.hidden) code.focus({ preventScroll: true });
   }));
-  async function save(payload, button) {
-    if (!confirm(messages.confirm_save)) return;
-    button.disabled = true;
-    try { await request('/ajax/material-stocktaking/save', payload); show(messages.saved, 'success'); setTimeout(() => window.location.reload(), 600); }
-    catch (result) { if (result.reason !== 'shift_required') show(messages[result.reason] || messages.failed, 'error'); button.disabled = false; }
+  // The window says what saving replaces; only its bordeaux button writes.
+  const confirmBox = $('msConfirm'), confirmSave = $('msConfirmSave'), confirmZero = $('msConfirmZero');
+  let sending = null;
+  function ask(payload, button, warning, zeroCount = 0) {
+    sending = { payload, button };
+    $('msConfirmText').textContent = warning;
+    confirmZero.hidden = !zeroCount; confirmZero.textContent = zeroCount ? phrase('zero', zeroCount) : '';
+    Kit.open(confirmBox);
   }
-  $('msSaveScanner').onclick = () => save({ type: 'scanner', codes: scanned }, $('msSaveScanner'));
+  confirmSave.addEventListener('click', async () => {
+    if (!sending) return;
+    const { payload, button } = sending; sending = null;
+    Kit.close(confirmBox, true); button.disabled = true;
+    try { await request('/ajax/material-stocktaking/save', payload); show(messages.saved, 'ok'); setTimeout(() => window.location.reload(), 600); }
+    catch (result) { if (result.reason !== 'shift_required') show(result.reason === 'no_recognised_codes' ? messages.unknown_code : messages[result.reason] || messages.failed); button.disabled = false; }
+  });
+  saveScanner.onclick = () => ask({ type: 'scanner', codes: scanned.map(entry => entry.code) }, saveScanner, messages.scanner_warning, uncountedByScan().length);
   nextManual.onclick = focusMissing;
   // Every material must be counted: saving first shows the next one still to count.
-  saveManual.onclick = () => { if (!screen.lines.some(line => !isCounted(line))) save({ type: 'manual', quantities: manualQuantities }, saveManual); else focusMissing(); };
+  saveManual.onclick = () => { if (!screen.lines.some(line => !isCounted(line))) ask({ type: 'manual', quantities: manualQuantities }, saveManual, messages.manual_warning); else focusMissing(); };
   window.addEventListener('kitchen:worker-session-restored', () => {
     screen.has_shift = true;
-    [code, $('msAddCode'), preview, $('msSaveScanner'), saveManual].forEach(element => { element.disabled = false; });
-    tabs.forEach(tab => tab.disabled = false); renderManual();
+    [code, $('msAddCode'), saveManual].forEach(element => { element.disabled = false; });
+    tabs.forEach(tab => tab.disabled = false); renderManual(); renderScanned();
   });
-  renderManual(); renderCodes();
+  renderManual(); renderScanned();
 })();

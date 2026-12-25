@@ -114,11 +114,6 @@
   .kux-plan-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
-#msManual .ms-row[data-counted="true"] { background: #edf6ef; }
-#msManual .ms-row[data-difference="true"] { background: #fff3dc; }
-#msManual .ms-quantity button { min-width: 44px; }
-#msManual .ms-expected { grid-column: 1 / -1; height: auto; min-height: 44px; font-size: .9rem; }
-#msManual .ms-actions { position: sticky; bottom: var(--app-tabbar-height, 68px); background: white; padding: 8px; border-top: 1px solid #ded4ca; }
 /* Accueil : boutons rapides en tuiles égales à icône, 3 par rangée. */
 .kux-dashboard-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-block: 12px; }
 .kux-dashboard-tools .kux-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px; border: 1px solid #e6dbcf; border-radius: 14px; background: #fff; color: #3a302a; text-align: center; font-weight: 600; font-size: .95rem; line-height: 1.25; text-decoration: none; overflow-wrap: break-word; touch-action: manipulation; }
