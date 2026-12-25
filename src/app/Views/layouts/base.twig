@@ -34,12 +34,12 @@
        Une bibliothèque propre à un écran se déclare dans son bloc « vendor_head ». #}
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/bootstrap.css">
     <link rel="stylesheet" href="{{ ROOT }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
-    <link rel="stylesheet" href="{{ ROOT }}/assets/css/app.css">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="shortcut icon" href="{{ ROOT }}/assets/images/favicon.svg" type="image/x-icon">
     <link rel="stylesheet" href="{{ asset('css/snackbarStyle.css') }}">
 
     {# Coque (structure) puis design system (habillage) : l'ordre compte. #}
-    <link rel="stylesheet" href="{{ ROOT }}/assets/css/app-shell.css">
+    <link rel="stylesheet" href="{{ asset('css/app-shell.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tablet-production.css') }}">
     <link rel="stylesheet" href="{{ ROOT }}/assets/css/atelier-theme.css?v={{ atelier_theme_version }}">
     <link rel="stylesheet" href="{{ asset('css/kitchen-ux.css') }}">

@@ -196,5 +196,14 @@ $is(in_array('assets/css/kit.css', $stamped, true) && in_array('assets/css/ateli
 $is(array_values(array_intersect($shell[1], $stamped)), [], 'aucun fichier à empreinte dans la coque');
 foreach ($shell[1] as $file) $is(is_file("$root/public/$file"), true, "$file de la coque existe");
 
+/* Une tablette garde chaque fichier jusqu'à ce que son adresse change : nos styles et scripts portent leur empreinte */
+$bare = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/src/app/Views", FilesystemIterator::SKIP_DOTS)) as $view) {
+    preg_match_all('~\{\{ ?ROOT ?\}\}/assets/((?:css|js)/[^"?]+\.(?:css|js))"~', file_get_contents((string)$view), $m);
+    foreach ($m[1] as $file) if (!str_contains($file, 'bootstrap')) $bare[] = basename((string)$view) . " $file";
+}
+$is($bare, [], 'aucun style ni script à nous appelé sans empreinte');
+foreach (['test', 'production'] as $name) $is(str_contains((string)@file_get_contents("$root/.github/workflows/deploy-$name.yml"), '> BUILD'), true, "la mise en ligne $name écrit sa version");
+
 echo $bad ? "kit-test : $bad échec(s) sur $n\n" : "kit-test : $n contrôles\n";
 exit($bad ? 1 : 0);

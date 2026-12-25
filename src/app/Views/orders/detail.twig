@@ -8,7 +8,7 @@
 {% block title %}{{ client }}, {{ number }}{% endblock %}
 
 {% block head %}<link rel="stylesheet" href="{{ asset('css/order.css') }}">{% endblock %}
-{% block vendor_scripts %}<script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>{% endblock %}
+{% block vendor_scripts %}<script type="module" src="{{ asset('js/modules.js') }}"></script>{% endblock %}
 
 {# En néerlandais, le signe passe devant, comme en Vente. #}
 {% macro money(value, lang) %}{% set amount = value|number_format(2, ',', ' ') %}{{ lang == 'nl' ? constant('APP_CURRENCY_SYMBOL') ~ ' ' ~ amount : amount ~ ' ' ~ constant('APP_CURRENCY_SYMBOL') }}{% endmacro %}

@@ -5,7 +5,7 @@
 {% set title = order ? (order.getClientName() ?? translations.client_fallback_name) : translations.new_client_order %}
 {% block title %}{{ title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/order.css') }}">{% endblock %}
-{% block vendor_scripts %}<script type="module" src="{{ ROOT }}/assets/js/modules.js"></script>{% endblock %}
+{% block vendor_scripts %}<script type="module" src="{{ asset('js/modules.js') }}"></script>{% endblock %}
 
 {% block content %}
 {% import "components/kit.twig" as kit %}

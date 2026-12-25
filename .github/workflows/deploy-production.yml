@@ -22,6 +22,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      # Lu par APP_BUILD (config/app.php) : sans lui, les tablettes gardent les anciens fichiers.
+      - name: Write BUILD
+        run: echo "${GITHUB_SHA::7} $(date -u +%Y-%m-%dT%H:%MZ)" > BUILD
+
       - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
         with:
@@ -143,6 +147,12 @@ jobs:
 
           echo "Kitchen PRODUCTION health check FAILED"
           exit 1
+
+      - name: Check served version
+        run: |
+          curl -sS --max-time 10 "https://atelierby.tfbuddy.com/kitchen/auth" \
+            | grep -q "name=\"app-build\" content=\"${GITHUB_SHA::7}" \
+            && echo "Served version: ${GITHUB_SHA::7}"
 
       - name: Deployment summary
         run: |
