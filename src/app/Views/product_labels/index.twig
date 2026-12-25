@@ -4,7 +4,7 @@
 {% block head %}<link rel="stylesheet" href="{{ asset('css/product-labels.css') }}">{% endblock %}
 {% block content %}
 <div class="labels-page" id="product-labels" data-root="{{ ROOT }}">
-<h1 class="k-title">{{ translations.lp_title }}</h1>
+{{ kit.head(translations.lp_title) }}
 <script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 {{ kit.message('warn', translations.lp_no_printer, {attrs: {'data-printer-note': true, hidden: true}}) }}
 {# Deux choix, deux pages : la file à imprimer ou les impressions récentes. #}

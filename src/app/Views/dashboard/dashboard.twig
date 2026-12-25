@@ -17,7 +17,7 @@
         : orders_count == 1 ? {text: translations.home_order|replace(words)}
         : {text: translations.home_orders|replace(words), short: translations.home_orders_short|replace(words)})}) %}
 {% endif %}
-<header class="home-head">
+<header class="k-head home-head">
     <h1 class="k-title">{{ translations.nav_dashboard }}</h1>
     {% if dashboard_date|default('') %}<time datetime="{{ dashboard_date }}">{{ dashboard_date|date_title }}</time>{% endif %}
 </header>

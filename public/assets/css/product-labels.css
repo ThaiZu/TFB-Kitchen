@@ -1,6 +1,5 @@
 /* Étiquettes : les produits à gauche, la file à envoyer à droite, une ligne chacun. */
 .labels-page { max-width: 1100px; margin: 0 auto; color: var(--c-ink); font-size: 16px; }
-.labels-page > .k-title { margin-bottom: 14px; }
 .labels-page [hidden] { display: none !important; }
 .labels-page .k-msg { margin: 0; }
 .labels-page > .k-msg { margin-bottom: 14px; }

@@ -3,7 +3,7 @@
 {% block title %}{{ translations.products }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/knowledge-products.css') }}">{% endblock %}
 {% block content %}
-<h1 class="k-title kp-title">{{ translations.products }}</h1>
+{{ kit.head(translations.products) }}
 {% if catalog_unavailable|default(false) %}{{ kit.message('error', translations.cards_catalog_unavailable, {action: kit.btn(translations.cards_retry, {href: ROOT ~ '/knowledge/products'})}) }}{% else %}
 {% set lifeLabels = {'SSL':translations.kux_short,'MSL':translations.kux_medium,'LSL':translations.kux_long} %}
 <section id="knowledgeProducts" data-selected-sector="{{ production_sector_id|default('') }}" data-text="{{ {all: translations.cards_all, all_categories: translations.cards_all_categories, unassigned: translations.cards_unassigned, no_category: translations.no_category, filter: translations.cards_filter, see: translations.cards_see, one: translations.cards_count_one, few: translations.cards_count_few, many: translations.cards_count_many}|json_encode }}">

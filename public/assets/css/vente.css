@@ -151,7 +151,7 @@
 .vt-pop>*{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 12px;border:0;border-radius:8px;background:#fff;color:#241F1C;font-size:17px;font-weight:400;text-align:left;text-decoration:none}
 .vt-pop>*:hover{background:#FBF8F4;color:#241F1C}.vt-pop svg{flex:none;color:#8D1D2C}.vt-pop [aria-checked=true]{background:#F6E6E8;color:#8D1D2C}
 /* Commandes, vue de la Vente : le bouton « + Commande » comme sur À retirer. */
-body:has(.vt-tabs) .or-head{align-items:flex-start}body:has(.vt-tabs) .or-acts .or-btn{border-radius:10px;font-weight:400}
+body:has(.vt-tabs) .or-acts .or-btn{border-radius:10px;font-weight:400}
 /* En Production, l’atelier prend déjà la place : sous 900 px, FR / NL va dans le menu. */
 @media(max-width:900px){body:not(:has(.vt-tabs)) .vt-lang--top{display:none}body:not(:has(.vt-tabs)) .vt-lang--menu{display:grid}}
 @media(max-width:699px){.app-topbar .vt-lang--top{display:none}.app-nav-sheet .vt-lang--menu{display:grid}}
