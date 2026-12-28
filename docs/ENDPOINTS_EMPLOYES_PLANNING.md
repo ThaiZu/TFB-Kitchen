@@ -133,6 +133,10 @@ n'en garde que le numéro, le nom, la fonction et « encore dans l'équipe ».
 | changer | `PATCH /schedule/{id_schedule}` | `start_hour`, `end_hour` |
 | retirer | `DELETE /schedule/{id_schedule}` | — |
 
+Si la fiche de l'équipe est refusée à la tablette (constaté en production le
+28/12/2026), « + Service » propose les personnes au planning ces quatre dernières
+semaines, sans leur fonction. Le code du refus va dans le journal du serveur.
+
 Minuit s'écrit `23:59:59`. Toute personne qui a ouvert son service avec son code
 peut changer le planning. Le jour est relu avant chaque écriture ; les règles
 sont dans `PlanningService::command()`, vérifiées par `bin/planning-test.php` et

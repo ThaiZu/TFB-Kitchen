@@ -54,10 +54,10 @@ function draw(){
 async function load(date){
  const mine=++turn;$('pnList').setAttribute('aria-busy','true');
  try{
-  const r=await fetch(root+'/planning/week?week='+date,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();
+  const r=await fetch(root+'/planning/week?week='+date+(data.people?'':'&team=1'),{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}),j=await r.json();
   if(mine!==turn)return true;
   if(!r.ok||!j.success)throw Error();
-  data=j.data;if(drawer?.isConnected&&!data.has_shift)over();choose(date);say();draw();return true;
+  data=j.data.people?j.data:{...j.data,people:data.people,recent:data.recent};if(drawer?.isConnected&&!data.has_shift)over();choose(date);say();draw();return true;
  }catch{if(mine===turn)say('error',T.pn_week_failed,{label:T.pn_retry,onClick:()=>load(date)});return false;}
  finally{if(mine===turn)$('pnList').removeAttribute('aria-busy');}
 }
@@ -153,7 +153,7 @@ function picker(body,foot){
  const box=el('div','k-search'),input=el('input'),list=el('div','pn-found');input.type='search';input.placeholder=T.pn_search;input.setAttribute('aria-label',T.pn_search);box.append(Kit.icon('search'),input);
  const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase();
  const show=()=>{const found=team().filter(p=>plain(p.name).includes(plain(input.value.trim())));list.replaceChildren(...(found.length?found.map(p=>tile(p.name,hint(p),p.id===form.who?.id,()=>pick(p))):[el('p','k-empty',T.pn_no_match)]));};
- input.addEventListener('input',show);show();body.replaceChildren(box,list);body.scrollTop=0;
+ input.addEventListener('input',show);show();body.replaceChildren(box,...(data.recent?[el('p','pn-recent',T.pn_recent)]:[]),list);body.scrollTop=0;
  foot.replaceChildren(btn('k-btn',T.pn_back,()=>{form.search=null;paint(true);}));
 }
 

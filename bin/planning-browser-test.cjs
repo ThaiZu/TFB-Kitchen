@@ -26,6 +26,8 @@ async function open(browser, { size = { width: 1024, height: 712 }, file = 'fr',
         if (local === '/planning/week') {
             reads.push(url.searchParams.get('week'));
             const from = url.searchParams.get('week');
+            // La fiche de l'équipe refusée : le serveur ne redonne les personnes que si la page le demande.
+            if (data.recent) return route.fulfill({ json: { success: true, data: { ...data, people: url.searchParams.has('team') ? data.people : null, recent: url.searchParams.has('team') } } });
             if (data.days.some(d => d.date === from)) return route.fulfill({ json: { success: true, data } });
             const other = structuredClone(data), start = new Date(from + 'T12:00:00Z');
             start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
@@ -165,6 +167,19 @@ const shot = async (page, name) => { if (process.env.SHOTS) { await page.waitFor
             await page.waitForFunction(() => window.asked === true && !document.getElementById('pnDrawer')); checks++;
             await page.evaluate(() => document.getElementById('tabletWorkerModal').dispatchEvent(new CustomEvent('hidden.bs.modal')));
             equal(await page.locator('[data-pn-time=start]').inputValue(), '06:45', 'What was chosen is still there');
+            await page.close();
+        }
+        { // L'équipe est refusée à la tablette : on choisit parmi les personnes des quatre dernières semaines, même après un ajout.
+            const { page, writes, errors } = await open(browser, { file: 'recent' });
+            for (const round of [0, 1]) {
+                await page.click('#pnAdd'); await page.click('.pn-tile:last-child');
+                equal([await page.locator('.pn-recent').innerText(), (await texts(page, '.pn-found strong')).length], ['Au planning ces 4 dernières semaines', 5], 'Says where the names come from');
+                if (!round) await shot(page, 'recent');
+                await page.fill('#pnDrawer input[type=search]', 'lucas'); await page.click('.pn-found .pn-tile');
+                await page.locator('[data-pn-time=start]').fill(round ? '20' : '12'); await page.locator('[data-pn-time=end]').fill(round ? '21' : '19');
+                await page.click('#pnSave'); await gone(page);
+            }
+            equal([writes.map(w => w[1].employee), errors], [[2, 2], []], 'Both are added');
             await page.close();
         }
         { // Sans code : on lit, rien ne se change.

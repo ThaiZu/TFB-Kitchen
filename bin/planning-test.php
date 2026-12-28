@@ -77,7 +77,17 @@ foreach (['2026-02-30', 'demain', '2020-01-01', '2030-01-01', "2026-12-28\n"] as
 $equal([$service->week('2026-11-27')['previous'], $service->week('2027-04-27')['next']], [null, null], 'The ends of the planning');
 $api->down = ['2026-12-29', 'team'];
 $partial = $service->week(null);
-$equal([$partial['available'], $partial['days'][1]['shifts'], $partial['people']], [true, null, null], 'A day that does not answer is not an empty day');
+$equal([$partial['available'], $partial['days'][1]['shifts']], [true, null], 'A day that does not answer is not an empty day');
+
+// ── La fiche de l'équipe est refusée à la tablette : les personnes viennent du planning des quatre dernières semaines ──
+$api->down = ['team']; $api->reads = [];
+$api->days['2026-12-01'] = [$row(70, 2, 'Lucas', '12:00:00', '19:00:00', '2026-12-01'), $row(71, 1, 'Sofia', '06:30:00', '14:30:00', '2026-12-01'), $row(72, 77, 'Ailleurs', '06:30:00', '14:30:00', '2026-12-01', 9)];
+$api->days['2026-11-30'] = [$row(60, 66, 'Ancienne', '12:00:00', '19:00:00', '2026-11-30')];
+$refused = $service->week(null);
+$equal($refused['people'], array_map(static fn (int $id, string $name): array => ['id' => $id, 'name' => $name, 'role' => '', 'active' => true], [5, 3, 2, 4, 1], ['Ines', 'Karim', 'Lucas', 'Mia', 'Sofia']), 'Each person once, this shop only, four weeks and no more');
+$equal([$refused['recent'], $week['recent'], count($api->reads), count($api->reads[1])], [true, false, 2, 28], 'One more batch, only when refused');
+$api->reads = [];
+$equal([$service->week(null, false)['people'], count($api->reads)], [null, 1], 'Not read again when the page has them');
 $api->down = array_column($week['days'], 'date');
 $equal($service->week(null)['available'], false, 'No answer at all');
 $api->down = [];
@@ -119,6 +129,10 @@ foreach ([[401, 'refused'], [403, 'refused'], [404, 'changed'], [409, 'changed']
 $api->answer = ['success' => false, 'code' => 403, 'description' => 'KITCHEN_SHIFT_EXPIRED'];
 $equal($run('add', $add)[0]['reason'], 'shift_required', 'The API ended the service');
 $api->answer = ['success' => true];
+$api->down = ['team'];
+$equal($run('add', $add), [['success' => true], [['POST', '/schedule', ['id_employee' => 2, 'work_date' => '2026-12-28', 'start_hour' => '12:00:00', 'end_hour' => '19:00:00']]]], 'Added without the team list');
+foreach ([66, 77, 404] as $who) $equal($run('add', ['employee' => $who] + $add), [['success' => false, 'reason' => 'changed'], []], "Not on the recent schedule: $who");
+$equal($run('change', $change)[0], ['success' => true], 'A change does not need the team');
 $api->down = ['2026-12-28']; $equal($run('change', $change), [['success' => false, 'reason' => 'unavailable'], []], 'No write on a day that cannot be read'); $api->down = [];
 
 // ── Les adresses et la page ──
@@ -143,6 +157,7 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $lang) {
     $check(substr_count($html, '<h1') === 1 && str_contains($html, 'id="pnAdd"') && !str_contains($html, 'Nora </script>'), "Page in $lang");
     file_put_contents("$dir/$lang.html", $html);
 }
+file_put_contents("$dir/recent.html", $page('fr', ['has_shift' => true] + $refused));
 $closed = $page('fr', ['has_shift' => false] + $service->week(null));
 $check(!str_contains($closed, 'id="pnAdd"') && preg_match('/pn-foot">.*data-shift-action="login"/s', $closed) === 1, 'Without a code: read, and sign in');
 file_put_contents("$dir/closed.html", $closed);

@@ -22,11 +22,17 @@ class PlanningService
     private const PAST = 31;
     private const AHEAD = 120;
     private const DAY = 1440;
+    /** Quand la fiche de l'équipe est refusée à la tablette : qui était au planning ces jours-là. */
+    private const RECENT = 28;
 
     public function __construct(private StaffRepository $staff) {}
 
-    /** @return array{available:bool,has_shift:bool,today?:string,week?:string,previous?:?string,next?:?string,people?:?array,days?:array} */
-    public function week(?string $from): array
+    /**
+     * $team : la page connaît-elle déjà l'équipe ? Alors on ne relit pas quatre semaines pour elle.
+     *
+     * @return array{available:bool,has_shift:bool,recent?:bool,today?:string,week?:string,previous?:?string,next?:?string,people?:?array,days?:array}
+     */
+    public function week(?string $from, bool $team = true): array
     {
         $shop = $this->shop();
         $today = ShopClock::today($shop);
@@ -40,11 +46,13 @@ class PlanningService
                 'shifts' => $rows[$date] === null ? null : self::shifts($rows[$date], $shop, $date)];
         }
 
+        $recent = $employees === null && $team ? $this->recentPeople($shop, $today) : null;
+
         return ['available' => array_filter($days, static fn (array $day): bool => $day['shifts'] !== null) !== [],
             'has_shift' => ShiftSession::current($shop, $today) !== null, 'today' => $today, 'week' => $first,
             'previous' => self::inRange(self::plus($first, -1), $today) ? self::plus($first, -7) : null,
             'next' => self::inRange(self::plus($first, 7), $today) ? self::plus($first, 7) : null,
-            'people' => $employees === null ? null : self::people($employees, $shop), 'days' => $days];
+            'people' => $employees === null ? $recent : self::people($employees, $shop), 'recent' => $recent !== null, 'days' => $days];
     }
 
     /** @return array{success:bool,reason?:string,from?:string,to?:string} */
@@ -68,12 +76,14 @@ class PlanningService
         if (!is_int($id) || $id < 1) return self::no('invalid');
 
         [$rows, $employees] = $this->staff->getPlanning($shop, [$date]);
-        if ($rows[$date] === null || ($operation === 'add' && $employees === null)) return self::no('unavailable');
+        if ($rows[$date] === null) return self::no('unavailable');
+        $people = $operation !== 'add' ? [] : ($employees === null ? $this->recentPeople($shop, $today) : self::people($employees, $shop));
+        if ($people === null) return self::no('unavailable');
         $shifts = self::shifts($rows[$date], $shop, $date);
         $hours = ['start_hour' => self::hour($start), 'end_hour' => self::hour($end)];
 
         if ($operation === 'add') {
-            $person = array_filter(self::people($employees, $shop), static fn (array $p): bool => $p['id'] === $id && $p['active']);
+            $person = array_filter($people, static fn (array $p): bool => $p['id'] === $id && $p['active']);
             if ($person === []) return self::no('changed');
             // Une première demande dont la réponse s'est perdue : le service est déjà là, on ne le double pas.
             foreach ($shifts as $s) if ($s['employee'] === $id && self::same($s, $start, $end)) return $this->done($shift);
@@ -128,6 +138,22 @@ class PlanningService
             }
             $out[] = ['id' => $id, 'name' => $name, 'role' => array_values(array_filter($roles))[0] ?? '',
                 'active' => empty($row['soft_delete']) && StaffService::activeOnly([$row]) !== []];
+        }
+        usort($out, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return $out;
+    }
+
+    /** Les personnes au planning ces quatre dernières semaines, sans fonction. null = aucun jour n'a répondu. */
+    private function recentPeople(int $shop, string $today): ?array
+    {
+        $days = $this->staff->getShifts($shop, array_map(static fn (int $n): string => self::plus($today, -$n), range(0, self::RECENT - 1)));
+        if ($days === []) return null;
+        $out = [];
+        foreach ($days as $date => $rows) {
+            foreach (self::shifts($rows, $shop, $date) as $s) {
+                if ($s['name'] !== '') $out[$s['employee']] ??= ['id' => $s['employee'], 'name' => $s['name'], 'role' => '', 'active' => true];
+            }
         }
         usort($out, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
