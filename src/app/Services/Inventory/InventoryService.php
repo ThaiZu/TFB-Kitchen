@@ -31,7 +31,8 @@ final class InventoryService
             || !preg_match('/^\d+$/D',$input['expected_movement_id'])) return $this->failure('invalid_input',422);
         foreach (['in_stock','expected_in_stock'] as $field) {
             if (!is_scalar($input[$field] ?? null) || is_bool($input[$field])
-                || !preg_match('/^\d{1,8}(?:\.\d{1,4})?$/D',(string)$input[$field])) return $this->failure('invalid_input',422);
+                // A till that sold more than it had leaves a stock below zero: it can be read, never counted.
+                || !preg_match($field==='in_stock'?'/^\d{1,8}(?:\.\d{1,4})?$/D':'/^-?\d{1,8}(?:\.\d{1,4})?$/D',(string)$input[$field])) return $this->failure('invalid_input',422);
         }
         $shift = ShiftSession::current($shop,$date);
         if ($shop <= 0 || (int)($user['device_id'] ?? 0) <= 0 || $shift === null) return $this->failure('shift_required',403);
@@ -41,6 +42,7 @@ final class InventoryService
         $payload['id_employee']=(int)$shift['id'];
         $result=$this->repository->count($shop,(int)$input['id_product'],$payload);
         if (!($result['success'] ?? false)) $result['reason']=(int)($result['code'] ?? 0) === 409 ? 'conflict' : 'failed';
+        else ShiftSession::touch($shift);
         return $result;
     }
     private function failure(string $reason,int $code): array

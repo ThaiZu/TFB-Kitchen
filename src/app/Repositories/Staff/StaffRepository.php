@@ -48,6 +48,36 @@ class StaffRepository
     }
 
     /**
+     * Les services de plusieurs jours et la fiche de l'équipe, lus en même temps.
+     *
+     * @param string[] $dates
+     * @return array{0: array<string, ?array>, 1: ?array} null = pas de réponse
+     */
+    public function getPlanning(int $shopId, array $dates): array
+    {
+        $paths = ['team' => "/shops/{$shopId}/employees?include=positions"];
+        foreach ($dates as $date) $paths[$date] = "/shops/{$shopId}/schedule?date={$date}";
+        $read = array_map(fn (array $answer): ?array => $this->rows($answer), $this->apiClient->getMany($paths));
+
+        return [array_intersect_key($read, array_flip($dates)), $read['team']];
+    }
+
+    public function addShift(array $shift): array
+    {
+        return $this->apiClient->post('/schedule', $shift);
+    }
+
+    public function changeShift(int $id, array $hours): array
+    {
+        return $this->apiClient->patch("/schedule/{$id}", $hours);
+    }
+
+    public function removeShift(int $id): array
+    {
+        return $this->apiClient->delete("/schedule/{$id}");
+    }
+
+    /**
      * Extrait la liste d'une réponse, quelle que soit la façon dont elle est
      * emballée : `data` peut être la liste, ou la porter sous `items`,
      * `employees`, `schedule`… On ne devine pas au-delà de ces noms — un

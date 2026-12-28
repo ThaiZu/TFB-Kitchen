@@ -1,0 +1,22 @@
+{% extends 'layouts/base.twig' %}
+{% import 'components/kit.twig' as kit %}
+{% block title %}{{ translations.pn_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/planning.css') }}">{% endblock %}
+{% block content %}
+{% set flags = constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT') %}
+<div id="planning" data-root="{{ ROOT }}">
+{% set nav %}<div class="pn-nav"><button type="button" class="k-ib" data-pn-go="previous" aria-label="{{ translations.pn_previous }}">{{ kit.icon('chevron-left') }}</button><span id="pnWeek"></span><button type="button" class="k-ib" data-pn-go="next" aria-label="{{ translations.pn_next }}">{{ kit.icon('chevron-right') }}</button></div>{% endset %}
+{{ kit.head(translations.pn_title, {actions: available ? nav : ''}) }}
+{% if not available %}
+{{ kit.message('error', translations.pn_unavailable, {action: kit.btn(translations.pn_retry, {href: ROOT ~ '/planning'})}) }}
+{% else %}
+<div id="pnMessage" hidden></div>
+<div id="pnDays" class="pn-days" role="group" aria-label="{{ translations.pn_days }}"></div>
+<div id="pnList" class="pn-list" aria-live="polite"></div>
+<div class="pn-foot">{{ has_shift ? kit.btn('+ ' ~ translations.pn_shift, {primary: true, wide: true, attrs: {id: 'pnAdd', 'aria-haspopup': 'dialog'}}) : kit.btn(translations.tablet_worker_start, {primary: true, wide: true, attrs: {'data-shift-action': 'login'}}) }}</div>
+<script id="pnData" type="application/json">{{ {today: today, week: week, previous: previous, next: next, people: people, days: days, has_shift: has_shift}|json_encode(flags)|raw }}</script>
+<script id="pnText" type="application/json">{{ translations|filter((v, k) => k starts with 'pn_')|json_encode(flags)|raw }}</script>
+<script src="{{ asset('js/planning.js') }}" defer></script>
+{% endif %}
+</div>
+{% endblock %}

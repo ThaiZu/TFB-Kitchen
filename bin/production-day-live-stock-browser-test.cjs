@@ -176,11 +176,11 @@ const focused = page => page.evaluate(() => {
         assert.deepEqual(await texts(page.locator('.pd-day-log-row')), ['09:40 Cuisson : Croissant, 24 pièces', '09:05 Jeté : Pain gris, 1 pièce, abîmé, photo jointe']);
         checks++;
 
-        // Two actions at the bottom, the same width; the bake is the main one.
-        assert.deepEqual(await texts(page.locator('.pd-footer-actions button')), ['Jeter', '+ Cuisson']);
+        // Three actions at the bottom, the same width; the bake is the main one.
+        assert.deepEqual(await texts(page.locator('.pd-footer-actions button')), ['Jeter', 'Corriger', '+ Cuisson']);
         assert.equal(await page.locator('#pd-day-remove svg').count(), 1, 'The bin says it without words');
         const widths = await page.locator('.pd-footer-actions button').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().width)));
-        assert.ok(Math.abs(widths[0] - widths[1]) <= 1, 'Equal buttons: ' + widths);
+        assert.ok(Math.max(...widths) - Math.min(...widths) <= 1, 'Equal buttons: ' + widths);
         assert.equal(await page.locator('#pd-day-bake').evaluate(button => button.classList.contains('pd-primary')), true);
         checks += 3;
 

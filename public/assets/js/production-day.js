@@ -267,14 +267,22 @@ async function reloadAfterAddConflict(recover,code){
  const quantityChanged=['KITCHEN_DAY_CHANGED','INVENTORY_STATE_CHANGED'].includes(code);
  showDialogWriteError(recovered&&quantityChanged?tr('add_wizard_conflict'):errorText(code,409));
 }
+// « Corriger » goes through the inventory count: one product, its exact stock. The key is the request's own: sent again, never counted twice.
+function fixPayload({payload}){
+ const line=payload.lines[0];
+ return {date:payload.date,id_product:line.id_product,in_stock:line.quantity,expected_in_stock:line.expected_stock,
+  expected_initialized_at:line.expected_initialized_at??null,expected_movement_id:line.expected_movement_id,idempotency_key:payload.request_id};
+}
 async function sendPending(){
  if(!pending||sending)return;
  const command=pending,recover=dialog.open?pendingDialogRecovery.get(command):null;
  writeAcknowledged=false;sending=true;busyButton=dialog.open?$('pd-dialog-save'):document.activeElement?.closest('button');lock();busyStatus(tr('saving'));
  let acknowledged=false,expired=false;
  try{
-  const r=await fetch(root.dataset.root+'/production-day/'+command.operation,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(command.payload)});
+  const fix=command.operation==='fix';
+  const r=await fetch(root.dataset.root+(fix?'/inventory/count':'/production-day/'+command.operation),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(fix?fixPayload(command):command.payload)});
   const j=await r.json();
+  if(fix&&j.success!==true)j.description={shift_required:'KITCHEN_SHIFT_REQUIRED',conflict:'INVENTORY_STATE_CHANGED'}[j.reason];
   if(!r.ok||j.success!==true){
    expired=shiftOver(r.status,j.description);
    if(!expired&&[400,403,409,422].includes(r.status)){
@@ -290,7 +298,7 @@ async function sendPending(){
    throw Error(errorText(j.description,r.status));
   }
   acknowledged=true;
-  if(command.operation==='adjust')dayLogAdd(command);
+  if(['adjust','fix'].includes(command.operation))dayLogAdd(command);
   const {operation:op,returnPage,returnCursor}=command,returnToToday=op==='close'&&command.payload.date<sheet.today;
   if(op==='prepare'||op==='close')closingReached=true;
   pending=null;remember();
@@ -336,10 +344,10 @@ function readRetry(then=null){const said=notice.textContent,retry=btn(tr('retry'
 function retryNotice(){
  const retry=btn('',retryPending),actions=el('div',undefined,'pd-footer-actions pd-morning-actions');
  retry.className='pd-primary';retry.dataset.retry='1';retryLabel(retry);actions.append(retry);message('');
- const line=page==='stock'&&pending.operation==='adjust'?pending.payload.lines[0]:null,p=line&&product(line.id_product),row=p&&body.querySelector('[data-stock-product="'+line.id_product+'"]');
+ const line=page==='stock'&&['adjust','fix'].includes(pending.operation)?pending.payload.lines[0]:null,p=line&&product(line.id_product),row=p&&body.querySelector('[data-stock-product="'+line.id_product+'"]');
  if(row){
   row.querySelector('.pd-stock-pending')?.remove();
-  row.firstElementChild.append(el('small',(line.mode==='waste'?'−':'+')+countQuantityText(line.quantity,p)+' · '+tr('retry_hint'),'pd-stock-pending'));
+  row.firstElementChild.append(el('small',(pending.operation==='fix'?'':line.mode==='waste'?'−':'+')+countQuantityText(line.quantity,p)+' · '+tr('retry_hint'),'pd-stock-pending'));
  }
  footer.replaceChildren(Kit.message('error',tr('retry_hint')),actions);footer.hidden=false;sizeFooter();
 }
@@ -1602,30 +1610,46 @@ function countLine(p,value){
 
 // « Compter un autre produit » : le même tiroir que la cuisson. Rien n'est choisi d'avance : un comptage remplace le stock enregistré.
 function dayCount(){
- const context=productionDayKey(),products=()=>sheet.stock_products||[],inStock=x=>exactAmount(Number(x.in_stock),x);
+ countDrawer({title:tr('optional_count_title'),operation:'stock_count',products:()=>[...(sheet.stock_products||[])].sort(productOrder),
+  under:x=>[format('live_stock_n',{n:exactAmount(Number(x.in_stock),x)})],
+  result:(x,value)=>[el('span',format('live_stock_n',{n:exactAmount(Number(x.in_stock),x)})),el('strong',format('live_count_after',{n:value===null?'—':exactAmount(value/10000,x)}))]});
+}
+// « Corriger » : la caisse et la vitrine ne disent pas la même chose. Ce qui a disparu de la caisse d'abord, le plus demandé en tête.
+function dayFix(){
+ loadWindows();
+ const gone=x=>Number(x.in_stock)<=0,was=x=>exactAmount(Number(x.in_stock),x);
+ const products=()=>{const w=dayWindows(),need=x=>dayForecast(w,x)?.end??0;return sheet.products.filter(dayFixable).sort((a,b)=>gone(b)-gone(a)||(gone(a)?need(a)-need(b):0)||productOrder(a,b));};
+ countDrawer({title:tr('live_fix_title'),operation:'fix',products,ask:tr('live_fix_how_many'),
+  under:x=>gone(x)?[tr('live_fix_gone'),true]:[format('live_shelf_n',{n:was(x)})],
+  ready:(x,value)=>value!==scale(x.in_stock)||x.inventory_initialized_at===null,
+  tone:(x,value)=>value===null?'':value<=0?' is-short':gone(x)?' is-ok':'',
+  result:(x,value)=>[el('strong',value===null?'—':tr(value<=0?'live_fix_gone':gone(x)?'live_fix_back':'live_fix_new')),el('span',format('live_fix_change',{from:was(x),to:value===null?'—':exactAmount(value/10000,x)}))]});
+}
+function countDrawer({title,operation,products,under,result:said,ask=tr('live_how_many'),ready=()=>true,tone=()=>''}){
+ const context=productionDayKey();
  let p=null,amount=null,qty=null,view='form',container;
  const choose=x=>{if(x.id_product!==p?.id_product){p=x;amount=Math.max(0,scale(x.in_stock)??0);}view='form';draw();};
- modal(tr('optional_count_title'),node=>{container=node;dayDrawer();draw();},async()=>{
+ modal(title,node=>{container=node;dayDrawer();draw();},async()=>{
   if(view!=='form'||!p||!writable()||$('pd-dialog-save').disabled)return;
   const value=dayAmount(p,qty);if(value===null)throw Error(tr('invalid'));
-  await write('stock_count',[countLine(p,decimal(value))],{},dayRecover(()=>p,x=>{p=x;},draw,context,products));
+  await write(operation,[countLine(p,decimal(value))],{},dayRecover(()=>p,x=>{p=x;},draw,context,products));
  });
  function draw(){
   container.replaceChildren();$('pd-dialog-body').scrollTop=0;
-  if(view==='pick'){dayPickView(container,products(),choose,x=>format('live_stock_n',{n:inStock(x)}),()=>{view='form';draw();});return;}
+  if(view==='pick'){dayPickView(container,products(),choose,x=>under(x)[0],()=>{view='form';draw();});return;}
   $('pd-dialog-back').hidden=true;
-  const all=[...products()].sort((a,b)=>productOrder(a,b)),first=all.slice(0,3),tiles=p&&!first.some(x=>x.id_product===p.id_product)?[products().find(x=>x.id_product===p.id_product)||p,...first.slice(0,2)]:first;
-  container.append(dayPickStep(tiles.map(x=>[x,format('live_stock_n',{n:inStock(x)})]),p,choose,all.length>3?()=>{view='pick';draw();}:null));
+  const all=products(),first=all.slice(0,3),tiles=p&&!first.some(x=>x.id_product===p.id_product)?[all.find(x=>x.id_product===p.id_product)||p,...first.slice(0,2)]:first;
+  container.append(dayPickStep(tiles.map(x=>[x,...under(x)]),p,choose,all.length>3?()=>{view='pick';draw();}:null));
   if(!p){daySave(tr('confirm'),false);queueMicrotask(()=>container.querySelector('button')?.focus({preventScroll:true}));return;}
   const qtyStep=el('section',undefined,'pd-day-step pd-day-step-quantity'),result=el('p',undefined,'pd-day-result');
   result.setAttribute('aria-live','polite');result.dataset.dayResult='';
   const control=dayQuantity(p,'count',amount,value=>{
    amount=value===null?amount:value;
-   result.replaceChildren(el('span',format('live_stock_n',{n:inStock(p)})),el('strong',format('live_count_after',{n:value===null?'—':exactAmount(value/10000,p)})));
-   daySave(tr('confirm'),value!==null&&writable(),value===null?tr('invalid'):'');
+   result.className='pd-day-result'+tone(p,value);result.replaceChildren(...said(p,value));
+   daySave(tr('confirm'),value!==null&&ready(p,value)&&writable(),value===null?tr('invalid'):'');
   });
   qty=control.input;
-  qtyStep.append(el('h3',tr('live_how_many')),control.box,result);container.append(qtyStep);control.update();
+  qtyStep.append(el('h3',ask),control.box,result);container.append(qtyStep);control.update();
   queueMicrotask(()=>stepFocus(qtyStep,qty));
  }
 }
@@ -1745,6 +1769,8 @@ const clockFormatter=new Intl.DateTimeFormat(document.documentElement.lang||unde
 const dayLive=()=>page==='stock'&&sheet.status==='OPEN'&&!sheet.late_closing&&sheet.date===sheet.today;
 const dayRemovable=p=>p.supported&&stock(p)>0;
 const dayBakeable=p=>p.supported&&canPickProduct(p);
+// What the till shows follows the stock: at zero the product is gone from it.
+const dayFixable=p=>p.supported&&(canPickProduct(p)||stock(p)!==0);
 // The forecast always runs until closing. A change of stock (a bake, a removal) moves the stock and the API's projection alike.
 function dayWindows(){const windows=bakeWindows?.status==='available'?bakeWindows.windows||[]:[];return {windows,currentIndex:windows.findIndex(w=>w.current),last:windows.length-1};}
 const dayForecast=(w,p,delta=0)=>w.currentIndex>=0?stockForecast(p,w.windows,w.currentIndex,w.last,stock(p)+delta,true,delta):null;
@@ -1819,27 +1845,30 @@ function stockView(){
  }
  body.append(card);
 }
-// Bottom of the day: a loss, then a bake, the same width.
+// Bottom of the day: a loss, a wrong stock, then a bake, the same width.
 function dayFooter(){
  const actions=el('div',undefined,'pd-footer-actions pd-morning-actions pd-day-actions');
  const remove=btn('',()=>dayRemove(),!writable()||!sheet.products.some(dayRemovable));
  const bake=btn('+ '+tr('live_bake_action'),()=>dayBake(),!writable()||!sheet.products.some(dayBakeable));
+ const fix=btn('',dayFix,!writable()||!sheet.products.some(dayFixable));
  remove.append(Kit.icon('trash'),tr('live_remove_action'));remove.id='pd-day-remove';bake.id='pd-day-bake';bake.classList.add('pd-primary');
- for(const button of [remove,bake])button.setAttribute('aria-haspopup','dialog');
- actions.append(remove,bake);footer.append(actions);
+ fix.append(Kit.icon('pencil'),tr('live_fix_action'));fix.id='pd-day-fix';
+ for(const button of [remove,fix,bake])button.setAttribute('aria-haspopup','dialog');
+ actions.append(remove,fix,bake);footer.append(actions);
 }
 // « Fait aujourd'hui » : the bakes and removals saved from this tablet today, newest first. The API keeps no list of the day's
 // movements, so the list is kept on the tablet, per shop, day and sector, and says so.
 const dayLogKey=()=>productionDayKey()+':done';
 function dayLogRead(){
- try{const list=JSON.parse(localStorage.getItem(dayLogKey())||'[]');return Array.isArray(list)?list.filter(e=>e&&Number.isFinite(e.at)&&['produce','waste'].includes(e.mode)&&typeof e.name==='string'&&typeof e.quantity==='string'):[];}
+ try{const list=JSON.parse(localStorage.getItem(dayLogKey())||'[]');return Array.isArray(list)?list.filter(e=>e&&Number.isFinite(e.at)&&['produce','waste','fix'].includes(e.mode)&&typeof e.name==='string'&&typeof e.quantity==='string'):[];}
  catch(_){return [];}
 }
 function dayLogAdd(command){
  const line=command.payload?.lines?.[0],p=line&&product(line.id_product);
- if(!p||!['produce','waste'].includes(line.mode))return;
- const reason=line.mode==='waste'?(sheet.waste_reasons||[]).find(item=>item.key===line.reason)?.label||'':'';
- const list=[{at:Date.now(),mode:line.mode,name:p.name,quantity:countQuantityText(line.quantity,p),reason,photos:(line.photo_ids||[]).length},...dayLogRead()].slice(0,50);
+ const mode=command.operation==='fix'?'fix':line?.mode;
+ if(!p||!['produce','waste','fix'].includes(mode))return;
+ const reason=mode==='waste'?(sheet.waste_reasons||[]).find(item=>item.key===line.reason)?.label||'':'';
+ const list=[{at:Date.now(),mode,name:p.name,quantity:countQuantityText(line.quantity,p),reason,photos:(line.photo_ids||[]).length},...dayLogRead()].slice(0,50);
  try{
   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith('kitchen-production-day:')&&key.endsWith(':done')&&key!==dayLogKey())localStorage.removeItem(key);}
   localStorage.setItem(dayLogKey(),JSON.stringify(list));
@@ -1852,7 +1881,7 @@ function dayLogView(card){
  for(const entry of entries){
   const row=el('p',undefined,'pd-day-log-row'),at=new Date(entry.at),time=el('time',clockFormatter.format(at));time.dateTime=at.toISOString();
   const reason=entry.reason?entry.reason.toLocaleLowerCase(document.documentElement.lang||undefined):'';
-  let text=entry.mode==='produce'?format('live_log_bake',{name:entry.name,quantity:entry.quantity}):format(reason?'live_log_remove':'live_log_remove_plain',{name:entry.name,quantity:entry.quantity,reason});
+  let text=entry.mode==='fix'?format('live_log_fix',{name:entry.name,quantity:entry.quantity}):entry.mode==='produce'?format('live_log_bake',{name:entry.name,quantity:entry.quantity}):format(reason?'live_log_remove':'live_log_remove_plain',{name:entry.name,quantity:entry.quantity,reason});
   if(entry.mode==='waste'&&entry.photos>0)text+=tr('live_log_photo');
   row.dataset.dayLog=entry.mode;row.append(time,el('span',text));card.append(row);
  }
@@ -2790,7 +2819,7 @@ const help=$('pd-help');document.addEventListener('click',e=>{if(help?.open&&!he
 root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
 root.addEventListener('focusin',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly){const original=input.value;input.select();requestAnimationFrame(()=>{if(document.activeElement===input&&input.value===original)input.select();});}});
 root.addEventListener('click',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&!input.disabled&&!input.readOnly)input.select();});
-defaults();restoreMorning(storedMorning());keepMorning();restoreEvening(storedEvening());addEventListener('pagehide',keepMorning);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepMorning();});try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
+defaults();restoreMorning(storedMorning());keepMorning();restoreEvening(storedEvening());addEventListener('pagehide',keepMorning);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepMorning();});try{const saved=JSON.parse(sessionStorage.getItem(storageKey));if(saved?.payload?.date===sheet.date&&['open','adjust','close','prepare','prepare_add','close_draft','count','stock_count','fix'].includes(saved.operation))pending=saved;}catch(_){}if(sheet.status==='NOT_OPEN'&&page!=='prepare')page='opening';render();
 // « Ajouter en production » (accueil) : ?view=stock&add=1 ouvre une fois le tiroir « Cuisson ».
 {const url=new URL(location.href);if(url.searchParams.get('add')==='1'){url.searchParams.delete('add');window.history.replaceState(window.history.state,'',url);if(page==='stock'&&$('pd-day-bake')&&!$('pd-day-bake').disabled)dayBake();}}
 setInterval(dayAutoRead,300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-sheetReadAt.getTime()>=300000)dayAutoRead();});
