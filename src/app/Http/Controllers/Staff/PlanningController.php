@@ -21,7 +21,7 @@ final class PlanningController extends Controller
     {
         if (!$this->fromPage()) return $this->json(['success' => false, 'reason' => 'forbidden'], 403);
         header('Cache-Control: private, no-store');
-        $week = $this->service->week($this->from());
+        $week = $this->service->week($this->from(), ($_GET['team'] ?? '') === '1');
 
         return $this->json(['success' => $week['available'], 'data' => $week], $week['available'] ? 200 : 503);
     }

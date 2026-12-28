@@ -33,6 +33,7 @@
 #pnDrawer .pn-step>h3{margin:18px 0 10px;font:600 16px/1.25 var(--font-ui);letter-spacing:0}
 #pnDrawer .pn-step>h3:focus{outline:none}
 #pnDrawer .pn-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#pnDrawer .pn-recent{margin:12px 0 0;color:var(--c-muted);font-size:14px}
 #pnDrawer .pn-found{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #pnDrawer :is(.pn-tiles,.pn-found)>.k-empty{grid-column:1/-1}
 #pnDrawer .k-search{margin-top:14px}

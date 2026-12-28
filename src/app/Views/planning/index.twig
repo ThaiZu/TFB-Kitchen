@@ -14,7 +14,7 @@
 <div id="pnDays" class="pn-days" role="group" aria-label="{{ translations.pn_days }}"></div>
 <div id="pnList" class="pn-list" aria-live="polite"></div>
 <div class="pn-foot">{{ has_shift ? kit.btn('+ ' ~ translations.pn_shift, {primary: true, wide: true, attrs: {id: 'pnAdd', 'aria-haspopup': 'dialog'}}) : kit.btn(translations.tablet_worker_start, {primary: true, wide: true, attrs: {'data-shift-action': 'login'}}) }}</div>
-<script id="pnData" type="application/json">{{ {today: today, week: week, previous: previous, next: next, people: people, days: days, has_shift: has_shift}|json_encode(flags)|raw }}</script>
+<script id="pnData" type="application/json">{{ {today: today, week: week, previous: previous, next: next, people: people, recent: recent|default(false), days: days, has_shift: has_shift}|json_encode(flags)|raw }}</script>
 <script id="pnText" type="application/json">{{ translations|filter((v, k) => k starts with 'pn_')|json_encode(flags)|raw }}</script>
 <script src="{{ asset('js/planning.js') }}" defer></script>
 {% endif %}

@@ -57,9 +57,26 @@ class StaffRepository
     {
         $paths = ['team' => "/shops/{$shopId}/employees?include=positions"];
         foreach ($dates as $date) $paths[$date] = "/shops/{$shopId}/schedule?date={$date}";
-        $read = array_map(fn (array $answer): ?array => $this->rows($answer), $this->apiClient->getMany($paths));
+        $answers = $this->apiClient->getMany($paths);
+        $read = array_map(fn (array $answer): ?array => $this->rows($answer), $answers);
+        // Le code seulement : la réponse peut porter des fiches de personnes.
+        if ($read['team'] === null) error_log('Kitchen planning: GET /shops/' . $shopId . '/employees not usable, code ' . json_encode($answers['team']['error'] ?? null));
 
         return [array_intersect_key($read, array_flip($dates)), $read['team']];
+    }
+
+    /**
+     * Les services de ces jours, tous ensemble. Un jour sans réponse est sauté.
+     *
+     * @param string[] $dates
+     * @return array<string, array> vide = aucun jour n'a répondu
+     */
+    public function getShifts(int $shopId, array $dates): array
+    {
+        $paths = [];
+        foreach ($dates as $date) $paths[$date] = "/shops/{$shopId}/schedule?date={$date}";
+
+        return array_filter(array_map(fn (array $answer): ?array => $this->rows($answer), $this->apiClient->getMany($paths)), 'is_array');
     }
 
     public function addShift(array $shift): array
