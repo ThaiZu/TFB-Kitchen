@@ -1,0 +1,45 @@
+{% set position = line.position ?? loop.index0 %}
+{% set quantity = editable ? line.declared ?? line.ordered : line.quantity %}
+{% set diff = quantity - line.ordered %}
+{% set diff_class = diff != 0 ? 'dl-difference is-different' : 'dl-difference' %}
+{% set diff_text = (diff > 0 ? '+' : '') ~ diff|number_format(0, ',', ' ') %}
+<section class="dl-line" data-key="{{ line.key }}" data-index="{{ position }}" data-pallet="{{ line.pallet_id ?? '' }}" data-ordered="{{ line.ordered }}">
+    <div class="dl-product">
+        <strong>{{ line.name }}</strong>
+        <small>{{ line.sku }}</small>
+        {% if editable and not line.mapped %}<small class="dl-warning">{{ translations.unmapped_line }}</small>{% endif %}
+    </div>
+    <div class="dl-ordered">
+        <span class="dl-quantity-label">{{ document_label }}</span>
+        <strong>{{ line.ordered|number_format(0, ',', ' ') }}</strong>
+    </div>
+    <div class="dl-count">
+    {% if editable %}
+        <label class="dl-quantity-label" for="qty-{{ position + 1 }}">{{ translations.received }}<span class="visually-hidden"> {{ line.name }}</span></label>
+        <div class="dl-stepper k-step">
+            <button type="button" data-step="-1" aria-label="{{ translations.decrease }} {{ line.name }}">−</button>
+            <input id="qty-{{ position + 1 }}" name="{{ line.key }}" aria-label="{{ translations.received }} {{ line.name }}" type="number" inputmode="numeric" min="0" max="99999999" step="1" value="{{ quantity|number_format(0, '.', '') }}" required>
+            <button type="button" data-step="1" aria-label="{{ translations.increase }} {{ line.name }}">+</button>
+        </div>
+    {% else %}
+        {% set received = pallet.status == 'RECEIVED' %}
+        <span class="dl-quantity-label">{{ received ? translations.received : translations.declared }}</span>
+        <strong class="dl-received">{{ not received ? '—' : line.quantity|number_format(0, ',', ' ') }}</strong>
+    {% endif %}
+    </div>
+    <div class="dl-diff-cell">
+        <span class="dl-quantity-label">{{ translations.difference }}</span>
+        {% if editable %}
+            <output class="{{ diff_class }}" for="qty-{{ position + 1 }}" aria-live="polite">{{ diff_text }}</output>
+        {% else %}
+            <span class="{{ diff_class }}">{{ not received ? '—' : diff_text }}</span>
+        {% endif %}
+    </div>
+    {% if editable %}
+        <label class="dl-damage">{{ translations.damaged }}
+            <input type="number" inputmode="numeric" min="0" max="{{ quantity }}" step="1" value="0" aria-label="{{ translations.damaged }} {{ line.name }}">
+        </label>
+    {% elseif line.damaged %}
+        <strong class="dl-damage">{{ translations.damaged }} {{ line.damaged }}</strong>
+    {% endif %}
+</section>

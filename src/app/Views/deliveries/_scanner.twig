@@ -1,0 +1,12 @@
+{% import "components/_icons.twig" as icons %}
+    <form class="dl-pallet-scan" id="dlPalletScan">
+        <label for="dlPalletCode"{% if entry %} class="visually-hidden"{% endif %}>{{ translations.pallet_code }}</label>
+        <input id="dlPalletCode" class="k-in" inputmode="numeric" autocomplete="off"{% if entry %} placeholder="{{ translations.pallet_code }}"{% endif %} required>
+        {% if not entry %}<button type="submit" class="k-btn">{{ translations.view_pallet }}</button>{% endif %}
+        <button type="button" class="k-btn" id="dlCameraStart" aria-label="{{ translations.scan_pallet }}">{{ icons.svg('camera', 20) }}<span{% if entry %} class="k-long"{% endif %}>{{ translations.scan_pallet }}</span></button>
+    </form>
+    <dialog id="dlCamera" aria-label="{{ translations.scan_pallet }}">
+        <video playsinline muted data-zxing="{{ ROOT }}/assets/vendors/zxing/zxing-library.min.js?v=0.23.0"></video>
+        <button type="button" class="k-btn">{{ translations.stop_scan }}</button>
+    </dialog>
+    <p id="dlPalletError" class="k-msg is-error" role="alert" hidden></p>

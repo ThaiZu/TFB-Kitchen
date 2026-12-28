@@ -164,3 +164,36 @@
   .dl-ov-pallet.k-list :is(th,td){padding-inline:2px}.dl-ov-pallet.k-list :is(th,td):first-child{padding-left:14px}.dl-ov-pallet.k-list :is(th,td):last-child:not(:first-child){width:58px;padding-right:14px}
   .dl-ov-pallet.k-list thead th:nth-child(2){width:82px}.dl-ov-pallet.k-list thead th:nth-child(3){width:54px}
 }
+
+/* Documents groupés et réception par palette */
+.dl-shipment-info{display:block;font-weight:400;color:var(--c-muted)}
+.dl-order-2 .dl-order-n{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.dl-grouped{overflow-wrap:anywhere}
+.dl-progress,.dl-pallet-panel header,.dl-damage{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.dl-progress{margin:16px 0}
+.dl-progress progress{accent-color:var(--c-ok-ink);height:12px}
+.dl-pallet-panel header{margin:16px 0 10px}
+.dl-pallet-panel h2{font-size:1.2rem;font-weight:600;margin:0}
+.dl-pallet-panel header .k-btn{margin-left:auto}
+.dl-pallet-panel [data-add]{margin-top:12px}
+.dl-damage{grid-column:1/-1;justify-content:flex-end;font-size:.9rem;color:var(--c-muted)}
+.dl-extra input,.dl-damage input,#dlNote{width:100%;min-width:0;min-height:46px;padding:8px 12px;border:1px solid var(--c-line-2);border-radius:10px;background:white;color:var(--c-ink);font:inherit}
+.dl-damage input{max-width:110px}
+.dl-extra{display:grid;grid-template-columns:2fr 1fr auto;align-items:end;gap:8px;margin-top:14px}
+.dl-extra small{grid-column:1/-1;color:var(--c-warn)}
+.dl-extra label,#dlNoteField{display:grid;gap:4px;font-size:.9rem;font-weight:600;min-width:0}
+#dlNoteField{margin-top:16px}
+#dlManifest .dl-actions,.dl-grouped .dl-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end}
+.dl-grouped .dl-dialog-actions button{flex:1 1 120px}
+.dl-grouped #dlIssues{padding:0;list-style:none}
+#dlIssues label{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--c-line);cursor:pointer}
+#dlIssues input{width:24px;height:24px;flex:none;accent-color:var(--c-primary)}
+@media(max-width:640px){
+  .dl-pallet-panel[data-editable] .dl-lines .dl-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl-pallet-panel[data-editable] .dl-count{grid-column:1/-1;grid-row:3}
+  .dl-extra{grid-template-columns:1fr 1fr}
+  .dl-extra label:first-child{grid-column:1/-1}
+  #dlManifest .dl-actions button{flex:1 1 0;min-width:0;padding:8px}
+  .dl-grouped .dl-dialog-actions button{flex-basis:100%}
+  .dl-pallet-panel header .k-btn{margin-left:0}
+}

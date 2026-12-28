@@ -1,0 +1,2 @@
+{% set type = delivery.document_type == 'INVOICE' ? translations.invoice : 'WDT' -%}
+{{ delivery.wdt_number starts with type ? delivery.wdt_number : type ~ ' ' ~ delivery.wdt_number -}}

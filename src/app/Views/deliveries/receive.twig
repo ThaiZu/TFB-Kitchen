@@ -7,6 +7,11 @@
 {% if not available or not order %}
 <a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
 {{ kit.message('error', translations.unavailable) }}{{ kit.btn(translations.check_status, {href: ROOT ~ current_path|default('/deliveries')}) }}
+{% elseif order.delivery ?? null %}
+<div class="dl-grouped" data-screen>
+<a class="dl-back" href="{{ ROOT }}/deliveries">← {{ translations.back_to_deliveries }}</a>
+{% include 'deliveries/_pallets.twig' %}
+</div>
 {% else %}
 {% set display_status = order.status == 'NEW' and (order.erp_progress ?? '') in ['PREPARING', 'READY'] ? order.erp_progress : order.status %}
 {% set status_text = attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')) %}
@@ -36,17 +41,7 @@
 {% set pallet_text = {unknown: translations.unknown_pallet, camera_error: translations.pallet_camera_error, all: translations.all_lines, unassigned: translations.unassigned_pallet, shown: translations.pallet_shown, pallets: translations.pallets_label, products: translations.products_label, ordered_packs: translations.ordered_packs, differing: translations.differing_label, open: entry ? translations.open_pallet : translations.view_pallet, product_col: translations.product_col, ordered: translations.ordered, received: order.delivered_on or order.status == 'DELIVERED' or entry ? translations.received : translations.declared, difference: translations.difference, uncategorized: translations.uncategorized} %}
 <div class="dl-pallet-picker" data-pallet-text="{{ pallet_text|json_encode }}" hidden>
     <span class="dl-pallet-title{{ entry ? ' visually-hidden' }}" id="dlPalletTitle">{{ translations.pallet_preview }}</span>
-    <form class="dl-pallet-scan" id="dlPalletScan">
-        <label for="dlPalletCode"{% if entry %} class="visually-hidden"{% endif %}>{{ translations.pallet_code }}</label>
-        <input id="dlPalletCode" class="k-in" inputmode="numeric" autocomplete="off"{% if entry %} placeholder="{{ translations.pallet_code }}"{% endif %} required>
-        {% if not entry %}<button type="submit" class="k-btn">{{ translations.view_pallet }}</button>{% endif %}
-        <button type="button" class="k-btn" id="dlCameraStart" aria-label="{{ translations.scan_pallet }}">{{ icons.svg('camera', 20) }}<span{% if entry %} class="k-long"{% endif %}>{{ translations.scan_pallet }}</span></button>
-    </form>
-    <dialog id="dlCamera" aria-label="{{ translations.scan_pallet }}">
-        <video playsinline muted data-zxing="{{ ROOT }}/assets/vendors/zxing/zxing-library.min.js?v=0.23.0"></video>
-        <button type="button" class="k-btn">{{ translations.stop_scan }}</button>
-    </dialog>
-    <p id="dlPalletError" class="k-msg is-error" role="alert" hidden></p>
+    {% include 'deliveries/_scanner.twig' %}
     <div class="dl-pallet-filter" id="dlPallet" role="group" aria-labelledby="dlPalletTitle" aria-controls="dlLines"></div>
     <p class="dl-pallet-hint" id="dlPalletHint" aria-live="polite"></p>
 </div>
@@ -101,4 +96,10 @@
 </div>
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if available and order %}<script src="{{ asset('js/code-scanner.js') }}"></script><script src="{{ asset('js/deliveries.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}
+{% if available and order %}
+<script src="{{ asset('js/code-scanner.js') }}"></script>
+<script src="{{ asset('js/delivery-scanner.js') }}"></script>
+<script src="{{ asset((order.delivery ?? null) ? 'js/delivery-pallets.js' : 'js/deliveries.js') }}"></script>
+{% endif %}
+{% endblock %}

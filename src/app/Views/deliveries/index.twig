@@ -8,8 +8,8 @@
 {% if not available %}{{ kit.message('error', translations.unavailable) }}
 {% elseif orders is empty %}<div class="k-list"><p class="k-empty">{{ translations.no_orders }}</p></div>
 {% else %}
-{% set incoming = orders|filter(item => item.status not in ['DELIVERED', 'ARCHIVED']) %}
-{% set received = orders|filter(item => item.status == 'DELIVERED') %}
+{% set incoming = orders|filter(item => item.status != 'ARCHIVED' and (item.delivery.status ?? item.status) not in ['DELIVERED', 'RECEIVED', 'RECEIVED_WITH_ISSUES']) %}
+{% set received = orders|filter(item => item.status != 'ARCHIVED' and (item.delivery.status ?? item.status) in ['DELIVERED', 'RECEIVED', 'RECEIVED_WITH_ISSUES']) %}
 <nav class="kux-section-nav" data-kux-tabs aria-label="{{ translations.deliveries_title }}">
  <a href="#kux-section-incoming">{{ translations.kux_to_receive }} · {{ incoming|length }}</a>
  <a href="#kux-section-received">{{ translations.kux_received }} · {{ received|length }}</a>
@@ -19,10 +19,18 @@
 <h2 class="visually-hidden">{{ id == 'incoming' ? translations.kux_to_receive : translations.kux_received }}</h2>
 <div class="k-list">
 {% for item in group|sort((a,b) => id == 'incoming' ? a.delivery_date <=> b.delivery_date : b.delivery_date <=> a.delivery_date) %}
-{% set display_status = item.status == 'NEW' and (item.erp_progress ?? '') in ['PREPARING', 'READY'] ? item.erp_progress : item.status %}
+{% set display_status = item.delivery.status ?? (item.status == 'NEW' and (item.erp_progress ?? '') in ['PREPARING', 'READY'] ? item.erp_progress : item.status) %}
 <a class="k-row dl-order" href="{{ ROOT }}/deliveries/{{ item.id }}">
-    <span class="dl-order-1"><b>{{ item.supplier_name|default('—', true) }}</b>{# Dans « Réceptionnées », l'état est déjà dit par l'onglet. #}{% if id == 'incoming' %}{{ kit.state({label: attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')), tone: {IN_TRANSIT: 'run', CANCELLED: 'late'}[item.status] ?? 'idle'}) }}{% endif %}</span>
-    <span class="dl-order-2"><span class="dl-order-n">{{ translations.number|replace({'{id}': item.id}) }}</span>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}">{{ item.delivery_date|slice(0,10)|date_short }}</time>{% endif %}<span class="dl-order-q">{{ [
+    <span class="dl-order-1"><b>{{ item.supplier_name|default('—', true) }}
+        {% if item.delivery ?? null %}
+        <small class="dl-shipment-info">
+            {% if item.delivery.document_type != 'INVOICE' %}{{ translations.pallets_label }} {{ item.delivery.received }}/{{ item.delivery.total }} · {% endif %}
+            {{ translations.source_orders }} {{ item.delivery.order_keys|join(', ') }}
+        </small>
+        {% endif %}
+    </b>
+    {% if id == 'incoming' or display_status == 'RECEIVED_WITH_ISSUES' %}{{ kit.state({label: attribute(translations, 'status_' ~ display_status)|default(kit_text('state_unknown')), tone: {IN_TRANSIT: 'run', CANCELLED: 'late', PARTIALLY_RECEIVED: 'run', RECEIVED_WITH_ISSUES: 'late'}[display_status] ?? 'idle'}) }}{% endif %}</span>
+    <span class="dl-order-2"><span class="dl-order-n">{% if item.delivery ?? null %}{% include 'deliveries/_document.twig' with {delivery:item.delivery} %}{% else %}{{ translations.number|replace({'{id}': item.id}) }}{% endif %}</span>{% if item.delivery_date %}<time datetime="{{ item.delivery_date|slice(0,10) }}">{{ item.delivery_date|slice(0,10)|date_short }}</time>{% endif %}<span class="dl-order-q">{{ [
         item.product_count is defined and item.product_count is not null ? (item.product_count == 1 ? translations.products_one : translations.products_many)|replace({'{n}': item.product_count|nombre(0)}) : '',
         item.pack_count is defined and item.pack_count is not null ? (item.pack_count == 1 ? translations.packs_one : translations.packs_many)|replace({'{n}': item.pack_count|nombre(0)}) : '',
     ]|filter(v => v)|join(', ') }}</span></span>
