@@ -15,6 +15,7 @@ $loader = new Twig\Loader\ChainLoader([
     new Twig\Loader\FilesystemLoader(__DIR__ . '/../src/app/Views'),
 ]);
 $twig = new Twig\Environment($loader, ['autoescape' => 'html']);
+$twig->addExtension(new App\Kitchen\core\Twig\KitExtension('fr', '2026-12-25'));
 $screen = [
     'available' => true,
     'reasons_available' => true,

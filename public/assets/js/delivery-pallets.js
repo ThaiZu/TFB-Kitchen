@@ -182,7 +182,8 @@
     function show(text, success = false) {
         notice.hidden = false;
         notice.textContent = text;
-        notice.classList.toggle('is-success', success);
+        notice.classList.toggle('is-ok', success);
+        notice.classList.toggle('is-warn', !success);
         notice.scrollIntoView({block: 'nearest'});
     }
 
@@ -250,7 +251,7 @@
             if (result.reason === 'DELIVERY_CATALOG_MAPPING_MISMATCH' && unmapped?.length && !payload.confirm_exclude_unmapped_products) {
                 notice.hidden = true;
                 const items = unmapped.map(line => ({text: line.material_name || line.name || line.supplier_sku || m.unmapped_line}));
-                return prompt(m.confirm_title, m.exclude_hint, m.confirm_exclusion,
+                return prompt(m.exclude_title, m.exclude_hint, m.confirm_exclusion,
                     () => save({...payload, confirm_exclude_unmapped_products: true}, selected), items);
             }
             show(m.save_failed);

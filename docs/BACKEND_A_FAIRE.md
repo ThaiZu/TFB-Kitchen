@@ -939,7 +939,7 @@ défaut exact qui a été retiré du menu en août.
 | `production` | Production (besoins, atelier, stock, minimums, MEP) | `/production` |
 | `checklists` | Listes de contrôle | `/checklists` |
 | `orders` | Commandes clients | `/orders` |
-| `knowledge` | Base de connaissances | `/knowledge` |
+| `knowledge` | Base de connaissances | `/knowledge/products` |
 | `complaints` | Réclamations | `/complaints` |
 | `webshop` | WebShop (les trois écrans de comptoir) | `/webshop` |
 

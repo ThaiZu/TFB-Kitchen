@@ -88,6 +88,33 @@ class OrderRepository
     }
 
     /**
+     * Les commandes d'une période sans leurs lignes, pour la recherche par client.
+     *
+     * Passe par getMany pour son délai de 20 s, et parce qu'il n'écrit rien dans
+     * la réponse si le réseau tombe : celle-ci part en JSON.
+     *
+     * @return OrderModel[]|null null = liste non servie
+     */
+    public function getListByShopRange(int $shopId, string $dateFrom, string $dateTo): ?array
+    {
+        $query = http_build_query(['date_from' => $dateFrom, 'date_to' => $dateTo]);
+        $response = $this->apiClient->getMany(['list' => "/shops/{$shopId}/client-orders?{$query}"])['list'] ?? [];
+
+        if (!($response['success'] ?? false)) {
+            // L'API répond 404 pour une période sans commande : ce n'est pas une panne.
+            return ($response['error'] ?? null) === 404 ? [] : null;
+        }
+        if (!is_array($response['data'] ?? null)) {
+            return null;
+        }
+
+        return array_values(array_map(
+            static fn(array $item): OrderModel => new OrderModel($item),
+            array_filter($response['data'], 'is_array')
+        ));
+    }
+
+    /**
      * Le détail de plusieurs commandes, lignes comprises, en parallèle.
      *
      * @param int[] $ids
@@ -123,18 +150,22 @@ class OrderRepository
      */
     public function getById(int $id): ?OrderModel
     {
+        return $this->read($id)['order'];
+    }
+
+    /**
+     * La même lecture, qui dit aussi si l'API répond que la commande n'existe
+     * pas (404). Tout autre échec est une panne : la commande est peut-être là.
+     *
+     * @return array{order: ?OrderModel, missing: bool}
+     */
+    public function read(int $id): array
+    {
         $response = $this->apiClient->get("/client-orders/{$id}?include=products");
-
-        if (!($response['success'] ?? false)) {
-            return null;
-        }
-
         $data = $response['data'] ?? null;
-        if (!is_array($data)) {
-            return null;
-        }
+        $ok = ($response['success'] ?? false) && is_array($data);
 
-        return new OrderModel($data);
+        return ['order' => $ok ? new OrderModel($data) : null, 'missing' => ($response['error'] ?? null) === 404];
     }
 
     public function insert(array $data): array

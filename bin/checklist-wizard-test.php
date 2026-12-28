@@ -27,6 +27,8 @@ foreach(['pl','en','fr','nl','it'] as $lang)foreach([true,false] as $shift){
  $expect(substr_count($html,'class="tk-status is-pending"')===3&&substr_count($html,'class="tk-status is-done"')===1,'Status is rendered as coloured status text');
  $expect(substr_count($html,'data-cw-step="outcome"')===3,'Every open task asks « effectuée ou non »');
  $expect(strpos($html,'id="cw-exit"')<strpos($html,'id="cw-previous"')&&strpos($html,'id="cw-previous"')<strpos($html,'id="cw-next"'),'Back on the left, next towards the right');
+ $expect(preg_match('#<div id="modalAlertBox" class="k-msg" role="alert" hidden>#',$html)===1,'One shared error message, hidden at first');
+ $expect($tr['complete_error_generic']!==$tr['employees_failed']&&!preg_match('/marquage|markeren|marking|marcatura|oznaczania/i',$tr['complete_error_generic']),"The refused save is said in plain words ($lang)");
  foreach(['modalPhotoSection','modalOpenCameraBtn','modalTakePhotoBtn','modalCloseCameraBtn','modalClearPhotoBtn','modalPhotoInput','modalPhotoPreviewImg','modalPhotoState'] as $id){$expect(substr_count($html,'id="'.$id.'"')===1,"Photo step has #$id once");}
  file_put_contents($dir.'/checklist-'.$lang.'-'.($shift?'shift':'pin').'.html',$html);
  $data['selected_checklist_id']=null;$data['progress']=null;ob_start();$controller->view('checklist/index',$data);$all=ob_get_clean();$expect(!str_contains($all,'id="checklist-wizard"'),'All-checklists page never combines tasks into a wizard');$expect(str_contains($all,'checklist_id=101')&&str_contains($all,'checklist_id=102'),'Separate checklist links remain');

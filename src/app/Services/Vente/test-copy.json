@@ -1,0 +1,992 @@
+{
+"1110103": {
+"fr": "Gâteau au fromage frais sur un fond de spéculoos. De 12 cm.",
+"nl": "Kaastaart met verse kaas op een speculoosbodem. 12 cm."
+},
+"1110104": {
+"fr": "Mousse au chocolat noir et caramel sur un fond sablé. De 12 cm.",
+"nl": "Mousse van pure chocolade en karamel op een zandtaartbodem. 12 cm."
+},
+"1110105": {
+"fr": "Tarte au citron meringuée : une crème au citron sur un fond sablé, sous une meringue. De 12 cm.",
+"nl": "Citroentaart met meringue: citroenroom op een zandtaartbodem, onder een laagje meringue. 12 cm."
+},
+"1110106": {
+"fr": "Tarte à la crème de fruit de la passion, sur un fond sablé, sous une meringue. De 12 cm.",
+"nl": "Taart met passievruchtroom op een zandtaartbodem, onder een laagje meringue. 12 cm."
+},
+"1110202": {
+"fr": "Tarte à la crème de fruit de la passion, sur un fond sablé, sous une meringue.",
+"nl": "Taart met passievruchtroom op een zandtaartbodem, onder een laagje meringue."
+},
+"1110203": {
+"fr": "Gâteau au fromage frais sur un fond de spéculoos.",
+"nl": "Kaastaart met verse kaas op een speculoosbodem."
+},
+"1110207": {
+"fr": "Mousse au chocolat noir et caramel au beurre salé, sur un fond sablé.",
+"nl": "Mousse van pure chocolade en karamel met gezouten boter, op een zandtaartbodem."
+},
+"1110208": {
+"fr": "Tarte au citron meringuée : une crème au citron sur un fond sablé, sous une meringue.",
+"nl": "Citroentaart met meringue: citroenroom op een zandtaartbodem, onder een laagje meringue."
+},
+"1121003": {
+"fr": "Tarte aux fruits frais sur une crème pâtissière : ananas, fraises, groseilles, kiwis et melon, avec de la crème fraîche.",
+"nl": "Taart met vers fruit op banketbakkersroom: ananas, aardbeien, aalbessen, kiwi en meloen, met verse room."
+},
+"1121004": {
+"fr": "Tarte aux bananes sur une crème pâtissière, avec de la crème fraîche.",
+"nl": "Bananentaart op banketbakkersroom, met verse room."
+},
+"1122001": {
+"fr": "Croûte aux fruits frais : un sablé breton garni de crème pâtissière à la crème fraîche, d'ananas, de fraises, de kiwis et de melon.",
+"nl": "Fruitkorst: een Bretoense zandkoek met banketbakkersroom en verse room, ananas, aardbeien, kiwi en meloen."
+},
+"1122003": {
+"fr": "Croûte aux bananes : un sablé breton garni de crème pâtissière à la crème fraîche et de bananes.",
+"nl": "Bananenkorst: een Bretoense zandkoek met banketbakkersroom, verse room en banaan."
+},
+"1122004": {
+"fr": "Croûte individuelle aux fraises : un sablé garni de crème pâtissière à la crème fraîche et de fraises. Pour une personne.",
+"nl": "Individuele aardbeienkorst: een zandkoek met banketbakkersroom, verse room en aardbeien. Voor één persoon."
+},
+"1122007": {
+"fr": "Croûte aux framboises : un sablé breton garni de crème pâtissière à la crème fraîche et de framboises.",
+"nl": "Frambozenkorst: een Bretoense zandkoek met banketbakkersroom, verse room en frambozen."
+},
+"1200001": {
+"fr": "Pain demi-gris à la farine de blé et aux céréales. Un pain de 600 g.",
+"nl": "Halfgrijs brood met tarwebloem en granen. Een brood van 600 g."
+},
+"1200002": {
+"fr": "Pain aux dix céréales, avec des graines de tournesol et de lin. Un pain de 600 g.",
+"nl": "Tiengranenbrood met zonnebloempitten en lijnzaad. Een brood van 600 g."
+},
+"1200005": {
+"fr": "Pain fermier à la farine de blé et de seigle, au levain. Un pain de 600 g.",
+"nl": "Boerenbrood met tarwe- en roggebloem, op zuurdesem. Een brood van 600 g."
+},
+"1200006": {
+"fr": "Pavé au seigle et au froment, avec de la farine complète, des graines de courge et de tournesol et des flocons d'avoine.",
+"nl": "Pavé met rogge en tarwe, met volkorenbloem, pompoen- en zonnebloempitten en havervlokken."
+},
+"1210001": {
+"fr": "Pain aux noix et au sésame, avec des raisins secs et des graines de tournesol, à la farine de blé et de seigle.",
+"nl": "Brood met walnoten en sesamzaad, met rozijnen en zonnebloempitten, op tarwe- en roggebloem."
+},
+"1210002": {
+"fr": "Focaccia à l'huile d'olive, parsemée de thym et de sel marin.",
+"nl": "Focaccia met olijfolie, bestrooid met tijm en zeezout."
+},
+"1210003": {
+"fr": "Pain tradition aux noisettes, à la farine de blé. Un pain de 350 g.",
+"nl": "Traditiebrood met hazelnoten, op tarwebloem. Een brood van 350 g."
+},
+"1210004": {
+"fr": "Pain tradition aux lardons et aux oignons, à la farine de blé. Un pain de 350 g.",
+"nl": "Traditiebrood met spekblokjes en ui, op tarwebloem. Een brood van 350 g."
+},
+"1210005": {
+"fr": "Pain tradition à la farine de blé, aux graines de courge, de sésame, de tournesol et de lin.",
+"nl": "Traditiebrood met tarwebloem, met pompoenpitten, sesamzaad, zonnebloempitten en lijnzaad."
+},
+"1210006": {
+"fr": "Pain tradition aux olives vertes et noires, à la farine de blé.",
+"nl": "Traditiebrood met groene en zwarte olijven, op tarwebloem."
+},
+"1210010": {
+"fr": "Ciabatta à la farine de blé et à l'huile d'olive.",
+"nl": "Ciabatta met tarwebloem en olijfolie."
+},
+"1210011": {
+"fr": "Pain tradition aux noix et aux raisins secs, à la farine de blé.",
+"nl": "Traditiebrood met walnoten en rozijnen, op tarwebloem."
+},
+"1300001": {
+"fr": "Petit pain à la farine de blé. Vendu à la pièce.",
+"nl": "Klein broodje met tarwebloem. Per stuk verkocht."
+},
+"1300003": {
+"fr": "Baguette tradition à la farine de blé.",
+"nl": "Traditiebaguette met tarwebloem."
+},
+"1300005": {
+"fr": "Brioche tressée aux œufs, garnie de crème pâtissière et de sucre perlé.",
+"nl": "Gevlochten brioche met eieren, gevuld met banketbakkersroom en parelsuiker."
+},
+"1300006": {
+"fr": "Brioche tressée aux œufs, garnie de crème pâtissière et de morceaux de chocolat.",
+"nl": "Gevlochten brioche met eieren, gevuld met banketbakkersroom en stukjes chocolade."
+},
+"1300007": {
+"fr": "Brioche aux œufs et aux raisins secs.",
+"nl": "Brioche met eieren en rozijnen."
+},
+"1300008": {
+"fr": "Brioche aux œufs, garnie de sucre.",
+"nl": "Brioche met eieren, gevuld met suiker."
+},
+"1300012": {
+"fr": "Petit pain doux aux œufs et au lait. Vendu à la pièce.",
+"nl": "Zacht broodje met eieren en melk. Per stuk verkocht."
+},
+"1300019": {
+"fr": "Brioche moelleuse aux œufs. Une brioche de 400 g.",
+"nl": "Zachte brioche met eieren. Een brioche van 400 g."
+},
+"1410003": {
+"fr": "Quiche lorraine au jambon, fromage et poireaux, dans un appareil crémeux aux œufs.",
+"nl": "Quiche lorraine met ham, kaas en prei in een romige eiervulling."
+},
+"1410004": {
+"fr": "Quiche au jambon et aux chicons, dans un appareil crémeux aux œufs.",
+"nl": "Quiche met ham en witloof in een romige eiervulling."
+},
+"1410005": {
+"fr": "Quiche grecque aux épinards, tomates, fromage de type feta et olives noires, parfumée à l'ail et au thym.",
+"nl": "Griekse quiche met spinazie, tomaten, kaas van het fetatype en zwarte olijven, op smaak gebracht met look en tijm."
+},
+"1410006": {
+"fr": "Quiche au saumon et aux épinards, avec une pointe de brocoli et d'aneth.",
+"nl": "Quiche met zalm en spinazie, met een vleugje broccoli en dille."
+},
+"1410007": {
+"fr": "Quiche au fromage de chèvre, à la roquette et au miel, entre sucré et salé.",
+"nl": "Quiche met geitenkaas, rucola en honing, zoet en zout tegelijk."
+},
+"1410008": {
+"fr": "Quiche aux légumes façon tian, avec carottes, aubergines et courgettes, de 19 cm.",
+"nl": "Groentequiche op zijn tian, met wortelen, aubergine en courgette, van 19 cm."
+},
+"1410010": {
+"fr": "Quiche aux aubergines et courgettes, au fromage de type feta et au zeste de citron.",
+"nl": "Quiche met aubergine en courgette, kaas van het fetatype en citroenschil."
+},
+"1410012": {
+"fr": "Quiche montagnarde aux pommes de terre, lard et fromage fumé, avec une note de champignons.",
+"nl": "Bergquiche met aardappelen, spek en gerookte kaas, met een vleugje champignon."
+},
+"1410013": {
+"fr": "Quiche au bœuf et aux légumes au curry (poivrons, courgettes, tomates), avec une touche fruitée de poire.",
+"nl": "Quiche met rundvlees en currygroenten (paprika, courgette, tomaat), met een fruitig toetsje peer."
+},
+"1410015": {
+"fr": "Quiche aux champignons de Paris et aux oignons, dans un appareil crémeux aux œufs.",
+"nl": "Quiche met champignons en uien in een romige eiervulling."
+},
+"1410016": {
+"fr": "Quiche fondante au poulet et au gorgonzola, avec épinards et brocoli.",
+"nl": "Smeuïge quiche met kip en gorgonzola, met spinazie en broccoli."
+},
+"1510003": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/1510003/84f1148e94cb92f2215cfa1ac8b61f13.webp",
+"fr": "Entremets aux deux mousses, framboise et fruit de la passion, sur un biscuit. Pour 4 à 6 personnes.",
+"nl": "Entremets met twee mousses, framboos en passievrucht, op een biscuit. Voor 4 tot 6 personen."
+},
+"1510004": {
+"fr": "Entremets aux deux mousses, chocolat noir et chocolat au lait, sur un biscuit. Pour 4 à 6 personnes.",
+"nl": "Entremets met twee mousses, pure chocolade en melkchocolade, op een biscuit. Voor 4 tot 6 personen."
+},
+"1510015": {
+"fr": "Bombe à la mousse au chocolat noir sur un biscuit, nappée de ganache et parsemée de noisettes caramélisées. Pour 4 à 6 personnes.",
+"nl": "Bombe met mousse van pure chocolade op een biscuit, met ganache en gekarameliseerde hazelnoten. Voor 4 tot 6 personen."
+},
+"1510016": {
+"fr": "Bombe à la crème au citron sur un biscuit. Pour 4 à 6 personnes.",
+"nl": "Bombe met citroencrème op een biscuit. Voor 4 tot 6 personen."
+},
+"1520001": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/1520001/cf273b06c8b0b8509284603cc145f5dc.webp",
+"fr": "Entremets aux deux mousses, framboise et fruit de la passion, sur un biscuit. De 18 cm de diamètre.",
+"nl": "Entremets met twee mousses, framboos en passievrucht, op een biscuit. 18 cm doorsnede."
+},
+"1520002": {
+"fr": "Entremets aux deux mousses, chocolat noir et chocolat au lait, sur un biscuit. De 18 cm de diamètre.",
+"nl": "Entremets met twee mousses, pure chocolade en melkchocolade, op een biscuit. 18 cm doorsnede."
+},
+"1520005": {
+"fr": "Entremets à la mousse framboise et au chocolat noir, sur un biscuit. De 18 cm de diamètre.",
+"nl": "Entremets met frambozenmousse en pure chocolade, op een biscuit. 18 cm doorsnede."
+},
+"1520007": {
+"fr": "Saint-Honoré aux choux, avec une crème chiboust à la crème fraîche et à la crème pâtissière, nappé de chocolat.",
+"nl": "Saint-Honoré met soesjes, chiboustroom van verse room en banketbakkersroom, met een laagje chocolade."
+},
+"1530001": {
+"fr": "Javanais individuel : biscuit aux amandes et crème au beurre au café.",
+"nl": "Individuele javanais: amandelbiscuit met koffieboterroom."
+},
+"1530002": {
+"fr": "Misérable individuel : biscuit aux amandes et crème au beurre.",
+"nl": "Individuele misérable: amandelbiscuit met boterroom."
+},
+"1530006": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/1530006/1709ac2978925b4b7a59625abe4e3e7c.webp",
+"fr": "Meringue enrobée de crème fouettée et de copeaux de chocolat.",
+"nl": "Meringue omhuld met slagroom en chocoladeschilfers."
+},
+"1530011": {
+"fr": "Entremets individuel aux deux mousses, chocolat noir et chocolat au lait, sur un biscuit.",
+"nl": "Individueel entremets met twee mousses, pure chocolade en melkchocolade, op een biscuit."
+},
+"1530012": {
+"fr": "Entremets individuel aux deux mousses, framboise et fruit de la passion, sur un biscuit.",
+"nl": "Individueel entremets met twee mousses, framboos en passievrucht, op een biscuit."
+},
+"1540001": {
+"fr": "Éclair garni de crème pâtissière à la vanille, glacé au chocolat.",
+"nl": "Eclair gevuld met vanillebanketbakkersroom, met een chocoladeglazuur."
+},
+"1561001": {
+"fr": "Cake moelleux au yaourt et au beurre, parfumé au citron.",
+"nl": "Zachte cake met yoghurt en boter, op smaak gebracht met citroen."
+},
+"1561104": {
+"fr": "Cake moelleux au yaourt et au beurre, avec une pointe de citron et d'orange.",
+"nl": "Zachte cake met yoghurt en boter, met een vleugje citroen en sinaasappel."
+},
+"1561106": {
+"fr": "Cake marbré au cacao, au beurre et au yaourt.",
+"nl": "Gemarmerde cake met cacao, boter en yoghurt."
+},
+"1561110": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/1561110/e4f810865bced7b752d5deb2174930e4.webp",
+"fr": "Cake moelleux au cacao, au beurre et au yaourt.",
+"nl": "Zachte cake met cacao, boter en yoghurt."
+},
+"1561111": {
+"fr": "Cinq spéculoos de Noël au bon goût de cassonade et d'épices. Parfaits avec le café ou à glisser dans un panier de fêtes.",
+"nl": "Vijf kerstspeculoosjes met de typische smaak van kandijsuiker en kruiden. Heerlijk bij de koffie of als cadeautje in een feestmand."
+},
+"1610001": {
+"fr": "Croissant fourré à la crème d'amandes et parsemé d'amandes.",
+"nl": "Croissant gevuld met amandelroom en bestrooid met amandelen."
+},
+"1610002": {
+"fr": "Viennoiserie feuilletée garnie de crème pâtissière et de raisins secs.",
+"nl": "Bladerdeeggebak gevuld met banketbakkersroom en rozijnen."
+},
+"1610003": {
+"fr": "Viennoiserie feuilletée et torsadée.",
+"nl": "Gedraaid gebak van gelaagd deeg."
+},
+"1610004": {
+"fr": "Pain au chocolat feuilleté, garni de bâtons de chocolat.",
+"nl": "Chocoladebroodje van gelaagd deeg, gevuld met chocoladestaafjes."
+},
+"1610005": {
+"fr": "Viennoiserie feuilletée en forme de huit, garnie de crème pâtissière.",
+"nl": "Bladerdeeggebak in de vorm van een acht, gevuld met banketbakkersroom."
+},
+"1610006": {
+"fr": "Croissant feuilleté au beurre, à la farine de blé.",
+"nl": "Croissant van gelaagd deeg met boter, op tarwebloem."
+},
+"1610007": {
+"fr": "Chausson feuilleté garni de pommes.",
+"nl": "Appelflap van gelaagd deeg, gevuld met appel."
+},
+"1610008": {
+"fr": "Viennoiserie feuilletée garnie de crème pâtissière et de raisins secs.",
+"nl": "Bladerdeeggebak gevuld met banketbakkersroom en rozijnen."
+},
+"1610009": {
+"fr": "Pain au chocolat feuilleté, nappé de fondant au chocolat.",
+"nl": "Chocoladebroodje van gelaagd deeg, overgoten met chocoladefondant."
+},
+"1610011": {
+"fr": "Croissant garni d'une pâte à cookie au chocolat.",
+"nl": "Croissant met een laag koekjesdeeg met chocolade."
+},
+"1620001": {
+"fr": "Mini viennoiserie feuilletée en forme de huit, garnie de crème pâtissière.",
+"nl": "Mini-bladerdeeggebak in de vorm van een acht, gevuld met banketbakkersroom."
+},
+"1620002": {
+"fr": "Mini viennoiserie feuilletée garnie de crème pâtissière et de raisins secs.",
+"nl": "Mini-bladerdeeggebak gevuld met banketbakkersroom en rozijnen."
+},
+"1620003": {
+"fr": "Mini pain au chocolat feuilleté, garni de bâtons de chocolat.",
+"nl": "Mini-chocoladebroodje van gelaagd deeg, gevuld met chocoladestaafjes."
+},
+"1620004": {
+"fr": "Mini viennoiserie feuilletée garnie de rhubarbe et d'amandes.",
+"nl": "Mini-bladerdeeggebak gevuld met rabarber en amandelen."
+},
+"1620005": {
+"fr": "Mini croissant feuilleté au beurre.",
+"nl": "Mini-croissant van gelaagd deeg met boter."
+},
+"1620006": {
+"fr": "Mini viennoiserie feuilletée garnie de pommes et d'amandes.",
+"nl": "Mini-bladerdeeggebak gevuld met appel en amandelen."
+},
+"1620007": {
+"fr": "Mini couque feuilletée garnie de frangipane aux amandes.",
+"nl": "Mini-koek van gelaagd deeg, gevuld met amandelfrangipane."
+},
+"1620010": {
+"fr": "Mini pain au chocolat feuilleté, nappé de fondant au chocolat.",
+"nl": "Mini-chocoladebroodje van gelaagd deeg, overgoten met chocoladefondant."
+},
+"2110001": {
+"fr": "Boulettes de porc à la sauce liégeoise, avec une purée de pommes de terre au beurre.",
+"nl": "Balletjes van varkensvlees in Luikse saus, met aardappelpuree met boter."
+},
+"2110002": {
+"fr": "Boulettes de porc à la sauce tomate maison, au thym et à l'huile d'olive, avec une purée de pommes de terre au beurre.",
+"nl": "Balletjes van varkensvlees in huisgemaakte tomatensaus met tijm en olijfolie, met aardappelpuree met boter."
+},
+"2110005": {
+"fr": "Trois cannelloni au poulet et à l'estragon, nappés de béchamel, de crème fraîche et de sauce arrabbiata, parsemés de parmesan.",
+"nl": "Drie cannelloni met kip en dragon, met bechamelsaus, verse room en arrabbiatasaus, bestrooid met parmezaan."
+},
+"2110006": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/2110006/92ac99c8f63b490d7c9c6d7415ae56b4.webp",
+"fr": "Trois cannelloni à la ricotta et aux épinards, nappés de béchamel, de crème fraîche et de sauce arrabbiata, parsemés de parmesan.",
+"nl": "Drie cannelloni met ricotta en spinazie, met bechamelsaus, verse room en arrabbiatasaus, bestrooid met parmezaan."
+},
+"2110007": {
+"fr": "Choux de Milan farcis au bœuf haché, riz et lard, avec une sauce aux champignons maison.",
+"nl": "Savooiekool gevuld met rundergehakt, rijst en spek, met huisgemaakte champignonsaus."
+},
+"2110014": {
+"fr": "Lasagne au jambon et à la bolognaise, nappée de béchamel, de crème fraîche et de sauce arrabbiata, parsemée de parmesan.",
+"nl": "Lasagne met ham en bolognese, met bechamelsaus, verse room en arrabbiatasaus, bestrooid met parmezaan."
+},
+"2110015": {
+"fr": "Vol-au-vent au poulet et aux champignons de Paris dans une sauce à la crème, avec riz basmati.",
+"nl": "Vol-au-vent met kip en champignons in een roomsaus, met basmatirijst."
+},
+"2110020": {
+"fr": "Penne de Gragnano IGP à la sauce arrabbiata, avec une burrata crémeuse, pignons de pin, parmesan et basilic.",
+"nl": "Penne uit Gragnano (BGA) met arrabbiatasaus, een romige burrata, pijnboompitten, parmezaan en basilicum."
+},
+"2120004": {
+"fr": "Soupe de courge butternut à la crème, relevée d'un trait de citron.",
+"nl": "Soep van butternutpompoen met room en een scheutje citroen."
+},
+"2120009": {
+"fr": "Soupe de carottes relevée de gingembre, à l'huile d'olive.",
+"nl": "Wortelsoep met gember en olijfolie."
+},
+"2120013": {
+"fr": "Soupe de courgettes à l'huile d'olive.",
+"nl": "Courgettesoep met olijfolie."
+},
+"2130001": {
+"fr": "Salade frisée aux lardons, gouda jeune et œuf dur, avec chou, carottes et tomates cerises. Préparée en boutique.",
+"nl": "Krulandijviesalade met spekjes, jonge gouda en hardgekookt ei, met kool, wortelen en kerstomaatjes. Bereid in de winkel."
+},
+"2130002": {
+"fr": "Salade frisée au jambon italien séché et à la mozzarella, avec tomates cerises, olives noires et crudités. Préparée en boutique.",
+"nl": "Krulandijviesalade met Italiaanse gedroogde ham en mozzarella, met kerstomaatjes, zwarte olijven en rauwkost. Bereid in de winkel."
+},
+"2130003": {
+"fr": "Salade de mesclun et radicchio au saumon fumé et au fromage frais, avec concombre, courgettes, tomates cerises et olives. Préparée en boutique.",
+"nl": "Mesclun en radicchio met gerookte zalm en verse kaas, komkommer, courgette, kerstomaatjes en olijven. Bereid in de winkel."
+},
+"2130004": {
+"fr": "Salade de mesclun et radicchio au poulet mariné et au parmesan, avec tomates cerises, tomates semi-séchées, olives et crudités. Préparée en boutique.",
+"nl": "Mesclun en radicchio met gemarineerde kip en parmezaan, met kerstomaatjes, halfgedroogde tomaten, olijven en rauwkost. Bereid in de winkel."
+},
+"2130005": {
+"fr": "Salade grecque à la feta, sur mesclun et radicchio, avec concombre, poivrons, tomates, olives noires et oignon rouge. Préparée en boutique.",
+"nl": "Griekse salade met feta op mesclun en radicchio, met komkommer, paprika, tomaten, zwarte olijven en rode ui. Bereid in de winkel."
+},
+"2130006": {
+"fr": "Salade de mesclun et radicchio au fromage de chèvre et aux fruits secs, avec tomates cerises, courgettes, olives et crudités. Préparée en boutique.",
+"nl": "Mesclun en radicchio met geitenkaas en gedroogde vruchten, met kerstomaatjes, courgette, olijven en rauwkost. Bereid in de winkel."
+},
+"2130008": {
+"fr": "Salade tagliata au steak de bœuf saisi, pommes grenaille, fourme d'Ambert et parmesan, avec tomates et olives. Préparée en boutique.",
+"nl": "Tagliata-salade met kort gebakken rundersteak, krieltjes, fourme d'Ambert en parmezaan, tomaten en olijven. Bereid in de winkel."
+},
+"2130009": {
+"fr": "Taboulé de semoule au poulet et aux petits pois, avec raisins secs, cacahuètes, menthe et une sauce au yaourt. Préparé en boutique.",
+"nl": "Tabouleh met kip en erwtjes, rozijnen, pinda's, munt en een yoghurtsaus. Bereid in de winkel."
+},
+"2130010": {
+"fr": "Blé Ebly à la niçoise, avec thon mayonnaise, œuf, poivrons, tomates, olives noires et une touche de moutarde à l'ancienne. Préparé en boutique.",
+"nl": "Ebly-tarwe op Niçoise-wijze, met tonijn-mayonaise, ei, paprika, tomaten, zwarte olijven en een vleugje oude mosterd. Bereid in de winkel."
+},
+"2130011": {
+"fr": "Petit épeautre à la grecque, avec feta, haricots verts, concombre, tomates, olives noires et oignon rouge. Préparé en boutique.",
+"nl": "Eenkoorn op Griekse wijze, met feta, sperziebonen, komkommer, tomaten, zwarte olijven en rode ui. Bereid in de winkel."
+},
+"2130012": {
+"fr": "Poke bowl au poulet effiloché sur riz à sushi, avec edamame, chou blanc et rouge, radis et ananas. Préparé en boutique.",
+"nl": "Pokebowl met getrokken kip op sushirijst, met edamame, witte en rode kool, radijs en ananas. Bereid in de winkel."
+},
+"2130013": {
+"fr": "Poke bowl au poulet effiloché sur riz à sushi, avec edamame, chou, carottes, radis, ananas, oignons grillés et sésame. Préparé en boutique.",
+"nl": "Pokebowl met getrokken kip op sushirijst, met edamame, kool, wortelen, radijs, ananas, gebakken uitjes en sesam. Bereid in de winkel."
+},
+"2130019": {
+"fr": "Linguine de Gragnano IGP au pesto de basilic maison, avec feta AOP, tomates semi-séchées, olives noires et pignons de pin. Préparées en boutique.",
+"nl": "Linguine uit Gragnano (BGA) met huisgemaakte basilicumpesto, feta (BOB), halfgedroogde tomaten, zwarte olijven en pijnboompitten. Bereid in de winkel."
+},
+"2130022": {
+"fr": "Couvert en bois (BIO), à ajouter à votre commande.",
+"nl": "Houten bestek (BIO), om bij uw bestelling te voegen."
+},
+"2130024": {
+"fr": "Sauce pour salade à l'huile d'olive et au vinaigre balsamique, en petit pot.",
+"nl": "Slasaus met olijfolie en balsamicoazijn, in een potje."
+},
+"2130025": {
+"fr": "Sauce pour salade au yaourt et à la ciboulette, en petit pot.",
+"nl": "Slasaus met yoghurt en bieslook, in een potje."
+},
+"2200001": {
+"fr": "Plateau de fromages à partager. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Kaasplateau om te delen. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2200002": {
+"fr": "Plateau apéritif de fromages (comté, gruyère, tomme de montagne, mimolette, vieux gouda) et de salaisons italiennes. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Aperitiefplateau met kaas (comté, gruyère, bergtomme, mimolette, oude gouda) en Italiaanse charcuterie. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2200003": {
+"fr": "Plateau raclette classique, prêt pour votre soirée raclette. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Klassieke raclette-plateau, klaar voor uw raclette-avond. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2200004": {
+"fr": "Plateau de fromages et de salaisons à partager. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Plateau met kaas en charcuterie om te delen. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2200005": {
+"fr": "Plateau raclette mixte, prêt pour votre soirée raclette. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Gemengde raclette-plateau, klaar voor uw raclette-avond. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2200007": {
+"fr": "Fromage à raclette français, servi à la personne. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Franse raclettekaas, per persoon. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"2300001": {
+"fr": "Demi-baguette tradition au filet de poulet épicé, avec parmesan, roquette, tomate et oignons grillés. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met gekruide kipfilet, parmezaan, rucola, tomaat en gegrilde uien. Bereid in de winkel."
+},
+"2300002": {
+"fr": "Demi-baguette tradition à l'omelette aux lardons et au persil, avec salade et tomate. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met omelet met spekjes en peterselie, sla en tomaat. Bereid in de winkel."
+},
+"2300003": {
+"fr": "Demi-baguette tradition à la mozzarella et au jambon italien séché, avec roquette, tomates, tomates semi-séchées, huile d'olive et crème de balsamique. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met mozzarella en Italiaanse gedroogde ham, rucola, tomaten, halfgedroogde tomaten, olijfolie en balsamicocrème. Bereid in de winkel."
+},
+"2300004": {
+"fr": "Demi-baguette tradition garnie d'américain préparé maison, avec salade et tomate. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met huisbereide americain, sla en tomaat. Bereid in de winkel."
+},
+"2300005": {
+"fr": "Demi-baguette tradition à la salade de poulet au curry maison, avec roquette, tomate et persil. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met huisgemaakte kipcurrysalade, rucola, tomaat en peterselie. Bereid in de winkel."
+},
+"2300007": {
+"fr": "Demi-baguette tradition à la boulette de porc et bœuf, au sirop de Liège et aux raisins secs, avec salade et tomate. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met een gehaktbal van varkens- en rundvlees, Luikse stroop en rozijnen, sla en tomaat. Bereid in de winkel."
+},
+"2300009": {
+"fr": "Baguette tradition au jambon italien séché et aux légumes grillés (aubergines, courgettes, poivrons, échalotes), avec salade et tomate. Préparée en boutique.",
+"nl": "Traditioneel stokbrood met Italiaanse gedroogde ham en gegrilde groenten (aubergine, courgette, paprika, sjalot), sla en tomaat. Bereid in de winkel."
+},
+"2300010": {
+"fr": "Demi-baguette tradition à la salade de thon maison, avec salade, tomate et persil. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met huisgemaakte tonijnsalade, sla, tomaat en peterselie. Bereid in de winkel."
+},
+"2300011": {
+"fr": "Demi-baguette tradition à la mozzarella et à la tomate, relevée de pesto de basilic maison, avec roquette. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met mozzarella en tomaat, huisgemaakte basilicumpesto en rucola. Bereid in de winkel."
+},
+"2300012": {
+"fr": "Demi-baguette tradition au saumon fumé et au fromage frais, avec tomate, oignon rouge et persil. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met gerookte zalm en verse kaas, tomaat, rode ui en peterselie. Bereid in de winkel."
+},
+"2300013": {
+"fr": "Demi-baguette tradition au brie de Meaux, pomme Granny Smith, miel et thym, avec roquette, tomate et raisins secs. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met brie de Meaux, Granny Smith-appel, honing en tijm, rucola, tomaat en rozijnen. Bereid in de winkel."
+},
+"2300014": {
+"fr": "Baguette tradition au gouda jeune, avec une touche de yaourt, salade et tomate. Préparée en boutique.",
+"nl": "Traditioneel stokbrood met jonge gouda, een vleugje yoghurt, sla en tomaat. Bereid in de winkel."
+},
+"2300015": {
+"fr": "Baguette tradition garnie de jambon cuit aux herbes, avec une touche de moutarde à l'ancienne et de yaourt, salade et tomate. Préparée en boutique.",
+"nl": "Traditioneel stokbrood met gekookte kruidenham, een vleugje oude mosterd en yoghurt, sla en tomaat. Bereid in de winkel."
+},
+"2300016": {
+"fr": "Demi-baguette tradition au jambon cuit aux herbes et gouda jeune, avec mayonnaise maison, carottes, salade et tomate. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met gekookte kruidenham en jonge gouda, huisgemaakte mayonaise, wortelen, sla en tomaat. Bereid in de winkel."
+},
+"2300017": {
+"fr": "Demi-baguette tradition à l'omelette et au saumon fumé, avec salade et tomate. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met omelet en gerookte zalm, sla en tomaat. Bereid in de winkel."
+},
+"3210001": {
+"fr": "Cookie au cacao et aux morceaux de chocolat blanc.",
+"nl": "Cookie met cacao en stukjes witte chocolade."
+},
+"3210002": {
+"fr": "Cookie au cacao et aux morceaux de chocolat noir.",
+"nl": "Cookie met cacao en stukjes pure chocolade."
+},
+"3210003": {
+"fr": "Cookie double chocolat, pâte au cacao et morceaux de chocolat noir.",
+"nl": "Dubbele chocoladecookie, deeg met cacao en stukjes pure chocolade."
+},
+"3210004": {
+"fr": "Cookie au cacao et aux morceaux de chocolat au lait.",
+"nl": "Cookie met cacao en stukjes melkchocolade."
+},
+"3210006": {
+"fr": "Cookie aux flocons d'avoine, raisins secs et noisettes, à la cannelle.",
+"nl": "Cookie met havervlokken, rozijnen en hazelnoten, met kaneel."
+},
+"3220001": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/3220001/cdf540af0a04ba7e43ad24aefbd6543f.webp",
+"fr": "Petit gâteau moelleux aux amandes, avec une gelée de framboise.",
+"nl": "Zacht cakeje met amandelen en frambozengelei."
+},
+"3220002": {
+"fr": "Financier aux amandes et au beurre, au chocolat noir.",
+"nl": "Financier met amandelen, boter en pure chocolade."
+},
+"3220003": {
+"fr": "Financier aux amandes et au beurre, avec une touche de miel.",
+"nl": "Financier met amandelen en boter, met een vleugje honing."
+},
+"3220004": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/3220004/47c87f825cf1947caffc9abaf257a94c.webp",
+"fr": "Petit gâteau moelleux aux amandes et au chocolat noir.",
+"nl": "Zacht cakeje met amandelen en pure chocolade."
+},
+"3400001": {
+"fr": "Coca-Cola, boisson gazeuse au cola.",
+"nl": "Coca-Cola, frisdrank met colasmaak."
+},
+"3400002": {
+"fr": "Coca-Cola Zero, boisson gazeuse au cola sans sucres.",
+"nl": "Coca-Cola Zero, frisdrank met colasmaak zonder suiker."
+},
+"3400003": {
+"fr": "Eau minérale pétillante Chaudfontaine.",
+"nl": "Bruisend mineraalwater van Chaudfontaine."
+},
+"3400004": {
+"fr": "Eau minérale plate Chaudfontaine.",
+"nl": "Plat mineraalwater van Chaudfontaine."
+},
+"3400012": {
+"fr": "Fanta orange, boisson gazeuse à l'orange.",
+"nl": "Fanta orange, frisdrank met sinaasappelsmaak."
+},
+"3400014": {
+"fr": "IceTea, thé glacé pétillant.",
+"nl": "IceTea, bruisende ijsthee."
+},
+"3400028": {
+"fr": "Cécémel, la boisson au lait chocolatée.",
+"nl": "Cécémel, chocolademelk."
+},
+"3400029": {
+"fr": "Red Bull, boisson énergisante.",
+"nl": "Red Bull, energiedrank."
+},
+"4100001": {
+"fr": "Le cougnou, brioche traditionnelle de Noël, ici au sucre. Moelleux et parfumé.",
+"nl": "De cougnou, het traditionele kerstbrood, hier met suiker. Zacht en geurig."
+},
+"4100002": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100002/9088fe9f41a2944332de2169d97eb0a0.webp",
+"fr": "Le cougnou, brioche traditionnelle de Noël, ici au sucre et aux raisins. Moelleux et parfumé.",
+"nl": "De cougnou, het traditionele kerstbrood, hier met suiker en rozijnen. Zacht en geurig."
+},
+"4100003": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100003/1500c7f23cd2e971f89ce5c97081e0ff.webp",
+"fr": "Le cougnou, brioche traditionnelle de Noël, ici au sucre et au chocolat. Moelleux et parfumé.",
+"nl": "De cougnou, het traditionele kerstbrood, hier met suiker en chocolade. Zacht en geurig."
+},
+"4100007": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100007/fd0cb3b31a2b4b9de2ac0224d1cadbb8.webp",
+"fr": "Bûche de Noël à la crème fraîche et au chocolat, pour 4 à 6 personnes.",
+"nl": "Kerststronk met verse room en chocolade, voor 4 tot 6 personen."
+},
+"4100011": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100011/3553aabb43f567e7e2aa1817e26cf85a.webp",
+"fr": "Bûche de Noël façon cheesecake aux fruits des bois et à la passion. Fraîche et fondante, pour 4 à 6 personnes.",
+"nl": "Kerststronk in cheesecakestijl met bosvruchten en passievrucht. Fris en smeuïg, voor 4 tot 6 personen."
+},
+"4100013": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100013/a0640e742609c06256f937d629f11559.webp",
+"fr": "Galette à la frangipane, généreuse et pur beurre : un plaisir gourmand à partager !",
+"nl": "Onze royale frangipanetaart met pure boter: een heerlijke lekkernij om te delen! 👑"
+},
+"4100015": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100015/8ba025a6282170f6401bc4f056414464.webp",
+"fr": "Sapin de Noël en pain d'épices, parfumé aux épices de fin d'année. À offrir ou à partager pendant les fêtes.",
+"nl": "Kerstboom van peperkoek, op smaak gebracht met warme kerstkruiden. Om te schenken of te delen tijdens de feestdagen."
+},
+"4100016": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/4100016/9b8948aba86463ea4730059f052bfee8.webp",
+"fr": "Le cougnou, brioche traditionnelle de Noël, ici au sucre et à la cannelle. Moelleux et parfumé.",
+"nl": "De cougnou, het traditionele kerstbrood, hier met suiker en kaneel. Zacht en geurig."
+},
+"4100017": {
+"fr": "Saint-Nicolas en chocolat au lait, de 15 cm.",
+"nl": "Sinterklaas van melkchocolade, 15 cm."
+},
+"4100019": {
+"fr": "Saint-Nicolas en chocolat noir, de 15 cm.",
+"nl": "Sinterklaas van pure chocolade, 15 cm."
+},
+"5200003": {
+"fr": "Brownie au chocolat noir et au beurre.",
+"nl": "Brownie met pure chocolade en boter."
+},
+"5610001": {
+"fr": "Plateau de 30 mini sandwiches moelleux aux garnitures variées : saumon fumé, fromage frais, thon mayonnaise, houmous, jambon aux herbes, mozzarella et gouda jeune. Pour vos réunions et apéritifs, préparé en boutique.",
+"nl": "Schotel met 30 zachte minibroodjes met gevarieerd beleg: gerookte zalm, verse kaas, tonijn-mayonaise, hummus, kruidenham, mozzarella en jonge gouda. Voor vergaderingen en aperitieven, bereid in de winkel."
+},
+"5610002": {
+"fr": "Plateau de 20 mini sandwiches moelleux aux garnitures variées : saumon fumé, fromage frais, thon mayonnaise, houmous, jambon aux herbes, mozzarella, gouda jeune et pesto. Pour vos réunions et apéritifs, préparé en boutique.",
+"nl": "Schotel met 20 zachte minibroodjes met gevarieerd beleg: gerookte zalm, verse kaas, tonijn-mayonaise, hummus, kruidenham, mozzarella, jonge gouda en pesto. Voor vergaderingen en aperitieven, bereid in de winkel."
+},
+"5610003": {
+"fr": "Mini sandwich moelleux à la salade de poulet au curry maison, avec salade et tomate. À la pièce, préparé en boutique.",
+"nl": "Zacht minibroodje met huisgemaakte kipcurrysalade, sla en tomaat. Per stuk, bereid in de winkel."
+},
+"5610005": {
+"fr": "Plateau de 10 sandwiches individuels aux garnitures variées : saumon fumé, fromage frais, thon mayonnaise, houmous, jambon aux herbes, mozzarella, gouda jeune et pesto. Pour vos réunions et apéritifs, préparé en boutique.",
+"nl": "Schotel met 10 individuele broodjes met gevarieerd beleg: gerookte zalm, verse kaas, tonijn-mayonaise, hummus, kruidenham, mozzarella, jonge gouda en pesto. Voor vergaderingen en aperitieven, bereid in de winkel."
+},
+"6700008": {
+"fr": "Demi-baguette tradition au tartare de bœuf à l'italienne, au parmesan, basilic et pignons de pin, avec roquette et tomates cerises. Préparée en boutique.",
+"nl": "Half traditioneel stokbrood met rundertartaar op Italiaanse wijze, met parmezaan, basilicum en pijnboompitten, rucola en kerstomaatjes. Bereid in de winkel."
+},
+"6700014": {
+"fr": "Penne à l'amatriciana, avec guanciale rissolé, sauce arrabbiata, courgettes, parmesan et basilic.",
+"nl": "Penne all'amatriciana met gebakken guanciale, arrabbiatasaus, courgette, parmezaan en basilicum."
+},
+"6700015": {
+"fr": "Hauts de cuisses de poulet marinés, nappés de sauce cacahuète, avec riz basmati, cacahuètes et oignons jeunes.",
+"nl": "Gemarineerde kippendijen met pindasaus, basmatirijst, pinda's en lente-uitjes."
+},
+"6700016": {
+"fr": "Hauts de cuisses de poulet au curry jaune, avec riz basmati, courgettes et tomates cerises.",
+"nl": "Kippendijen in gele curry met basmatirijst, courgette en kerstomaatjes."
+},
+"6700017": {
+"fr": "Hauts de cuisses de poulet marinés à la sauce tikka masala, avec riz basmati, tomates cerises, raisins secs et coriandre.",
+"nl": "Gemarineerde kippendijen in tikka masalasaus met basmatirijst, kerstomaatjes, rozijnen en koriander."
+},
+"6700018": {
+"fr": "Wrap au filet de poulet épicé et parmesan, avec mayonnaise maison, crudités et tomates semi-séchées. Préparé en boutique.",
+"nl": "Wrap met gekruide kipfilet en parmezaan, huisgemaakte mayonaise, rauwkost en halfgedroogde tomaten. Bereid in de winkel."
+},
+"6700019": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700019/ee1bd841364f861c3732ddfef5d8eb5a.webp",
+"fr": "Wrap au saumon fumé et guacamole, avec crudités, tomate et ciboulette. Préparé en boutique.",
+"nl": "Wrap met gerookte zalm en guacamole, rauwkost, tomaat en bieslook. Bereid in de winkel."
+},
+"6700058": {
+"fr": "Penne de Gragnano IGP au pesto, avec burrata, tomates cerises, courgettes, pignons de pin et parmesan.",
+"nl": "Penne uit Gragnano (BGA) met pesto, burrata, kerstomaatjes, courgette, pijnboompitten en parmezaan."
+},
+"6700060": {
+"fr": "Plateau de 10 demi-baguettes tradition aux garnitures variées : saumon fumé, fromage frais, thon mayonnaise, houmous, jambon aux herbes, mozzarella, gouda jeune et pesto. Pour vos réunions et apéritifs, préparé en boutique.",
+"nl": "Schotel met 10 halve traditionele stokbroden met gevarieerd beleg: gerookte zalm, verse kaas, tonijn-mayonaise, hummus, kruidenham, mozzarella, jonge gouda en pesto. Voor vergaderingen en aperitieven, bereid in de winkel."
+},
+"6700070": {
+"fr": "Fondue au fromage, servie à la personne. Avec ½ pain tradition ou ½ baguette par personne, au choix en magasin.",
+"nl": "Kaasfondue, per persoon. Met ½ traditiebrood of ½ stokbrood per persoon, naar keuze in de winkel."
+},
+"6700073": {
+"fr": "Tubetti de Gragnano IGP sur une crème au taleggio, nappés d'une sauce à la salsiccia et aux chicons, avec parmesan.",
+"nl": "Tubetti uit Gragnano (BGA) op een taleggioroom, met een saus van salsiccia en witloof, en parmezaan."
+},
+"6700077": {
+"fr": "Saint-Nicolas en chocolat blanc, de 15 cm.",
+"nl": "Sinterklaas van witte chocolade, 15 cm."
+},
+"6700092": {
+"fr": "Coca-Cola en bouteille de 50 cl.",
+"nl": "Coca-Cola in een fles van 50 cl."
+},
+"6700093": {
+"fr": "Coca-Cola Zero, sans sucres, en bouteille de 50 cl.",
+"nl": "Coca-Cola Zero, zonder suiker, in een fles van 50 cl."
+},
+"6700094": {
+"fr": "Sprite en bouteille de 50 cl.",
+"nl": "Sprite in een fles van 50 cl."
+},
+"6700095": {
+"fr": "Fanta orange en bouteille de 50 cl.",
+"nl": "Fanta orange in een fles van 50 cl."
+},
+"6700116": {
+"fr": "Chili con carne au haché de porc et de bœuf, relevé de piment rouge et de paprika, avec riz basmati, poivrons et maïs.",
+"nl": "Chili con carne met varkens- en rundergehakt, gekruid met rode chilipeper en paprika, met basmatirijst, paprika en maïs."
+},
+"6700124": {
+"fr": "TartoCake aux cerises et à la pistache, avec des amandes. De 22 cm.",
+"nl": "TartoCake met kersen en pistache, met amandelen. 22 cm."
+},
+"6700127": {
+"fr": "Cookie aux noix de pécan et noisettes, avec un caramel au beurre.",
+"nl": "Cookie met pecannoten en hazelnoten, met boterkaramel."
+},
+"6700128": {
+"fr": "Focaccia à l'huile d'olive et au pesto rosso.",
+"nl": "Focaccia met olijfolie en pesto rosso."
+},
+"6700129": {
+"fr": "Focaccia à l'huile d'olive, garnie d'olives vertes et noires.",
+"nl": "Focaccia met olijfolie, belegd met groene en zwarte olijven."
+},
+"6700132": {
+"fr": "Salade de mesclun et radicchio aux falafels et houmous, avec concombre, poivrons, tomates, olives et crudités. Préparée en boutique.",
+"nl": "Mesclun en radicchio met falafel en hummus, komkommer, paprika, tomaten, olijven en rauwkost. Bereid in de winkel."
+},
+"6700134": {
+"fr": "Granola aux flocons d'avoine, aux noisettes et au miel, avec raisins secs, graines de courge et une pointe de cannelle.",
+"nl": "Granola van havervlokken met hazelnoten en honing, rozijnen, pompoenpitten en een vleugje kaneel."
+},
+"6700135": {
+"fr": "Granola aux flocons d'avoine, aux noisettes, au chocolat noir et au cacao.",
+"nl": "Granola van havervlokken met hazelnoten, pure chocolade en cacao."
+},
+"6700136": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700136/e186175fb87bf54f6ffa638816fb9a83.webp"
+},
+"6700137": {
+"fr": "Granola aux flocons d'avoine, à la banane séchée, au chocolat noir et aux amandes.",
+"nl": "Granola van havervlokken met gedroogde banaan, pure chocolade en amandelen."
+},
+"6700138": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700138/321e77067b91c60e7d40fade67a63e45.webp"
+},
+"6700139": {
+"fr": "Le grand cougnou nature de 400 g, brioche traditionnelle de Noël, à partager en famille. Moelleux et parfumé.",
+"nl": "De grote natuurcougnou van 400 g, het traditionele kerstbrood, om te delen met het hele gezin. Zacht en geurig."
+},
+"6700140": {
+"fr": "Un spéculoos de Noël au bon goût de cassonade et d'épices, vendu à la pièce. Parfait avec le café.",
+"nl": "Een kerstspeculoos met de typische smaak van kandijsuiker en kruiden, per stuk. Heerlijk bij de koffie."
+},
+"6700141": {
+"fr": "Un bol de la soupe du jour. Demandez-nous la soupe du moment et sa composition.",
+"nl": "Een kom van de soep van de dag. Vraag ons naar de soep van het moment en haar samenstelling."
+},
+"6700142": {
+"fr": "Salade feuille de chêne avec carottes, tomates cerises, radis, maïs et pignons de pin, pour 1 à 2 personnes. Préparée en boutique.",
+"nl": "Eikenbladsla met wortelen, kerstomaatjes, radijs, maïs en pijnboompitten, voor 1 tot 2 personen. Bereid in de winkel."
+},
+"6700143": {
+"fr": "Le petit cougnou de 100 g, brioche traditionnelle de Noël, au sucre et aux raisins. Moelleux et parfumé.",
+"nl": "De kleine cougnou van 100 g, het traditionele kerstbrood, met suiker en rozijnen. Zacht en geurig."
+},
+"6700144": {
+"fr": "Le petit cougnou de 100 g, brioche traditionnelle de Noël, au sucre et au chocolat. Moelleux et parfumé.",
+"nl": "De kleine cougnou van 100 g, het traditionele kerstbrood, met suiker en chocolade. Zacht en geurig."
+},
+"6700147": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700147/39f74ccd43d268621780784903684b9c.webp",
+"fr": "Bûche de Noël au chocolat et au praliné. Génoise, ganache montée et insert crémeux chocolat-praliné, pour 4 à 6 personnes.",
+"nl": "Kerststronk met chocolade en praliné. Biscuit, luchtige ganache en een romige kern van chocolade en praliné, voor 4 tot 6 personen."
+},
+"6700151": {
+"fr": "Bûche individuelle façon cheesecake à la passion et aux fruits des bois. Fraîche et fondante, pour une personne.",
+"nl": "Individuele kerststronk in cheesecakestijl met passievrucht en bosvruchten. Fris en smeuïg, voor één persoon."
+},
+"6700152": {
+"fr": "Bûche individuelle à la crème fraîche et au chocolat, pour une personne.",
+"nl": "Individuele kerststronk met verse room en chocolade, voor één persoon."
+},
+"6700153": {
+"fr": "Bûche individuelle au chocolat et au praliné. Génoise, ganache montée et insert crémeux chocolat-praliné, pour une personne.",
+"nl": "Individuele kerststronk met chocolade en praliné. Biscuit, luchtige ganache en een romige kern van chocolade en praliné, voor één persoon."
+},
+"6700154": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700154/37f64b5c1eca34540fe951bac528a3d9.webp",
+"fr": "Entremet au chocolat et au praliné, nappé d'une ganache aux noisettes caramélisées.",
+"nl": "Entremet met chocolade en praliné, overgoten met een ganache van gekarameliseerde hazelnoten."
+},
+"6700163": {
+"fr": "Wrap aux falafels et houmous, avec crudités croquantes, chutney de mangue et une pointe de sriracha. Préparé en boutique.",
+"nl": "Wrap met falafel en hummus, knapperige rauwkost, mangochutney en een vleugje sriracha. Bereid in de winkel."
+},
+"6700170": {
+"fr": "Couque feuilletée au beurre. Une couque de 90 g.",
+"nl": "Boterkoek van gelaagd deeg. Een koek van 90 g."
+},
+"6700171": {
+"fr": "Brioche tressée aux œufs, garnie de crème pâtissière et de raisins secs.",
+"nl": "Gevlochten brioche met eieren, gevuld met banketbakkersroom en rozijnen."
+},
+"6700172": {
+"fr": "Pain au chocolat feuilleté, garni de crème pâtissière à la vanille et nappé de fondant au chocolat.",
+"nl": "Chocoladebroodje van gelaagd deeg, gevuld met vanillebanketbakkersroom en overgoten met chocoladefondant."
+},
+"6700228": {
+"fr": "Tarte aux pommes en tranches sur une crème pâtissière. Une tarte de 28 cm.",
+"nl": "Taart met appelschijfjes op banketbakkersroom. Een taart van 28 cm."
+},
+"6700229": {
+"fr": "Tarte aux pommes et aux amandes, sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Taart met appel en amandelen op gerezen deeg. Een taart van 28 cm."
+},
+"6700230": {
+"fr": "Brownie au chocolat noir. Format de 28 cm.",
+"nl": "Brownie van pure chocolade. Formaat van 28 cm."
+},
+"6700231": {
+"fr": "Brookie : un brownie au chocolat noir et une pâte à cookie, avec noix de pécan et noisettes. Format de 28 cm.",
+"nl": "Brookie: een brownie van pure chocolade en koekjesdeeg, met pecannoten en hazelnoten. Formaat van 28 cm."
+},
+"6700232": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700232/da2f739c8ea208e5ff09d80c6d4fcbf4.webp",
+"fr": "Tarte parisienne aux pommes : des pommes et une crème pâtissière sous une couche moelleuse aux amandes. Une tarte de 28 cm.",
+"nl": "Parisiennetaart met appel: appel en banketbakkersroom onder een smeuïge laag met amandelen. Een taart van 28 cm."
+},
+"6700233": {
+"fr": "Tarte au fromage blanc, crémeuse, sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Romige kaastaart met verse kaas op gerezen deeg. Een taart van 28 cm."
+},
+"6700234": {
+"fr": "Tarte aux cerises sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Kersentaart op gerezen deeg. Een taart van 28 cm."
+},
+"6700235": {
+"fr": "Tarte à la rhubarbe sur une pâte levée, avec des amandes. Une tarte de 28 cm.",
+"nl": "Rabarbertaart op gerezen deeg, met amandelen. Een taart van 28 cm."
+},
+"6700237": {
+"fr": "Tarte aux abricots sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Abrikozentaart op gerezen deeg. Een taart van 28 cm."
+},
+"6700238": {
+"fr": "Tarte aux abricots et aux cerises sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Taart met abrikozen en kersen op gerezen deeg. Een taart van 28 cm."
+},
+"6700239": {
+"fr": "Tarte aux abricots et à la rhubarbe sur une pâte levée, avec des amandes. Une tarte de 28 cm.",
+"nl": "Taart met abrikozen en rabarber op gerezen deeg, met amandelen. Een taart van 28 cm."
+},
+"6700240": {
+"fr": "Tarte à la frangipane et aux abricots, sur une pâte sucrée. Une tarte de 28 cm.",
+"nl": "Frangipanetaart met abrikozen op zoet deeg. Een taart van 28 cm."
+},
+"6700241": {
+"fr": "Tarte à la frangipane et aux poires, sur une pâte sucrée. Une tarte de 28 cm.",
+"nl": "Frangipanetaart met peren op zoet deeg. Een taart van 28 cm."
+},
+"6700242": {
+"fr": "Tarte aux groseilles vertes, parfumée à la cannelle, sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Taart met kruisbessen, op smaak gebracht met kaneel, op gerezen deeg. Een taart van 28 cm."
+},
+"6700243": {
+"fr": "Moelleux au chocolat noir, en tarte. Une tarte de 28 cm.",
+"nl": "Smeuïge taart van pure chocolade. Een taart van 28 cm."
+},
+"6700244": {
+"fr": "Tarte aux poires et au chocolat, sur une crème pâtissière et une pâte levée. Une tarte de 28 cm.",
+"nl": "Taart met peren en chocolade, op banketbakkersroom en gerezen deeg. Een taart van 28 cm."
+},
+"6700245": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700245/8bef7ee087b7d9894f7414fbfe961811.webp",
+"fr": "Tarte à la rhubarbe et aux fraises sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Taart met rabarber en aardbeien op gerezen deeg. Een taart van 28 cm."
+},
+"6700248": {
+"fr": "Tarte parisienne à la rhubarbe, sous une couche moelleuse aux amandes. Une tarte de 28 cm.",
+"nl": "Parisiennetaart met rabarber, onder een smeuïge laag met amandelen. Een taart van 28 cm."
+},
+"6700250": {
+"fr": "Riz cantonnais au jambon aux herbes, œufs brouillés, carottes, petits pois et oignons jeunes, parfumé à l'huile de sésame.",
+"nl": "Cantonese rijst met kruidenham, roerei, wortelen, erwtjes en lente-uitjes, op smaak gebracht met sesamolie."
+},
+"6700262": {
+"fr": "Melocakes au chocolat au lait, en boîte de 3.",
+"nl": "Melocakes met melkchocolade, in een doosje van 3."
+},
+"6700263": {
+"fr": "Assortiment de Melocakes, en boîte de 10.",
+"nl": "Assortiment Melocakes, in een doos van 10."
+},
+"6700264": {
+"fr": "Assortiment de Melocakes, en boîte de 6.",
+"nl": "Assortiment Melocakes, in een doos van 6."
+},
+"6700265": {
+"fr": "Melocakes au chocolat noir, en boîte de 3.",
+"nl": "Melocakes met pure chocolade, in een doosje van 3."
+},
+"6700266": {
+"fr": "Melocakes au spéculoos, en boîte de 3.",
+"nl": "Melocakes met speculoos, in een doosje van 3."
+},
+"6700267": {
+"fr": "Melocakes à la pistache, en boîte de 3.",
+"nl": "Melocakes met pistache, in een doosje van 3."
+},
+"6700268": {
+"fr": "Melocakes au chocolat blanc, en boîte de 3.",
+"nl": "Melocakes met witte chocolade, in een doosje van 3."
+},
+"6700269": {
+"fr": "Melocakes au caramel beurre salé, en boîte de 3.",
+"nl": "Melocakes met karamel en gezouten boter, in een doosje van 3."
+},
+"6700270": {
+"fr": "Plateau de 10 mini wraps aux falafels et houmous, avec crudités croquantes, chutney de mangue et une pointe de sriracha. Pour vos réunions et apéritifs, préparé en boutique.",
+"nl": "Schotel met 10 mini-wraps met falafel en hummus, knapperige rauwkost, mangochutney en een vleugje sriracha. Voor vergaderingen en aperitieven, bereid in de winkel."
+},
+"6700271": {
+"fr": "Amandes grillées et salées, enrobées de chocolat au lait.",
+"nl": "Geroosterde en gezouten amandelen, omhuld met melkchocolade."
+},
+"6700272": {
+"fr": "Amandes grillées et salées, enrobées de chocolat noir.",
+"nl": "Geroosterde en gezouten amandelen, omhuld met pure chocolade."
+},
+"6700273": {
+"fr": "Noisettes du Piémont IGP au chocolat au lait.",
+"nl": "Hazelnoten uit Piëmont (BGA) met melkchocolade."
+},
+"6700274": {
+"fr": "Noisettes du Piémont IGP au chocolat noir.",
+"nl": "Hazelnoten uit Piëmont (BGA) met pure chocolade."
+},
+"6700275": {
+"fr": "Nounours en guimauve au chocolat au lait.",
+"nl": "Marshmallowbeertje met melkchocolade."
+},
+"6700276": {
+"fr": "Cuillère de chocolat à faire fondre dans du lait chaud, pour un chocolat chaud nature.",
+"nl": "Chocoladelepel om in warme melk te laten smelten, voor een warme chocolademelk naturel."
+},
+"6700279": {
+"image": "https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/6700279/9205b5a567f8da9657557bd75f52541e.webp",
+"fr": "Tarte flan à la brésilienne : un flan aux œufs et au lait sur une pâte sucrée, avec de la crème fraîche et des éclats de noisettes caramélisées. Une tarte de 28 cm.",
+"nl": "Vlaaitaart op zijn Braziliaans: een vla van eieren en melk op zoet deeg, met verse room en stukjes gekarameliseerde hazelnoot. Een taart van 28 cm."
+},
+"6700280": {
+"fr": "Flan breton : un flan aux œufs et au lait sur une pâte sucrée. Une tarte de 28 cm.",
+"nl": "Bretoense vlaai: een vla van eieren en melk op zoet deeg. Een taart van 28 cm."
+},
+"6700283": {
+"fr": "Tarte aux fruits : poires, abricots et cerises, sur une pâte levée. Une tarte de 28 cm.",
+"nl": "Fruittaart met peren, abrikozen en kersen op gerezen deeg. Een taart van 28 cm."
+},
+"6700284": {
+"fr": "Tarte à la frangipane et aux pommes, sur une pâte sucrée. Une tarte de 28 cm.",
+"nl": "Frangipanetaart met appel op zoet deeg. Een taart van 28 cm."
+},
+"6700285": {
+"fr": "Tarte à la frangipane, une crème d'amandes moelleuse sur une pâte sucrée. Une tarte de 28 cm.",
+"nl": "Frangipanetaart: een smeuïge amandelcrème op zoet deeg. Een taart van 28 cm."
+}
+}

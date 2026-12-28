@@ -11,8 +11,9 @@ class ComplaintRepository
     public function getByShop(int $shopId): array
     {
         $response = $this->apiClient->get("/shops/{$shopId}/material-complaints");
+        // Une liste qui n'a pas pu être lue n'est pas une liste vide : l'écran doit le dire.
         if (!($response['success'] ?? false)) {
-            return [];
+            throw new \RuntimeException('complaints_unavailable');
         }
         $complaints = [];
         foreach ($response['data'] ?? [] as $item) {

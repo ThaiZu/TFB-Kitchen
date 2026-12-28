@@ -50,7 +50,7 @@ class AuthMiddleware
                 'device_name' => (string)($claims['dv_nm'] ?? ''),
                 'lang_code' => (string)($claims['dv_lncd'] ?? 'pl')
             ]);
-            GlobalRegistry::set('lang_code', (string)($claims['dv_lncd'] ?? getUserLanguage()));
+            GlobalRegistry::set('lang_code', \App\Kitchen\core\Support\Language::chosen() ?? (string)($claims['dv_lncd'] ?? getUserLanguage()));
         }
     }
 }

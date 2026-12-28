@@ -90,6 +90,7 @@ $loader = new Twig\Loader\ChainLoader([
     new Twig\Loader\FilesystemLoader(__DIR__ . '/../src/app/Views'),
 ]);
 $twig = new Twig\Environment($loader, ['autoescape' => 'html']);
+$twig->addExtension(new App\Kitchen\core\Twig\KitExtension('fr', '2026-12-25'));
 $screen['lines'][0]['portions']=[['id'=>12,'type'=>'ONE_QUARTER','label'=>'1/4','numerator'=>1,'denominator'=>4]];
 foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
     $translations = json_decode(file_get_contents(__DIR__ . '/../src/core/I18n/translations/page/' . $language . '/inventory.json'), true, 512, JSON_THROW_ON_ERROR);

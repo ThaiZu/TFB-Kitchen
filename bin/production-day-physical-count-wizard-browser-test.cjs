@@ -31,7 +31,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
  const next=page.locator('#pd-count-next'),back=page.locator('#pd-count-back'),list=page.locator('#pd-count-list');
  assert.equal(await page.locator('dialog[open]').count(),0);
  assert.equal(await page.locator('[data-count-product]').count(),1);
- assert.equal(await back.isDisabled(),true);
+ assert.equal(await back.count(),0,'Nothing before the first product: one button');
  assert.equal(await list.isVisible(),width>600);
  if(width===390){
   const toggle=page.getByRole('button',{name:'Lista',exact:true});
@@ -105,7 +105,7 @@ const dir=process.env.KITCHEN_DAY_FIXTURE_DIR||'/workspace/work/kitchen-layout',
   sheet.read_only=true;
   hasShift=false;
   await page.reload();
-  assert.equal(await page.locator('#pd-worker-hint').isVisible(),true);
+  assert.equal(await page.locator('#pd-footer [data-shift-action="login"]').isVisible(),true,'Without an employee, the button at the bottom opens the employee drawer');
   assert.equal(await next.count(),0);
   hasShift=true;
   await page.reload();

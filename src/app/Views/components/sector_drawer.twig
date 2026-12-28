@@ -1,0 +1,13 @@
+{# « Atelier de production » : un nom par ligne, js/production-sector.js les écrit. #}
+<div class="modal fade k-drawer" id="productionSectorModal" data-root="{{ ROOT }}" data-all="{{ translations.production_sector_all }}" data-error="{{ translations.production_sector_error }}" data-load="{{ translations.production_sector_load }}" tabindex="-1" aria-labelledby="productionSectorTitle" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title" id="productionSectorTitle">{{ translations.production_sector_mode }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+        </div>
+        <div class="modal-body">
+            <div id="productionSectorError" hidden></div>
+            <div id="productionSectorList" class="app-choices" role="group" aria-labelledby="productionSectorTitle"></div>
+        </div>
+    </div></div>
+</div>

@@ -1,15 +1,19 @@
 {
-  "plan_title": "Piano di produzione",
-  "plan_today": "Mostra oggi",
-  "plan_tomorrow": "Mostra domani",
-  "plan_after_tomorrow": "Mostra dopodomani",
+  "plan_title": "Piano",
+  "plan_today": "Oggi",
+  "plan_tomorrow": "Domani",
+  "plan_after_tomorrow": "Dopodomani",
   "plan_days": "Giorno del piano",
-  "plan_product": "Prodotto",
-  "plan_quantity": "Da produrre",
   "plan_pieces": "pezzi",
-  "plan_empty": "Nessun prodotto disponibile con quantità pianificata positiva per questo giorno.",
-  "plan_unavailable": "Impossibile caricare il piano di produzione. Riprova.",
+  "plan_empty": "Niente da produrre quel giorno.",
+  "plan_unavailable": "Il piano non è visibile.",
   "plan_retry": "Riprova",
   "plan_cycle": "Ciclo {number}",
-  "plan_cycles_unavailable": "La ripartizione per ciclo non è disponibile. Controlla i parametri dei cicli e delle categorie nel pannello."
+  "plan_cycles_unavailable": "Mattina, mezzogiorno e pomeriggio non sono noti per quel giorno.",
+  "plan_other": "Altri prodotti",
+  "plan_total": "Totale",
+  "plan_day_total": "Totale del giorno",
+  "plan_hours": "{start}:00–{end}:00",
+  "plan_hours_short": "{start}–{end} h",
+  "plan_unsplit": "Momento sconosciuto"
 }

@@ -53,9 +53,23 @@ comptoir. `OrderModel::isWebOrder()` lit déjà `channel`, `source`, `origin` ou
 { "channel": "web" }   // ou "shop"
 ```
 
-Aujourd'hui l'écran mélange les deux sans le dire. C'est une demande
-explicite : « tout ce qui est nécessaire à savoir sur les commandes passées
-par le web ».
+C'est une demande explicite : « tout ce qui est nécessaire à savoir sur les
+commandes passées par le web ».
+
+Le front est prêt. `OrderModel::getOrigin()` réunit les deux champs, et
+Commandes à venir écrit le résultat sous le statut de chaque commande, dans la
+liste et dans « Rechercher » :
+
+| Ce que l'API renvoie | Ce que l'équipe lit |
+|---|---|
+| `fulfilment_mode: "delivery"`, quel que soit `channel` | Livraison, avec un camion |
+| `channel: "web"` | Web |
+| `channel: "shop"` | Comptoir |
+| rien, ou une valeur inconnue | rien |
+
+Dès que les deux champs arrivent sur `GET /shops/{shopId}/client-orders`, la
+mention apparaît, sans rien changer dans le front. « Rechercher » ne lit que
+cette liste : le détail seul ne suffit pas.
 
 ### 4. Les données propres à la livraison
 
@@ -115,3 +129,12 @@ vente.
 2. Retirer `hasFulfilmentData()`.
 3. Garder `readFulfilmentMode()` : la normalisation reste utile quel que soit
    le nom retenu côté back-end.
+
+## Un nouvel essai après un échec
+
+Si l'enregistrement d'une nouvelle commande échoue, Kitchen ne sait pas si l'API
+l'a créée. Au nouvel essai, il relit d'abord les commandes du jour de retrait :
+même `id_client`, même minute de `pick_up_datetime`, même `total_value`, pas
+annulée ni retirée → c'est elle, rien n'est renvoyé. Si la liste ne répond pas,
+rien n'est envoyé non plus. Une liste sans ces champs ne trouve rien et la
+commande part. Une vraie garantie demande un identifiant de demande côté API.

@@ -6,15 +6,15 @@
 {% set loose_only = delivery.pallets|length == 1 and delivery.pallets[0].pallet_id == 'loose' %}
 {% set initial = (pending|first).pallet_id ?? (recoverable|first).pallet_id ?? (delivery.pallets|first).pallet_id ?? '' %}
 <section class="dl-heading">
-    <div><h1>{{ order.supplier_name }}</h1>
+    <div><h1 class="k-title">{{ order.supplier_name }}</h1>
         <p>{% include 'deliveries/_document.twig' %} · {{ order.delivery_date ? order.delivery_date|date('d.m.Y') : '—' }}<br>
         {{ translations.source_orders }} {{ delivery.order_keys|join(', ') }}</p>
     </div>
 </section>
-{% if can_edit and not has_shift %}<p class="dl-notice" role="alert">{{ translations.shift_required }}</p>{% endif %}
-<p id="dlNotice" class="dl-notice" role="status" aria-live="polite" hidden></p>
-<a id="dlCheck" class="dl-button" href="" hidden>{{ translations.check_status }}</a>
-{% if not loose_only %}{% include 'deliveries/_scanner.twig' %}{% endif %}
+{% if can_edit and not has_shift %}<p class="k-msg is-warn" role="alert">{{ translations.shift_required }}</p>{% endif %}
+<p id="dlNotice" class="k-msg is-warn" role="status" aria-live="polite" hidden></p>
+<a id="dlCheck" class="k-btn" href="" hidden>{{ translations.check_status }}</a>
+{% if not loose_only %}{% include 'deliveries/_scanner.twig' with {entry:false} %}{% endif %}
 
 <div id="dlManifest" data-revision="{{ order.shipment_revision }}" data-shipment="{{ delivery.shipment_key }}">
     <div class="dl-progress">
@@ -49,16 +49,16 @@
                 <strong>{{ pallet.employee }} · {{ pallet.received_at ? pallet.received_at|date('d.m.Y H:i') : '—' }}</strong>
                 {% endif %}
                 {% if editable and not recover and not loose %}
-                <button class="dl-button" type="button" data-action="missing">{{ translations.missing }}</button>
+                <button class="k-btn" type="button" data-action="missing">{{ translations.missing }}</button>
                 {% endif %}
             </header>
             {% if pallet.note %}<p>{{ pallet.note }}</p>{% endif %}
-            {% if recover and editable %}<p class="dl-notice">{{ translations.found_hint }}</p>{% endif %}
+            {% if recover and editable %}<p class="k-msg is-warn">{{ translations.found_hint }}</p>{% endif %}
             <div class="dl-lines">
             {% for category,lines in pallet.categories %}
                 <div class="dl-group">
                 {% if category or pallet.categories|length > 1 %}<h3 class="dl-group-title">{{ category ?: translations.uncategorized }}</h3>{% endif %}
-                {% for line in lines %}{% include 'deliveries/_line.twig' with {is_pallet: true} %}{% endfor %}
+                {% for line in lines %}{% include 'deliveries/_line.twig' %}{% endfor %}
                 </div>
             {% endfor %}
             </div>
@@ -67,17 +67,17 @@
             {% endfor %}
             {% if editable %}
             <div class="dl-extras"></div>
-            <button type="button" class="dl-button" data-add>+ {{ translations.extra }}</button>
+            <button type="button" class="k-btn" data-add>+ {{ translations.extra }}</button>
             {% endif %}
         </section>
     {% endfor %}
     {% if can_edit and has_shift %}
         <label id="dlNoteField">{{ translations.receipt_note }}<textarea id="dlNote" rows="2" maxlength="1000"></textarea></label>
-        <div class="dl-actions">
-            <button class="dl-button dl-primary" type="button" id="dlSave" data-action="receive">{{ loose_only ? translations.confirm_receipt : translations.receive_pallet }}</button>
-            <button class="dl-button" type="button" id="dlFound" data-action="found" hidden>{{ translations.found }}</button>
+        <div class="dl-actions k-bar">
+            <button class="k-btn-p" type="button" id="dlSave" data-action="receive">{{ loose_only ? translations.confirm_receipt : translations.receive_pallet }}</button>
+            <button class="k-btn" type="button" id="dlFound" data-action="found" hidden>{{ translations.found }}</button>
             {% if pending|length > 1 %}
-            <button class="dl-button" type="button" data-action="all">{{ translations.receive_remaining }} ({{ pending|length }})</button>
+            <button class="k-btn" type="button" data-action="all">{{ translations.receive_remaining }} ({{ pending|length }})</button>
             {% endif %}
         </div>
     {% endif %}
@@ -90,18 +90,18 @@
     <div class="dl-extra">
         <label>{{ translations.product_col }}<input type="text" required maxlength="200" pattern=".*\S.*"></label>
         <label>{{ translations.received }}<input type="number" inputmode="numeric" min="1" max="99999999" step="1" value="1" required></label>
-        <button class="dl-button" type="button" data-remove>{{ translations.remove_extra }}</button>
+        <button class="k-btn" type="button" data-remove>{{ translations.remove_extra }}</button>
         <small>{{ translations.no_stock }}</small>
     </div>
 </template>
-<dialog id="dlConfirm" aria-labelledby="dlConfirmTitle">
-    <h2 id="dlConfirmTitle"></h2>
+<dialog class="k-drawer is-center" id="dlConfirm" aria-labelledby="dlConfirmTitle">
+    <h2 class="k-h2" id="dlConfirmTitle"></h2>
     <p id="dlConfirmText"></p>
     <ul id="dlIssues"></ul>
     <div class="dl-dialog-actions">
-        <button id="dlCancel" class="dl-button" type="button" autofocus>{{ translations.cancel_receipt }}</button>
-        <button id="dlWithout" class="dl-button" type="button">{{ translations.without_claims }}</button>
-        <button id="dlConfirmSave" class="dl-button dl-primary" type="button"></button>
+        <button id="dlCancel" class="k-btn" type="button" autofocus>{{ translations.cancel_receipt }}</button>
+        <button id="dlWithout" class="k-btn" type="button">{{ translations.without_claims }}</button>
+        <button id="dlConfirmSave" class="k-btn-p" type="button"></button>
     </div>
 </dialog>
 {% endif %}

@@ -77,20 +77,6 @@ Użytkownik zawsze wie gdzie się znajduje i jaki zakres funkcjonalności ma do 
   - W trakcie
   - Ukończone dzisiaj
 
-### 5. Sidebar (Menu boczne)
-
-**Plik:** `src/app/Views/page_components/sidebar.twig`
-
-**Zmiany:**
-- Menu główne dostosowane do kontekstu kuchni:
-  1. Dashboard (pulpit kuchni)
-  2. Produkcja (dzisiejsza lista zadań)
-  3. Karty (receptury i instrukcje)
-  4. Checklisty (listy do odhaczenia)
-  5. Zamówienia (składniki od dostawców)
-  6. Mój profil
-  7. Wyloguj
-
 ## 4 główne moduły aplikacji
 
 Aplikacja kuchenna skupia się na konkretnym celu: **"wiem co dziś robić i jak"**

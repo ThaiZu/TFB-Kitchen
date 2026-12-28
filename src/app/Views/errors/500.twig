@@ -1,31 +1,10 @@
 {% extends "layouts/error_mobile.twig" %}
-
-{% block title %}500{% endblock %}
-
-{# Le SVG Mazer référencé ici n'a jamais été déployé : la page
-   d'erreur affichait une image cassée. Le code suffit, et il ne
-   dépend d'aucun fichier. #}
-{% block illustration %}
-    <div class="merr-code" aria-hidden="true">500</div>
-{% endblock %}
-
-{% block error_title %}
-    {{ translations.server_error }}
-{% endblock %}
-
-{% block error_subtitle %}
-    {{ translations.server_error_subtitle }}
-{% endblock %}
-
+{% import "components/kit.twig" as kit %}
+{% block title %}{{ translations.server_error }}{% endblock %}
+{% block error_title %}{{ translations.server_error }}{% endblock %}
+{% block error_subtitle %}{{ translations.server_error_subtitle }}{% endblock %}
+{# Ici, réessayer suffit souvent : c'est le bouton principal. #}
 {% block actions %}
-    <a href="{{ ROOT }}/Dashboard" class="btn btn-outline-primary btn-lg w-100">
-        <i class="bi bi-arrow-left me-1"></i>
-        {{ translations.back }}
-    </a>
-
-    <button type="button" class="btn btn-primary btn-lg w-100" onclick="location.reload()">
-        <i class="bi bi-arrow-clockwise me-1"></i>
-        {{ translations.reload }}
-    </button>
+        {{ kit.btn(translations.reload, {primary: true, wide: true, attrs: {onclick: 'location.reload()'}}) }}
+        {{ kit.btn(translations.go_home, {wide: true, href: ROOT ~ (mode_home | default('/dashboard'))}) }}
 {% endblock %}
-

@@ -41,6 +41,12 @@ return function (RouteCollector $r) {
         'method'     => 'pendingCount',
     ]);
 
+    // Recherche par client et dernières commandes passées.
+    $r->addRoute('GET', '/ajax/orders/search', [
+        'controller' => \App\Kitchen\app\Http\Controllers\Order\OrderController::class,
+        'method'     => 'search',
+    ]);
+
     // Szczegóły zamówienia
     $r->addRoute('GET', '/orders/{id:\d+}', [
         'controller' => \App\Kitchen\app\Http\Controllers\Order\OrderController::class,

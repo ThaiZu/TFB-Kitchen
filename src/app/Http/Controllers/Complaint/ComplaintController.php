@@ -18,15 +18,19 @@ class ComplaintController extends Controller
     #[Route('GET', '/complaints')]
     public function overview(): void
     {
+        // Les pannes se disent dans la page, une fois et en mots simples : elles ne passent
+        // pas par $this->errors, que la mise en page afficherait en plus.
+        $failures = [];
         $complaints = $this->safeFetch(
             fn() => $this->complaintService->getAll(),
-            $this->errors,
+            $failures,
             null,
             []
         );
         $this->view('complaints/overview', [
-            'complaints'   => $complaints,
-            'filterStatus' => $_GET['status'] ?? 'all',
+            'complaints'  => $complaints,
+            'list_failed' => $failures !== [],
+            'photos_lost' => ($_GET['photos'] ?? '') === 'lost',
         ]);
     }
     /**
@@ -38,26 +42,28 @@ class ComplaintController extends Controller
     #[Route('POST', '/complaints/new')]
     public function create(): void
     {
+        $failures = $orderFailures = [];
         $reasons = $this->safeFetch(
             fn() => $this->complaintService->getAllReasons(),
-            $this->errors,
+            $failures,
             null,
             []
         );
         $shopId = (int)(GlobalRegistry::get('user')['shop_id'] ?? 0);
         $deliveredOrders = $this->safeFetch(
             fn() => $this->materialOrderRepository->getDeliveredByShop($shopId),
-            $this->warnings,
+            $orderFailures,
             null,
             []
         );
+        $refused = false;
         // Retour du scanner caméra : /complaints/new?code=… Le code est
         // reconnu côté serveur, la vue présélectionne commande et produit.
         $scan = null;
         if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['code'])) {
             $scan = $this->safeFetch(
                 fn() => $this->complaintService->identifyScannedCode($_GET['code'], $deliveredOrders),
-                $this->warnings,
+                $failures,
                 null,
                 null
             );
@@ -67,32 +73,45 @@ class ComplaintController extends Controller
             $files = $_FILES ?? [];
             $res = $this->safeFetch(
                 fn() => $this->complaintService->insert($post, $files),
-                $this->errors,
+                $failures,
                 null,
                 null
             );
-            if ($res !== null) {
-                $complaintOk   = $res['complaint']['success'] ?? false;
-                $attachmentsOk = $res['attachments'] === false
-                    || $res['attachments'] === null
-                    || ($res['attachments']['success'] ?? false);
-                if ($complaintOk && $attachmentsOk) {
-                    header('Location: ' . ROOT . '/complaints');
-                    exit;
+            if ($res['complaint']['success'] ?? false) {
+                $attachmentsOk = !is_array($res['attachments']) || ($res['attachments']['success'] ?? false);
+                // Envoyée, même sans ses photos : on quitte toujours le formulaire. Y rester,
+                // c'était renvoyer la même réclamation en rechargeant la page.
+                $list = ROOT . '/complaints' . ($attachmentsOk ? '' : '?photos=lost');
+                if ($this->fromScript()) {
+                    $this->answer(['ok' => true, 'url' => $list]);
                 }
-                if (!$complaintOk) {
-                    $this->errors[] = $res['complaint']['description'] ?? 'Błąd zapisu reklamacji.';
-                }
-                if (is_array($res['attachments']) && !($res['attachments']['success'] ?? false)) {
-                    $this->warnings[] = $res['attachments']['description'] ?? 'Błąd wysyłania załączników.';
-                }
+                header('Location: ' . $list);
+                exit;
             }
+            if ($this->fromScript()) {
+                $this->answer(['ok' => false], 502);
+            }
+            $refused = true;
         }
         $this->view('complaints/create', [
             'complaint_reasons' => $reasons,
             'delivered_orders'  => $deliveredOrders,
             'scan'              => $scan,
+            'orders_failed'     => $orderFailures !== [],
+            'refused'           => $refused,
         ]);
+    }
+    /** Le formulaire s'envoie sans quitter la page : il garde ainsi la saisie et les photos si l'envoi échoue. */
+    private function fromScript(): bool
+    {
+        return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
+    }
+    private function answer(array $data, int $code = 200): never
+    {
+        http_response_code($code);
+        header('Content-Type: application/json');
+        echo json_encode($data);
+        exit;
     }
     /**
      * Presigned URL dla załącznika (AJAX).

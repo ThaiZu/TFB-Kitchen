@@ -22,10 +22,10 @@ return function(RouteCollector $r) {
     ]);
 
 
-    // VIEW
+    // L'ancien sommaire : il ne menait qu'à la liste, un favori y arrive directement.
     $r->addRoute('GET', '/knowledge', [
-        'controller' => \App\Kitchen\app\Http\Controllers\Knowledge\KnowledgeController::class,
-        'method'     => 'index'
+        'controller' => \App\Kitchen\app\Http\Controllers\Knowledge\Product\ProductController::class,
+        'method'     => 'home'
     ]);
 
     $r->addRoute('GET', '/knowledge/products', [

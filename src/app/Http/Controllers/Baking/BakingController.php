@@ -5,48 +5,19 @@ namespace App\Kitchen\app\Http\Controllers\Baking;
 use App\Kitchen\app\Http\Controllers\Controller;
 use App\Kitchen\app\Models\Baking\BakingBatchModel;
 use App\Kitchen\app\Services\Baking\BakingService;
-use App\Kitchen\app\Services\Staff\StaffService;
 
 class BakingController extends Controller
 {
     public function __construct(
-        private BakingService $bakingService,
-        private StaffService $staffService
+        private BakingService $bakingService
     ) {}
-
-    /**
-     * GET /baking[?stage=prep|cook|finish]
-     *
-     * Toujours pour aujourd'hui : pas de sélecteur de date, une cuisine ne
-     * cuit pas pour hier.
-     */
-    /**
-     * GET /baking — conservé, mais redirige.
-     *
-     * Le planning est devenu un onglet de Production : un seul module, quatre
-     * questions. L'ancienne adresse reste vivante parce qu'elle circule déjà —
-     * les tuiles de période y pointaient, et un lien mort vaut moins qu'une
-     * redirection d'une ligne.
-     */
-    public function index(): void
-    {
-        $params = ['view' => 'planning'];
-        foreach (['stage', 'focus'] as $k) {
-            if (!empty($_GET[$k])) {
-                $params[$k] = (string)$_GET[$k];
-            }
-        }
-
-        header('Location: ' . ROOT . '/production?' . http_build_query($params), true, 302);
-        exit;
-    }
 
     /**
      * GET /ajax/baking
      *
-     * Même contenu que l'écran, en JSON : le plan bouge en continu, et une
-     * fournée sortie par un collègue doit disparaître de la tablette d'à côté
-     * sans que personne ne rafraîchisse.
+     * Le plan de cuisson en JSON : il bouge en continu, et une fournée
+     * sortie par un collègue doit disparaître de la tablette d'à côté sans que
+     * personne ne rafraîchisse.
      */
     public function ajaxPlan(): void
     {
@@ -157,13 +128,6 @@ class BakingController extends Controller
             'finish_end_min' => $b->getFinishEnd(),
             'shelf_min'      => $b->getShelfTime(),
         ];
-    }
-
-    /** Fournée à mettre en avant, quand on arrive d'un autre écran. */
-    private function readFocus(): ?int
-    {
-        $focus = (int)($_GET['focus'] ?? 0);
-        return $focus > 0 ? $focus : null;
     }
 
     private function readStage(): string

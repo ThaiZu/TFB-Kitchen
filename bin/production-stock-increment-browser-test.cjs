@@ -132,7 +132,7 @@ const after = page => page.locator('#pd-dialog [data-day-result] span').innerTex
         await first.reload();
         const row = first.locator('[data-stock-product="150"]');
         assert.equal(await row.count(), 1);
-        assert.match(await row.locator('.pd-day-caption').evaluate(node => node.textContent), / 17$/);
+        assert.match(await row.locator('.pd-day-line').evaluate(node => node.textContent), / 17$/);
 
         await second.locator('#pd-dialog-save').click();
         // The conflict reads the day again: the drawer stays open on the tart with its new stock and the same quantity.
@@ -148,17 +148,18 @@ const after = page => page.locator('#pd-dialog [data-day-result] span').innerTex
 
         const cancelQuantity = await chooseExisting(second);
         await cancelQuantity.fill('4');
-        await second.locator('#pd-dialog [data-day-cancel]').click();
+        await second.locator('#pd-dialog-cancel').click();
         assert.equal(writes.length, 4);
         assert.equal(target.in_stock, '20');
         const retryQuantity = await chooseExisting(second);
         await retryQuantity.fill('2');
         loseNext = true;
         await second.locator('#pd-dialog-save').click();
-        const retry = second.locator('#pd-dialog-error button');
+        const retry = second.locator('#pd-dialog-save[data-retry]');
         await retry.waitFor();
         assert.equal(await retryQuantity.inputValue(), '2');
-        assert.equal(await second.locator('#pd-dialog-save').isDisabled(), true);
+        assert.equal(await second.locator('#pd-dialog-error .k-msg.is-error').count(), 1, 'One line says it was not saved');
+        assert.equal(await second.locator('#pd-dialog-body button:enabled, #pd-dialog-body input:enabled').count(), 0, 'Nothing can change what will be sent again');
         await retry.click();
         await second.locator('#pd-dialog[open]').waitFor({state: 'hidden'});
         assert.equal(writes.length, 6);

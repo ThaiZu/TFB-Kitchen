@@ -1,14 +1,12 @@
 .btn.pin-clear{display:flex;justify-content:center;width:max-content;max-width:100%;min-height:44px;margin-left:auto!important;margin-right:auto!important;touch-action:manipulation}
 #productionSectorButton{max-width:230px;white-space:normal;line-height:1.35;padding:9px 12px;min-height:44px;background-color:#f4efe8!important;color:#382b24!important;border:1px solid #8d1d2c!important}
 #productionSectorButton:hover,#productionSectorButton:focus-visible{background-color:#eadbc9!important;color:#382b24!important}
-#productionSectorList .production-sector-choice{min-height:64px;touch-action:manipulation}#productionSectorList .production-sector-choice:disabled{opacity:.6}#productionSectorList .production-sector-choice:focus-visible{outline:3px solid #8d1d2c;outline-offset:2px}#productionSectorError{color:#8d1d2c}
 .app-topbar-actions{min-width:0}
 @media(max-width:650px){
  .app-topbar-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  .app-topbar-inner .app-brand{justify-self:center;min-width:0;max-width:100%}
  .app-topbar-inner>.app-topbar-actions{width:100%;max-width:100%;flex-wrap:nowrap;justify-content:space-between;align-items:center!important;gap:6px!important}
  #tabletWorkerStatus{flex:1 1 0;min-width:0}
- #tabletWorkerStatus .dropdown{width:100%}
  #tabletWorkerStatus .app-shift-status{width:100%;min-width:0;min-height:44px;justify-content:center;white-space:normal;overflow-wrap:anywhere;padding:8px 6px;font-size:.72rem}
  #productionSectorButton{flex:1 1 0;min-width:0;max-width:none;font-size:.72rem;padding:8px 6px;overflow-wrap:anywhere;justify-content:center}
  .app-topbar-actions .app-hamburger{flex:0 0 44px;min-width:44px}

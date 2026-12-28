@@ -30,7 +30,7 @@ try{for(const width of [1024,768,390]){
  assert.deepEqual(await ids(),['103']);
  await shelfLife('LSL').click();
  assert.deepEqual(await ids(),['104']);
- await dialog.locator('[data-day-cancel]').click();
+ await page.locator('#pd-dialog-cancel').click();
  await page.locator('#pd-day-bake').click();
  assert.equal(await shelfLife('').getAttribute('aria-pressed'),'true');
  const search=dialog.locator('[data-day-picker-search]');

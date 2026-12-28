@@ -1,0 +1,31 @@
+{
+  "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  "days_short": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "months_short": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "first": "1",
+  "date_title": "{day} {d} {month}",
+  "decimal": ".",
+  "group": ",",
+  "order_states": {
+    "new": "New",
+    "in_production": "In preparation",
+    "completed": "Ready",
+    "picked_up": "Collected",
+    "unpicked": "Not collected"
+  },
+  "claim_states": {
+    "new": "New",
+    "in_review": "In progress",
+    "accepted": "Accepted",
+    "rejected": "Refused"
+  },
+  "state_unknown": "Unknown",
+  "close": "Close",
+  "back": "Back",
+  "clear": "Clear the search",
+  "less": "Decrease",
+  "more": "Increase",
+  "remove": "Remove",
+  "retry": "Try again"
+}

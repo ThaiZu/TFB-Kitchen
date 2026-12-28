@@ -1,32 +1,33 @@
 {% extends 'layouts/base.twig' %}
-{% import 'components/_icons.twig' as icons %}
+{% import 'components/kit.twig' as kit %}
 {% block title %}{{ translations.products }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ ROOT }}/assets/css/knowledge-products.css?v={{ knowledge_css_version }}-ux2">{% endblock %}
-{% block page_heading %}<div class="page-heading kp-page-heading"><h3>{{ translations.products }}</h3><p class="text-subtitle text-muted">{{ translations.products_overview_subtitle }}</p></div>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/knowledge-products.css') }}">{% endblock %}
 {% block content %}
-{% if catalog_unavailable|default(false) %}<p role="alert">{{ translations.cards_catalog_unavailable }}</p><a href="{{ ROOT }}/knowledge/products">{{ translations.cards_retry }}</a>{% else %}
-<section id="knowledgeProducts" data-selected-sector="{{ production_sector_id|default('') }}" data-all="{{ translations.cards_all }}" data-unassigned="{{ translations.cards_unassigned }}" data-no-category="{{ translations.no_category }}" data-total="{{ translations.products_total }}" data-filter-title="{{ translations.cards_filters }}" data-filter-active="{{ translations.cards_active_filters }}">
+{{ kit.head(translations.products) }}
+{% if catalog_unavailable|default(false) %}{{ kit.message('error', translations.cards_catalog_unavailable, {action: kit.btn(translations.cards_retry, {href: ROOT ~ '/knowledge/products'})}) }}{% else %}
+{% set lifeLabels = {'SSL':translations.kux_short,'MSL':translations.kux_medium,'LSL':translations.kux_long} %}
+<section id="knowledgeProducts" data-selected-sector="{{ production_sector_id|default('') }}" data-text="{{ {all: translations.cards_all, all_categories: translations.cards_all_categories, unassigned: translations.cards_unassigned, no_category: translations.no_category, filter: translations.cards_filter, see: translations.cards_see, one: translations.cards_count_one, few: translations.cards_count_few, many: translations.cards_count_many}|json_encode }}">
+{# Une rangée : chercher, conservation, et le reste dans le tiroir « Filtrer ». #}
 <div class="kp-filters">
-<div class="kp-search-row"><label class="kp-sr-only" for="productSearch">{{ translations.search }}</label><input type="search" id="productSearch" placeholder="{{ translations.search_products }}" autocomplete="off">
-<div class="kp-filter-badges kp-life-segments" role="group" aria-label="{{ translations.cards_life }}">{% for life,label in {'':translations.cards_all,'SSL':translations.kux_short,'MSL':translations.kux_medium,'LSL':translations.kux_long} %}<button type="button" data-card-filter="life" data-filter-value="{{ life }}" aria-pressed="{{ life == '' ? 'true' : 'false' }}"><span>{{ label }}</span><small data-life-count></small></button>{% endfor %}</div></div>
-<details class="kux-catalogue-filters" open><summary>{{ translations.cards_filters }}</summary><div class="kp-picker-row" id="kpAdvancedFilters">{% for key,label in {sector:translations.cards_sector,group:translations.cards_group,category:translations.cards_category} %}
-<details class="kp-filter-disclosure" data-card-disclosure="{{ key }}"><summary aria-label="{{ label }}: {{ translations.cards_all }}"><span class="kp-picker-label">{{ label }}</span><span class="kp-picker-value">{{ translations.cards_all }}</span></summary><div class="kp-filter-badges kp-filter-options" role="group" aria-label="{{ label }}" data-card-options="{{ key }}"></div></details>
-{% endfor %}<button type="button" id="kpFilterClear">{{ translations.cards_clear }}</button></div></details>
+{{ kit.search(translations.cards_search, {id: 'productSearch'}) }}
+<div class="k-seg" role="group" aria-label="{{ translations.cards_life }}">{% for life,label in {'':translations.cards_all}|merge(lifeLabels) %}<button type="button" data-card-filter="life" data-filter-value="{{ life }}" aria-pressed="{{ life == '' ? 'true' : 'false' }}"><span>{{ label }}</span><small data-life-count></small></button>{% endfor %}</div>
+<button type="button" class="k-btn" id="kpFilter" data-k-open="kpFilters" aria-haspopup="dialog">{{ kit.icon('sliders') }}<span>{{ translations.cards_filter }}</span></button>
 </div>
-<div class="kp-list-heading"><h4>{{ translations.products_list }}</h4><span id="productCount" role="status" aria-live="polite"></span></div>
-<p id="noResults" role="status" hidden>{{ translations.no_products_found }}</p>
-<button type="button" id="kpShowAll" hidden>{{ translations.cards_show_all }}</button>
+<p class="kp-sr-only" id="productCount" role="status"></p>
+<div class="k-empty" id="noResults" hidden><p>{{ translations.cards_none }}</p>{{ kit.btn(translations.cards_show_all, {attrs: {id: 'kpShowAll'}}) }}</div>
 <div class="kp-grid" id="productsGrid">
 {% for product in products %}
 <div class="product-item" data-product-id="{{ product.getId() }}" data-product-name="{{ product.getName()|lower }}" data-life="{{ product.getShelfLifeCategory() }}" data-sector-id="{{ product.getSectorId() ?? 'none' }}" data-sector-name="{{ product.getSectorName() }}" data-category-id="{{ product.getIdCategory() ?? 'none' }}" data-category-name="{{ product.getCategoryName() }}" data-groups="{{ product.getCategoryGroups()|json_encode|e('html_attr') }}" {% if production_sector_id and product.getSectorId() != production_sector_id %}hidden{% endif %}>
 <a href="{{ ROOT }}/knowledge/products/{{ product.getId() }}" class="kp-card">
-<div class="kp-photo"><span aria-hidden="true">{{ icons.svg('package',24) }} {{ translations.kux_photo_missing }}</span>{% if product.hasMainPhoto() %}<img src="{{ product.getMainPhotoUrl() }}" alt="" loading="lazy" decoding="async">{% endif %}</div>
-<div class="kp-info"><p class="kp-name">{{ product.getName() }}</p><span class="kp-cat">{{ product.getCategoryName() ?: translations.no_category }}</span></div>
-{% set lifeLabels = {'SSL':translations.kux_short,'MSL':translations.kux_medium,'LSL':translations.kux_long} %}
-{% if lifeLabels[product.getShelfLifeCategory()] is defined %}<span class="kp-life-caption">{{ icons.svg('clock', 16) }} {{ lifeLabels[product.getShelfLifeCategory()] }}</span>{% endif %}
+<div class="kp-photo"><span aria-hidden="true">{{ kit.icon('package', 24) }} {{ translations.kux_photo_missing }}</span>{% if product.hasMainPhoto() %}<img src="{{ product.getMainPhotoUrl() }}" alt="" loading="lazy" decoding="async">{% endif %}</div>
+<div class="kp-info"><p class="kp-name">{{ product.getName() }}</p><p class="kp-meta"><span class="kp-cat">{{ product.getCategoryName() ?: translations.no_category }}</span>{% if lifeLabels[product.getShelfLifeCategory()] is defined %}<span class="kp-life">{{ kit.icon('clock', 13) }}{{ lifeLabels[product.getShelfLifeCategory()] }}</span>{% endif %}</p></div>
 </a></div>
 {% endfor %}
 </div></section>
-<script src="{{ ROOT }}/assets/js/knowledge-products.js?v={{ knowledge_js_version }}-ux1" defer></script>
+{% embed 'components/kit_drawer.twig' with {id: 'kpFilters', title: translations.cards_filter} %}
+{% block body %}{% for key,label in {sector:translations.cards_sector,group:translations.cards_group,category:translations.cards_category} %}<h3 class="kp-choice" id="kpChoice-{{ key }}">{{ label }}</h3><div class="k-tiles" role="group" aria-labelledby="kpChoice-{{ key }}" data-card-options="{{ key }}"></div>{% endfor %}{% endblock %}
+{% block foot %}{% import 'components/kit.twig' as kit %}{{ kit.btn(translations.cards_clear, {attrs: {id: 'kpFilterClear'}}) }}{{ kit.btn('', {primary: true, attrs: {id: 'kpFilterSee', 'data-k-close': true}}) }}{% endblock %}
+{% endembed %}
+<script src="{{ asset('js/knowledge-products.js') }}" defer></script>
 {% endif %}
 {% endblock %}

@@ -1,15 +1,19 @@
 {
-  "plan_title": "Plan produkcji",
-  "plan_today": "Pokaż dzisiaj",
-  "plan_tomorrow": "Pokaż jutro",
-  "plan_after_tomorrow": "Pokaż pojutrze",
+  "plan_title": "Plan",
+  "plan_today": "Dzisiaj",
+  "plan_tomorrow": "Jutro",
+  "plan_after_tomorrow": "Pojutrze",
   "plan_days": "Dzień planu",
-  "plan_product": "Produkt",
-  "plan_quantity": "Do wyprodukowania",
   "plan_pieces": "szt.",
-  "plan_empty": "Brak dostępnych produktów z dodatnią ilością w planie na ten dzień.",
-  "plan_unavailable": "Nie udało się pobrać planu produkcji. Spróbuj ponownie.",
+  "plan_empty": "Tego dnia nic do przygotowania.",
+  "plan_unavailable": "Nie można wyświetlić planu.",
   "plan_retry": "Spróbuj ponownie",
   "plan_cycle": "Cykl {number}",
-  "plan_cycles_unavailable": "Podział na cykle jest niedostępny. Sprawdź parametry cykli i kategorii w panelu."
+  "plan_cycles_unavailable": "Podział na rano, południe i popołudnie nie jest znany.",
+  "plan_other": "Inne produkty",
+  "plan_total": "Razem",
+  "plan_day_total": "Razem w dniu",
+  "plan_hours": "{start}:00–{end}:00",
+  "plan_hours_short": "{start}–{end} h",
+  "plan_unsplit": "Pora nieznana"
 }

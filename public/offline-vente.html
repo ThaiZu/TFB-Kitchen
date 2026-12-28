@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hors ligne — L'Atelier Cuisine</title>
+    <script>
+        /* Affichée à la place de n'importe quelle page : l'adresse de l'application vient du service worker qui la sert. */
+        try { const at = navigator.serviceWorker.controller.scriptURL; document.write('<base href="' + new URL('./', at).pathname + '">'); } catch (_) { /* ouverte telle quelle : les adresses courtes suffisent */ }
+        // Le réseau revient : la page demandée s'ouvre toute seule. Le signal de la tablette peut partir trop tôt, ou manquer :
+        // toutes les 3 secondes, on regarde aussi si le serveur répond.
+        addEventListener('online', () => location.reload());
+        setInterval(() => fetch('assets/brand/logo.png', {method: 'HEAD', cache: 'no-store'}).then(r => { if (r.ok) location.reload(); }, () => {}), 3000);
+    </script>
+    <style>
+        /* Le dessin de « Page introuvable ». Le logo et les polices sortent du cache de la tablette ; s'ils n'y sont pas,
+           la page se lit quand même : rien d'autre ne doit se charger ici. */
+        @font-face { font-family: Gotham; src: url(assets/fonts/Gotham_Book.otf); }
+        @font-face { font-family: Gotham; font-weight: 600; src: url(assets/fonts/Gotham_Medium.otf); }
+        @font-face { font-family: Vank; src: url(assets/fonts/GC_Vank.ttf); }
+        body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; margin: 0; background: #EAE4DC; color: #241F1C; font: 400 16px/1.4 Gotham, system-ui, sans-serif; }
+        main { box-sizing: border-box; display: grid; gap: 12px; justify-items: center; width: 100%; max-width: 400px; padding: 24px; text-align: center; }
+        img { height: 44px; margin-bottom: 20px; }
+        div { display: grid; gap: 12px; }
+        svg { color: #8D1D2C; }
+        h1 { margin: 0; font: 400 28px/1.05 Vank, Gotham, system-ui, sans-serif; font-variant-ligatures: none; font-synthesis-weight: none; }
+        p { margin: 0 0 12px; color: #675B51; }
+        button { width: 100%; min-height: 48px; padding: 6px 16px; border: 0; border-radius: 10px; background: #8D1D2C; color: #fff; font: 600 16px/1.2 Gotham, system-ui, sans-serif; cursor: pointer; }
+        button:focus-visible { outline: 2px solid #8D1D2C; outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="assets/brand/logo.png" alt="" onerror="this.remove()">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2-1.5"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M22 8.8a15 15 0 0 0-11.3-3.8"/><path d="m2 2 20 20"/></svg>
+        <h1>Pas de réseau</h1>
+        <!-- « réseau », jamais « aucune donnée » : la différence décide si on
+             réessaie ou si on appelle quelqu'un. -->
+        <p>
+            La tablette n'arrive pas à joindre le serveur. Ce n'est pas une absence
+            de commandes ni de production : rien n'est à jour tant que la connexion
+            n'est pas revenue.
+        </p>
+        <div lang="nl">
+            <h1>Geen netwerk</h1>
+            <p>
+                De tablet kan de server niet bereiken. Dat betekent niet dat er geen
+                bestellingen of productie zijn: niets is bijgewerkt zolang de
+                verbinding niet terug is.
+            </p>
+        </div>
+        <button onclick="location.reload()">Réessayer / Opnieuw</button>
+    </main>
+</body>
+</html>

@@ -74,11 +74,11 @@ class ApiClient
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-        $header = substr($result, 0, $header_size);
-        $body = substr($result, $header_size);
+        $header = substr((string)$result, 0, $header_size);
+        $body = substr((string)$result, $header_size);
         curl_close($ch);
         if(curl_errno($ch)) {
-            echo 'cURL error: ' . curl_error($ch);
+            error_log('Kitchen API unreachable: ' . curl_strerror(curl_errno($ch)));   // au journal, jamais dans la page
         }
         $response['data'] = [];
         $response['success'] = false;
@@ -189,8 +189,8 @@ class ApiClient
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-        $header = substr($result, 0, $header_size);
-        $body = substr($result, $header_size);
+        $header = substr((string)$result, 0, $header_size);
+        $body = substr((string)$result, $header_size);
 
         curl_close($ch);
 
@@ -291,10 +291,10 @@ class ApiClient
         $decoded_data = json_decode($response, true);
 
         if($response_code == 200 || $response_code == 201 || $response_code == 204)
-            return ['success' => true, 'message' => ""];
+            return ['success' => true, 'message' => "", 'code' => $response_code];
 
-
-        return ['success' => false, 'description' => $decoded_data['description']];
+        // Une panne ne répond pas en JSON : pas de texte, mais un échec quand même.
+        return ['success' => false, 'code' => $response_code, 'description' => $decoded_data['description'] ?? null];
     }
 
     public function patch($endpoint, $data) {

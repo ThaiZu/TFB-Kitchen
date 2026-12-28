@@ -1,0 +1,10 @@
+{% extends "layouts/base.twig" %}
+{# La commande existe peut-être : c'est l'API qui ne répond pas. Une adresse vide recharge la même. #}
+{% import "components/kit.twig" as kit %}
+{% block title %}{{ translations.or_title }}{% endblock %}
+{% block content %}
+{% import "components/kit.twig" as kit %}
+{% set again %}<a class="k-btn-p" href="">{{ kit.icon('refresh-cw') }}{{ kit_text('retry') }}</a>{% endset %}
+{{ kit.head(translations.or_title, {back: ROOT ~ '/orders', back_label: translations.back_to_orders}) }}
+{{ kit.message('error', translations.order_unavailable, {action: again}) }}
+{% endblock %}

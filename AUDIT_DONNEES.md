@@ -7,6 +7,8 @@ API ou donne un message d'erreur (type : créer api xxxx) ».*
 **Périmètre** tout le dépôt, sauf `vendor/`, `public/assets/vendors/`, `node_modules/`.
 **Nature** lecture seule. Aucun fichier existant n'a été modifié ; ce rapport est le seul
 fichier écrit.
+**Depuis** les anciens écrans de `/production` ont laissé la place à la Journée de production :
+ce que le rapport en dit (bandeau, secteurs, stock seul) décrit la version auditée.
 
 Les variables du gabarit n'étaient pas remplies : je prends celles que le contexte impose
 et je les déclare ici. Si le sujet visé était autre, le rapport se rejoue tel quel.
@@ -50,7 +52,7 @@ Deux camps nets dans les dépôts.
 `Complaint/MaterialOrderForComplaintRepository.php:24,37` · `Order/OrderRepository.php:43`.
 
 **Ceux qui ne regardent même pas `success`** : `Shop/ShopRepository.php:23-29` ·
-`Knowledge/Product/ProductRepository.php:39-45` · `Knowledge/Recipe/RecipeRepository.php:24`.
+`Knowledge/Product/ProductRepository.php:39-45`.
 
 Et au-dessus, un second aplatissement : `Controller::safeFetch()` a pour valeur de repli
 `$default = []` (`src/app/Http/Controllers/Controller.php:34`), et 18 des 19 appels du
@@ -146,7 +148,7 @@ Aucun de ces quatre écrans n'alimente `missing_api` — vérifié par recherche
 `productsInSector()` juste à côté (`:168-172`) garde explicitement le `null` et le
 commente : *« le filtre ne transforme pas une absence en liste vide »*. Conséquence : le
 sélecteur de secteur disparaît sans un mot quand le catalogue n'est pas servi, alors que
-le tableau de la même page, lui, l'écrit (`src/app/Views/production/_period.twig:36-42`).
+le tableau de la même page, lui, l'écrivait.
 
 `ChecklistService.php:50` fait de même (`getEmployees($date) ?? []`). L'écran des
 checklists s'en tire parce que `roster()` relit l'état à la source
@@ -182,17 +184,9 @@ des données inventées en production.
 gabarit — il s'imprime au-dessus du HTML, et le message qu'il porte est destiné à un
 développeur, pas à un opérateur. C'est de plus le seul `echo` de diagnostic du dépôt.
 
-### 9. Un dépôt qui plantera le jour où il sera appelé
+### 9. *(réglé)* Un dépôt qui aurait planté le jour où il aurait été appelé
 
-`RecipeRepository::getAll()` fait `return new RecipeModel($resp['data']) ?? null`
-(`src/app/Repositories/Knowledge/Recipe/RecipeRepository.php:24`). Le `?? null` ne peut
-jamais s'appliquer — l'opérande gauche est une instanciation, jamais `null` — et
-`$resp['data']` vaut `[]` sur échec (`ApiClient.php:67`).
-
-Aucun risque aujourd'hui : `RecipeController.php:17-22` porte un attribut `#[Route]`
-décoratif, et aucune route `recipes` n'est déclarée dans `src/core/Bootstrap/Routes/`.
-Sa vue `src/app/Views/knowledge/recipe/overview.twig` fait 0 octet. C'est du code mort qui
-a l'air vivant.
+Le dépôt des sous-recettes n'avait ni route ni écran : retiré en décembre 2026.
 
 ### 10. Un commentaire qui décrit la règle inverse de celle qu'applique le code
 
@@ -213,7 +207,7 @@ relira dans six mois.
 À dire aussi, parce que ces trois-là sont le gabarit du reste :
 
 - **Production** distingue quatre absences séparément et les écrit à l'écran :
-  `_period.twig:55-69` liste « le plan de cuisson n'est pas servi », « le stock live n'est
+  la page listait « le plan de cuisson n'est pas servi », « le stock live n'est
   pas servi », « le profil de ventes n'est pas servi : le classement se fait sur le stock
   seul », « le carnet de commandes n'est pas servi ». Les drapeaux viennent du service
   (`ProductionService.php:469,509`), pas de la vue. Les cinq messages sont traduits dans
@@ -248,8 +242,7 @@ ci-dessus :
   relevé au passage, non vérifié : `WebShopService.php:113` enchaîne trois orthographes de
   clé avant `?? []`.
 - **Les 35 fichiers JavaScript de `public/assets/js/`.** Lus en diagonale pour y chercher
-  des données en dur ; rien trouvé, mais la recherche n'a pas été exhaustive et
-  `functions.js` / `main.js` n'ont pas été rattachés à un gabarit.
+  des données en dur ; rien trouvé, mais la recherche n'a pas été exhaustive.
 - **La bascule hors ligne.** `public/sw.js` sert `public/offline.html` quand le réseau
   manque ; je n'ai pas vérifié quels écrans passent par ce chemin plutôt que par les
   messages ci-dessus, ni s'ils se contredisent.

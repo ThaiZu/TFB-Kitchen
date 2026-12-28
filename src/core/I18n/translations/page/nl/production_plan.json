@@ -1,15 +1,19 @@
 {
-  "plan_title": "Productieplan",
-  "plan_today": "Toon vandaag",
-  "plan_tomorrow": "Toon morgen",
-  "plan_after_tomorrow": "Toon overmorgen",
+  "plan_title": "Plan",
+  "plan_today": "Vandaag",
+  "plan_tomorrow": "Morgen",
+  "plan_after_tomorrow": "Overmorgen",
   "plan_days": "Plandag",
-  "plan_product": "Product",
-  "plan_quantity": "Te produceren",
   "plan_pieces": "stuks",
-  "plan_empty": "Geen beschikbare producten met een positieve geplande hoeveelheid voor deze dag.",
-  "plan_unavailable": "Het productieplan kon niet worden geladen. Probeer opnieuw.",
+  "plan_empty": "Niets te produceren die dag.",
+  "plan_unavailable": "Het plan wordt niet weergegeven.",
   "plan_retry": "Opnieuw proberen",
   "plan_cycle": "Cyclus {number}",
-  "plan_cycles_unavailable": "De cyclusverdeling is niet beschikbaar. Controleer de cyclus- en categorieparameters in het paneel."
+  "plan_cycles_unavailable": "Ochtend, middag en namiddag zijn die dag niet bekend.",
+  "plan_other": "Andere producten",
+  "plan_total": "Totaal",
+  "plan_day_total": "Totaal van de dag",
+  "plan_hours": "{start} u–{end} u",
+  "plan_hours_short": "{start}–{end} u",
+  "plan_unsplit": "Moment onbekend"
 }

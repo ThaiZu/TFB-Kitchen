@@ -1,11 +1,4 @@
 {
-  "nav_inventory": "Stan produktów",
-  "inventory_subtitle": "Policz produkty i potwierdź rzeczywisty stan magazynu.",
-  "receive_plan": "Przyjmij produkcję na stan",
-  "receive_plan_hint": "Ilości są uzupełnione pozostałą częścią zapisanego planu: zaplanowano minus już przyjęto. Zmień je na faktycznie wykonane; zero pomija pozycję.",
-  "select_receipt": "Przyjmij",
-  "to_receive": "Do przyjęcia",
-  "receive_selected": "Przyjmij wybrane produkty",
   "reload": "Odśwież dane",
   "result": "Wynik",
   "selected_count": "Wybrane produkty",
