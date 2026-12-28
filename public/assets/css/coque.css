@@ -18,6 +18,7 @@
 .app-nav-sector{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:6px 14px;border:1px solid var(--c-line-2);border-radius:10px;background:#fff;color:var(--c-ink);font:400 16px/1.2 var(--font-ui);text-align:start}
 .app-nav-sector span{min-width:0;overflow-wrap:anywhere}.app-nav-sector svg{color:var(--c-muted)}
 .app-menu{display:grid;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px}
+.app-menu .k-tile:last-child:nth-child(odd){grid-column:1/-1}/* un nombre impair : la dernière prend la ligne */
 .app-menu.is-short{flex:none;grid-auto-rows:92px}
 .app-menu .k-tile{gap:6px;min-height:0;padding:4px 8px;font-size:16px}.app-menu .k-tile[aria-current]{font-weight:600}
 .app-menu svg,.app-nav-foot svg:first-child{display:block;flex:none;color:var(--c-primary)}

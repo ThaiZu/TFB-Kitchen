@@ -30,6 +30,7 @@ $check($call[1]['id_employee']===8&&$call[1]['id_device']===7,'Trusted actor con
 $check($call[1]['expected_movement_id']==='184467440737095516','Movement id retained as string');
 $check($call[1]['in_stock']==='0'&&$call[1]['expected_in_stock']==='25.1250','Preserve count and snapshot precision');
 foreach (['','-1','1.00001',true,'1e2'] as $value){$invalid=$payload;$invalid['in_stock']=$value;$check(!$service->count($invalid)['success'],'Reject invalid count '.var_export($value,true));}
+$below=$payload;$below['expected_in_stock']='-2.0000';$check($service->count($below)['success']&&end($api->calls)[1]['expected_in_stock']==='-2.0000','A stock sold below zero can be corrected');
 $unknown=$payload;$unknown['expected_initialized_at']=null;$check($service->count($unknown)['success'],'Explicit count initializes unknown state');
 $api->response=['success'=>false,'code'=>409];$check($service->count($payload)['reason']==='conflict','Readable snapshot conflict');
 $api->response=['success'=>true];

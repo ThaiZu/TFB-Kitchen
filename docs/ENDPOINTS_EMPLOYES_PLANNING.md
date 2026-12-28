@@ -119,3 +119,24 @@ côté API — `POST /employees/{id}/verify-pin`, ou le PIN passé directement �
 `mark-as-done` — éviterait de les faire circuler. À arbitrer avec vous : ce
 n'est pas une régression introduite ici, mais l'écran de saisie du PIN vient
 d'être retravaillé, autant le signaler.
+
+## L'écran « Planning » (28/12/2026)
+
+`/planning` lit la même route pour les sept jours de la semaine, plus
+`GET /shops/{shopId}/employees?include=positions` pour les noms et les
+fonctions. Cette fiche porte le code et le salaire : `PlanningService::people()`
+n'en garde que le numéro, le nom, la fonction et « encore dans l'équipe ».
+
+| Geste | Route | Corps |
+|---|---|---|
+| ajouter | `POST /schedule` | `id_employee`, `work_date`, `start_hour`, `end_hour` (`HH:MM:SS`) |
+| changer | `PATCH /schedule/{id_schedule}` | `start_hour`, `end_hour` |
+| retirer | `DELETE /schedule/{id_schedule}` | — |
+
+Minuit s'écrit `23:59:59`. Toute personne qui a ouvert son service avec son code
+peut changer le planning. Le jour est relu avant chaque écriture ; les règles
+sont dans `PlanningService::command()`, vérifiées par `bin/planning-test.php` et
+`bin/planning-browser-test.cjs`.
+
+**À confirmer avec l'API** : que le compte de la tablette a le droit d'écrire
+`/schedule`. Un refus (401, 403) s'affiche dans le tiroir et rien n'est perdu.
