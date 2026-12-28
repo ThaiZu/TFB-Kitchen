@@ -1,6 +1,6 @@
 # Stock et planning dans Kitchen
 
-Maquettes acceptées le 28/12/2026 : points 1, 2, 3, 5, 6, 7 et 8. Point 4 (la case « Planning » du menu) : pas encore décidé, donc pas ajouté.
+Maquettes acceptées le 28/12/2026 : les 8 points, la case « Planning » du menu comprise.
 Toute personne qui a ouvert son service avec son code peut modifier le planning.
 
 ## Stock (Kitchen)

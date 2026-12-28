@@ -69,6 +69,12 @@ const shot = async (page, name) => { if (process.env.SHOTS) { await page.waitFor
             equal(await page.locator('button.pn-hours').count(), 3, 'A night is read, not changed');
             equal(await page.locator('#pnWeek').innerText(), '28 déc. – 3 janv.', 'The week');
             await shot(page, name + '-day');
+            // La case du menu : allumée ici, et tout le menu tient sans défiler.
+            await page.click(name === 'phone' ? '#appTabMore' : '#appHamburger'); await page.waitForTimeout(250);
+            equal(await page.locator('.app-menu [aria-current=page]').evaluateAll(list => list.map(a => [new URL(a.href).pathname, a.textContent.trim()])), [['/kitchen/planning', 'Planning']], 'Its tile in the menu');
+            check(await page.locator('.app-nav-body').evaluate(n => n.scrollHeight <= n.clientHeight + 1), name + ' the menu does not scroll');
+            await shot(page, name + '-menu');
+            await page.keyboard.press('Escape'); await page.waitForTimeout(250);
             await page.click('[data-pn-shift="11"]');
             equal(await page.locator('#pnDrawer h2').innerText(), 'Sofia, lundi 28 décembre', 'Who and when');
             check(await page.locator('#pnSave').isDisabled(), 'Nothing changed yet');

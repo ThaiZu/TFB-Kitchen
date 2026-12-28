@@ -45,9 +45,9 @@ foreach (['pl', 'en', 'fr', 'nl', 'it'] as $language) {
             foreach (["//*[@id='appNavSheet']", "//nav[contains(@class,'app-tabbar-bar')]"] as $scope) {
                 $destinations = ['dashboard', 'production-day', 'knowledge/products', 'checklists', 'orders'];
                 $expect($xpath->query($scope.'//a[@href="'.ROOT.'/knowledge"]')->length===0,'Knowledge link removed from footer');
-                if (str_contains($scope, 'appNavSheet')) $destinations[] = 'material-stocktaking';
-                // Le menu : douze cases ; la barre : six onglets et « Plus ».
-                $expect($xpath->query($scope . '//a[contains(@class,"k-tile") or contains(@class,"app-tab")]')->length === (str_contains($scope, 'appNavSheet') ? 12 : 6), "$language / $path number of pages in $scope");
+                if (str_contains($scope, 'appNavSheet')) array_push($destinations, 'material-stocktaking', 'planning');
+                // Le menu : treize cases ; la barre : six onglets et « Plus ».
+                $expect($xpath->query($scope . '//a[contains(@class,"k-tile") or contains(@class,"app-tab")]')->length === (str_contains($scope, 'appNavSheet') ? 13 : 6), "$language / $path number of pages in $scope");
                 $expect($xpath->query($scope . '//a[@aria-current="page"]')->length === ($path === 'dashboard' ? 1 : 0), "$language / $path current page marked in $scope");
                 foreach ($destinations as $destination) {
                     $links = $xpath->query($scope . '//a[@href="' . ROOT . '/' . $destination . '"]');

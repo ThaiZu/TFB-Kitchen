@@ -13,6 +13,7 @@ final class Sections
         'dashboard'            => ['/dashboard', 'nav_dashboard', 'home'],
         'production_day'       => ['/production-day', 'nav_production_day', 'list-checks'],
         'checklists'           => ['/checklists', 'nav_checklists', 'clipboard-check'],
+        'planning'             => ['/planning', 'nav_planning', 'users'],
         'orders'               => ['/orders', 'nav_orders', 'receipt'],
         'baking'               => ['/production-day?view=stock&add=1', 'nav_baking', 'flame'],
         'product_labels'       => ['/product-labels', 'lp_title', 'tag'],

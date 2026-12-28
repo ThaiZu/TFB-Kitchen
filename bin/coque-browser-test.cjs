@@ -32,9 +32,9 @@ try{for(const [width,height] of [[1180,820],[768,1024],[390,844],[360,740]]){
  // Neuf cases : la première ligne d'un téléphone est « Cuisson », les autres sont égales et tout tient au-dessus des onglets.
  const tiles=await boxes(phone?'.home a:not(.is-main)':'.home a');same(tiles.length,phone?8:9);ok(spread(tiles,'w')<1&&spread(tiles,'h')<1,width+': cases inégales');
  if(height>800)ok(Math.max(...tiles.map(t=>t.b))<=tabs[0].y,width+': une case passe sous les onglets');await wide('l’accueil');
- // Le menu : douze cases égales, sans défiler sur une tablette ni sur un téléphone courant.
+ // Le menu : douze cases égales et la treizième sur toute la ligne, sans défiler sur une tablette ni sur un téléphone courant.
  await page.locator(phone?'#appTabMore':'#appHamburger').click();await page.waitForTimeout(250);
- const menu=await boxes('.app-menu a');same(menu.length,12);ok(spread(menu,'w')<1&&spread(menu,'h')<1&&menu.every(m=>m.h>=44));
+ const menu=await boxes('.app-menu a');same(menu.length,13);const last=menu.pop();ok(last.w>menu[0].w*2&&Math.abs(last.h-menu[0].h)<1&&spread(menu,'w')<1&&spread(menu,'h')<1&&menu.every(m=>m.h>=44));
  ok(await page.locator('.app-nav-body').evaluate(n=>n.scrollHeight<=n.clientHeight+1),width+': le menu défile');same(await page.evaluate(()=>document.activeElement.id),'appNavClose');await wide('le menu');
  await page.keyboard.press('Escape');ok(await page.evaluate(()=>document.getElementById('appNavSheet').inert));
  same(await page.evaluate(()=>document.activeElement.id),phone?'appTabMore':'appHamburger','la touche Échap rend la main au bouton');
