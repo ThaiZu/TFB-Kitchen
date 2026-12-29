@@ -269,6 +269,7 @@ class OrderController extends Controller
                 'tax'      => $line->getItemTaxPerc(),
                 'note'     => $line->getNote(),
                 'portion'  => $line->getPortionId(),
+                'part'     => $line->getPortionLabel(),
                 'kg'       => $line->isPieceBased() === false,
             ], $order->getProducts()),
         ];

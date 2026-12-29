@@ -74,7 +74,7 @@
 }
 #ofTicket li+li{border-top:1px solid var(--c-line)}
 #ofTicket button{display:grid;grid-template-columns:minmax(18px,auto) minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;min-height:44px;padding:11px 0;border:0;background:none;color:var(--c-ink);font:400 15px/1.3 var(--font-ui);text-align:start;cursor:pointer}
-#ofTicket b{font-weight:400;color:var(--c-primary)}#ofTicket span{min-width:0;overflow-wrap:anywhere}#ofTicket em{font-style:normal;white-space:nowrap}#ofTicket small{display:block;color:var(--c-muted);font-size:14px}#ofTicket .of-np{display:flex;margin-top:3px;font-size:14px}
+#ofTicket b{font-weight:400;white-space:nowrap;color:var(--c-primary)}#ofTicket span{min-width:0;overflow-wrap:anywhere}#ofTicket em{font-style:normal;white-space:nowrap}#ofTicket small{display:block;color:var(--c-muted);font-size:14px}#ofTicket .of-np{display:flex;margin-top:3px;font-size:14px}
 
 /* Jour et heure */
 .of-when{display:grid;gap:8px}.of-when>strong{font-weight:600;overflow-wrap:anywhere}

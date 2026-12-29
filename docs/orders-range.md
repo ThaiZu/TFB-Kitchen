@@ -22,6 +22,10 @@ validée : `docs/maquettes/commandes-periode.html`.
   La remarque de la commande se lit dans une vignette abricot, sous l'heure et le
   client, pas dans la liste des articles ; la consigne d'un article reste à côté
   de cet article.
+- **Les portions** : une moitié ou un quart se lit après la quantité
+  (« 3 × 1/4 Tarte aux fraises »), comme en Vente, sur la fiche et dans le
+  formulaire aussi. Chaque portion est un article à part dans les trois vues et
+  dans la liste des produits ; dans les totaux, elle compte pour une pièce.
 - **Web, Comptoir ou Livraison** : un mot sous le statut de chaque commande, ici
   et dans « Rechercher » ; un camion pour une livraison. Une commande web
   à livrer est « Livraison ». Rien ne s'affiche tant que l'API ne donne pas

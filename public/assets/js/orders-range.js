@@ -34,6 +34,9 @@
     /* ── Données ── */
     const P = Object.fromEntries(B.products.map(p => [p.id, p]));
     const CAT = Object.fromEntries(B.categories.map(c => [c.id, c]));
+    // Une portion (1/2, 1/4…) est un article à part : elle se lit après la quantité, ou après le nom quand la quantité est ailleurs.
+    const named = p => p.name + (p.part ? ' · ' + p.part : '');
+    const count = (q, p) => num(q) + (p.piece ? '' : ' kg') + (p.part ? ' × ' + p.part : '');
     const catName = id => (CAT[id] && CAT[id].name) || t('or_without_category');
     // Une commande annulée reste dans la liste, avec son mot, mais n'est plus à préparer : elle ne compte nulle part.
     const live = o => o.status !== 'cancelled', active = L => L.filter(x => live(x.o));
@@ -62,7 +65,7 @@
     }
     function prodOptions() {
         return B.products.filter(p => catOk(p.id)).map(p => ({
-            id: p.id, label: p.name, group: catName(p.cat),
+            id: p.id, label: named(p), group: catName(p.cat),
             count: p.piece ? amount(qtyOf[p.id] || 0, 0) : amount(0, qtyOf[p.id] || 0),
         }));
     }
@@ -188,7 +191,7 @@ ${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('
         // Filtres actifs, en texte.
         const parts = [];
         if (S.cats) parts.push(`<b>${esc(S.cats.size > 2 ? plural('or_n_categories', S.cats.size) : [...S.cats].map(catName).join(', '))}</b>`);
-        if (S.prods) parts.push(`<b>${esc(S.prods.size > 2 ? plural('or_n_products', S.prods.size) : [...S.prods].map(id => P[id]?.name ?? '').join(', '))}</b>`);
+        if (S.prods) parts.push(`<b>${esc(S.prods.size > 2 ? plural('or_n_products', S.prods.size) : [...S.prods].map(id => (P[id] ? named(P[id]) : '')).join(', '))}</b>`);
         $('orActive').hidden = !parts.length;
         $('orActiveTxt').innerHTML = esc(t('or_only')) + ' ' + parts.join(' · ');
 
@@ -254,7 +257,7 @@ ${L.length ? `<div class="or-ords">${L.map(card).join('')}</div>` : `<p class="o
         let lines;
         if (!o.known) lines = `<li class="or-more">${esc(t('or_lines_unknown'))}</li>`;
         else if (!o.lines.length) lines = '<li class="or-more">—</li>';
-        else lines = hit.map(l => `<li><b>${esc(num(l.q))}${P[l.p].piece ? '' : ' kg'}</b> <span>${esc(P[l.p].name)}${l.note ? ' <small>' + esc(l.note) + '</small>' : ''}</span></li>`).join('')
+        else lines = hit.map(l => `<li><b>${esc(count(l.q, P[l.p]))}</b> <span>${esc(P[l.p].name)}${l.note ? ' <small>' + esc(l.note) + '</small>' : ''}</span></li>`).join('')
             + (rest ? `<li class="or-more">${esc(plural('or_more', rest))}</li>` : '');
         return `<a class="or-card or-ord${origin ? ' or-ord-from' : ''}${o.comment ? ' or-ord-com' : ''}" href="${esc(B.root)}/orders/${encodeURIComponent(o.id)}" aria-label="${esc(t('or_order_label', { id: o.id, client, time }) + (origin ? ', ' + origin : ''))}">
 <div class="or-t"><strong>${esc(time)}</strong><small>${esc(number(o))}</small></div>
@@ -277,7 +280,7 @@ ${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.com
             const cls = d === TODAY ? 'or-today' : '';
             if (!v) return `<td class="or-z ${cls}">—</td>`;
             if (!p) return `<td class="${cls}">${esc(num(v))}</td>`;
-            const label = t('or_cell_label', { q: num(v), product: P[p].name, day: longDay(d) });
+            const label = t('or_cell_label', { q: num(v), product: named(P[p]), day: longDay(d) });
             return `<td class="${cls}"><button type="button" class="or-q" data-p="${esc(p)}" data-d="${d}" aria-label="${esc(label)}">${esc(num(v))}</button></td>`;
         };
         const sum = m => Object.values(m).reduce((s, v) => s + v, 0);
@@ -294,7 +297,7 @@ ${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.com
                 cm[d] = (cm[d] || 0) + v; all[d] = (all[d] || 0) + v;
             }));
             h += `<tr class="or-cat"><th scope="rowgroup">${esc(catName(c.id))}</th>${D.map(d => td(cm[d], d)).join('')}<td class="or-tot">${sum(cm) ? esc(num(sum(cm))) : '—'}</td></tr>`;
-            h += ps.map(p => `<tr><th scope="row">${esc(p.name)}${p.piece ? '' : ' (kg)'}</th>${D.map(d => td(q[p.id][d], d, p.id)).join('')}<td class="or-tot">${esc(num(sum(q[p.id])))}</td></tr>`).join('');
+            h += ps.map(p => `<tr><th scope="row">${esc(named(p))}${p.piece ? '' : ' (kg)'}</th>${D.map(d => td(q[p.id][d], d, p.id)).join('')}<td class="or-tot">${esc(num(sum(q[p.id])))}</td></tr>`).join('');
         }
         h += `</tbody><tfoot><tr><td>${esc(t('or_total'))}</td>${D.map(d => `<td class="${d === TODAY ? 'or-today' : ''}">${all[d] ? esc(num(all[d])) : '—'}</td>`).join('')}<td class="or-tot">${sum(all) ? esc(num(sum(all))) : '—'}</td></tr></tfoot>`;
         table.innerHTML = h;
@@ -317,7 +320,7 @@ ${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.com
     function hourCard(d, x, level) {
         const groups = B.categories.map(c => ({ c, ps: B.products.filter(p => p.cat === c.id && x.q[p.id]) })).filter(g => g.ps.length);
         const product = p => {
-            const q = num(x.q[p.id]) + (p.piece ? '' : ' kg');
+            const q = count(x.q[p.id], p);
             return `<li><button type="button" class="or-hp" data-p="${esc(p.id)}" data-d="${d}" aria-label="${esc(t('or_cell_label', { q, product: p.name, day: longDay(d) }))}"><b>${esc(q)}</b><span>${esc(p.name)}</span></button></li>`;
         };
         const sum = (ps, piece) => ps.reduce((s, p) => s + (p.piece === piece ? x.q[p.id] : 0), 0);

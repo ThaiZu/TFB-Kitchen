@@ -3,6 +3,7 @@ namespace App\Kitchen\app\Services\Vente;
 
 use App\Kitchen\app\Models\Knowledge\Product\ProductModel;
 use App\Kitchen\app\Models\Order\OrderModel;
+use App\Kitchen\app\Models\Order\OrderProductModel;
 use App\Kitchen\app\Repositories\Order\OrderRepository;
 use App\Kitchen\app\Services\Order\OrderService;
 use App\Kitchen\core\Cookie\CookieManager;
@@ -13,7 +14,7 @@ use App\Kitchen\core\Support\ShiftSession;
 class VenteService
 {
     public const PICKED_UP = 3;
-    public const PORTIONS = ['ONE_EIGHTH' => '1/8', 'ONE_SIXTH' => '1/6', 'ONE_QUARTER' => '1/4', 'ONE_THIRD' => '1/3', 'ONE_HALF' => '1/2', 'TWO_THIRDS' => '2/3', 'THREE_QUARTERS' => '3/4'];
+    public const PORTIONS = OrderProductModel::PORTIONS;
     /**
      * L'API ne dit pas ce que devient le reste d'une commande quand on ne lui
      * envoie que le statut. Tant que ce n'est pas vérifié sur une commande
@@ -72,7 +73,7 @@ class VenteService
         $lines = [];
         foreach ($order->getProducts() as $line) {
             $lines[] = ['name' => (string)$line->getName(), 'q' => (float)$line->getQuantity(), 'note' => (string)$line->getNote(),
-                'part' => $line->getPortionType() === null ? '' : (self::PORTIONS[$line->getPortionType()] ?? $line->getPortionType())];
+                'part' => (string)$line->getPortionLabel()];
         }
         return [
             'id' => (int)$order->getId(), 'date' => $m[1], 'time' => $m[2] ?? '',

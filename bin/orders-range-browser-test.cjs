@@ -226,6 +226,19 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    assert.equal(await page.locator('.or-hmiss').count(),0);assert.equal(await page.locator('#or-hd-2026-12-23 .or-none').count(),1);checks+=2;
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
 
+   // Les portions se lisent dans les trois vues, sans se mélanger au produit entier.
+   fixture='portions';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-18');await page.locator('.or-ord').waitFor();
+   assert.deepEqual(await page.locator('.or-ord li').allTextContents(),['3 × 1/4 Tarte aux fraises','2 Tarte aux fraises','1 × 1/2 Tarte aux fraises']);checks++;
+   await page.locator('#orViews [data-view="products"]').click();
+   assert.deepEqual(await page.locator('#orMatrix tbody tr:not(.or-cat)').evaluateAll(l=>l.map(r=>[r.cells[0].textContent,r.cells[1].textContent])),[['Tarte aux fraises','2'],['Tarte aux fraises · 1/2','1'],['Tarte aux fraises · 1/4','3']]);checks++;
+   await page.locator('#orViews [data-view="hours"]').click();
+   assert.deepEqual(await page.locator('.or-hp').evaluateAll(l=>l.map(b=>[...b.children].map(e=>e.textContent))),[['2','Tarte aux fraises'],['1 × 1/2','Tarte aux fraises'],['3 × 1/4','Tarte aux fraises']]);checks++;
+   assert.match(await page.locator('.or-hp').nth(2).getAttribute('aria-label'),/3 × 1\/4/);checks++;
+   await page.locator('.or-hp').nth(2).click();
+   assert.deepEqual(await page.locator('.or-ord li b').allTextContents(),['3 × 1/4'],'A portion opens its own orders');checks++;
+   assert.match(await page.locator('#orLbProd .or-v').textContent(),/Tarte aux fraises · 1\/4/);checks++;
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow');checks++;
+
    fixture='unavailable';await page.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25&cat=c9&view=hours');
    const down=page.locator('.k-msg.is-error');
    assert.match(await down.textContent(),/Impossible d'afficher les commandes\.\s*Réessayer/);assert.equal(await page.locator('.or-ord').count(),0);checks+=2;
