@@ -76,7 +76,7 @@
             line.getItemDiscountValue() > 0 ? translations.product_discount ~ ' ' ~ f.money(line.getItemDiscountValue(), lang_code|default('fr'))]|filter(v => v) %}
         {% set priced = line.getTotalGrossValueAfterDiscount() > 0 or line.getUnitGrossPrice() > 0 %}
         <li class="k-row">
-            <span class="k-grow"><b>{{ line.getQuantity()|nombre }}{% if line.isPieceBased() is same as(false) %} {{ translations.unit_kg }}{% endif %} ×</b> {{ line.getName() ?? translations.not_available }}{% for text in small %}<small>{{ text }}</small>{% endfor %}</span>
+            <span class="k-grow"><b>{{ line.getQuantity()|nombre }}{% if line.isPieceBased() is same as(false) %} {{ translations.unit_kg }}{% endif %} ×{% if line.getPortionLabel() %} {{ line.getPortionLabel() }}{% endif %}</b> {{ line.getName() ?? translations.not_available }}{% for text in small %}<small>{{ text }}</small>{% endfor %}</span>
             <span class="k-num k-grey">{% if priced and line.getQuantity() != 1 and line.getUnitGrossPrice() > 0 %}{{ f.money(line.getUnitGrossPrice(), lang_code|default('fr')) }}{% endif %}</span>
             <span class="k-num">{% if priced %}{{ f.money(line.getTotalGrossValueAfterDiscount(), lang_code|default('fr')) }}{% else %}{{ kit.state({tone: 'warn', label: translations.order_no_price}) }}{% endif %}</span>
         </li>

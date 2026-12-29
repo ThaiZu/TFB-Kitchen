@@ -66,6 +66,15 @@ $instructions = new OrderModel(['id'=>1,'pick_up_datetime'=>'2026-12-18 10:00:00
     'products'=>[$line(1,'Pain',1)+['note'=>'Sans sel'],$line(1,'Pain',2)+['note'=>'Tranché']]]);
 $card=(new OrderRangeBook())->build([$instructions], [], $today, $today)['orders'][0];
 $expect($card['comment']==='Sac papier' && array_column($card['lines'],'note')===['Sans sel','Tranché'],'Different instructions stay on separate lines');
+// Un quart n'est pas une tarte : chaque portion a sa ligne, son total et son nom.
+$part=fn(?string $type,float $q)=>$line(7,'Tarte aux fraises',$q)+['id_product_portion'=>$type===null?null:31,'product_portion_type'=>$type];
+$cut=['id'=>4820,'pick_up_datetime'=>'2026-12-18 10:00:00','order_status'=>'new','client'=>$client('Portions'),
+    'products'=>[$part('ONE_QUARTER',2),$part(null,1),$part('ONE_HALF',1),$part('ONE_QUARTER',1),$part('WHOLE',1)]];
+$parts=(new OrderRangeBook())->build([new OrderModel($cut)],[],$today,$today);
+$expect($parts['orders'][0]['lines']===[['p'=>'p7-one_quarter','q'=>3.0],['p'=>'p7','q'=>2.0],['p'=>'p7-one_half','q'=>1.0]],'Portions stay apart, whole products together');
+$expect(array_map(fn($p)=>[$p['id'],$p['part']??null],$parts['products'])===[['p7',null],['p7-one_half','1/2'],['p7-one_quarter','1/4']],'Whole first, then the biggest portion');
+foreach(['ONE_QUARTER'=>'1/4','one_half'=>'1/2','THREE_QUARTERS'=>'3/4','WHOLE'=>null,'WEIGHT'=>null,''=>null,'SLICE'=>'SLICE'] as $type=>$want)
+    $expect((new OrderModel(['products'=>[['product_portion_type'=>$type]]]))->getProducts()[0]->getPortionLabel()===$want,'Portion '.$type);
 $models=array_map(fn($o)=>new OrderModel($o),$orders);
 $book=(new OrderRangeBook())->build($models,OrderRangeBook::categoryIndex(array_map(fn($p)=>new ProductModel($p),$catalog)),'2026-12-18','2026-12-25',[4815]);
 $ids=array_column($book['orders'],'id');
@@ -242,6 +251,10 @@ GlobalRegistry::set('lang_code','fr');
 $repository->orders[]=['id'=>4818,'pick_up_datetime'=>'2026-12-24','order_status'=>'new','client'=>$client('Sans horaire'),'products'=>[$line(5,'Croissant',3)]];
 file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-24','view'=>'hours']));
 array_pop($repository->orders);
+// Des portions : un quart, une moitié et une tarte entière dans la même commande.
+$week=$repository->orders;$repository->orders=[$cut];
+file_put_contents($dir.'/portions.html',$render(['from'=>'2026-12-18','to'=>'2026-12-18']));
+$repository->orders=$week;
 // Deux commandes annulées, dont une aux articles non lus.
 foreach([1,3] as $i)$repository->orders[$i]['order_status']='cancelled';
 file_put_contents($dir.'/cancelled.html',$render(['from'=>'2026-12-18','to'=>'2026-12-25']));

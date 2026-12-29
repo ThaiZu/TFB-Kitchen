@@ -4,6 +4,8 @@ namespace App\Kitchen\app\Models\Order;
 
 class OrderProductModel
 {
+    public const PORTIONS = ['ONE_EIGHTH' => '1/8', 'ONE_SIXTH' => '1/6', 'ONE_QUARTER' => '1/4', 'ONE_THIRD' => '1/3', 'ONE_HALF' => '1/2', 'TWO_THIRDS' => '2/3', 'THREE_QUARTERS' => '3/4'];
+
     private ?int $id;
     private ?int $idOrder;
     private ?int $idProduct;
@@ -58,6 +60,12 @@ class OrderProductModel
     public function getPortionId(): ?int { return $this->portionId; }
     /** ONE_HALF, ONE_QUARTER… ; null = produit entier */
     public function getPortionType(): ?string { return $this->portionType; }
+    /** « 1/4 », « 1/2 »… ; null = produit entier ou au poids. La quantité compte ces portions. Un type inconnu se montre tel quel. */
+    public function getPortionLabel(): ?string
+    {
+        $type = strtoupper(trim((string)$this->portionType));
+        return in_array($type, ['', 'WHOLE', 'WEIGHT'], true) ? null : (self::PORTIONS[$type] ?? $type);
+    }
     public function isPieceBased(): ?bool { return $this->isPieceBased; }
 }
 

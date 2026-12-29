@@ -102,6 +102,11 @@ class OrderRangeBook
                 }
 
                 $key = $idProduct !== null ? 'p' . $idProduct : 'n' . substr(md5(mb_strtolower($name)), 0, 10);
+                // Une portion est un article à part : un quart ne s'additionne pas à une tarte entière.
+                $part = $line->getPortionLabel();
+                if ($part !== null) {
+                    $key .= '-' . preg_replace('/[^a-z0-9]+/', '_', strtolower((string)$line->getPortionType()));
+                }
                 if (!isset($products[$key])) {
                     $cat = $idProduct !== null ? ($catalog[$idProduct] ?? null) : null;
                     $catKey = ($cat !== null && ($cat['id'] ?? null) !== null && $cat['id'] !== '')
@@ -118,7 +123,7 @@ class OrderRangeBook
                         'name'  => $name !== '' ? $name : '#' . $idProduct,
                         'cat'   => $catKey,
                         'piece' => $line->isPieceBased() !== false,
-                    ];
+                    ] + ($part === null ? [] : ['part' => $part]);
                 }
 
                 // Ne regrouper que les lignes avec la même consigne.
@@ -156,14 +161,19 @@ class OrderRangeBook
             => [$a['date'], $a['time'] ?? '99:99', $a['id']] <=> [$b['date'], $b['time'] ?? '99:99', $b['id']]);
 
         // Catégories par nom, « sans catégorie » en dernier ; produits par
-        // catégorie puis par nom : c'est l'ordre des listes et du tableau.
+        // catégorie puis par nom, l'entier avant ses portions, la plus grande
+        // d'abord : c'est l'ordre des listes et du tableau.
         $collator = class_exists(\Collator::class) ? new \Collator('fr_FR') : null;
         $cmp = static fn(string $a, string $b): int => $collator ? $collator->compare($a, $b) : strcasecmp($a, $b);
         uasort($categories, static fn(array $a, array $b): int
             => ($a['name'] === null) <=> ($b['name'] === null) ?: $cmp((string)$a['name'], (string)$b['name']));
         $rank = array_flip(array_keys($categories));
+        $size = static function (array $p): float {
+            [$n, $of] = array_map('floatval', explode('/', $p['part'] ?? '1/1')) + [1 => 0.0];
+            return $of > 0 ? $n / $of : 0.0;
+        };
         uasort($products, static fn(array $a, array $b): int
-            => $rank[$a['cat']] <=> $rank[$b['cat']] ?: $cmp($a['name'], $b['name']));
+            => $rank[$a['cat']] <=> $rank[$b['cat']] ?: $cmp($a['name'], $b['name']) ?: $size($b) <=> $size($a));
 
         return [
             'from'       => $from,

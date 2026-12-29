@@ -17,7 +17,7 @@
     const open = step => document.querySelector(`.kux-section-nav a[href="#kux-section-order-${step}"]`).click();
     const say = (kind, text) => { const m = Kit.message(kind, text, { into: '#orderFormMessage' }); if (text) m.scrollIntoView({ block: 'nearest' }); };
 
-    const products = data.products, product = id => products.find(p => String(p.id) === String(id));
+    const products = data.products, product = id => products.find(p => String(p.id) === String(id).split(':')[0]);
     const [day = '', clock = ''] = String(edit?.pickup ?? '').replace('T', ' ').split(' ');
     const S = {
         client: null, shelf: null, day, hour: clock.slice(0, 5), comment: edit?.comment ?? '', sending: false, done: false, tried: false,
@@ -26,7 +26,9 @@
     };
 
     /* ---- Lignes ---- */
-    const linesOf = id => S.lines.filter(l => String(l.id) === String(id));
+    // Une portion (1/2, 1/4…) a sa tuile et son compte, à côté du produit entier : « 7 » et « 7:12 ».
+    const keyOf = l => l.id + (l.portion ? ':' + l.portion : ''), before = id => edit?.lines.find(l => keyOf(l) === String(id));
+    const linesOf = id => S.lines.filter(l => keyOf(l) === String(id));
     const count = id => linesOf(id).reduce((n, l) => n + l.q, 0);
     const total = l => l.was ? (l.q === l.was.q ? l.was.total : l.was.q ? cents(l.was.total / l.was.q * l.q) : cents(l.price * l.q)) : cents((l.price ?? 0) * l.q);
     // Une remise suit la quantité quand elle porte sur toute la ligne ; sinon elle vaut par pièce et ne bouge pas.
@@ -36,7 +38,7 @@
         const mine = linesOf(id);
         let gap = (mine[0]?.kg ? wanted : Math.round(wanted)) - count(id);
         if (!mine.length && gap > 0) {
-            const old = edit?.lines.find(l => String(l.id) === String(id)), p = product(id);
+            const old = before(id), p = product(id);
             // Un produit de la commande retiré puis remis retrouve son prix et sa note.
             S.lines.push(old ? { ...old, q: gap, was: { q: old.q, total: old.total, discount: old.discount } }
                 : { id: p.id, name: p.name, q: gap, price: p.price, weight: p.weight, tax: p.tax });
@@ -117,10 +119,10 @@
     const shelfOf = p => p.shelf || T.others, shelves = [...new Set(products.map(shelfOf))].sort((a, b) => (a === T.others) - (b === T.others));
     const picture = src => { const box = el('span', 'of-pic'); if (src) { const img = el('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.remove(); box.append(img); } return box; };
     const noPrice = () => { const n = el('span', 'k-state is-warn of-np'); n.append(Kit.icon('alert-triangle', 16), T.noPrice); return n; };
-    const priceOf = id => (linesOf(id)[0] ?? edit?.lines.find(l => String(l.id) === String(id)) ?? product(id)).price || 0;
+    const priceOf = id => (linesOf(id)[0] ?? before(id) ?? product(id)).price || 0;
     function tile(id) {
-        const line = linesOf(id)[0] ?? edit?.lines.find(l => String(l.id) === String(id)), p = line ?? product(id), box = el('div', 'of-prod');
-        const add = button('of-add', picture(product(id)?.image), el('strong', '', p.name ?? ''));
+        const line = linesOf(id)[0] ?? before(id), p = line ?? product(id), box = el('div', 'of-prod'), name = (p.name ?? '') + (p.part ? ' · ' + p.part : '');
+        const add = button('of-add', picture(product(id)?.image), el('strong', '', name));
         const draw = () => {
             const n = count(id), price = priceOf(id), had = box.contains(document.activeElement), now = box.querySelector('.k-step');
             box.dataset.count = n;
@@ -128,10 +130,10 @@
             if (n && now) { if (!now.querySelector('input').matches(':focus')) Kit.step(now, n); return; }
             add.querySelectorAll('.of-buy,.of-np').forEach(x => x.remove());
             now?.remove();
-            add.setAttribute('aria-label', `${p.name ?? ''}, ${price ? money(price) : T.noPrice}`);
+            add.setAttribute('aria-label', `${name}, ${price ? money(price) : T.noPrice}`);
             if (!n) { const plus = el('i', '', Kit.icon('plus')); add.append(el('span', 'of-buy', price ? el('b', '', money(price)) : noPrice(), plus)); if (had) add.focus({ preventScroll: true }); return; }
             if (!price) add.append(noPrice());
-            const step = Kit.stepper({ value: n, step: line?.kg ? .1 : 1, name: p.name ?? '', input: true, onChange: v => { setCount(id, v); if (count(id)) Kit.step(step, count(id)); } });
+            const step = Kit.stepper({ value: n, step: line?.kg ? .1 : 1, name, input: true, onChange: v => { setCount(id, v); if (count(id)) Kit.step(step, count(id)); } });
             // Le total et « Enregistrer » suivent la frappe : le bouton est déjà allumé quand le doigt y va. Un champ vidé attend la suite.
             step.addEventListener('input', e => { const v = Number(e.target.value.replace(/\s/g, '').replace(',', '.')); if (v > 0 && linesOf(id).length === 1) setCount(id, v); });
             box.append(step);
@@ -154,7 +156,7 @@
         h?.focus({ preventScroll: true });
     }
     // Ce qui est dans la commande a ses tuiles : en premier quand on modifie, sous les rayons quand on la crée.
-    const inOrder = () => { const chosen = [...new Set([...(edit?.lines ?? []), ...S.lines].map(l => String(l.id)))]; return chosen.length ? [title(T.inOrder), grid(chosen.map(tile))] : []; };
+    const inOrder = () => { const chosen = [...new Set([...(edit?.lines ?? []), ...S.lines].map(keyOf))]; return chosen.length ? [title(T.inOrder), grid(chosen.map(tile))] : []; };
     function drawProducts() {
         const q = plain($('productSearch').value), box = $('ofShelves');
         if (q) {
@@ -174,10 +176,10 @@
     /* ---- Le ticket et la barre ---- */
     function drawTicket() {
         $('ofTicket').replaceChildren(...S.lines.map(l => {
-            const free = !(l.price > 0 || total(l) > 0), b = button('', el('b', '', Kit.number(l.q) + (l.kg ? '\u00a0kg' : '')), el('span', '', l.name ?? product(l.id)?.name ?? '', l.note ? el('small', '', l.note) : '', free ? noPrice() : ''), el('em', '', free ? '' : money(total(l))));
+            const free = !(l.price > 0 || total(l) > 0), b = button('', el('b', '', Kit.number(l.q) + (l.kg ? '\u00a0kg' : '') + (l.part ? ' × ' + l.part : '')), el('span', '', l.name ?? product(l.id)?.name ?? '', l.note ? el('small', '', l.note) : '', free ? noPrice() : ''), el('em', '', free ? '' : money(total(l))));
             b.addEventListener('click', () => { // la ligne ramène à sa tuile, où l'on change la quantité
-                const p = product(l.id); $('productSearch').value = ''; go(p && shelves.length > 1 ? shelfOf(p) : null);
-                const t = $('ofShelves').querySelector(`[data-id="${CSS.escape(String(l.id))}"]`); t?.scrollIntoView({ block: 'nearest' }); t?.querySelector('input,button')?.focus({ preventScroll: true });
+                const p = product(l.id); $('productSearch').value = ''; go(p && !l.portion && shelves.length > 1 ? shelfOf(p) : null);
+                const t = $('ofShelves').querySelector(`[data-id="${CSS.escape(keyOf(l))}"]`); t?.scrollIntoView({ block: 'nearest' }); t?.querySelector('input,button')?.focus({ preventScroll: true });
             });
             return el('li', '', b);
         }));

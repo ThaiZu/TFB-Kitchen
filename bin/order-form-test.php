@@ -55,6 +55,8 @@ $repository->orders = [
     1041 => $who + ['pick_up_datetime' => '2026-12-24 08:45:00', 'order_status' => 'picked_up', 'total_value' => 1.3, 'products' => [$line(1, 'Croissant au beurre', 1, 1.3)]],
     1043 => $who + ['pick_up_datetime' => '2026-12-24 08:45:00', 'order_status' => 'cancelled', 'total_value' => 1.3, 'products' => [$line(1, 'Croissant au beurre', 1, 1.3)]],
     1044 => $who + ['pick_up_datetime' => null, 'order_status' => 'new', 'total_value' => 20, 'products' => [$line(1, 'Croissant au beurre', 1, 1.3), $line(9, 'Sac', 1, .2, ['item_tax_perc' => 21]), $line(4, 'Pain suisse', 2, 0)]],
+    1045 => $who + ['pick_up_datetime' => '2026-12-24 08:45:00', 'order_status' => 'new', 'total_value' => 28.35, 'products' => [
+        $line(7, 'Tarte aux fraises', 1, 9.45, ['id_product_portion' => 12, 'product_portion_type' => 'ONE_HALF']), $line(1, 'Croissant au beurre', 2, 1.3), $line(7, 'Tarte aux fraises', 1, 18.9), $line(66, 'Quiche', 3, 2, ['id_product_portion' => 13, 'product_portion_type' => 'ONE_QUARTER'])]],
 ];
 $service = new OrderService($repository, $products, new OrderRangeBook());
 GlobalRegistry::set('user', ['shop_id' => 7, 'device_id' => 16]);
@@ -125,6 +127,13 @@ $expect($text($x, '//*[@class="k-sub"]') === 'n° 1043Annulée', 'A cancelled or
 [$html, $x] = $page('show', 1044);
 $expect(str_contains($text($x, '//ul[contains(@class,"od-lines")]/li[2]'), 'TVA 21 %') && !str_contains($text($x, '//*[contains(@class,"od-tiles")]'), 'TVA'), 'Two VAT rates: each under its product');
 $expect(str_contains($text($x, '//ul[contains(@class,"od-lines")]/li[3]'), 'Sans prix') && $x->query('//a[@data-orders-back]')->item(0)->getAttribute('href') === ROOT . '/orders' && $x->query('//*[contains(@class,"od-sub")]/p')->length === 1, 'No price, no date, no employee: said or left out, never an empty label');
+
+// ── Les portions ──
+[$html, $x] = $page('show', 1045);
+$qty = fn(int $i) => $text($x, "//ul[contains(@class,'od-lines')]/li[$i]//b");
+$expect($qty(1) === '1 × 1/2' && $qty(2) === '2 ×' && $qty(3) === '1 ×' && $qty(4) === '3 × 1/4', 'A half and a quarter are written next to the quantity');
+[$html, $x] = $page('edit', 1045); file_put_contents("$dir/form-portions.html", $html);
+$expect(array_column($dataOf($x)['order']['lines'], 'part') === ['1/2', null, null, '1/4'], 'The form knows the portion of each line');
 
 echo PHP_EOL . "$pass PASS, $fail FAIL" . PHP_EOL;
 exit($fail ? 1 : 0);

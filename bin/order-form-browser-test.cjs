@@ -18,6 +18,7 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
     if(p.includes('/assets/')){const file=path.join(root,'public',p.slice(p.indexOf('/assets/')));return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});}
     if(/\/ajax\/(client-orders|clients)/.test(p)&&r.method()!=='GET'){sent.push([r.method(),p.replace('/kitchen',''),r.postDataJSON()]);if(wait)await new Promise(f=>setTimeout(f,wait));return answer==='cut'?route.abort():route.fulfill(answer).catch(()=>{});}
     const name={'/kitchen/orders/new':'form-new','/kitchen/orders/1042':'form-order','/kitchen/orders/1042/edit':'form-edit'}[p];
+    if(p==='/kitchen/orders/1045/edit')return route.fulfill({contentType:'text/html',body:read('form-portions')});
     if(nl&&name)return route.fulfill({contentType:'text/html',body:read(name+'-nl')});
     if(name)return route.fulfill({contentType:'text/html',body:guest?read(name+lang).replace('"client":302','"client":null'):read(name+lang)});
     if(p==='/kitchen/orders')return route.fulfill({contentType:'text/html',body:LIST});
@@ -26,6 +27,13 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
    const $=(s,o)=>page.locator(s,o),text=async s=>(await $(s).innerText()).replace(/[\s\u00a0]+/g,' ').trim(),step=async()=>page.evaluate(()=>[...document.querySelectorAll('.of-steps>section')].filter(s=>!s.hidden).map(s=>s.id.split('-').pop()).join());
    const fits=async w=>yes(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+' : no sideways scroll at '+width);
    const tile=id=>$(`#ofShelves .of-prod[data-id="${id}"]`);
+
+   /* ---- Les portions ---- */
+   await page.goto(B+'/orders/1045/edit');await tile('7:12').waitFor();
+   ok(await $('#ofShelves .of-prod[data-id] strong').allTextContents(),['Tarte aux fraises · 1/2','Croissant au beurre','Tarte aux fraises','Quiche · 1/4'],'A half and a whole tart: two tiles');
+   ok(await $('#ofTicket b').allTextContents(),['1 × 1/2','2','1','3 × 1/4'],'The ticket says the portion');await fits('portions');
+   await tile(7).locator('[data-k-more]').click();ok(await $('#ofTicket b').allTextContents(),['1 × 1/2','2','2','3 × 1/4'],'One more whole tart, not one more half');
+   await tile('7:12').locator('[data-k-more]').click();ok(await $('#ofTicket b').allTextContents(),['2 × 1/2','2','2','3 × 1/4']);
 
    /* ---- Créer ---- */
    await page.goto(B+'/orders?from=2026-12-24&to=2026-12-30&view=hours');await page.evaluate(()=>scrollTo(0,1200));await $('#new').click();await page.waitForURL('**/orders/new');
@@ -97,7 +105,7 @@ const LIST='<!doctype html><body style="margin:0"><div id="or" style="height:400
    await $('.k-back').click();await page.waitForURL('**/orders/1042');ok(dialogs.length,0,'Nothing changed: no question');
    await page.goto(B+'/orders/1042/edit');await tile(66).locator('input').fill('4');await tile(66).locator('input').press('Tab');ok(await text('#ofTotal'),'44,70 €','A discount follows the quantity');
    await tile(55).locator('[data-k-more]').click();ok(await text('#ofTotal'),'47,10 €','Weighed: by 0.1 kg');
-   await tile(7).first().locator('[data-k-less]').click();await tile(7).first().locator('.of-add').click();
+   await tile('7:12').first().locator('[data-k-less]').click();await tile('7:12').first().locator('.of-add').click();
    await $('.kux-section-nav a').first().click();await $('#clientList button',{hasText:'Youssef'}).click();ok(await text('#ofTitle'),'Youssef Amrani','The new client shows in the title');
    await $('.k-back').click();const ask=$('dialog.k-drawer');await ask.waitFor();yes(page.url().includes('/edit'));await fits('question');
    await ask.locator('.k-btn-p').click();ok(await $('dialog.k-drawer[open]').count(),0);yes(page.url().includes('/edit'),'« Rester » keeps the page');
