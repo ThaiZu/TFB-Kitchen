@@ -23,6 +23,7 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    const annotated = page.locator('.or-ord').filter({hasText:'Sac papier <b>test</b>'});
    assert.equal(await annotated.count(),1);
    assert.ok((await annotated.innerText()).includes('Sans <i>sucre</i>'));
+   assert.ok((await annotated.innerText()).includes('12 Thon & 8 <b>Club</b>'));checks++;
    // La remarque de la commande se lit sous l'heure et le client, jamais dans la liste des articles.
    const remark=await annotated.evaluate(e=>{const box=s=>{const r=e.querySelector(s).getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
     const ul=e.querySelector('ul');ul.insertAdjacentHTML('beforeend','<li>x</li>'.repeat(12));

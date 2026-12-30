@@ -42,7 +42,7 @@ $orders=[
     ['id'=>4812,'channel'=>'web','pick_up_datetime'=>'2026-12-18 09:30:00','order_status'=>'picked_up','client'=>$client('Hôtel du Parc',true),
         'products'=>[$line(1,'Baguette tradition',20),$line(5,'Croissant',30),$line(1,'Baguette tradition',5)]],
     ['id'=>4813,'channel'=>'web','fulfilment_mode'=>'delivery','comment'=>'Sac papier <b>test</b>','pick_up_datetime'=>'2026-12-24 10:00:00','order_status'=>'new','client'=>$client('Claire <script>alert(1)</script>'),
-        'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1)+['note'=>'Sans <i>sucre</i>'],$line(1,'Baguette tradition',4)]],
+        'products'=>[$line(11,'Bûche chocolat-praliné 6 pers.',1)+['note'=>'Sans <i>sucre</i>', 'configuration_text'=>'12 Thon & 8 <b>Club</b>'],$line(1,'Baguette tradition',4)]],
     ['id'=>4814,'channel'=>'shop','pick_up_datetime'=>'2026-12-24 08:15:00','order_status'=>'In_Production','client'=>$client('Mme Petit'),'products'=>[]],
     ['id'=>4815,'pick_up_datetime'=>'2026-12-23 16:00:00','order_status'=>'surprise','client'=>$client('J. Martin'),'products'=>[]],
     ['id'=>4816,'pick_up_datetime'=>'2027-01-04 09:00:00','order_status'=>'new','client'=>$client('Hors période'),'products'=>[$line(5,'Croissant',2)]],
@@ -62,6 +62,16 @@ $catalog=[
 ];
 
 // ── Le service pur ──
+$trays = new OrderModel(['id'=>2,'pick_up_datetime'=>'2026-12-18 10:00:00',
+    'products'=>[
+        $line(10,'Plateau',2)+['configuration_text'=>'2 × (12 Thon, 8 Club)', 'note'=>'Sans sel'],
+        $line(10,'Plateau',1)+['configuration_text'=>'12 Poulet, 8 Club', 'note'=>'Sans sel'],
+        $line(10,'Plateau',1)+['note'=>'Sans sel'],
+    ]]);
+$trayLines=(new OrderRangeBook())->build([$trays], [], $today, $today)['orders'][0]['lines'];
+$expect(array_column($trayLines,'q')===[2.0,1.0,1.0]
+    && array_column($trayLines,'configuration')===['2 × (12 Thon, 8 Club)','12 Poulet, 8 Club']
+    && array_column($trayLines,'note')===array_fill(0,3,'Sans sel'),'Preserve each purchased composition and its instructions');
 $instructions = new OrderModel(['id'=>1,'pick_up_datetime'=>'2026-12-18 10:00:00','comment'=>'Sac papier',
     'products'=>[$line(1,'Pain',1)+['note'=>'Sans sel'],$line(1,'Pain',2)+['note'=>'Tranché']]]);
 $card=(new OrderRangeBook())->build([$instructions], [], $today, $today)['orders'][0];

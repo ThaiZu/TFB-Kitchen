@@ -71,7 +71,7 @@
     <ul class="k-list od-lines">
         {% for line in lines %}
         {# Une seule TVA se lit dans la tuile du total ; plusieurs, sous chaque produit. #}
-        {% set small = [line.getNote(),
+        {% set small = [line.getConfigurationText(), line.getNote(),
             taxes|length > 1 and line.getItemTaxPerc() is not null ? f.tax(translations.product_tax, line.getItemTaxPerc()),
             line.getItemDiscountValue() > 0 ? translations.product_discount ~ ' ' ~ f.money(line.getItemDiscountValue(), lang_code|default('fr'))]|filter(v => v) %}
         {% set priced = line.getTotalGrossValueAfterDiscount() > 0 or line.getUnitGrossPrice() > 0 %}

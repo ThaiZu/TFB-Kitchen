@@ -126,11 +126,18 @@ class OrderRangeBook
                     ] + ($part === null ? [] : ['part' => $part]);
                 }
 
-                // Ne regrouper que les lignes avec la même consigne.
+                // La composition contient déjà le multiplicateur de la ligne achetée.
+                // Conserver chaque ligne configurée, même avec la même consigne.
                 $note = trim((string)$line->getNote());
+                $configuration = trim((string)$line->getConfigurationText());
+                if ($configuration !== '') {
+                    $lines[] = ['p' => $key, 'q' => round($quantity, 3), 'configuration' => $configuration]
+                        + ($note === '' ? [] : ['note' => $note]);
+                    continue;
+                }
                 $found = false;
                 foreach ($lines as &$existing) {
-                    if ($existing['p'] === $key && ($existing['note'] ?? '') === $note) {
+                    if (!isset($existing['configuration']) && $existing['p'] === $key && ($existing['note'] ?? '') === $note) {
                         $existing['q'] = round($existing['q'] + $quantity, 3);
                         $found = true;
                         break;
