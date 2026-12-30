@@ -52,6 +52,11 @@ validée : `docs/maquettes/commandes-periode.html`.
   affichée, et ne touche ni aux filtres ni aux vues.
 - Les filtres et la vue restent dans l'URL (`cat`, `prod`, `view`) : un lien
   rouvre le même écran.
+- **L'écran se relit tout seul**, toutes les minutes et au réveil de la
+  tablette : une commande prise pendant le service apparaît sans que personne
+  ne recharge la page. Rien ne bouge tant que rien n'a changé, les filtres, la
+  vue et l'endroit de la page sont gardés, et la relecture attend qu'une liste
+  à cocher ouverte soit refermée.
 
 Tous les statuts sont affichés, y compris les commandes retirées : on vérifie
 ce qui a été commandé, pas seulement ce qui reste à faire. Une commande annulée
@@ -79,6 +84,13 @@ leur nombre. Seule la liste des commandes est indispensable.
 
 `OrderRangeBook` (service pur) met le tout à plat pour la page ;
 `public/assets/js/orders-range.js` filtre et dessine.
+
+La relecture passe par `GET /ajax/orders/range?from&to`
+(`OrderController::rangeData`), qui refait le même assemblage et renvoie le
+même paquet que la page. L'écran ne redessine que si le paquet a changé, et
+ne demande rien quand l'onglet est en arrière-plan : seule la tablette qui
+montre vraiment la liste appelle l'API. Une panne laisse l'écran tel quel —
+mieux vaut une liste d'il y a une minute qu'un écran vide.
 
 Le panneau « Rechercher » a sa propre lecture, à chaque ouverture :
 `GET /ajax/orders/search` → `OrderService::getSearchList` → un seul appel

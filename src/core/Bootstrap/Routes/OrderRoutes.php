@@ -41,6 +41,12 @@ return function (RouteCollector $r) {
         'method'     => 'pendingCount',
     ]);
 
+    // Les commandes de la période, relues par l'écran toutes les minutes.
+    $r->addRoute('GET', '/ajax/orders/range', [
+        'controller' => \App\Kitchen\app\Http\Controllers\Order\OrderController::class,
+        'method'     => 'rangeData',
+    ]);
+
     // Recherche par client et dernières commandes passées.
     $r->addRoute('GET', '/ajax/orders/search', [
         'controller' => \App\Kitchen\app\Http\Controllers\Order\OrderController::class,

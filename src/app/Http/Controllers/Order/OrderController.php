@@ -41,16 +41,7 @@ class OrderController extends Controller
             'week'     => [$today, OrderRangeBook::addDays($today, 7)],
         ];
 
-        $preset = is_string($_GET['preset'] ?? null) ? $_GET['preset'] : '';
-        if (isset($presets[$preset])) {
-            [$from, $to] = $presets[$preset];
-        } else {
-            // ?date= est l'ancienne adresse d'un seul jour : elle circule encore dans des liens gardés.
-            $day = isset($_GET['from']) || isset($_GET['to']) ? null : ($_GET['date'] ?? null);
-            $from = $_GET['from'] ?? $day;
-            $to = $_GET['to'] ?? $day;
-            [$from, $to] = OrderRangeBook::range(is_string($from) ? $from : null, is_string($to) ? $to : null, $today);
-        }
+        [$from, $to] = $this->askedRange($today, $presets);
 
         $result = $this->orderService->getRangeBook($from, $to);
 
@@ -71,6 +62,57 @@ class OrderController extends Controller
     }
 
     /**
+     * La période demandée par l'adresse : un préréglage, deux bornes, ou
+     * l'ancienne adresse d'un seul jour.
+     *
+     * @param array<string, array{0:string,1:string}> $presets
+     * @return array{0:string,1:string}
+     */
+    private function askedRange(string $today, array $presets): array
+    {
+        $preset = is_string($_GET['preset'] ?? null) ? $_GET['preset'] : '';
+        if (isset($presets[$preset])) {
+            return $presets[$preset];
+        }
+
+        // ?date= est l'ancienne adresse d'un seul jour : elle circule encore dans des liens gardés.
+        $day = isset($_GET['from']) || isset($_GET['to']) ? null : ($_GET['date'] ?? null);
+        $from = $_GET['from'] ?? $day;
+        $to = $_GET['to'] ?? $day;
+
+        return OrderRangeBook::range(is_string($from) ? $from : null, is_string($to) ? $to : null, $today);
+    }
+
+    /**
+     * Les commandes de la période, relues par l'écran sans recharger la page.
+     *
+     * GET /ajax/orders/range?from=Y-m-d&to=Y-m-d
+     *
+     * La tablette reste des heures sur « Commandes à venir » : sans cette
+     * relecture, elle montre encore l'état du moment où la page a été ouverte,
+     * et une commande arrivée depuis reste invisible jusqu'au rechargement.
+     * Même paquet que la page, pour que l'écran se redessine tel quel.
+     */
+    #[Route('GET', '/ajax/orders/range')]
+    public function rangeData(): void
+    {
+        $today = date('Y-m-d');
+        [$from, $to] = $this->askedRange($today, []);
+
+        $result = $this->orderService->getRangeBook($from, $to);
+
+        $json = $result['available']
+            ? $this->json([
+                'available'     => true,
+                'catalog'       => $result['catalog'],
+                'without_lines' => $result['without_lines'],
+                'book'          => $result['book'] + ['today' => $today, 'root' => ROOT],
+            ])
+            : $this->json(['available' => false], 502);
+        $json->send();
+    }
+
+    /**
      * Compteur des commandes en attente, pour le sondage du front.
      *
      * GET /ajax/orders/pending-count
@@ -79,6 +121,11 @@ class OrderController extends Controller
      * tablette de chaque magasin, il ne doit renvoyer que des nombres. Le
      * détail par mode de remise reste à zéro tant que l'API ne sert pas le
      * champ correspondant (voir docs/ENDPOINTS_COMMANDES_WEB.md).
+     *
+     * `latest` est le plus grand numéro de commande du jour. C'est lui qui
+     * dit qu'une commande vient d'arriver : le total, lui, ne bouge pas
+     * quand une commande arrive pendant qu'une autre est retirée, et la
+     * tablette restait alors muette.
      */
     #[Route('GET', '/ajax/orders/pending-count')]
     public function pendingCount(): void
@@ -87,11 +134,16 @@ class OrderController extends Controller
 
         $collect = count($this->orderService->filterByFulfilment($orders, OrderModel::MODE_COLLECT));
         $delivery = count($this->orderService->filterByFulfilment($orders, OrderModel::MODE_DELIVERY));
+        $latest = 0;
+        foreach ($orders as $order) {
+            $latest = max($latest, (int)$order->getId());
+        }
 
         $json = $this->json([
             'total'    => count($orders),
             'collect'  => $collect,
             'delivery' => $delivery,
+            'latest'   => $latest,
         ], 200);
         $json->send();
     }

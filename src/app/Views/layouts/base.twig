@@ -256,7 +256,7 @@
 
     var URL_COUNT = '{{ ROOT }}/ajax/orders/pending-count';
     var KEY_SOUND = 'kitchen.orderSound';   // partagé avec l'écran Profil
-    var KEY_SEEN  = 'kitchen.ordersSeen';   // dernier total connu
+    var KEY_SEEN  = 'kitchen.ordersLast';   // dernier numéro de commande connu
 
     function soundOn() { return localStorage.getItem(KEY_SOUND) !== '0'; }
 
@@ -300,12 +300,16 @@
                 paint(d.total);
                 document.dispatchEvent(new CustomEvent('orders:count', { detail: d }));
 
+                // Le plus grand numéro de commande, et non le total : une
+                // commande qui arrive pendant qu'une autre est retirée laisse
+                // le total tel quel, et la tablette restait muette.
+                var last = typeof d.latest === 'number' ? d.latest : d.total;
                 var seen = parseInt(localStorage.getItem(KEY_SEEN) || '-1', 10);
                 // Au tout premier passage on ne sonne pas : on ne signale que
                 // ce qui arrive pendant le service, pas l'état trouvé en
                 // ouvrant l'app.
-                if (seen >= 0 && d.total > seen) beep();
-                localStorage.setItem(KEY_SEEN, String(d.total));
+                if (seen >= 0 && last > seen) beep();
+                localStorage.setItem(KEY_SEEN, String(last));
             })
             .catch(function () { /* réseau de magasin : on retentera dans 10 s */ });
     }
