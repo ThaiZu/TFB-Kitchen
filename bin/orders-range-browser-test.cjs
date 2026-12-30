@@ -248,6 +248,55 @@ const read=name=>fs.readFileSync(path.join(dir,name+'.html'),'utf8');
    fixture='week';await down.locator('a').click();await page.locator('.or-hour').first().waitFor();
    assert.equal(new URL(page.url()).search,'?from=2026-12-18&to=2026-12-25&cat=c9&view=hours');checks++;
    await page.close();
+
+   // ── La relecture ──
+   // La tablette reste ouverte sur cet écran toute la journée : une commande
+   // prise à 17:44 doit s'y voir sans que personne ne recharge la page.
+   {
+    const base=JSON.parse(read('week').match(/id="orData">([\s\S]*?)<\/script>/)[1]);
+    const late={id:9001,date:'2026-12-19',time:'17:44',client:'Natan',comment:null,phone:'06 00 00 00 00',
+                b2b:false,status:'new',origin:'web',known:true,lines:[{p:base.products[0].id,q:2}]};
+    const grown={...base,orders:[...base.orders,late]};
+    const live=await browser.newPage({viewport:{width,height}});
+    const errors=[];live.on('pageerror',e=>errors.push(e.message));
+    let asked=[];
+    await live.clock.install();
+    await live.route('**/*',route=>{
+     const u=new URL(route.request().url());
+     if(u.pathname.includes('/assets/')){const file=path.join(root,'public',u.pathname.slice(u.pathname.indexOf('/assets/')));return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});}
+     if(u.pathname==='/kitchen/orders')return route.fulfill({contentType:'text/html',body:read('week')});
+     if(u.pathname.endsWith('/ajax/orders/range')){asked.push(u.search);return route.fulfill({json:{available:true,catalog:true,without_lines:0,book:asked.length>1?grown:base}});}
+     return route.fulfill({json:{}});
+    });
+    await live.goto('http://kitchen.test/kitchen/orders?from=2026-12-18&to=2026-12-25');
+    await live.locator('.or-ord').first().waitFor();
+    assert.equal(await live.locator('.or-ord').count(),5);checks++;
+    assert.deepEqual(asked,[],'Nothing is re-read before its time');checks++;
+
+    // Rien de neuf : l'écran ne se redessine pas sous les doigts de qui le lit.
+    await live.locator('.or-ord').first().evaluate(e=>e.dataset.drawn='1');
+    await live.clock.runFor(60000);
+    for(let i=0;i<100&&!asked.length;i++)await live.waitForTimeout(20);
+    await live.waitForTimeout(100);
+    assert.deepEqual(asked,['?from=2026-12-18&to=2026-12-25'],'Re-read asks for the period on screen');checks++;
+    assert.equal(await live.locator('.or-ord').first().getAttribute('data-drawn'),'1','Same orders, same screen');checks++;
+
+    // Une commande arrivée depuis : elle apparaît toute seule, filtre gardé.
+    await live.locator('#orLbCat .or-lb-btn').click();
+    await live.locator('#orLbCat input[type=checkbox]').first().check();
+    await live.locator('#orLbCat .or-lb-ok').click();
+    const filtered=await live.locator('.or-ord').count();
+    const chosen=await live.locator('#orLbCat .or-v').textContent();
+    await live.clock.runFor(60000);
+    await live.locator('.or-ord',{hasText:'Natan'}).waitFor();
+    assert.equal(asked.length,2);checks++;
+    assert.equal(await live.locator('.or-ord').count(),filtered+1,'The late order joins the list');checks++;
+    assert.equal(await live.locator('#orLbCat .or-v').textContent(),chosen,'The filter survives the re-read');checks++;
+    assert.match(await live.locator('.or-ord',{hasText:'Natan'}).locator('.or-t').textContent(),/17:44/);checks++;
+    assert.match(await live.locator('.or-ord',{hasText:'Natan'}).getAttribute('href'),/\/orders\/9001$/);checks++;
+    assert.deepEqual(errors,[]);checks++;
+    await live.close();
+   }
   }
   console.log(`Kitchen orders range browser: ${checks} checks PASS (4 layouts, categories, products, URL, product view, hour view, day bar, period change)`);
  }finally{await browser.close();}

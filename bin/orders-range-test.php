@@ -135,6 +135,11 @@ $repository=new class($orders,$details) extends OrderRepository {
         if($this->fail)return null;
         return array_map(fn($o)=>new OrderModel($o),$this->orders);
     }
+    public array $byShop=[];
+    public function getByShop(int $shopId,?string $date=null,?string $clientName=null,bool $pendingOnly=true):array{
+        $this->byShop=[$shopId,$date,$clientName,$pendingOnly];
+        return $this->fail?[]:array_map(fn($o)=>new OrderModel($o),$this->orders);
+    }
     public array $listRange=[];
     public function getListByShopRange(int $shopId,string $from,string $to):?array{
         $this->listRange=[$shopId,$from,$to];
@@ -257,6 +262,29 @@ foreach(['pl','en','fr','nl','it'] as $lang){
     if(in_array($lang,['fr','pl'],true))file_put_contents($dir.'/week'.($lang==='fr'?'':'-'.$lang).'.html',$html);
 }
 GlobalRegistry::set('lang_code','fr');
+
+// ── La relecture de l'écran, et le signal d'arrivée ──
+// La tablette reste ouverte sur /orders toute la journée : sans relecture,
+// elle montre encore l'état du moment où la page a été ouverte.
+$ajax=function(string $method,array $get)use($container){
+    $_GET=$get+['url'=>'orders'];
+    ob_start();$container->get(OrderController::class)->$method();return json_decode(ob_get_clean(),true);
+};
+$live=$ajax('rangeData',['from'=>'2026-12-18','to'=>'2026-12-25']);
+preg_match('#id="orData">(.*?)</script>#s',$render(['from'=>'2026-12-18','to'=>'2026-12-25']),$m);
+$expect($live['available']===true&&$live['book']==json_decode($m[1],true),'Re-read serves exactly the book the page embeds');
+$expect(isset($live['book']['today'],$live['book']['root'])&&$live['without_lines']===1&&$live['catalog']===true,'Re-read carries the day, the root and the unread count');
+$expect($ajax('rangeData',[])['book']['from']===date('Y-m-d'),'Re-read without dates falls back on the default period');
+$repository->fail=true;
+$expect($ajax('rangeData',['from'=>'2026-12-18','to'=>'2026-12-25'])===['available'=>false],'List down: the screen is told, and keeps what it has');
+$repository->fail=false;
+
+$count=$ajax('pendingCount',[]);
+$open=array_values(array_filter($repository->orders,fn($o)=>!(new OrderModel($o))->isClosed()));
+$expect($repository->byShop===[7,date('Y-m-d'),null,true],'Counter still asks for today only');
+$expect($count['total']===count($open)&&isset($count['collect'],$count['delivery']),'Counter: today\'s orders left to prepare');
+$expect($count['latest']===max(array_map(fn($o)=>(int)$o['id'],$open)),'Counter: the highest order number, so the tablet rings even when the total does not move');
+
 // Un seul jour, avec une commande sans heure de retrait : la vue par heure.
 $repository->orders[]=['id'=>4818,'pick_up_datetime'=>'2026-12-24','order_status'=>'new','client'=>$client('Sans horaire'),'products'=>[$line(5,'Croissant',3)]];
 file_put_contents($dir.'/day.html',$render(['from'=>'2026-12-24','to'=>'2026-12-24','view'=>'hours']));

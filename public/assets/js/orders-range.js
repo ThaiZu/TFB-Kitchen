@@ -1,13 +1,15 @@
 /* Commandes à venir (/orders) : filtres par catégorie et produit, vue par
    commande, par produit et par heure, sur les commandes de la période déjà chargées
-   (voir OrderRangeBook.php). La période, elle, passe par le serveur. */
+   (voir OrderRangeBook.php). La période, elle, passe par le serveur.
+   L'écran relit ses commandes toutes les minutes, et au réveil de la tablette :
+   laissé ouvert depuis le matin, il montrait encore les commandes du matin. */
 (function () {
     'use strict';
     const root = document.getElementById('or');
     const dataEl = document.getElementById('orData');
     if (!root || !dataEl) return;
 
-    const B = JSON.parse(dataEl.textContent);
+    let B = JSON.parse(dataEl.textContent);
     const T = JSON.parse(document.getElementById('orI18n').textContent);
     const lang = document.documentElement.lang || 'fr';
     const $ = id => document.getElementById(id);
@@ -29,27 +31,34 @@
     const dayNum = d => +d.slice(8);
     // Au milieu d'une phrase, seul l'anglais garde la majuscule du jour.
     const longDay = d => { const s = Kit.dateTitle(d); return lang === 'en' ? s : s[0].toLowerCase() + s.slice(1); };
-    const TODAY = B.today, TOMORROW = add(B.today, 1);
+    let TODAY = B.today, TOMORROW = add(B.today, 1);
 
-    /* ── Données ── */
-    const P = Object.fromEntries(B.products.map(p => [p.id, p]));
-    const CAT = Object.fromEntries(B.categories.map(c => [c.id, c]));
+    /* ── Données ── Relues à chaque lecture : tout ce qui suit part de B. */
+    let P, CAT, qtyOf;   // produits, catégories, et la quantité à préparer sur la période, par produit
     // Une portion (1/2, 1/4…) est un article à part : elle se lit après la quantité, ou après le nom quand la quantité est ailleurs.
     const named = p => p.name + (p.part ? ' · ' + p.part : '');
     const count = (q, p) => num(q) + (p.piece ? '' : ' kg') + (p.part ? ' × ' + p.part : '');
     const catName = id => (CAT[id] && CAT[id].name) || t('or_without_category');
     // Une commande annulée reste dans la liste, avec son mot, mais n'est plus à préparer : elle ne compte nulle part.
     const live = o => o.status !== 'cancelled', active = L => L.filter(x => live(x.o));
-    const qtyOf = {};   // quantité à préparer sur la période, par produit
-    for (const o of B.orders.filter(live)) for (const l of o.lines) qtyOf[l.p] = (qtyOf[l.p] || 0) + l.q;
+    function index() {
+        TODAY = B.today; TOMORROW = add(B.today, 1);
+        P = Object.fromEntries(B.products.map(p => [p.id, p]));
+        CAT = Object.fromEntries(B.categories.map(c => [c.id, c]));
+        qtyOf = {};
+        for (const o of B.orders.filter(live)) for (const l of o.lines) qtyOf[l.p] = (qtyOf[l.p] || 0) + l.q;
+    }
+    index();
     const amount = (pcs, kg) => [pcs ? plural('or_n_pieces', pcs) : '', kg ? plural('or_n_kg', kg) : ''].filter(Boolean).join(' · ') || '—';
 
     /* ── État : null (rien de coché) = tout ; dans l'URL pour qu'un lien rouvre le même écran ── */
     const url = new URL(location.href);
     const fromUrl = k => { const v = url.searchParams.get(k); return v === null ? null : new Set(v.split(',').filter(Boolean)); };
     const S = { cats: fromUrl('cat'), prods: fromUrl('prod'), view: ['products', 'hours'].includes(url.searchParams.get('view')) ? url.searchParams.get('view') : 'orders' };
-    // Des catégories absentes de cette période (lien ancien, autres dates) ne vident pas l'écran.
-    if (S.cats) { S.cats = new Set([...S.cats].filter(id => CAT[id])); if (!S.cats.size) S.cats = null; }
+    // Des catégories absentes de cette période (lien ancien, autres dates, ou
+    // disparues depuis la dernière lecture) ne vident pas l'écran.
+    const keepKnownCats = () => { if (S.cats) { S.cats = new Set([...S.cats].filter(id => CAT[id])); if (!S.cats.size) S.cats = null; } };
+    keepKnownCats();
 
     const catOk = id => !S.cats || S.cats.has(P[id].cat);
     const lineOk = l => catOk(l.p) && (!S.prods || S.prods.has(l.p));
@@ -197,7 +206,8 @@ ${cfg.placeholder ? ` <div class="or-lb-tools"><label class="or-search">${icon('
 
         const wl = $('orWithoutLines');
         const missing = +wl.dataset.count || 0;
-        if (missing) Kit.message('warn', plural('or_without_lines', missing), { into: wl });
+        // Vide quand il n'y en a plus : l'écran se redessine après chaque relecture.
+        Kit.message('warn', missing ? plural('or_without_lines', missing) : '', { into: wl });
 
         // Le compte suit les filtres : « 9 commandes · 163 pièces ».
         $('orSum').textContent = summary(F);
@@ -444,6 +454,48 @@ ${o.comment ? `<div class="or-com">${BUBBLE}<span class="text-break">${esc(o.com
     };
     $('orMatrix').addEventListener('click', openProduct);
     $('orHours').addEventListener('click', openProduct);
+
+    /* ── Relecture ──
+       La tablette de la cuisine reste sur cet écran toute la journée. Sans
+       relecture, elle montre les commandes telles qu'elles étaient à
+       l'ouverture de la page : une commande prise à 17:44 n'apparaît jamais.
+       Une minute suffit, et rien ne bouge tant que rien n'a changé — on ne
+       redessine pas sous les doigts de quelqu'un qui lit sa liste. */
+    const SPACING = 60000;
+    const stamp = b => JSON.stringify([b.today, b.orders, b.products, b.categories]);
+    let known = stamp(B), readAt = Date.now(), reading = false;
+
+    function reread() {
+        // Pas pendant qu'une liste à cocher est ouverte : on reprendra au tour suivant.
+        if (reading || document.hidden || boxes.some(b => b.isOpen())) return;
+        reading = true;
+        fetch(B.root + '/ajax/orders/range?from=' + B.from + '&to=' + B.to,
+            { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
+            .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+            .then(d => {
+                if (!d || !d.available || !d.book || !Array.isArray(d.book.orders)) return;
+                readAt = Date.now();
+                const fresh = stamp(d.book);
+                if (fresh === known) return;
+                known = fresh;
+                B = d.book;
+                $('orWithoutLines').dataset.count = d.without_lines ?? 0;
+                index();
+                keepKnownCats();
+                prune();
+                const y = scrollY;
+                render();
+                if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'instant' });
+            })
+            .catch(() => { /* réseau de magasin : on retentera dans une minute */ })
+            .then(() => { reading = false; });
+    }
+
+    setInterval(reread, SPACING);
+    // Tablette rallumée, onglet repris : la liste est vieille de ce temps-là.
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - readAt >= SPACING) reread();
+    });
 
     measureTop();
     render();
