@@ -50,7 +50,7 @@ $line = fn(int $id, string $name, float $q, float $price, array $more = []) => $
 $who = ['id_client' => 302, 'client' => ['id' => 302, 'name' => 'Claire', 'surname' => 'Dubois', 'phone' => '+32 470 00 00 01', 'email' => 'claire@example.com', 'city' => 'Bruxelles'], 'client_name' => 'Claire Dubois'];
 $repository->orders = [
     1042 => $who + ['pick_up_datetime' => '2026-12-24 09:35:20', 'order_status' => 'new', 'total_value' => 41.4, 'comment' => "Bougies,\nmerci.", 'accepting_employee_display_name' => 'Nathan Colin', 'accepting_timestamp' => '2026-12-23 17:42:00',
-        'products' => [$line(1, 'Croissant au beurre', 6, 1.2), $line(7, 'Tarte aux fraises, 6 parts', 1, 18.9, ['note' => 'Joyeux <b>anniversaire</b>', 'id_product_portion' => 12]), $line(55, 'Pâté maison', .5, 24, ['is_piece_based' => 0]),
+        'products' => [$line(1, 'Croissant au beurre', 6, 1.2), $line(7, 'Tarte aux fraises, 6 parts', 1, 18.9, ['configuration_text' => '12 × Thon, 8 × <Club>', 'note' => 'Joyeux <b>anniversaire</b>', 'id_product_portion' => 12]), $line(55, 'Pâté maison', .5, 24, ['is_piece_based' => 0]),
             $line(66, 'Quiche retirée du catalogue', 2, 2, ['item_discount_value' => .7, 'total_gross_value_after_discount' => 3.3])]],
     1041 => $who + ['pick_up_datetime' => '2026-12-24 08:45:00', 'order_status' => 'picked_up', 'total_value' => 1.3, 'products' => [$line(1, 'Croissant au beurre', 1, 1.3)]],
     1043 => $who + ['pick_up_datetime' => '2026-12-24 08:45:00', 'order_status' => 'cancelled', 'total_value' => 1.3, 'products' => [$line(1, 'Croissant au beurre', 1, 1.3)]],
@@ -116,8 +116,9 @@ $tiles = $x->query('//*[contains(@class,"od-tiles")]/div');
 $expect($tiles->length === 3 && preg_replace('/[\s\x{00A0}]+/u', ' ', trim($tiles->item(1)->textContent)) === 'Total 41,40 € 9 pièces · TVA 6 %', 'Total, pieces (without the kilos) and the single VAT rate');
 $rows = $x->query('//ul[contains(@class,"od-lines")]/li');
 $row = fn(int $i) => preg_replace('/[\s\x{00A0}]+/u', ' ', trim($rows->item($i)->textContent));
-$expect($rows->length === 4 && $row(0) === '6 × Croissant au beurre 1,20 € 7,20 €' && $row(1) === '1 × Tarte aux fraises, 6 partsJoyeux <b>anniversaire</b> 18,90 €' && $row(2) === '0,5 kg × Pâté maison 24,00 € 12,00 €', 'One line per product, unit price only when it tells something, note under the name');
+$expect($rows->length === 4 && $row(0) === '6 × Croissant au beurre 1,20 € 7,20 €' && $row(1) === '1 × Tarte aux fraises, 6 parts12 × Thon, 8 × <Club>Joyeux <b>anniversaire</b> 18,90 €' && $row(2) === '0,5 kg × Pâté maison 24,00 € 12,00 €', 'One line per product, unit price only when it tells something, note under the name');
 $expect(str_contains($row(3), 'Remise 0,70 €') && !str_contains($html, '<b>anniversaire</b>'), 'Discount shown, note escaped');
+$expect(str_contains($html, '12 × Thon, 8 × &lt;Club&gt;') && !str_contains($html, '<Club>'), 'Configuration from the order is visible and escaped');
 $expect($x->query('//a[contains(@href,"/orders/1042/edit") and contains(@class,"k-btn-p")]')->length === 1 && $x->query('//*[@id="od"]//*[contains(@class,"k-btn-p")]')->length === 1 && !str_contains($html, '#1042'), 'One red button, no « # »');
 foreach ([1041, 1043] as $id) {
     [$html, $x] = $page('show', $id);
